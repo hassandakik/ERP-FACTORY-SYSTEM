@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { labelSet } from "@/i18n/labelSet";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -187,9 +188,9 @@ export function ProductionBonusHistoryPanel() {
       {!valid && <p className="text-sm text-destructive">{t("factory-production.selectValidDatesIn")}</p>}
       {isLoading && <p className="text-sm text-muted-foreground">{t("factory-production.loadingSavedBonusHistory")}</p>}
       {error && (
-        <p className="text-sm text-destructive">
+        <ErrorText className="text-sm text-destructive">
           {error instanceof Error ? error.message : t("factory-production.unableToLoadBonus")}
-        </p>
+        </ErrorText>
       )}
 
       {selected && (

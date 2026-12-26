@@ -353,5 +353,7 @@
   "shell.workspaces": "{count} workspaces",
   "shell.yesterday": "Yesterday",
   "shell.yourAccountIsSigned": "Your account is signed in, but Factory access is not available for the selected company. Ask your administrator to check the Factory module and your assigned pages, then check access again.",
-  "shell.yourChangesHaveBeen": "Your changes have been saved."
+  "shell.yourChangesHaveBeen": "Your changes have been saved.",
+  "shell.errorHelp": "How to fix this error",
+  "shell.errorReason": "Reason: {reason}"
 }

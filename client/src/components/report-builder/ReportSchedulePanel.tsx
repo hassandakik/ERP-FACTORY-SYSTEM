@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { setScheduleEnabledSchema } from "@shared/reportBuilder/scheduleCommands";
@@ -230,9 +231,9 @@ export function ReportSchedulePanel(props: Props) {
       {panel.busy && <p role="status">{t("report-builder.working")}</p>}
       {panel.notice && <p role="status">{panel.notice}</p>}
       {panel.error && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {panel.error}
-        </p>
+        </ErrorText>
       )}
     </section>
   );

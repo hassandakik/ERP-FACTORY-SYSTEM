@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { History, RotateCcw, ShieldCheck, X } from "lucide-react";
@@ -205,9 +206,9 @@ export default function PressingCorrectionReview({
           <p className="text-xs text-muted-foreground">{t("factory-production.loadingRecentBales")}</p>
         )}
         {(active.isError || voided.isError) && (
-          <p role="alert" className="text-xs text-destructive">
+          <ErrorText role="alert" className="text-xs text-destructive">
             {t("factory-production.somePressingScansCould")}
-          </p>
+          </ErrorText>
         )}
         <p className="text-xs text-muted-foreground">{t("factory-production.showingUpTo100")}</p>
         <div className="flex flex-wrap gap-2 items-center">
@@ -230,9 +231,9 @@ export default function PressingCorrectionReview({
           <div className="space-y-2">
             {corrections.isLoading && <p className="text-sm">{t("factory-production.loadingAuditEvents")}</p>}
             {corrections.isError && (
-              <p role="alert" className="text-sm text-destructive">
+              <ErrorText role="alert" className="text-sm text-destructive">
                 {explanation(corrections.error)}
-              </p>
+              </ErrorText>
             )}
             {corrections.data?.map((entry) => (
               <div key={entry.id} className="rounded-md border p-2 text-sm">

@@ -1,4 +1,5 @@
 // Field groups of RetailSupplierImportDetailsFields.
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
@@ -165,9 +166,9 @@ export function SackReferenceField({
         {t("retail.retailSupplierImportDetailsFields.oneImportPerSackAUnique")}
       </p>
       {/^SACK-ID-/i.test(sackReference.trim()) && (
-        <p role="alert" className="text-xs text-destructive">
+        <ErrorText role="alert" className="text-xs text-destructive">
           {t("retail.retailSupplierImportDetailsFields.sackIdIsReservedForAutomatically")}
-        </p>
+        </ErrorText>
       )}
     </div>
   );
@@ -196,9 +197,9 @@ export function InvoiceFileField({
         onChange={(event) => onChange(event.target.files?.[0] ?? null)}
       />
       {invoiceFileError && (
-        <p role="alert" className="text-xs text-destructive">
+        <ErrorText role="alert" className="text-xs text-destructive">
           {invoiceFileError}
-        </p>
+        </ErrorText>
       )}
     </div>
   );

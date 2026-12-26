@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -150,9 +151,9 @@ export function PropertiesParentCutoverPreviewPanel({
         {preview.isPending ? t("poimport.checkingParentPlan") : t("poimport.previewParentCutover")}
       </Button>
       {preview.error && (
-        <p role="alert" className="text-destructive text-sm">
+        <ErrorText role="alert" className="text-destructive text-sm">
           {preview.error.message}
-        </p>
+        </ErrorText>
       )}
       {plan && <ParentCutoverPlanDetails plan={plan} companyName={name} />}
     </section>

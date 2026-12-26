@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -102,19 +103,19 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
           />
         </label>
         {!valid && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {t("factory-production.chooseAValidDate")}
-          </p>
+          </ErrorText>
         )}
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {(error as Error).message}
-          </p>
+          </ErrorText>
         )}
         {reviewsError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {(reviewsError as Error).message}
-          </p>
+          </ErrorText>
         )}
         {isLoading && (
           <p className="text-sm text-muted-foreground">

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./MixIntegrityAuditResults.tsx
 import { Button } from "@/components/ui/button";
 import { Loader2, ShieldCheck } from "lucide-react";
@@ -58,9 +59,9 @@ export function MixIntegrityMonitorStatus({
               : t("factory-raw.awaitingTheFirstSuccessful")}
           </p>
           {phase7Monitor.stale && (
-            <p role="alert" className="text-xs font-semibold text-destructive">
+            <ErrorText role="alert" className="text-xs font-semibold text-destructive">
               {t("factory-raw.lastSuccessfulScanIs")}
-            </p>
+            </ErrorText>
           )}
           {phase7Monitor.summary && (
             <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">

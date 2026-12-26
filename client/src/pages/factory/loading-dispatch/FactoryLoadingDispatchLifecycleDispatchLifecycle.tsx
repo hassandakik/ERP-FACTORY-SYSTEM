@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryLoadingDispatchLifecycle.tsx to keep that module under the source-size cap.
 import {
@@ -105,7 +106,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
               </p>
             )}
             {history.isError && (
-              <p className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</p>
+              <ErrorText className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</ErrorText>
             )}
             {!history.isLoading && closures.length === 0 && (
               <p className="text-xs text-muted-foreground">{t("factory-loading.noClosuresYetThis")}</p>

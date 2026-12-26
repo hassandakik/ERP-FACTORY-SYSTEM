@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -65,14 +66,14 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
           )}
         </div>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {(error as Error).message}
-          </p>
+          </ErrorText>
         )}
         {!isBonusCategoryDate(asOf) && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {t("factory-production.chooseAValidDate")}
-          </p>
+          </ErrorText>
         )}
         <div className="overflow-x-auto rounded-md border">
           <MobileCardsTable className="w-full text-sm">

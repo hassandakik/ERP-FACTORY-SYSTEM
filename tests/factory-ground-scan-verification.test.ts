@@ -32,7 +32,7 @@ describe("Ground Scan physical verification", () => {
   it("accepts a valid factory reference even when its product is in the non-bale priority category", async () => {
     query.mockImplementation(async (sql: string) => {
       if (sql.includes("FROM locations")) return { rowCount: 1, rows: [{ id: 19 }] };
-      if (sql.includes("SELECT id FROM factory_ground_scan_items")) return { rowCount: 0, rows: [] };
+      if (sql.includes("FROM factory_ground_scan_items s")) return { rowCount: 0, rows: [] };
       if (sql.includes("INSERT INTO factory_ground_scan_items"))
         return { rowCount: 1, rows: [{ id: 1, reference_number: "REF308630" }] };
       throw new Error(`Unexpected query: ${sql}`);
@@ -65,7 +65,7 @@ describe("Ground Scan physical verification", () => {
   it("returns the duplicate warning when another scanner wins the insert race", async () => {
     query.mockImplementation(async (sql: string) => {
       if (sql.includes("FROM locations")) return { rowCount: 1, rows: [{ id: 19 }] };
-      if (sql.includes("SELECT id FROM factory_ground_scan_items")) return { rowCount: 0, rows: [] };
+      if (sql.includes("FROM factory_ground_scan_items s")) return { rowCount: 0, rows: [] };
       if (sql.includes("ON CONFLICT")) return { rowCount: 0, rows: [] };
       throw new Error(`Unexpected query: ${sql}`);
     });
@@ -74,7 +74,7 @@ describe("Ground Scan physical verification", () => {
       referenceNumber: " REF308630 ",
     });
     expect(res.status).toBe(409);
-    expect(res.body.message).toBe("This bale has already been scanned.");
+    expect(res.body.message).toContain("This bale has already been scanned: ");
     expect(query).toHaveBeenCalledTimes(3);
   });
 

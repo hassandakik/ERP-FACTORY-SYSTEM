@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { PressingWorkerTotalsTable, standingStyles } from "./PressingWorkerTotalsTable";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useState } from "react";
@@ -117,9 +118,9 @@ export default function PressingWorkerTotals({
       </div>
       {totals.isLoading && <LoadingState title={t("factory-production.loadingWorkerTotals")} />}
       {totals.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {totals.error instanceof Error ? totals.error.message : t("factory-production.couldNotLoadWorker")}
-        </p>
+        </ErrorText>
       )}
       {!totals.isLoading && !totals.isError && (
         <PressingWorkerTotalsTable

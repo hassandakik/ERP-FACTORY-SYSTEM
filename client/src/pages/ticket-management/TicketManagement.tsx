@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -170,9 +171,9 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
       {ticketId ? (
         <>
           {evidenceWarning && (
-            <p role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
+            <ErrorText role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
               {evidenceWarning}
-            </p>
+            </ErrorText>
           )}
           <TicketConversation
             ticketId={ticketId}
@@ -222,9 +223,9 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
           </div>
           {listing.isLoading && <p role="status">{mt("tickets.loadingTickets")}</p>}
           {listing.isError && (
-            <p role="alert" className="text-destructive">
+            <ErrorText role="alert" className="text-destructive">
               {mt("tickets.unableToLoadTickets")}
-            </p>
+            </ErrorText>
           )}
           <div className="space-y-2">
             {listing.data?.tickets.map((t) => (

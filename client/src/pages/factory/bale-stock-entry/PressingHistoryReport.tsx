@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { ChevronDown, ChevronUp, Download, LayoutList, PackageCheck, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { queryClient } from "@/lib/queryClient";
@@ -132,9 +133,9 @@ export default function PressingHistoryReport(props: {
             <div className="text-xs text-muted-foreground">{mt("factory-production.t07001700")}</div>
           </div>
           {model.allConfirmed.isError ? (
-            <span role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {mt("factory-production.unableToLoadScan")}
-            </span>
+            </ErrorText>
           ) : model.allConfirmed.data ? (
             <strong className="text-lg tabular-nums">
               {mtNode("factory-production.itemsKg", {

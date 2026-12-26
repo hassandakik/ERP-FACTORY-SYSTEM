@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -244,9 +245,9 @@ export function ReportHistoryPanel({
       </fieldset>
       {busy && <p role="status">{t("report-builder.loadingHistory")}</p>}
       {error && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
     </section>
   );

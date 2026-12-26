@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { DataTableToolbar } from "@/components/DataTableToolbar";
@@ -185,9 +186,9 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
       {columnRuleControls}
 
       {paymentsError && (
-        <div className="rounded-md border border-destructive p-3 text-sm text-destructive" role="alert">
+        <ErrorText className="rounded-md border border-destructive p-3 text-sm text-destructive" role="alert">
           {t("properties.couldNotRetrieveThe")}
-        </div>
+        </ErrorText>
       )}
 
       <PaymentsLogSummary

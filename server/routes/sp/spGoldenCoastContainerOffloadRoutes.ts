@@ -3,7 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { spContainers, spOffloadCharges, spOffloads, spStockMovements } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db, type DbTransaction } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { resultRows } from "../../lib/queryResult";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../middleware/privilegedEndpointSecurity";
@@ -241,7 +241,7 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
     if (respondToSpInventoryIntegrityError(res, error)) return;
     if (respondKnownError(res, error)) return;
     logger.error("Golden Coast Phase 8 offload failed", { companyId, error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 

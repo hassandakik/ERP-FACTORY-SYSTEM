@@ -10,6 +10,7 @@
  * Deliberately accepts ISO or explicit day-first dates only; ambiguous US
  * month-first formats must be converted by the user.
  */
+import { readEveryRow } from "../../lib/rowErrors";
 import Decimal from "decimal.js";
 import { readExcel, sheetToJson } from "../../excelHelper";
 
@@ -128,39 +129,42 @@ export async function parseCashBankStatement(
   const hasAmount = headerNames.includes("amount");
   if (!hasAmount && !headerNames.includes("debit") && !headerNames.includes("credit"))
     throw new BankStatementParseError("Missing Amount or Debit/Credit columns");
-  const result: ParsedStatementLine[] = [];
-  for (let idx = 0; idx < normalized.length; idx++) {
-    const row = normalized[idx];
-    const n = idx + 2;
-    const date = normalizeDate(row.date ?? row.transactiondate);
-    if (date < periodStart || date > periodEnd)
-      throw new BankStatementParseError(`Row ${n}: date is outside the selected statement period`);
-    let value: Decimal;
-    if (hasAmount) {
-      const parsed = amt(row.amount);
-      if (!parsed) throw new BankStatementParseError(`Row ${n}: no amount`);
-      value = parsed;
-    } else {
-      const credit = amt(row.credit, true) ?? new Decimal(0);
-      const debit = amt(row.debit, true) ?? new Decimal(0);
-      validateAmounts(credit, debit, n);
-      value = credit.minus(debit);
-    }
-    if (value.isZero()) throw new BankStatementParseError(`Row ${n}: zero transactions cannot be imported`);
-    recordStatementBalance(row, result, idx, date, value);
-  }
-  return result;
+  return readEveryRow(
+    normalized,
+    (row, idx) => readStatementRow(row, idx, hasAmount, periodStart, periodEnd),
+    BankStatementParseError,
+    (message) => new BankStatementParseError(message),
+    (idx) => idx + 2
+  );
 }
 
-function recordStatementBalance(
-  row: { [k: string]: unknown },
-  result: ParsedStatementLine[],
+function readStatementRow(
+  row: Record<string, unknown>,
   idx: number,
-  date: string,
-  value: Decimal
-) {
+  hasAmount: boolean,
+  periodStart: string,
+  periodEnd: string
+): ParsedStatementLine {
+  const n = idx + 2;
+  const date = normalizeDate(row.date ?? row.transactiondate);
+  if (date < periodStart || date > periodEnd)
+    throw new BankStatementParseError(`Row ${n}: date is outside the selected statement period`);
+  const value = hasAmount ? amt(row.amount) : creditLessDebit(row, n);
+  if (!value) throw new BankStatementParseError(`Row ${n}: no amount`);
+  if (value.isZero()) throw new BankStatementParseError(`Row ${n}: zero transactions cannot be imported`);
+  return statementLine(row, idx, date, value);
+}
+
+function creditLessDebit(row: Record<string, unknown>, n: number): Decimal {
+  const credit = amt(row.credit, true) ?? new Decimal(0);
+  const debit = amt(row.debit, true) ?? new Decimal(0);
+  validateAmounts(credit, debit, n);
+  return credit.minus(debit);
+}
+
+function statementLine(row: Record<string, unknown>, idx: number, date: string, value: Decimal): ParsedStatementLine {
   const balance = amt(row.balance ?? row.runningbalance, true);
-  result.push({
+  return {
     rowNumber: idx + 1,
     transactionDate: date,
     signedAmount: value.toFixed(6),
@@ -173,7 +177,7 @@ function recordStatementBalance(
         .trim()
         .slice(0, 1500) || null,
     runningBalance: balance?.toFixed(6) ?? null,
-  });
+  };
 }
 
 function validateAmounts(credit: Decimal, debit: Decimal, n: number) {

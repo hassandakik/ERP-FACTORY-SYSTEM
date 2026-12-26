@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import {
   PARENT_PROOF_KEYS,
@@ -195,12 +196,12 @@ export function HistoricalOtwRunControls({ otw }: StateProps) {
         </Button>
       </div>
       {otw.error && (
-        <p
+        <ErrorText
           role="alert"
           className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive [overflow-wrap:anywhere]"
         >
           {otw.error}
-        </p>
+        </ErrorText>
       )}
     </>
   );

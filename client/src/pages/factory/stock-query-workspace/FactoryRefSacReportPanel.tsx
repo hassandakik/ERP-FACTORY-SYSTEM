@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -114,9 +115,9 @@ export function FactoryRefSacReportPanel(props: Props) {
           {t("factory-stock.selectAValidSales")}
         </p>
       ) : query.isError ? (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {query.error instanceof Error ? query.error.message : t("factory-stock.unableToLoadThe")}
-        </p>
+        </ErrorText>
       ) : (
         renderQueryStatus(query, report, params)
       )}

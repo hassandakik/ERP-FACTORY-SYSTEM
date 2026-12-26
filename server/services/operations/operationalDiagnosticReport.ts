@@ -1,4 +1,5 @@
 import type { OperationalDiagnosticReport } from "@shared/operationalDiagnosticReport";
+import { frequentErrors } from "../../lib/refusedRequests";
 import type { getOperationalHealthSnapshot } from "./operationalHealthService";
 
 type Snapshot = Pick<
@@ -69,5 +70,6 @@ export function buildOperationalDiagnosticReport(
       unit,
     })),
     recentEvents: reportEvents(snapshot, companyId),
+    frequentErrors: frequentErrors(companyId),
   };
 }

@@ -9,7 +9,15 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { logger } from "../lib/logger";
 import multer from "multer";
+import { explainedMessage, isExplainedError } from "../lib/explainedError";
 import { closedPeriodErrorResponse } from "../services/accounting/closedPeriodGuard";
+
+/** The error's own text, unless it is internal and must stay hidden. */
+function messageToSend(err: unknown, hideInternal: boolean): string {
+  if (isExplainedError(err)) return explainedMessage(err);
+  if (hideInternal) return "An unexpected error occurred. Please try again.";
+  return (err as { message?: string } | null)?.message || "Internal Server Error";
+}
 
 export function registerErrorHandler(app: Express): void {
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
@@ -51,11 +59,6 @@ export function registerErrorHandler(app: Express): void {
       logger.error("Unhandled server error", { module: "server", action: "errorHandler", status, error: err });
     }
 
-    const message =
-      isProduction && status >= 500
-        ? "An unexpected error occurred. Please try again."
-        : error.message || "Internal Server Error";
-
-    res.status(status).json({ message });
+    res.status(status).json({ message: messageToSend(err, isProduction && status >= 500) });
   });
 }

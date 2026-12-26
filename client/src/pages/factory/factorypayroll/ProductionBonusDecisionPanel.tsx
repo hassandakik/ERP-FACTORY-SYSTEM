@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { Check, Loader2, Target, X } from "lucide-react";
@@ -141,9 +142,9 @@ export function ProductionBonusDecisionPanel({
   }
   if (isError) {
     return (
-      <div className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+      <ErrorText className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
         {(error as Error)?.message || t("factory-payroll.couldNotLoadProduction")}
-      </div>
+      </ErrorText>
     );
   }
 

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Controls of the Properties quick cutover review: draft toolbar, baseline summary,
 // group/supplier review and the attestation step.
 import type { Dispatch, SetStateAction } from "react";
@@ -205,10 +206,10 @@ export function QuickCutoverGroupReview({
         </label>
       ))}
       {!!unresolvedSupplierProposals.length && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {t("poimport.supplierDecisionsNeedDetailed")}{" "}
           {unresolvedSupplierProposals.map((s) => s.sourceName + " #" + s.sourceSupplierId).join(", ")}
-        </p>
+        </ErrorText>
       )}
     </div>
   );

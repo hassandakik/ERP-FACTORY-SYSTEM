@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useId, useState } from "react";
@@ -258,7 +259,7 @@ function CustomerSearchFailedSection({
 }) {
   const { t } = useModuleTranslation(posCatalog);
   return (
-    <div role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
+    <ErrorText role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
       {t("pos.retailCustomerPicker.customerSearchFailed")}
       <Button
         type="button"
@@ -270,7 +271,7 @@ function CustomerSearchFailedSection({
       >
         {t("pos.retailCustomerPicker.retry")}
       </Button>
-    </div>
+    </ErrorText>
   );
 }
 

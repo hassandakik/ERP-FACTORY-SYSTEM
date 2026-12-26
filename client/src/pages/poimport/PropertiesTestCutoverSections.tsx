@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { PropertiesCreditHandoverPanel } from "./PropertiesCreditHandoverPanel";
 import {
@@ -21,9 +22,9 @@ export function TestCutoverStatusNotes(props: {
     <>
       {props.isPending && <p className="text-sm">{t("poimport.checkingTestDatabaseAuthorizat")}</p>}
       {props.error && (
-        <p role="alert" className="text-destructive text-sm">
+        <ErrorText role="alert" className="text-destructive text-sm">
           {props.error.message}
-        </p>
+        </ErrorText>
       )}
       {data?.enabled === false && (
         <p className="text-sm text-muted-foreground">

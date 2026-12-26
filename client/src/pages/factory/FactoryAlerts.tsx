@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -146,14 +147,14 @@ export default function FactoryAlerts() {
         </CardHeader>
         <CardContent>
           {generateMutation.isError ? (
-            <p role="alert" className="mb-3 text-sm text-destructive">
+            <ErrorText role="alert" className="mb-3 text-sm text-destructive">
               {t("factory-setup.alertGenerationFailedPlease")}
-            </p>
+            </ErrorText>
           ) : null}
           {markReadMutation.isError ? (
-            <p role="alert" className="mb-3 text-sm text-destructive">
+            <ErrorText role="alert" className="mb-3 text-sm text-destructive">
               {t("factory-setup.couldNotMarkThe")}
-            </p>
+            </ErrorText>
           ) : null}
           {alertsQuery.isLoading ? (
             <LoadingState title={t("factory-setup.loadingAlerts")} data-testid="loading-spinner" />

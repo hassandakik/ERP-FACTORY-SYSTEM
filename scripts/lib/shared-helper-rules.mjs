@@ -76,6 +76,13 @@ export const SHARED_HELPER_RULES = [
     use: "HttpError (server/lib/httpError.ts) with sendHttpError, or knownErrorReply from server/lib/knownErrorReply.ts when replies carry a code",
   },
   {
+    id: "clear-refusal",
+    roots: ["server/routes"],
+    homes: ["server/lib/httpError.ts"],
+    pattern: /\bthrow\s+(?:new\s+)?Error\(/g,
+    use: "HttpError (server/lib/httpError.ts) with a status, and HttpError.about(...) to name the bale, container or voucher it is about",
+  },
+  {
     id: "no-company-reply",
     roots: ["server"],
     homes: ["server/lib/noCompanySelected.ts"],

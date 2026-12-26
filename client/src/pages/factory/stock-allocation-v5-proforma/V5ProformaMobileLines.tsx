@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { formatQuantity } from "@/lib/formatNumber";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -157,9 +158,9 @@ export function V5ProformaMobileLines(props: Props) {
               </div>
             </div>
             {error ? (
-              <p className="mt-2 text-xs text-destructive" role="alert">
+              <ErrorText className="mt-2 text-xs text-destructive" role="alert">
                 {error}
-              </p>
+              </ErrorText>
             ) : null}
             {short > 0 ? (
               <p className="mt-2 flex items-center gap-1 text-xs text-warning-soft-foreground">

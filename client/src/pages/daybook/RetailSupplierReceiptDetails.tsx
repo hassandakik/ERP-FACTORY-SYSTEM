@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { receiptDisplayEquivalent } from "@/pages/retail/retailReceiptViewingAmounts";
 import { useQuery } from "@tanstack/react-query";
@@ -73,9 +74,9 @@ export function RetailSupplierReceiptDetails({
         {receipt.sackReference && <span>{receipt.sackReference}</span>}
       </div>
       {!receipt.movementsMatch && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {t("daybook.receiptMovement")}
-        </p>
+        </ErrorText>
       )}
       <ReceiptLineTable receipt={receipt} />
       <p className="text-xs text-muted-foreground">{t("daybook.photosCurrentProduct")}</p>

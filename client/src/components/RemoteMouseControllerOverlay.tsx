@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { renderControlToggle, renderCommandForm, resolveControlStatus } from "./remoteMouseControls";
 
 import { createPortal } from "react-dom";
@@ -126,7 +127,8 @@ export function RemoteMouseControllerOverlay() {
 
   const statusLabel = resolveControlStatus(lastResult, t);
   if (portalHost.dataset.remoteControlPanelMode === "unified") {
-    const renderRemoteMouseControllerOverlay = () => <section
+    const renderRemoteMouseControllerOverlay = () => (
+      <section
         className="space-y-2 text-sm"
         data-screenfeed-ignore="true"
         data-testid="remote-mouse-controller-overlay"
@@ -159,83 +161,80 @@ export function RemoteMouseControllerOverlay() {
           renderCommandForm(confirmPasswordAndAuthorizeCombined, t, password, setPassword, busy)}
         {statusLabel ? <p className="text-[11px] text-muted-foreground">{statusLabel}</p> : null}
         {error ? (
-          <p className="text-xs text-red-300" role="alert">
+          <ErrorText className="text-xs text-red-300" role="alert">
             {error}
-          </p>
+          </ErrorText>
         ) : null}
-      </section>;
-    return createPortal(
-      renderRemoteMouseControllerOverlay(),
-      portalHost
+      </section>
     );
+    return createPortal(renderRemoteMouseControllerOverlay(), portalHost);
   }
-  const renderMousePointer2 = () => <section
-    className="w-full rounded-xl border bg-background/95 p-3 shadow-xs"
-    data-screenfeed-ignore="true"
-    data-testid="remote-mouse-controller-overlay"
-    data-remote-control-panel-section="mouse"
-  >
-    <div className="flex items-start gap-2">
-      <div className="rounded-md bg-primary/10 p-1.5 text-primary">
-        {controlEnabled ? <MousePointer2 className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">
-          {t("Mouse control")} · {session.targetUsername}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {translateRemoteSupportPhase4Text("ERP tab only", language)} · {t("Safe viewing and navigation")} ·{" "}
-          {t("Keyboard disabled")}
-        </p>
-      </div>
-      {renderControlToggle(controlEnabled, stopMouse, busy, t, authorizeMouse)}
-    </div>
-
-    {passwordOpen && !controlEnabled && (
-      <form
-        className="mt-3 space-y-2 border-t pt-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void confirmPasswordAndAuthorize();
-        }}
-      >
-        <p className="text-xs font-medium">
-          {t("Confirm your password to enable mouse control for up to 5 minutes.")}
-        </p>
-        <div className="flex gap-2">
-          <Input
-            autoFocus
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder={t("Password")}
-            className="h-9"
-            data-testid="input-remote-mouse-password"
-          />
-          <Button type="submit" size="sm" className="h-9" disabled={!password || busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("Confirm")}
-          </Button>
+  const renderMousePointer2 = () => (
+    <section
+      className="w-full rounded-xl border bg-background/95 p-3 shadow-xs"
+      data-screenfeed-ignore="true"
+      data-testid="remote-mouse-controller-overlay"
+      data-remote-control-panel-section="mouse"
+    >
+      <div className="flex items-start gap-2">
+        <div className="rounded-md bg-primary/10 p-1.5 text-primary">
+          {controlEnabled ? <MousePointer2 className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
         </div>
-      </form>
-    )}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">
+            {t("Mouse control")} · {session.targetUsername}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {translateRemoteSupportPhase4Text("ERP tab only", language)} · {t("Safe viewing and navigation")} ·{" "}
+            {t("Keyboard disabled")}
+          </p>
+        </div>
+        {renderControlToggle(controlEnabled, stopMouse, busy, t, authorizeMouse)}
+      </div>
 
-    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-      <span>
-        {controlEnabled
-          ? t("Active: click and scroll on allowlisted controls")
-          : t("Read-only until explicitly enabled")}
-      </span>
-      {statusLabel && <span className="shrink-0">{statusLabel}</span>}
-    </div>
-    {error && (
-      <p className="mt-2 text-xs text-destructive" role="alert">
-        {error}
-      </p>
-    )}
-  </section>;
-  return createPortal(
-    renderMousePointer2(),
-    portalHost
+      {passwordOpen && !controlEnabled && (
+        <form
+          className="mt-3 space-y-2 border-t pt-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void confirmPasswordAndAuthorize();
+          }}
+        >
+          <p className="text-xs font-medium">
+            {t("Confirm your password to enable mouse control for up to 5 minutes.")}
+          </p>
+          <div className="flex gap-2">
+            <Input
+              autoFocus
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder={t("Password")}
+              className="h-9"
+              data-testid="input-remote-mouse-password"
+            />
+            <Button type="submit" size="sm" className="h-9" disabled={!password || busy}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("Confirm")}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <span>
+          {controlEnabled
+            ? t("Active: click and scroll on allowlisted controls")
+            : t("Read-only until explicitly enabled")}
+        </span>
+        {statusLabel && <span className="shrink-0">{statusLabel}</span>}
+      </div>
+      {error && (
+        <ErrorText className="mt-2 text-xs text-destructive" role="alert">
+          {error}
+        </ErrorText>
+      )}
+    </section>
   );
+  return createPortal(renderMousePointer2(), portalHost);
 }

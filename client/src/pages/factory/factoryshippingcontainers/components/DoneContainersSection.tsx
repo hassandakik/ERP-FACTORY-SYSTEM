@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatTrackingDay } from "@/lib/format/dates";
 import { Badge } from "@/components/ui/badge";
@@ -100,9 +101,9 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
       (loading ? (
         <p className="p-4 text-sm text-muted-foreground">{t("factory-loading.loadingCompletedContainers")}</p>
       ) : loadError ? (
-        <p role="alert" className="p-4 text-sm text-destructive">
+        <ErrorText role="alert" className="p-4 text-sm text-destructive">
           {t("factory-loading.completedContainersCouldNot")}
-        </p>
+        </ErrorText>
       ) : shown.length === 0 ? (
         <EmptyState
           title={

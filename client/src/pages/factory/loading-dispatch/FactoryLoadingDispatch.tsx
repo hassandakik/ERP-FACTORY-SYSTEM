@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { DispatchList, LoadingOrder } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -82,12 +83,12 @@ export default function FactoryLoadingDispatch() {
               </p>
             )}
             {selectedQuery.isError && (
-              <p
+              <ErrorText
                 role="alert"
                 className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground"
               >
                 {getError(selectedQuery.error)}
-              </p>
+              </ErrorText>
             )}
             {selectedTrip && <FactoryLoadingDispatchDetail state={state} />}
           </div>

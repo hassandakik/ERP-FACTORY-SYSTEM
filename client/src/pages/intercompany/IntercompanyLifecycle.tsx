@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { LifecycleReceipt, NormalizeAccounts, DeleteLinkedOrders } from "./LifecycleActions";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
@@ -71,9 +72,9 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
             <h3 className="font-semibold">{t("intercompany.cancelBeforeGoodsAre")}</h3>
             <p className="text-sm text-muted-foreground">{t("intercompany.requiresOwnerDeveloperPermissi")}</p>
             {activeTrade.pendingSharedAllocation && (
-              <p role="alert" className="text-destructive">
+              <ErrorText role="alert" className="text-destructive">
                 {t("intercompany.aConfirmedSharedInvoice")}
-              </p>
+              </ErrorText>
             )}
             {activeTrade.hasSharedInvoices && !activeTrade.pendingSharedAllocation && (
               <label className="flex items-center gap-2 text-sm">

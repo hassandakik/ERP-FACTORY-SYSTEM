@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./TicketManagement.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -136,9 +137,9 @@ export function TicketForm(props: {
             </Select>
           </label>
           {users.isError && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {t("tickets.unableToLoadEmployees")}
-            </p>
+            </ErrorText>
           )}
           <div className="space-y-2">
             <label className="block text-sm font-medium" htmlFor="ticket-voucher-search">
@@ -246,9 +247,9 @@ export function TicketForm(props: {
             />
           </label>
           {error && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {error}
-            </p>
+            </ErrorText>
           )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={onCancel}>

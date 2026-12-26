@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./FactoryFxAgentWalletCardView.tsx
 import { formatFixed } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -25,9 +26,9 @@ export function FactoryFxAgentConversionHistory({
     <section className="space-y-3 rounded-lg border p-3" data-testid="fx-conversion-history">
       <h4 className="text-sm font-semibold">{t("factory-books.usdEurConversionsAnd")}</h4>
       {reversalHistoryFailed && (
-        <p role="alert" className="text-sm text-destructive-soft-foreground">
+        <ErrorText role="alert" className="text-sm text-destructive-soft-foreground">
           {t("factory-books.conversionsCouldNotBe")}
-        </p>
+        </ErrorText>
       )}
       {reversalHistory?.migrationRequired && (
         <p className="text-sm text-destructive">{t("factory-books.applyThe20261020Fx")}</p>

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./FactoryCustomerStatementSection.tsx
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -157,9 +158,9 @@ export function FactoryCustomerPriceListTab({
           </div>
         )}
         {priceDestinationsQuery.isError && (
-          <p role="alert" className="w-full text-xs text-destructive">
+          <ErrorText role="alert" className="w-full text-xs text-destructive">
             {t("factory-sales.failedToLoadCustomer")}
-          </p>
+          </ErrorText>
         )}
         {priceDestination === LEGACY_PRICE_DESTINATION ? (
           <p className="w-full text-xs text-warning-soft-foreground">{t("factory-sales.olderCustomerWidePrices")}</p>

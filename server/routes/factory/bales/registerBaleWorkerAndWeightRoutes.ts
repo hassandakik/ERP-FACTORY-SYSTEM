@@ -2,7 +2,7 @@
 import type { Express, Request, Response } from "express";
 import { lineAmount, parseMoneyInput, toMoney } from "../../../lib/money";
 import { logAudit } from "../../helpers/auditHelpers";
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
 import { db, type DbTransaction } from "../../../db";
@@ -201,7 +201,7 @@ export async function correctBaleWeightTx(
     .from(factoryBales)
     .where(and(eq(factoryBales.id, id), eq(factoryBales.companyId, companyId)));
 
-  if (!bale) throw new Error("Bale not found");
+  if (!bale) throw new HttpError(404, `Bale #${id} was not found in this company`);
 
   // Exact weight x rate, rounded once: 3.000 kg at 1.115 is 3.35, not 3.34.
   const newTotalCost = lineAmount(newWeightStr, bale.costPerKg).toFixed(2);

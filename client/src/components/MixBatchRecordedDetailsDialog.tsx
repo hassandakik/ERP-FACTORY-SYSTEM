@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { formatNumber } from "@/lib/formatNumber";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -100,9 +101,9 @@ export function MixBatchRecordedDetailsDialog({
             <Skeleton className="h-24 w-full" />
           </div>
         ) : errorMessage || sourcesError ? (
-          <p role="alert" className="py-4 text-sm text-destructive">
+          <ErrorText role="alert" className="py-4 text-sm text-destructive">
             {errorMessage || t("mixbatches.unableLoadRecorded")}
-          </p>
+          </ErrorText>
         ) : (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-3 text-sm">

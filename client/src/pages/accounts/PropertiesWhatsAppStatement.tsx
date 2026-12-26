@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { SearchField } from "@/components/ui/search-field";
 import { CalendarClock, Check, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -83,9 +84,9 @@ export function PropertiesWhatsAppStatement({
           </DialogHeader>
 
           {settingsError && (
-            <p className="text-sm text-destructive">
+            <ErrorText className="text-sm text-destructive">
               {settingsError instanceof Error ? settingsError.message : t("accounts.unableLoadAccount")}
-            </p>
+            </ErrorText>
           )}
 
           <div className="space-y-4 py-2">

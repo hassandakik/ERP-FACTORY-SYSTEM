@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -135,9 +136,9 @@ export function SupplierTransferPreviewPanel(props: {
         {run.isPending ? t("poimport.revalidatingEvidence") : t("poimport.previewSupplierTransferJournal")}
       </Button>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       {plan && (
         <>

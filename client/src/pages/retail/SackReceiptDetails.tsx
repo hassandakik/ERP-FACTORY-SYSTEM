@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { SackManagementModel } from "./useSackManagement";
 import type { Intake } from "./useSackIntakeQueries";
 import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
@@ -127,9 +128,9 @@ export function SackReceiptDetails({ model }: { model: SackManagementModel }) {
             <SackReceiptReversal record={detail.data} model={model} />
             <SackReceiptHistory record={detail.data} model={model} />
             {error && (
-              <p role="alert" className="text-sm text-destructive">
+              <ErrorText role="alert" className="text-sm text-destructive">
                 {error}
-              </p>
+              </ErrorText>
             )}
           </>
         )

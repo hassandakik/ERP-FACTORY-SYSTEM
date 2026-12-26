@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -123,9 +124,9 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
           )}
           {query.isPending && <p className="text-sm text-muted-foreground">{t("poimport.loadingPurchaseOrders")}</p>}
           {query.isError && (
-            <p role="alert" className="text-destructive">
+            <ErrorText role="alert" className="text-destructive">
               {query.error.message}
-            </p>
+            </ErrorText>
           )}
           {query.data && (
             <details className="rounded-md border p-3 space-y-3">

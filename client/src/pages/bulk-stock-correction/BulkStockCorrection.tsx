@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { type SetStateAction, type Dispatch, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -164,9 +165,9 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
         <p className="text-sm text-muted-foreground">{t("bulk-stock-correction.useMmDdYyyy")}</p>
       </Card>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       {receipt && <CompletedUnitsCard receipt={receipt} />}
       {rows.length > 0 && (
@@ -234,14 +235,14 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
             </Table>
           </div>
           {duplicate && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {t("bulk-stock-correction.duplicateOriginal")}
-            </p>
+            </ErrorText>
           )}
           {!valid && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {t("bulk-stock-correction.everyNonzeroRemoval")}
-            </p>
+            </ErrorText>
           )}
           <p className="text-sm">{t("bulk-stock-correction.confirmingReduces")}</p>
           <Button variant="outline" disabled={busy || !preview.length} onClick={() => setPreview([])}>

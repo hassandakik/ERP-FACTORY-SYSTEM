@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { privilegedConcurrencyLimit, privilegedReadRateLimit } from "../../middleware/privilegedEndpointSecurity";
 import { buildImportCycleDiagnostics } from "./importCycleDiagnosticAnalysis";
@@ -31,7 +31,7 @@ export function registerImportCycleDiagnosticRoutes(app: Express) {
         res.json(diagnostics);
       } catch (error: unknown) {
         logger.error("Import cycle diagnostics error:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

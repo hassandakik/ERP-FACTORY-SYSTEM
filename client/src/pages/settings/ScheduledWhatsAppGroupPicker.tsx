@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -128,11 +129,11 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
         )}
       </div>
       {chatsFailed && (
-        <p className="text-sm text-destructive">
+        <ErrorText className="text-sm text-destructive">
           {tNode("settings-whatsapp.unableToLoadWhatsapp", {
             value: chatsError instanceof Error ? chatsError.message : t("settings-whatsapp.checkYourGreenApi"),
           })}
-        </p>
+        </ErrorText>
       )}
       {!loadingChats && !chatsFailed && chatsFetched && !providerGroups.length && (
         <p className="text-sm text-muted-foreground">

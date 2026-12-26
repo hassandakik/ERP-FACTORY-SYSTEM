@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { PressingHistoryPeriodButtons } from "./PressingHistoryPeriodButtons";
 import { PressingHistoryDateRange } from "./PressingHistoryDateRange";
 // Extracted from ./PressingHistoryReport.tsx to keep that module under the source-size cap.
@@ -147,9 +148,9 @@ export function PressingHistoryReportPressingReportFilters({
         )}
       </MobileFilters>
       {invalidDates && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
+        <ErrorText role="alert" className="mt-2 text-sm text-destructive">
           {t("factory-production.fromDateTimeCannot")}
-        </p>
+        </ErrorText>
       )}
       {filters.status !== "active" && (
         <p className="mt-2 text-xs text-muted-foreground">{t("factory-production.kpiTotalsCountConfirmed")}</p>

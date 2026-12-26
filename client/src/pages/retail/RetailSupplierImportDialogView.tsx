@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./RetailSupplierImportDialog.tsx to keep that module under the source-size cap.
 import { RetailLabelPrintDialog } from "./retailLabels";
 import { RetailSupplierImportHistory } from "./RetailSupplierImportHistory";
@@ -168,7 +169,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
           )}
           {uploadProgress && <p className="text-xs text-muted-foreground">{uploadProgress}</p>}
           {postingError && (
-            <div role="alert" className="space-y-2 rounded-md border border-destructive/40 p-3 text-sm">
+            <ErrorText role="alert" className="space-y-2 rounded-md border border-destructive/40 p-3 text-sm">
               <div className="flex items-center gap-2 text-destructive">
                 <AlertTriangle className="h-4 w-4" />
                 <strong>
@@ -193,7 +194,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
                   </Button>
                 </>
               )}
-            </div>
+            </ErrorText>
           )}
           {purchaseResult && (
             <div className="rounded-md border p-3 text-sm">

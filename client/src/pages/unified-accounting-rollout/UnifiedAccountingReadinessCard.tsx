@@ -1,4 +1,5 @@
 // Extracted from ./UnifiedAccountingRollout.tsx
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import type { Readiness } from "@/pages/unified-accounting-rollout/UnifiedAccountingRolloutTypes";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -62,9 +63,9 @@ export function UnifiedAccountingReadinessCard({ d }: { d: Readiness }) {
           </p>
         )}
         {d.blockers.map((msg, i) => (
-          <p role="alert" key={i} className="text-sm text-destructive">
+          <ErrorText role="alert" key={i} className="text-sm text-destructive">
             • {msg}
-          </p>
+          </ErrorText>
         ))}
         {d.warnings.map((msg, i) => (
           <p key={i} className="text-sm text-muted-foreground">

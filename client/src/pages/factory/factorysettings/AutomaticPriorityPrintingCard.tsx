@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -68,12 +69,12 @@ export function AutomaticPriorityPrintingCard() {
   const enabled = data?.enabled === true;
   const renderButton = () =>
     isError ? (
-      <div className="flex items-center justify-between gap-2 text-sm text-destructive" role="alert">
+      <ErrorText className="flex items-center justify-between gap-2 text-sm text-destructive" role="alert">
         <span>{t("factory-setup.unableToReadThe")}</span>
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
           {t("factory-setup.retry")}
         </Button>
-      </div>
+      </ErrorText>
     ) : isPending || !companyId ? (
       <p className="text-xs text-muted-foreground">{t("factory-setup.loadingCompanySetting")}</p>
     ) : !canEdit ? (

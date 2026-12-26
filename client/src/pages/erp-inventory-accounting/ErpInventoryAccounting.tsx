@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 /**
  * Phase 6 ERP inventory and COGS ledger bridge.
@@ -95,9 +96,9 @@ export default function ErpInventoryAccounting() {
             </Button>
           </div>
           {audit.isError && (
-            <p className="text-sm text-destructive" role="alert">
+            <ErrorText className="text-sm text-destructive" role="alert">
               {(audit.error as Error).message}
-            </p>
+            </ErrorText>
           )}
           {current && (
             <>
@@ -265,7 +266,7 @@ function renderPolicyAndCutover({
         <p>
           <ErpInventoryAccountingMessage k="erp-inventory-accounting.inventoryIsValuedAt" />
         </p>
-        {readiness.isError && <p className="text-destructive">{(readiness.error as Error).message}</p>}
+        {readiness.isError && <ErrorText className="text-destructive">{(readiness.error as Error).message}</ErrorText>}
         {readiness.data && (
           <>
             <p>

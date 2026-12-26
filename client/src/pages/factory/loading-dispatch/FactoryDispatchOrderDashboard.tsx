@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { AlertTriangle, Loader2, ShieldCheck } from "lucide-react";
 import { PillTabButton, TabsList } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -100,10 +101,10 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
           </p>
         )}
         {info.isError && (
-          <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-xs text-destructive-soft-foreground">
+          <ErrorText className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-xs text-destructive-soft-foreground">
             <AlertTriangle className="me-1.5 inline h-4 w-4" />
             {info.error instanceof Error ? info.error.message : t("factory-loading.unableToLoadOrder")}
-          </div>
+          </ErrorText>
         )}
         {value && (
           <>

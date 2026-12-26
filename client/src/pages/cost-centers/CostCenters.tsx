@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -103,9 +104,9 @@ export default function CostCenters() {
       </div>
       <p className="text-xs text-muted-foreground">{t("cost-centers.costCentersGroup")}</p>
       {isError && (
-        <p role="alert" className="text-destructive text-sm">
+        <ErrorText role="alert" className="text-destructive text-sm">
           {tNode("cost-centers.couldNotLoadCost", { errorMessage: errorMessage(error) })}
-        </p>
+        </ErrorText>
       )}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4">
         <Card>

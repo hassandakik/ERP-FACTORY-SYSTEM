@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import type { HistoricalOtwCandidate } from "./HistoricalOtwPreviewTypes";
 import { saveJson, signed, type CutoverBaseline, type CutoverPreview } from "./PropertiesCutoverAuditTypes";
@@ -302,9 +303,9 @@ export function CutoverCaptureControls({
         )}
       </div>
       {error && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
     </>
   );

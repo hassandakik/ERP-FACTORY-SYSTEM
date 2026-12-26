@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
@@ -128,9 +129,9 @@ function ChatChoices({
         </p>
       )}
       {chats.error && (
-        <p role="alert" className="text-destructive text-center py-4">
+        <ErrorText role="alert" className="text-destructive text-center py-4">
           {chats.error.message}
-        </p>
+        </ErrorText>
       )}
       {chats.data && shown.length === 0 && (
         <p className="text-muted-foreground text-center py-4">{t("factory-setup.noChatsFound")}</p>

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -112,9 +113,9 @@ export default function TicketConversation({
       </Button>
       {detail.isLoading && <p role="status">{t("tickets.ticketConversation.loadingTicket")}</p>}
       {detail.isError && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {(detail.error as Error).message}
-        </p>
+        </ErrorText>
       )}
       {current && (
         <>
@@ -289,9 +290,9 @@ export default function TicketConversation({
         </>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
     </section>
   );

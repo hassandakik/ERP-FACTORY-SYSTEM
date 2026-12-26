@@ -7,7 +7,7 @@
 import { supplierMixHistoryList } from "../../../services/factory/supplierMixHistoryList";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../../lib/httpHandlers";
 import { logAudit } from "../../helpers/auditHelpers";
 import { isPerpetualInventoryActive } from "../../../services/accounting/perpetualInventory/cutover";
 import { logger } from "../../../lib/logger";
@@ -73,7 +73,7 @@ export function registerFactoryMixBatchConsumeRoutes(app: Express) {
                 )
               )
               .for("update");
-            if (!batch) throw new Error(`Batch ${batchId} not found`);
+            if (!batch) throw new HttpError(404, `Batch ${batchId} not found`);
 
             // Decimal arithmetic (wave 11): the carry-forward batch takes exactly
             // the leftover kg at exactly the closed batch's cost per kg, so

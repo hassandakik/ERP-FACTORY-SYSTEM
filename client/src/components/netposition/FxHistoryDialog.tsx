@@ -2,6 +2,7 @@
  * Shared read-only company-wide FX report. Totals come from Net Position;
  * historical activity is evidence, not realized profit or fabricated postings.
  */
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -233,9 +234,9 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
             </div>
           )}
           {active.error && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {tNode("dashboard.couldNotLoadComplete", { message: (active.error as Error).message })}
-            </p>
+            </ErrorText>
           )}
           {tab === "accounts" ? <FxAccountList view={view.accountList} /> : <FxActivityHistory view={view.history} />}
         </div>

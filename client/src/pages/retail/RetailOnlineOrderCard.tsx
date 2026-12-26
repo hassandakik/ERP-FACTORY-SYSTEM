@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { RetailOnlineOrderFulfillment } from "./RetailOnlineOrderFulfillment";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -119,9 +120,9 @@ export function RetailOnlineOrderCard({
         setError={setError}
       />
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
     </article>
   );

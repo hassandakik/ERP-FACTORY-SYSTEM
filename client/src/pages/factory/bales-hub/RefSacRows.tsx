@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState, type FormEvent } from "react";
 import { ZodError } from "zod";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -112,9 +113,9 @@ export function RefSacRows({
             />
           </div>
           {error && (
-            <p role="alert" className="break-words text-sm text-destructive">
+            <ErrorText role="alert" className="break-words text-sm text-destructive">
               {error}
-            </p>
+            </ErrorText>
           )}
           <div className="flex flex-wrap gap-2">
             <Button

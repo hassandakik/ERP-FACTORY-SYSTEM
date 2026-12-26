@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -90,9 +91,9 @@ export function NotificationPushPreferencesControl() {
       <div className="mt-2 space-y-2">
         {isPending && <p className="text-xs text-muted-foreground">{t("panels.loadingPreferences")}</p>}
         {isError && (
-          <p role="alert" className="text-xs text-destructive">
+          <ErrorText role="alert" className="text-xs text-destructive">
             {t("panels.couldNotLoadPush")}
-          </p>
+          </ErrorText>
         )}
         {data &&
           CONTROLS.map(({ key, label }) => (
@@ -113,9 +114,9 @@ export function NotificationPushPreferencesControl() {
           ))}
         <p className="text-xs text-muted-foreground">{t("panels.mutingAffectsPushAll")}</p>
         {save.isError && (
-          <p role="alert" className="text-xs text-destructive">
+          <ErrorText role="alert" className="text-xs text-destructive">
             {t("panels.couldNotSave")}
-          </p>
+          </ErrorText>
         )}
       </div>
     </details>

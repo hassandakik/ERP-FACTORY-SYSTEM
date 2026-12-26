@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -98,9 +99,9 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
         })}
         <LocalChargeFields accountPicker={accountPicker} costs={costs} sp={sp} />
         {(sp.accountsError || sp.statusError) && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {t("offload.somePaymentAccountsCould")}
-          </p>
+          </ErrorText>
         )}
         {costs.invoiceCharges.length > 0 && (
           <div className="border-t pt-2 space-y-1 text-xs" data-testid="sp-invoice-charges">
@@ -124,9 +125,9 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
           testId="select-sp-offload-location"
         />
         {sp.locationsError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {t("offload.locationsCouldNotBe")}
-          </p>
+          </ErrorText>
         )}
       </div>
       <OffloadCalculationSummary

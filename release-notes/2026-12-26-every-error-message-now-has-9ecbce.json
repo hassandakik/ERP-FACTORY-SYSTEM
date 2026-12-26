@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "created": "2026-12-26T00:59:52.832Z",
+  "changes": [
+    "Every error message now has an info button that explains what happened, which bale, container or record is involved, why, and the steps to fix it, in English, Arabic and French.",
+    "Bale scans that are refused name the loading, invoice or dispatch batch holding the bale, and who scanned it.",
+    "Clear reasons are no longer replaced by 'An unexpected error occurred', and administrators can see the most frequent errors in System Diagnostics."
+  ]
+}

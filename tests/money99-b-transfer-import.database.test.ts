@@ -29,9 +29,15 @@ const noticeFailure = () => vi.spyOn(logger, "error").mockImplementation(() => l
 async function noticeReported(errors: ReturnType<typeof noticeFailure>) {
   await vi.waitFor(() =>
     expect(errors).toHaveBeenCalledWith("[TransferWA] Failed to send:", {
-      error: expect.stringContaining("transfer_wa_group_chat_id"),
+      error: expect.stringMatching(/^The database did not finish\./),
     })
   );
+  // The log keeps the refused statement that the notice's own line no longer repeats.
+  expect(errors).toHaveBeenCalledWith("Database refused a request", {
+    module: "db",
+    action: "failedQuery",
+    error: expect.objectContaining({ message: expect.stringContaining("transfer_wa_group_chat_id") }),
+  });
 }
 
 describe("transfer spreadsheet preview", () => {

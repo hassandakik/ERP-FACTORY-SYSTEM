@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { formatFixed } from "@/lib/format";
 import { voidAsync } from "@shared/voidAsync";
 import { renderInvoiceSearch } from "./renderInvoiceSearch";
@@ -222,12 +223,12 @@ export default function FactoryFinalizedSaleReturns() {
 function RetryNote({ model }: { model: ReturnType<typeof useFactoryFinalizedSaleReturnsState> }) {
   const { t } = useModuleTranslation(factorySetupCatalog);
   return (
-    <p role="alert" className="text-destructive">
+    <ErrorText role="alert" className="text-destructive">
       {model.historyQuery.error?.message}{" "}
       <Button variant="outline" size="sm" onClick={() => void model.historyQuery.refetch()}>
         {t("factory-setup.retry")}
       </Button>
-    </p>
+    </ErrorText>
   );
 }
 

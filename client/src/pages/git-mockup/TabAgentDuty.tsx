@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -164,9 +165,9 @@ export function TabAgentDuty() {
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
             <div className="font-semibold">{t("git-mockup.failedToLoadAgent")}</div>
-            <div className="text-xs mt-0.5 text-destructive-soft-foreground">
+            <ErrorText className="text-xs mt-0.5 text-destructive-soft-foreground">
               {(error as Error)?.message ?? t("git-mockup.networkOrServerError")}
-            </div>
+            </ErrorText>
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 // Extracted from ./AgentStatementPanel.tsx to keep that module under the source-size cap.
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useRef } from "react";
 import { ArrowDownRight, ArrowUpRight, Flag, Layers3 } from "lucide-react";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -240,9 +241,9 @@ function AgentNativeFxWallet({ fxWallet }: { fxWallet: NonNullable<AgentStatemen
       </div>
       <p className="text-xs text-muted-foreground">{t("agents.nativeCurrencyBalanceIsSeparateFrom")}</p>
       {!fxWallet.synchronized && (
-        <p role="alert" className="text-xs text-destructive">
+        <ErrorText role="alert" className="text-xs text-destructive">
           {t("agents.accountAndFxWalletMismatchSettlements")}
-        </p>
+        </ErrorText>
       )}
     </div>
   );

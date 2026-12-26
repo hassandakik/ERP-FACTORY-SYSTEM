@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./PressingHistoryReport.tsx to keep that module under the source-size cap.
 import { LayoutList, List, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -197,9 +198,9 @@ export function PressingHistoryReportSection({
       </div>
       {report.isLoading && <p className="text-sm text-muted-foreground">{t("factory-production.loadingScans")}</p>}
       {report.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {formatError(report.error)}
-        </p>
+        </ErrorText>
       )}
       {filters.mode === "detailed" ? (
         <DataTable

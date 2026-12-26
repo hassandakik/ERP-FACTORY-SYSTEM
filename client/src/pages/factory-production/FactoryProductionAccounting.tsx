@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { FactoryProductionAccountingExport } from "./FactoryProductionAccountingExport";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
@@ -80,9 +81,9 @@ export default function FactoryProductionAccounting() {
         </CardContent>
       </Card>
       {query.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {(query.error as Error).message}
-        </p>
+        </ErrorText>
       )}
       {query.isLoading && (
         <p className="text-sm text-muted-foreground">{factoryBooksText("factory-books.loadingFactoryAccounting")}</p>

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./RemoteKeyboardControllerOverlay.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -152,9 +153,9 @@ export function RemoteKeyboardControllerOverlay() {
       >
         {keyboardCapture}
         {error ? (
-          <p className="mt-2 text-xs text-red-300" role="alert">
+          <ErrorText className="mt-2 text-xs text-red-300" role="alert">
             {error}
-          </p>
+          </ErrorText>
         ) : null}
       </section>,
       portalHost
@@ -197,9 +198,9 @@ export function RemoteKeyboardControllerOverlay() {
         {statusLabel && <span className="shrink-0">{statusLabel}</span>}
       </div>
       {error && (
-        <p className="mt-2 text-xs text-destructive" role="alert">
+        <ErrorText className="mt-2 text-xs text-destructive" role="alert">
           {error}
-        </p>
+        </ErrorText>
       )}
     </section>
   );

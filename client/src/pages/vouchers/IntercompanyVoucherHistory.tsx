@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -127,9 +128,9 @@ export default function IntercompanyVoucherHistory({
         <div className="space-y-3">
           {history.isLoading && <p className="text-sm text-muted-foreground">{t("vouchers.loadingLinkedVouchers")}</p>}
           {history.isError && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {history.error.message}
-            </p>
+            </ErrorText>
           )}
           {history.data?.history.length === 0 && (
             <p className="text-sm text-muted-foreground">{t("vouchers.noLinkedPaymentsRecorded")}</p>

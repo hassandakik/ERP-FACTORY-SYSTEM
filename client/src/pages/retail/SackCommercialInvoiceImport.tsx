@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { SackProductionCost } from "./SackProductionCost";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -176,9 +177,9 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
       </div>
       {reading && <p>{t("retail.invoiceImport.readingInvoice")}</p>}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       {invoiceBatch && (
         <>
@@ -189,9 +190,9 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
             <>
               <SackInvoiceTable model={model} sacks={invoiceBatch.sacks} disabled={disabled} onEdit={editSack} />
               {!validSackInvoiceBatch(invoiceBatch) && (
-                <p role="alert" className="text-sm text-destructive">
+                <ErrorText role="alert" className="text-sm text-destructive">
                   {t("retail.invoiceImport.validNames")}
-                </p>
+                </ErrorText>
               )}
               <p className="text-sm text-muted-foreground">{t("retail.invoiceImport.editBarcodes")}</p>
             </>

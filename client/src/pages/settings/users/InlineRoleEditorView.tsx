@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./InlineRoleEditor.tsx to keep that module under the source-size cap.
 import type { RolePreset } from "./InlineRoleEditorROLE_PRESETS";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -285,13 +286,13 @@ function RoleEditorNotices({
         </p>
       )}
       {outsideActiveCompany && (
-        <p
+        <ErrorText
           className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
           role="alert"
           data-testid="role-company-scope-warning"
         >
           {t("settings-users.switchToThisCompany")}
-        </p>
+        </ErrorText>
       )}
       {isTester && <p className="text-sm text-muted-foreground">{t("settings-users.erpTesterCanBe")}</p>}
     </>

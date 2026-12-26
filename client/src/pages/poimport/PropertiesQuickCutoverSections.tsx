@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./PropertiesQuickCutoverReview.tsx: presentational review sections.
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
@@ -188,9 +189,9 @@ export function QuickCutoverPreviewSummary({ v, clear }: { v: CompactPreview; cl
         </p>
       )}
       {!!v.heldSupplierIds.length && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {tNode("poimport.heldSupplierIds", { heldSupplierIds: v.heldSupplierIds.join(", ") })}
-        </p>
+        </ErrorText>
       )}
       {[...v.groupHolds, ...v.parentHolds].map((h, i) => (
         <p key={i} className="text-destructive">

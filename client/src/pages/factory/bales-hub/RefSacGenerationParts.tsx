@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./RefSacGenerationForm.tsx to keep each function within the architecture size targets.
 import { useRef, useState, type FormEvent } from "react";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -173,15 +174,15 @@ export function RefSacBatchMessages({
   return (
     <>
       {showExceeds && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {t("factory-stock.thisBatchExceedsThe")}
-        </p>
+        </ErrorText>
       )}
       {showInvalid && <p className="text-sm text-muted-foreground">{t("factory-stock.eachSackNeedsPositive")}</p>}
       {localError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {localError}
-        </p>
+        </ErrorText>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { labelSet } from "@/i18n/labelSet";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
@@ -96,9 +97,9 @@ export function ContainerExtraExcelPanel({
       <ImportByExcelSection setError={setError} />
       <SelectAdditionalItemsExcelSection busy={busy} openFile={openFile} />
       {error && (
-        <p role="alert" className="rounded-lg border border-destructive/30 p-2 text-xs text-destructive">
+        <ErrorText role="alert" className="rounded-lg border border-destructive/30 p-2 text-xs text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       {rows.length > 0 && (
         <div className="space-y-2">
@@ -107,9 +108,9 @@ export function ContainerExtraExcelPanel({
             {tNode("factory-containers.balesUnpriced", { unpriced })}
           </p>
           {unknown.length > 0 && (
-            <p role="alert" className="text-xs text-destructive">
+            <ErrorText role="alert" className="text-xs text-destructive">
               {t("factory-containers.unknownArticleCodes")} {unknown.map((r) => r.articleCode).join(", ")}
-            </p>
+            </ErrorText>
           )}
           <BaleSection rows={rows} priceOf={priceOf} setRows={setRows} />
           <div className="flex items-center justify-between gap-2">

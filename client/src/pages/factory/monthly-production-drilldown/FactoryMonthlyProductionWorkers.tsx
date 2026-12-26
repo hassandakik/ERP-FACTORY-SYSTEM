@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { Worker } from "@/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionWorkersParts";
 // Extracted from ./FactoryMonthlyProductionDrilldown.tsx to keep that module under the source-size cap.
 import { Users } from "lucide-react";
@@ -73,12 +74,12 @@ export function FactoryMonthlyProductionWorkers() {
       ) : isLoading ? (
         <p className="rounded-lg border p-8 text-muted-foreground">{t("factory-production.loadingWorkerProduction")}</p>
       ) : error ? (
-        <div className="rounded-lg border p-8 text-destructive">
+        <ErrorText className="rounded-lg border p-8 text-destructive">
           {error instanceof Error ? error.message : t("factory-production.unableToLoadWorkers")}
           <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
             {t("factory-production.retry")}
           </Button>
-        </div>
+        </ErrorText>
       ) : (
         data && (
           <>

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./PosWhatsAppSection.tsx
 import { Button } from "@/components/ui/button";
 import {
@@ -131,14 +132,14 @@ export function PosWhatsAppGroupDialog({
                 {!selectedChatId && <Check className="h-4 w-4 ms-auto text-success-soft-foreground" />}
               </button>
               {chatsError && (
-                <p className="text-center text-destructive text-sm py-3 px-3">
+                <ErrorText className="text-center text-destructive text-sm py-3 px-3">
                   {tNode("settings-whatsapp.couldNotLoadWhatsapp", {
                     value:
                       chatsErrorDetail instanceof Error
                         ? chatsErrorDetail.message
                         : t("settings-whatsapp.connectionFailed"),
                   })}
-                </p>
+                </ErrorText>
               )}
               {!chatsError && filteredChats.length === 0 && (
                 <p className="text-center text-muted-foreground text-sm py-4 px-3">

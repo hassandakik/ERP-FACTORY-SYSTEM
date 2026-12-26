@@ -1,4 +1,5 @@
 // Extracted from ./CostCenterHistorical.tsx to keep that module under the source-size cap.
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { formatFixed } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,9 +34,9 @@ export function CostCenterHistoricalReconciliation({
       <p className="text-xs text-muted-foreground">{t("financial.controlTotalsCover")}</p>
       {reconLoading && <p className="text-sm text-muted-foreground">{t("financial.readingSourceControl")}</p>}
       {reconError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {err(reconErrorText)}
-        </p>
+        </ErrorText>
       )}
       {reconciliation && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
@@ -56,9 +57,9 @@ export function CostCenterHistoricalReconciliation({
             <p className="font-mono font-semibold">{formatFixed(reconciliation.unallocatedUsd)}</p>
           </div>
           {reconciliation.overallocatedSources > 0 && (
-            <p role="alert" className="text-sm text-destructive col-span-full">
+            <ErrorText role="alert" className="text-sm text-destructive col-span-full">
               {tNode("financial.sourceAllocations", { overallocatedSources: reconciliation.overallocatedSources })}
-            </p>
+            </ErrorText>
           )}
         </div>
       )}

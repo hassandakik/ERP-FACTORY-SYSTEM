@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { labelSet } from "@/i18n/labelSet";
 import { DispatchHistoryFilters, type DashboardState } from "./DispatchHistoryFilters";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
@@ -108,9 +109,9 @@ export function DispatchDashboardHistoryPanel({
         </p>
       )}
       {history.isError && (
-        <p className="rounded-lg border border-destructive-soft-border p-3 text-xs text-destructive">
+        <ErrorText className="rounded-lg border border-destructive-soft-border p-3 text-xs text-destructive">
           {history.error instanceof Error ? history.error.message : t("factory-loading.unableToReadActivity")}
-        </p>
+        </ErrorText>
       )}
       {rules.controls}
       {history.hasNextPage && (

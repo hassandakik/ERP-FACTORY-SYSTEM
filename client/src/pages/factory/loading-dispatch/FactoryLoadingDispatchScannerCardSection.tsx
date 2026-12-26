@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { RefetchOptions, QueryObserverResult } from "@tanstack/react-query";
 import type {
   ScanHistoryResponse,
@@ -221,9 +222,9 @@ export function FactoryLoadingDispatchScannerCardSection({
 function renderError(isError: boolean, error: Error | null) {
   return (
     isError && (
-      <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground">
+      <ErrorText className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground">
         {error instanceof Error ? error.message : <FactoryLoadingMessage k="factory-loading.unableToFetchScans" />}
-      </div>
+      </ErrorText>
     )
   );
 }

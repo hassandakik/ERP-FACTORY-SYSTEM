@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 /** What the records can and cannot prove about a past date. */
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { HistoricalAccountingSection } from "./useHistoricalAccountingState";
@@ -53,7 +54,7 @@ export function ReplayedStockCard({ asOf, stock }: Pick<HistoricalState, "asOf" 
       <CardContent className="space-y-3">
         {!asOf && <p className="text-sm text-muted-foreground">{t("historical.selectAnExplicitAs")}</p>}
         {asOf && stock.isFetching && <p className="text-sm">{t("historical.loadingErpStockReplay")}</p>}
-        {stock.isError && <p className="text-sm text-destructive">{(stock.error as Error).message}</p>}
+        {stock.isError && <ErrorText className="text-sm text-destructive">{(stock.error as Error).message}</ErrorText>}
         {stock.data && (
           <>
             <div className="grid grid-cols-2 gap-3">

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 /**
  * Factory Daybook allocation surface.
  *
@@ -68,9 +69,9 @@ export function FactoryDaybookCostCenters({ entry }: { entry: DaybookEntry }) {
       </div>
       {isLoading && <p className="text-xs text-muted-foreground">{t("factory-books.loadingAllocations")}</p>}
       {isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {t("factory-books.thisEntryIsNot")}
-        </p>
+        </ErrorText>
       )}
       {data && (
         <div className="flex flex-wrap gap-3 justify-between items-center">

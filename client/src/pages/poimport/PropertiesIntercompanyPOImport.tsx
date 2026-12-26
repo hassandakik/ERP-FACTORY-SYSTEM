@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { ImportContainer } from "./PropertiesIntercompanyPOImportTypes";
 import { Download, PackageCheck, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -92,9 +93,9 @@ export default function PropertiesIntercompanyPOImport() {
       </PageHeader>
 
       {setupError && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {(setupError as Error).message}
-        </p>
+        </ErrorText>
       )}
       {setupLoading && <p className="text-sm text-muted-foreground">{copy.parsing}</p>}
 

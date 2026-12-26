@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./ProductionBonusWeeklyPreviewPanel.tsx
 import { ShieldAlert } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -95,12 +96,12 @@ export function ProductionBonusWeeklyPreviewTable({
       </div>
       <SelectedMethodSettingsVersionNote data={data} />
       {data.globalIssues.length > 0 && (
-        <p role="alert" className="flex items-start gap-2 text-xs text-destructive">
+        <ErrorText role="alert" className="flex items-start gap-2 text-xs text-destructive">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           {tNode("factory-production.weeklyAmountsAreBlocked", {
             globalIssues: data.globalIssues.map(formatReason).join(", "),
           })}
-        </p>
+        </ErrorText>
       )}
       <div className="overflow-x-auto rounded-md border">
         <MobileCardsTable className="w-full text-sm">

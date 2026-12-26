@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardList, RefreshCw } from "lucide-react";
@@ -97,14 +98,14 @@ export function PermissionChangeAudit() {
           </p>
         )}
         {audit.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {tNode("settings-users.checkTheShadowDatabase", { message: audit.error.message })}
-          </p>
+          </ErrorText>
         )}
         {audit.data && audit.data.companyId !== companyId && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {t("settings-users.companyContextChangedRefresh")}
-          </p>
+          </ErrorText>
         )}
         {audit.isSuccess && records.length === 0 && (
           <p className="text-sm text-muted-foreground">{t("settings-users.noStagedPermissionChanges")}</p>

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -51,11 +52,13 @@ export default function SupplierProfitReconciliation() {
             <SupplierProfitFilters state={state} />
           </Card>
 
-          {optionsQuery.isError && <p className="text-sm text-destructive">{(optionsQuery.error as Error).message}</p>}
+          {optionsQuery.isError && (
+            <ErrorText className="text-sm text-destructive">{(optionsQuery.error as Error).message}</ErrorText>
+          )}
           {reportQuery.isError && (
-            <p className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
+            <ErrorText className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
               {(reportQuery.error as Error).message}
-            </p>
+            </ErrorText>
           )}
           {!validRange && <p className="text-sm text-destructive">{t("supplier-profit-review.chooseAValidDate")}</p>}
           {reportQuery.isLoading && supplierId && (

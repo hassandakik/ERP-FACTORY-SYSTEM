@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { printLabel, isPrintDisabled } from "./retailPrintStatus";
 import { type SetStateAction, type Dispatch, useEffect, useState } from "react";
 import { Printer } from "lucide-react";
@@ -147,9 +148,9 @@ export function RetailLabelPrintDialog({
         </p>
       )}
       {printError && (
-        <p role="alert" className="break-words text-sm text-destructive">
+        <ErrorText role="alert" className="break-words text-sm text-destructive">
           {printError}
-        </p>
+        </ErrorText>
       )}
       {ready && <p className="text-sm">{t("retail.retailLabels.labelsReadyIfThePrintDialog")}</p>}
     </div>

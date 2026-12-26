@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { RoleMatrixStats } from "./RoleMatrixStats";
 import { AlertTriangle, Check, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -158,9 +159,9 @@ export function RolePermissionMatrix() {
       />
       <p className="text-xs text-muted-foreground">{t("settings-users.previewBeforeSavingChanges")}</p>
       {changes.length > MAX_BATCH && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {t("settings-users.tooManyChangesSave")}
-        </p>
+        </ErrorText>
       )}
       <Button
         className="min-h-11 w-full sm:w-auto"
@@ -176,24 +177,24 @@ export function RolePermissionMatrix() {
       <RolePermissionHeading selectedCompany={selectedCompany} />
       <CardContent className="min-w-0 space-y-4 px-3 sm:px-6">
         {!companyId && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {t("settings-users.selectACompanyBefore")}
-          </p>
+          </ErrorText>
         )}
         {catalog.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {errorText(catalog.error)}
-          </p>
+          </ErrorText>
         )}
         {roles.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {tNode("settings-users.theSeparateDatabaseMigration", { errorText: errorText(roles.error) })}
-          </p>
+          </ErrorText>
         )}
         {roles.data && catalog.data && !companyMatches && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {t("settings-users.activeCompanyMismatchSwitch")}
-          </p>
+          </ErrorText>
         )}
         {notice && (
           <p role="status" className="rounded-md border p-3 text-sm">

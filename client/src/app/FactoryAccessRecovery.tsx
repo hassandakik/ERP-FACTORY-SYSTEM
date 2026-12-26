@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { RecoveryLabel } from "@/i18n/catalog/factory-access-recovery";
 import { useState, type ComponentProps } from "react";
 import { useLocation } from "wouter";
@@ -91,9 +92,9 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
             onClick={() => void run(onLogout)}
           />
           {error && (
-            <p className="text-sm text-destructive" role="alert">
+            <ErrorText className="text-sm text-destructive" role="alert">
               {error}
-            </p>
+            </ErrorText>
           )}
         </div>
       }

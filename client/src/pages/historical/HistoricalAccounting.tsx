@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { useHistoricalAccountingState } from "./useHistoricalAccountingState";
 import { HistoricalAccountingHeader } from "./HistoricalAccountingHeader";
@@ -49,9 +50,9 @@ export default function HistoricalAccounting() {
         stock={stock}
       />
       {report.isError && (
-        <p role="alert" className="text-destructive text-sm">
+        <ErrorText role="alert" className="text-destructive text-sm">
           {(report.error as Error).message}
-        </p>
+        </ErrorText>
       )}
       {report.isLoading && (
         <p className="text-sm text-muted-foreground">{t("historical.loadingDatedLedgerEvidence")}</p>

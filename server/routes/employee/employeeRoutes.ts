@@ -1,3 +1,4 @@
+import { refusalBody } from "../../lib/httpError";
 import { resolveEmployeeSalaryFields } from "./employeeSalaryCurrency";
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
@@ -132,7 +133,7 @@ export function registerEmployeeRoutes(app: Express) {
         // Check for duplicate code if manually provided
         const existing = await storage.getEmployeeByCode(parsed.code);
         if (existing) {
-          return res.status(400).json({ message: "Employee code already exists" });
+          return res.status(400).json(refusalBody("Employee code already exists", { code: parsed.code }));
         }
         resolvedCode = parsed.code;
       }

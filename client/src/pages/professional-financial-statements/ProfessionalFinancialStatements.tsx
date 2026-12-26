@@ -1,4 +1,5 @@
 /** Phase 11 — company financial statement presentation, export and drill-down. */
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -47,9 +48,9 @@ export default function ProfessionalFinancialStatements() {
         setCompare={setCompare}
       />
       {data.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {(data.error as Error).message}
-        </p>
+        </ErrorText>
       )}
       {data.isLoading && (
         <p className="text-sm text-muted-foreground">

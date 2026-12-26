@@ -6,6 +6,7 @@
  * Presentation only. Each Daybook keeps its own data source, columns, row
  * renderer, permissions and exports; the frame receives values and handlers.
  */
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { ReactNode } from "react";
 import { BookOpen, ClipboardList, EyeOff, History, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -277,7 +278,7 @@ export function DaybookTableState({
   if (errorMessage) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-center" role="alert" data-testid="daybook-error">
-        <p className="text-sm text-destructive">{errorMessage}</p>
+        <ErrorText className="text-sm text-destructive">{errorMessage}</ErrorText>
         {onRetry && (
           <Button variant="outline" size="sm" onClick={onRetry} data-testid="button-daybook-retry">
             {t("daybook.tryAgain")}

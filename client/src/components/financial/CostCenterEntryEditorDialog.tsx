@@ -1,4 +1,5 @@
 // Extracted from ./VoucherCostCenters.tsx
+import { ErrorText } from "@/components/error-help/ErrorText";
 import Decimal from "decimal.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -107,9 +108,9 @@ export function CostCenterEntryEditorDialog({
         {loadingSource || loadingCatalog ? (
           <p className="text-sm text-muted-foreground">{t("financial.loadingAllocation")}</p>
         ) : sourceError ? (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {apiError(sourceError)}
-          </p>
+          </ErrorText>
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 text-sm rounded-md bg-muted/40 p-3">
@@ -233,19 +234,19 @@ export function CostCenterEntryEditorDialog({
               </span>
             </div>
             {duplicated && (
-              <p role="alert" className="text-sm text-destructive">
+              <ErrorText role="alert" className="text-sm text-destructive">
                 {t("financial.selectEachCostCenter")}
-              </p>
+              </ErrorText>
             )}
             {includesArchived && (
-              <p role="alert" className="text-sm text-destructive">
+              <ErrorText role="alert" className="text-sm text-destructive">
                 {t("financial.archivedCenters")}
-              </p>
+              </ErrorText>
             )}
             {remainder.lt(0) && (
-              <p role="alert" className="text-sm text-destructive">
+              <ErrorText role="alert" className="text-sm text-destructive">
                 {t("financial.allocatedAmount")}
-              </p>
+              </ErrorText>
             )}
             {canEdit && (
               <div className="space-y-1.5">

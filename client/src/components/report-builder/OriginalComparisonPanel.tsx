@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -190,9 +191,9 @@ export function OriginalComparisonPanel({
       </fieldset>
       {busy && <p role="status">{t("report-builder.comparing")}</p>}
       {error && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       {c.result && <ComparisonResultView result={c.result} />}
     </section>

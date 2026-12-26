@@ -1,7 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
+import { ToastErrorHelp } from "@/components/error-help/ToastErrorHelp";
 import { clearAllToasts, useToast } from "@/hooks/use-toast";
 import { COMPANY_WORKSPACE_TRANSITION_EVENT } from "@/lib/companyWorkspaceEvents";
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
+
+/** The words of a toast. A part that is not text (an icon, a list) is left out. */
+const plainText = (...parts: ReactNode[]) => parts.filter((part) => typeof part === "string").join(" ");
 
 export function Toaster() {
   const { toasts } = useToast();
@@ -13,14 +17,16 @@ export function Toaster() {
 
   return (
     <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }) {
+      {toasts.map(function ({ id, title, description, action, shownAt, ...props }) {
         return (
-          <Toast key={id} {...props}>
-            <div className="grid gap-1">
+          // An error stays until it is closed or replaced, so there is time to read it.
+          <Toast key={id} duration={shownAt ? Infinity : undefined} {...props}>
+            <div className="grid min-w-0 flex-1 gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && (
                 <ToastDescription className="max-h-24 overflow-y-auto wrap-break-word">{description}</ToastDescription>
               )}
+              {shownAt && <ToastErrorHelp text={plainText(title, description)} shownAt={shownAt} />}
             </div>
             {action}
             <ToastClose />

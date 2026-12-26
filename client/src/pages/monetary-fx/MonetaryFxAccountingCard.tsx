@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { confirmAction } from "@/components/ConfirmHost";
 // Extracted from ./MonetaryFxAccounting.tsx
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -59,7 +60,9 @@ export function MonetaryFxAccountingCard({
         <p className="text-sm text-muted-foreground">{t("monetary-fx.phase15SourceRelease")}</p>
         {asOfDate && <p className="text-sm text-muted-foreground">{t("monetary-fx.historicalAsOfViews")}</p>}
         {asOfDate && realized.data && <p className="text-xs text-muted-foreground">{realized.data.asOfLimitations}</p>}
-        {realized.isError && <p className="text-sm text-destructive">{(realized.error as Error).message}</p>}
+        {realized.isError && (
+          <ErrorText className="text-sm text-destructive">{(realized.error as Error).message}</ErrorText>
+        )}
         {realized.data && (
           <div className="overflow-x-auto">
             <MobileCardsTable className="w-full text-sm">

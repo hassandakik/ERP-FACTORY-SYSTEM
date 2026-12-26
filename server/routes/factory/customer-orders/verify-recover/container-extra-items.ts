@@ -2,6 +2,7 @@
  * Container-specific additions to expected items, separate from the reusable
  * customer proforma. Only Admin, Developer and Owner may write/read these edits.
  */
+import { readEveryRow } from "../../../../lib/rowErrors";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -58,7 +59,7 @@ function validateExtraItems(raw: unknown): ExtraInput[] {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > 500)
     throw new HttpError(400, "Import must contain between 1 and 500 article rows");
   const seen = new Set<string>();
-  return raw.map((value, index) => {
+  const read = (value: unknown, index: number): ExtraInput => {
     const item = value as Partial<ExtraInput> | null;
     const code = String(item?.articleCode ?? "")
       .trim()
@@ -81,7 +82,14 @@ function validateExtraItems(raw: unknown): ExtraInput[] {
       return { articleCode: code, quantity: qty, pricePerBale: price };
     }
     return { articleCode: code, quantity: qty };
-  });
+  };
+  return readEveryRow(
+    raw,
+    read,
+    HttpError,
+    (message) => new HttpError(400, message),
+    (index) => index + 1
+  );
 }
 
 export function registerContainerExtraExpectedLineRoutes(app: Express) {

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { OrderActions, FreightCreditor } from "./linkedOrderControls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,9 +24,9 @@ function PurchaseOrderLoadError({
   return (
     <Card>
       <CardContent className="pt-6">
-        <p className="text-destructive">
+        <ErrorText className="text-destructive">
           {tNode("purchaseorderedit.failedToLoadPurchase", { message: model.error?.message })}
-        </p>
+        </ErrorText>
         <Button variant="outline" onClick={() => model.navigate("/daybook")} className="mt-4">
           <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
           {t("purchaseorderedit.backToDaybook")}

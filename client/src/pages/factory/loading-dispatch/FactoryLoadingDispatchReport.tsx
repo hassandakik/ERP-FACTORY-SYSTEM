@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
 import { AlertTriangle, Loader2, ShieldCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -229,12 +230,12 @@ function UnableToLoadDispatchSection({
 }) {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
-    <div className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
+    <ErrorText className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
       {query.error instanceof Error ? query.error.message : t("factory-loading.unableToLoadDispatch")}
       <Button size="sm" variant="outline" className="ms-2" onClick={() => void query.refetch()}>
         {t("factory-loading.retry")}
       </Button>
-    </div>
+    </ErrorText>
   );
 }
 

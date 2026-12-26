@@ -24,6 +24,7 @@ const EXAMPLES = {
   "business-date-client": ["useState(() => new Date().toISOString().slice(0, 10))", "useState(getAppDate())"],
   "business-date-server": ['const day = new Date().toISOString().split("T")[0];', "const day = getClientDate(req);"],
   "money-helper": ["const money = (value: unknown) => new Decimal(String(value));", "const money = z.string();"],
+  "clear-refusal": ['throw new Error("Bale not found");', 'throw new HttpError(404, "Bale not found");'],
   "error-reply": ["res.status(500).json({ message });", "sendHttpError(res, error);"],
   "error-responder": ["export function sendError(res: Response, error: unknown) {", "sendError(res, error);"],
   "no-company-reply": [

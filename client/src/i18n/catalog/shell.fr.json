@@ -353,5 +353,7 @@
   "shell.workspaces": "{count} espaces de travail",
   "shell.yesterday": "Hier",
   "shell.yourAccountIsSigned": "Vous êtes connecté, mais l’accès à l’usine n’est pas disponible pour la société sélectionnée. Demandez à votre administrateur de vérifier le module Usine et vos pages attribuées, puis vérifiez à nouveau l’accès.",
-  "shell.yourChangesHaveBeen": "Vos modifications ont été enregistrées."
+  "shell.yourChangesHaveBeen": "Vos modifications ont été enregistrées.",
+  "shell.errorHelp": "Comment corriger cette erreur",
+  "shell.errorReason": "Raison : {reason}"
 }

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import {
   CalendarDays,
   Gift,
@@ -142,12 +143,12 @@ export function ChristmasModeSettingsCard() {
       </CardHeader>
       <CardContent className="space-y-5">
         {configQuery.isError ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+          <ErrorText role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
             {t("settings-preferences.couldNotLoadChristmas")}
             <Button type="button" variant="outline" size="sm" onClick={() => void configQuery.refetch()}>
               {t("settings-preferences.retry")}
             </Button>
-          </div>
+          </ErrorText>
         ) : (
           <>
             <div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4">
