@@ -8,29 +8,11 @@
  * and bale photo uploads use only the session company. A bale photo also needs
  * a bale of that company.
  */
-import fs from "node:fs";
-import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
-const UPLOAD_DIRS = ["workers", "bale-photos"].map((dir) => path.join(process.cwd(), "uploads", dir));
-const before = new Map<string, Set<string>>();
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
-
-const listing = (dir: string) => new Set(fs.existsSync(dir) ? fs.readdirSync(dir) : []);
-
-beforeAll(() => {
-  for (const dir of UPLOAD_DIRS) before.set(dir, listing(dir));
-});
-
-// The uploads are written to disk by multer; remove the ones these tests made.
-afterAll(() => {
-  for (const dir of UPLOAD_DIRS) {
-    const existing = before.get(dir) ?? new Set<string>();
-    for (const name of listing(dir)) if (!existing.has(name)) fs.rmSync(path.join(dir, name), { force: true });
-  }
-});
 
 async function otherCompany(w: FactoryWorld) {
   return w.one(

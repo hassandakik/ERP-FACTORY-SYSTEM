@@ -59,7 +59,9 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 | Export jobs (`services/exportJobManager.ts`): job state in a Map, ZIP in a local temp file; the browser polls the job id | **remaining**: a poll that lands on another instance gets "not found". Needs a job table and shared file storage. |
 | POS temporary PDFs (`tempPdfStore`), git import undo (`importUndoStore`), container-tracking validation progress | **remaining**: per-process, short-lived; a follow-up request on another instance misses them. |
 | Remote support (screen feed, remote mouse/keyboard sessions, sequence maps) and WebSocket presence | **remaining**: bound to the socket's instance. Works when the controller and target connect to the same instance; needs the NOTIFY relay or sticky routing otherwise. |
-| Uploaded files written under `./uploads` (worker documents, container and shipping documents, payroll, bale photos, chat attachments, product images, customer logos) | **remaining, important**: each instance has its own disk, and the web service has no persistent disk in `render.yaml`, so these files are also lost at every deploy today. Needs object storage or database blobs (as `support_ticket_attachment_blobs` already does). Product/infra decision. |
+| Uploaded pictures (worker photos, bale photos, product images, customer logos) | **fixed**: stored in `uploaded_images` (migration 0119, `server/services/uploadedImageStore.ts`). A picture left on a kept disk (a factory LAN server) is still read. |
+| Uploaded documents (worker, container and shipping documents, shipping invoices) | **safe as is**: the database copy is the source; the disk is only a cache. |
+| Chat attachments written under `./uploads/chat` | **remaining**: on the disk of one instance and lost at every deploy; their links also have no route that serves them. |
 | Report builder private report store (local volume) | **remaining**: same as uploads. |
 
 ## Connection cost

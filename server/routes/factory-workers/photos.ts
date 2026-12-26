@@ -13,11 +13,11 @@ import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import { eq, and } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
 import { factoryWorkers } from "@shared/schema";
 
-import { getFactoryCompanyId, workerUpload, writeDaybookEntry } from "./_helpers";
+import { getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
+import { imageUpload, saveUploadedImage, sendUploadedImage } from "../../services/uploadedImageStore";
+import { FILE_SIZE_LIMITS } from "@shared/fileSizePolicy";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryWorkerPhotoRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
@@ -25,7 +25,7 @@ export function registerFactoryWorkerPhotoRoutes(app: Express, requireAuth: Requ
   app.post(
     "/api/factory/workers/:id/photo",
     requireAuth,
-    workerUpload.single("photo"),
+    imageUpload(FILE_SIZE_LIMITS.image).single("photo"),
     validateRequest(workerPhotoInput),
     async (req: Request, res: Response) => {
       try {
@@ -37,13 +37,21 @@ export function registerFactoryWorkerPhotoRoutes(app: Express, requireAuth: Requ
         const id = parseId(req.params.id);
 
         if (id === null) return res.status(400).json({ message: "Invalid id" });
-        const photoUrl = `/api/factory/uploads/workers/${req.file.filename}`;
-
-        const [updated] = await db
-          .update(factoryWorkers)
-          .set({ photoUrl, updatedAt: new Date() })
-          .where(and(eq(factoryWorkers.id, id), eq(factoryWorkers.companyId, companyId)))
-          .returning();
+        const file = req.file;
+        const updated = await db.transaction(async (tx) => {
+          const [worker] = await tx
+            .select({ id: factoryWorkers.id })
+            .from(factoryWorkers)
+            .where(and(eq(factoryWorkers.id, id), eq(factoryWorkers.companyId, companyId)));
+          if (!worker) return null;
+          const stored = await saveUploadedImage(tx, companyId, "workers", file);
+          const [row] = await tx
+            .update(factoryWorkers)
+            .set({ photoUrl: `/api/factory/uploads/workers/${stored}`, updatedAt: new Date() })
+            .where(and(eq(factoryWorkers.id, id), eq(factoryWorkers.companyId, companyId)))
+            .returning();
+          return row;
+        });
 
         if (!updated) return res.status(404).json({ message: "Worker not found" });
 
@@ -67,21 +75,11 @@ export function registerFactoryWorkerPhotoRoutes(app: Express, requireAuth: Requ
   );
 
   // GET /api/factory/uploads/workers/:filename - Serve worker photos
-  app.get("/api/factory/uploads/workers/:filename", requireAuth, (req: Request, res: Response) => {
+  app.get("/api/factory/uploads/workers/:filename", requireAuth, async (req: Request, res: Response) => {
     try {
-      // Defence in depth: strip any directory component from the requested name
-      // and ensure the resolved path stays within the workers uploads directory.
-      const safeName = path.basename(req.params.filename || "");
-      if (!safeName || safeName.startsWith(".")) {
-        return res.status(400).json({ message: "Invalid filename" });
-      }
-      const baseDir = path.resolve(process.cwd(), "uploads", "workers");
-      const filePath = path.resolve(baseDir, safeName);
-      if (!filePath.startsWith(baseDir + path.sep)) {
-        return res.status(400).json({ message: "Invalid filename" });
-      }
-      if (!fs.existsSync(filePath)) return res.status(404).json({ message: "File not found" });
-      res.sendFile(filePath);
+      const companyId = getFactoryCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
+      await sendUploadedImage(res, companyId, "workers", req.params.filename);
     } catch (error: unknown) {
       logger.error("Error serving worker photo:", { error: error });
       sendHttpError(res, error);

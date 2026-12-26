@@ -19,6 +19,7 @@ import path from "path";
 import fs from "fs";
 
 import { safeSendFile } from "./_helpers";
+import { isUploadedImageFolder, sendUploadedImage } from "../../../services/uploadedImageStore";
 import { registerContainerDocumentUploadRoutes } from "./registerContainerDocumentUploadRoutes";
 import { PRIVILEGED_ROLE_LIST, isPrivilegedRole } from "../../../lib/privilegedRoles";
 
@@ -170,6 +171,7 @@ export function registerFactoryDocsRoutes(app: Express) {
         res.setHeader("Content-Disposition", resolveContentDispositionSanitiseFilename());
         return res.send(buffer);
       }
+      if (isUploadedImageFolder(folder)) return await sendUploadedImage(res, companyId, folder, filename);
       safeSendFile(res, folder, filename);
     } catch (error: unknown) {
       sendHttpError(res, error);
