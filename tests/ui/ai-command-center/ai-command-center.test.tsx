@@ -34,7 +34,6 @@ const approval = {
   actionType: "create_voucher_draft",
   actionLabel: "Payment to ACME",
   previewJson: { amount: 5000 },
-  payloadJson: {},
   status: "pending",
   createdAt: "2026-01-01T00:00:00.000Z",
 };
@@ -54,19 +53,59 @@ async function openTask(page: ReturnType<typeof openPage>, id = 5) {
   await page.user.click(await screen.findByTestId(`button-task-history-${id}`));
 }
 
-describe("planning a task", () => {
-  it("sends the instruction and opens the plan that was made", async () => {
+describe("giving a job", () => {
+  it("sends the instruction, then keeps the worker going until it is finished", async () => {
     const page = openPage({
-      api: (api) => api.post(TASKS, respond(201, { ...task(5), plan: { steps: [step("a")] } })),
+      api: (api) => {
+        api.post(TASKS, respond(201, task(5)));
+        let runs = 0;
+        api.post(`${TASKS}/5/run`, () => ({ status: ++runs < 3 ? "planned" : "completed" }));
+      },
     });
     expect(screen.getByTestId("button-submit-instruction")).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Show me all items with stock below reorder level" }));
+    await page.user.click(screen.getByRole("button", { name: "Create a supplier called ACME Trading" }));
+    expect(screen.getByTestId("textarea-instruction")).toHaveValue("Create a supplier called ACME Trading");
     fill("textarea-instruction", "  Check stock  ");
     await page.user.click(screen.getByTestId("button-submit-instruction"));
-    expect(await screen.findByText("Plan ready — 1 step(s) generated")).toBeInTheDocument();
+    await waitFor(() => expect(page.sent("POST", `${TASKS}/5/run`)).toEqual([{}, {}, {}]));
     expect(page.sent("POST", TASKS)).toEqual([{ instruction: "Check stock" }]);
     expect(await screen.findByTestId("card-active-task")).toHaveTextContent(/Instruction 5.*Look at stock/);
     expect(screen.getByTestId("textarea-instruction")).toHaveValue("");
+  });
+
+  it("reads an attached purchase order and sends its lines with the job", async () => {
+    const line = { rawName: "Shoes", rawCode: "S1", itemName: "Shoes", stockItemId: 3, qty: "2", rate: "5" };
+    const page = openPage({
+      api: (api) => {
+        api.post("/api/chatbot/parse-po-file", {
+          poNumber: "PO1",
+          supplierId: 7,
+          lines: [{ ...line, stockItemName: "Shoes", lineTotal: "10" }],
+          allSuppliers: [{ id: 7 }],
+        });
+        api.post(TASKS, respond(201, task(5)));
+        api.post(`${TASKS}/5/run`, { status: "completed" });
+      },
+    });
+    fill("textarea-instruction", "Import this");
+    await page.user.upload(screen.getByTestId("input-file-upload"), new File(["x"], "po.xlsx"));
+    await page.user.click(screen.getByTestId("button-submit-instruction"));
+    await waitFor(() => expect(page.sent("POST", TASKS)).toHaveLength(1));
+    expect(page.sent("POST", TASKS)[0]).toEqual({
+      instruction: "Import this",
+      attachment: { fileName: "po.xlsx", poNumber: "PO1", supplierId: 7, lines: [line] },
+    });
+  });
+
+  it("gives no job when the file cannot be read", async () => {
+    const page = openPage({
+      api: (api) => api.post("/api/chatbot/parse-po-file", respond(400, { message: "File has no data rows" })),
+    });
+    fill("textarea-instruction", "Import this");
+    await page.user.upload(screen.getByTestId("input-file-upload"), new File(["x"], "po.xlsx"));
+    await page.user.click(screen.getByTestId("button-submit-instruction"));
+    expect(await screen.findByText("File has no data rows")).toBeInTheDocument();
+    expect(page.sent("POST", TASKS)).toEqual([]);
   });
 
   it("submits with Ctrl+Enter and keeps the text when refused", async () => {
@@ -79,7 +118,7 @@ describe("planning a task", () => {
 
 describe("following a task", () => {
   it("runs a planned task and shows its steps", async () => {
-    const page = openPage({ api: (api) => api.post(`${TASKS}/5/run`, { status: "running" }) });
+    const page = openPage({ api: (api) => api.post(`${TASKS}/5/run`, { status: "completed" }) });
     await openTask(page);
     await page.user.click(await screen.findByTestId("button-run-task"));
     await waitFor(() => expect(page.sent("POST", `${TASKS}/5/run`)).toEqual([{}]));
@@ -98,7 +137,6 @@ describe("following a task", () => {
     const page = openPage({ api: (api) => api.get(`${TASKS}/5`, { ...failed, approvals: [] }) });
     await openTask(page);
     expect(await screen.findByText("Stopped at step b")).toBeInTheDocument();
-    expect(screen.getByText("33%")).toBeInTheDocument();
     await page.user.click(screen.getByText("Step a"));
     expect(screen.getByText(/"items": 3/)).toBeInTheDocument();
     await page.user.click(screen.getByText("Step b"));
@@ -117,12 +155,20 @@ describe("following a task", () => {
     await waitFor(() => expect(page.sent("DELETE", `${TASKS}/5`)).toHaveLength(1));
   });
 
-  it("clears a completed task", async () => {
+  it("shows the answer of a finished job, takes a reply, and starts afresh", async () => {
+    const steps = [step("a", { tool: "agentReply", name: "Which supplier?", status: "completed" })];
     const page = openPage({
-      api: (api) => api.get(`${TASKS}/5`, { ...task(5, { status: "completed" }), approvals: [] }),
+      api: (api) => {
+        api.get(`${TASKS}/5`, { ...task(5, { status: "completed" }, steps), approvals: [] });
+        api.post(`${TASKS}/5/run`, { status: "completed" });
+      },
     });
     await openTask(page);
-    expect(await screen.findByText("Task completed successfully")).toBeInTheDocument();
+    expect(await screen.findByText("Which supplier?")).toBeInTheDocument();
+    expect(screen.getByTestId("button-send-reply")).toBeDisabled();
+    fill("textarea-reply", " ACME ");
+    await page.user.click(screen.getByTestId("button-send-reply"));
+    await waitFor(() => expect(page.sent("POST", `${TASKS}/5/run`)).toEqual([{ message: "ACME" }]));
     await page.user.click(screen.getByTestId("button-clear-task"));
     expect(await screen.findByText("No active task")).toBeInTheDocument();
   });
@@ -139,17 +185,35 @@ describe("approvals", () => {
     const page = openPage({
       api: (api) => {
         waiting(api);
-        api.post("/api/ai-agent/approvals/90/approve", { success: true });
+        api.post("/api/ai-agent/approvals/90/approve", { success: true, message: null, taskStatus: "planned" });
+        api.post(`${TASKS}/5/run`, { status: "completed" });
       },
     });
     await openTask(page);
     expect(await screen.findByTestId("card-approval-90")).toHaveTextContent(/Payment to ACME.*create voucher draft/);
     expect(screen.queryByText("Older draft")).toBeNull();
+    // Shown from the start, so nothing is approved unseen.
+    expect(screen.getByText("5000")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-toggle-preview-90"));
-    expect(screen.getByText(/"amount": 5000/)).toBeInTheDocument();
+    expect(screen.queryByText("5000")).toBeNull();
     await page.user.click(screen.getByTestId("button-approve-90"));
-    expect(await screen.findByText("Action approved and continuing task")).toBeInTheDocument();
+    expect(await screen.findByText("Saved in the ERP")).toBeInTheDocument();
     expect(page.sent("POST", "/api/ai-agent/approvals/90/approve")).toEqual([{}]);
+    await waitFor(() => expect(page.sent("POST", `${TASKS}/5/run`)).toEqual([{}]));
+  });
+
+  it("says when an approved change could not be saved", async () => {
+    const page = openPage({
+      api: (api) => {
+        waiting(api);
+        const refused = { success: false, message: "Period is closed", taskStatus: "failed" };
+        api.post("/api/ai-agent/approvals/90/approve", refused);
+      },
+    });
+    await openTask(page);
+    await page.user.click(await screen.findByTestId("button-approve-90"));
+    expect(await screen.findByText("Period is closed")).toBeInTheDocument();
+    expect(page.sent("POST", `${TASKS}/5/run`)).toEqual([]);
   });
 
   it("rejects a draft, and shows a refused approval", async () => {

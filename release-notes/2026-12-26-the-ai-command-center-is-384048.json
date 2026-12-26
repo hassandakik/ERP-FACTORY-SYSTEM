@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "created": "2026-12-26T20:55:23.992Z",
+  "changes": [
+    "The AI Command Center is now an AI worker: tell it a job in your own words and it does it step by step on the page. It can organise categories, items, suppliers and customers, and import an attached purchase order.",
+    "Vouchers, stock changes, purchase orders and price changes are saved only after you approve them. Before this, approving one of these drafts saved nothing.",
+    "The AI chat, purchase order reading and AI worker use current Gemini, ChatGPT and Grok models, because the old ones have been or are being switched off."
+  ]
+}

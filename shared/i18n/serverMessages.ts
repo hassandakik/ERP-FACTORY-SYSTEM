@@ -14,6 +14,7 @@
  * specific message keeps its own message.
  */
 import type { ApplicationLanguage } from "../applicationLanguageContract";
+import { AI_WORKER_MESSAGES } from "./aiWorkerMessages";
 import { formatMessage, type MessageParams } from "./messageFormat";
 
 type ServerMessage = Readonly<Record<ApplicationLanguage, string>>;
@@ -28,6 +29,7 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 }
 
 export const SERVER_MESSAGES = {
+  ...AI_WORKER_MESSAGES,
   INVENTORY_BALANCE_CHANGED: {
     en: "A stock balance changed while the repair was running. No balance was corrected. Run it again.",
     ar: "تغيّر رصيد مخزون أثناء تنفيذ الإصلاح. لم يُصحَّح أي رصيد. شغّل الإصلاح مرة أخرى.",

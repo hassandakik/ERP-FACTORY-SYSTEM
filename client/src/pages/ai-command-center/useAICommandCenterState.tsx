@@ -1,28 +1,18 @@
 // Extracted from ./AICommandCenter.tsx to keep that module under the source-size cap.
 import { apiGet } from "@/lib/api/request";
+import { approveJobAction, createJob, TASKS, workOnJob } from "./agentJob";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import {
-  Ban,
-  CheckCheck,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Eye,
-  ListTodo,
-  Loader2,
-  ShieldCheck,
-  XCircle,
-} from "lucide-react";
-import type { StepStatus, TaskStatus, PlanStep, AgentTask, AgentTaskDetail } from "./ApprovalCard";
-import { activationProps } from "@/lib/keyboardActivation";
+import { Ban, CheckCheck, ListTodo, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import type { TaskStatus, AgentTask, AgentTaskDetail } from "./ApprovalCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { aiCommandCenterCatalog, aiCommandCenterText } from "@/i18n/catalog/ai-command-center";
-import { doneToast } from "@/lib/errorToast";
+import { doneToast, errorToast } from "@/lib/errorToast";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 export { ApprovalCard } from "./ApprovalCard";
+export { StepRow } from "./StepRow";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 export const STATUS_CONFIG: Record<
@@ -73,15 +63,6 @@ export const STATUS_CONFIG: Record<
   },
 };
 
-const STEP_ICON: Record<StepStatus, React.ReactNode> = {
-  pending: <Clock className="h-4 w-4 text-muted-foreground" />,
-  running: <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />,
-  completed: <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />,
-  failed: <XCircle className="h-4 w-4 text-destructive-soft-foreground" />,
-  waiting_approval: <ShieldCheck className="h-4 w-4 text-warning-soft-foreground" />,
-  skipped: <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />,
-};
-
 export function timeAgo(iso: string) {
   const ms = Date.now() - new Date(iso).getTime();
   if (ms < 60_000) return "just now";
@@ -93,47 +74,6 @@ export function timeAgo(iso: string) {
 export function formatTaskType(t: string) {
   return t.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
-
-// ── Sub-components ────────────────────────────────────────────────────────────
-
-export function StepRow({ step }: { step: PlanStep }) {
-  const [open, setOpen] = useState(false);
-  const hasResult = step.result != null || Boolean(step.error);
-
-  return (
-    <div className="group">
-      <div
-        className="flex items-start gap-3 py-2.5 px-3 rounded-md hover-elevate cursor-default"
-        {...activationProps(() => hasResult && setOpen((o) => !o))}
-        data-testid={`step-row-${step.id}`}
-      >
-        <div className="mt-0.5 shrink-0">{STEP_ICON[step.status]}</div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium leading-tight truncate">{step.name}</p>
-          <p className="text-xs text-muted-foreground truncate">{step.tool}</p>
-        </div>
-        {step.status === "failed" && step.error && (
-          <p className="text-xs text-destructive-soft-foreground max-w-[180px] truncate">{step.error}</p>
-        )}
-        {hasResult && (
-          <Eye className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0 mt-0.5" />
-        )}
-      </div>
-
-      {open && hasResult && (
-        <div className="mx-3 mb-2 rounded-md bg-muted/50 p-2.5 text-xs font-mono overflow-auto max-h-48">
-          {step.error ? (
-            <span className="text-destructive-soft-foreground">{step.error}</span>
-          ) : (
-            <pre className="whitespace-pre-wrap wrap-break-word">{JSON.stringify(step.result, null, 2)}</pre>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const TASKS = "/api/ai-agent/tasks";
 
 /** The list and every opened task share the key's first part. */
 const refreshTasks = () => void queryClient.invalidateQueries({ queryKey: [TASKS] });
@@ -151,6 +91,12 @@ export function useAICommandCenterState() {
   // ── Queries ─────────────────────────────────────────────────────────────
   const tasksQuery = useQuery<AgentTask[]>({ queryKey: [TASKS] });
 
+  const runTask = useMutation({
+    mutationFn: ({ taskId, message }: { taskId: number; message?: string }) => workOnJob(taskId, message, refreshTasks),
+    onSettled: refreshTasks,
+    onError: saveErrorToast(toast, { title: mt("ai-command-center.runFailed") }),
+  });
+
   const taskDetailQuery = useQuery<AgentTaskDetail>({
     queryKey: [TASKS, activeTaskId],
     queryFn: () => apiGet(`${TASKS}/${activeTaskId}`),
@@ -158,7 +104,7 @@ export function useAICommandCenterState() {
     refetchInterval: (q) => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return false;
       const s = (q.state.data as AgentTaskDetail | undefined)?.status;
-      return s === "running" || s === "waiting_for_approval" ? 2_000 : false;
+      return runTask.isPending || s === "running" || s === "waiting_for_approval" ? 2_000 : false;
     },
   });
 
@@ -171,25 +117,16 @@ export function useAICommandCenterState() {
 
   // ── Mutations ────────────────────────────────────────────────────────────
   const createTask = useMutation({
-    mutationFn: async (data: { instruction: string }) => {
-      const res = await apiRequest("POST", TASKS, data);
-      return (await res.json()) as { id: number; plan?: { steps?: unknown[] } };
-    },
+    mutationFn: createJob,
     onSuccess: (task) => {
       setActiveTaskId(task.id);
       setInstruction("");
       setUploadedFile(null);
       setTab("task");
       refreshTasks();
-      toast(taskCreatedMessage(task.plan?.steps?.length ?? 0));
+      runTask.mutate({ taskId: task.id });
     },
     onError: saveErrorToast(toast, { title: mt("ai-command-center.failedToCreateTask") }),
-  });
-
-  const runTask = useMutation({
-    mutationFn: (taskId: number) => apiRequest("POST", `/api/ai-agent/tasks/${taskId}/run`, {}),
-    onSuccess: refreshTasks,
-    onError: saveErrorToast(toast, { title: mt("ai-command-center.runFailed") }),
   });
 
   const cancelTask = useMutation({
@@ -198,10 +135,13 @@ export function useAICommandCenterState() {
   });
 
   const approveAction = useMutation({
-    mutationFn: (approvalId: number) => apiRequest("POST", `/api/ai-agent/approvals/${approvalId}/approve`, {}),
-    onSuccess: () => {
+    mutationFn: approveJobAction,
+    onSuccess: (outcome, { taskId }) => {
+      setTab("task");
       refreshTasks();
-      toast(doneToast(mt("ai-command-center.approved"), mt("ai-command-center.actionApprovedAndContinuing")));
+      if (outcome.success) toast(doneToast(mt("ai-command-center.approved"), mt("ai-command-center.actionDone")));
+      else toast(errorToast(mt("ai-command-center.actionNotDone"), outcome.message ?? undefined));
+      if (outcome.taskStatus === "planned") runTask.mutate({ taskId });
     },
     onError: saveErrorToast(toast, { title: mt("ai-command-center.approvalFailed") }),
   });
@@ -218,7 +158,7 @@ export function useAICommandCenterState() {
   const handleSubmit = () => {
     const trimmed = instruction.trim();
     if (!trimmed) return;
-    createTask.mutate({ instruction: trimmed });
+    createTask.mutate({ instruction: trimmed, file: uploadedFile });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -231,8 +171,6 @@ export function useAICommandCenterState() {
   const allTasks = tasksQuery.data ?? [];
   const statusCfg = activeTask ? STATUS_CONFIG[activeTask.status] : null;
 
-  const completedSteps = steps.filter((s) => s.status === "completed").length;
-  const progress = steps.length > 0 ? Math.round((completedSteps / steps.length) * 100) : 0;
   return {
     activeTask,
     activeTaskId,
@@ -240,14 +178,12 @@ export function useAICommandCenterState() {
     approvals,
     approveAction,
     cancelTask,
-    completedSteps,
     createTask,
     fileRef,
     handleKeyDown,
     handleSubmit,
     instruction,
     plan,
-    progress,
     rejectAction,
     runTask,
     setActiveTaskId,
@@ -260,11 +196,4 @@ export function useAICommandCenterState() {
     tasksQuery,
     uploadedFile,
   };
-}
-
-function taskCreatedMessage(stepCount: number) {
-  return doneToast(
-    aiCommandCenterText("ai-command-center.taskCreated"),
-    aiCommandCenterText("ai-command-center.planReadyStepS", { count: String(stepCount) })
-  );
 }
