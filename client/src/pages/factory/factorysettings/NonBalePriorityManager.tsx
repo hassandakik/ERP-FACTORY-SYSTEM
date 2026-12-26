@@ -19,9 +19,25 @@ import { saveErrorToast } from "@/lib/saveErrorToast";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
+import { DoubleStickerColorSelection, type LabelColorOption } from "./DoubleStickerColorSelection";
+import { doubleStickerSelection, stickerCopiesForProduct, type DoubleStickerColor } from "@shared/doubleStickerSelection";
 
-type Product = { id: number; code: string; articleCode: string | null; name: string; weightKg: string | null };
-type Selection = { selectedIds: number[]; doubleStickerIds?: number[]; products: Product[]; canEdit: boolean };
+type Product = {
+  id: number;
+  code: string;
+  articleCode: string | null;
+  name: string;
+  weightKg: string | null;
+  labelDesignColor?: string | null;
+};
+type Selection = {
+  selectedIds: number[];
+  doubleStickerIds?: number[];
+  doubleStickerColorSlugs?: DoubleStickerColor[];
+  labelColors?: LabelColorOption[];
+  products: Product[];
+  canEdit: boolean;
+};
 type SelectionMode = "priority" | "doubleSticker";
 const URL = "/api/factory/non-bale-priority-items";
 
@@ -40,6 +56,7 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
   const [minKg, setMinKg] = useState("");
   const [maxKg, setMaxKg] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
+  const [selectedColors, setSelectedColors] = useState<DoubleStickerColor[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const { data, isPending, isError, refetch } = useQuery<Selection>({
@@ -57,8 +74,25 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
     const ids = isDouble ? (data.doubleStickerIds ?? []) : data.selectedIds;
     const available = new Set(data.products.map((product) => product.id));
     setSelected(isDouble ? ids.filter((id) => available.has(id)) : ids);
+    const colors = new Set(data.labelColors?.map((color) => color.slug) ?? []);
+    setSelectedColors(
+      isDouble ? (data.doubleStickerColorSlugs ?? []).filter((slug) => slug === null || colors.has(slug)) : []
+    );
   }, [data, dirty, isDouble]);
   const products = useMemo(() => data?.products ?? [], [data]);
+  const colorCounts = useMemo(() => {
+    const counts = new Map<DoubleStickerColor, number>();
+    for (const item of products) {
+      const slug = item.labelDesignColor || null;
+      counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    }
+    return counts;
+  }, [products]);
+  const rules = useMemo(() => doubleStickerSelection(selected, selectedColors), [selected, selectedColors]);
+  const qualifyingCount = useMemo(
+    () => products.filter((item) => stickerCopiesForProduct(rules, item) === 2).length,
+    [products, rules]
+  );
   const filtered = useMemo(
     () =>
       products.filter((item) => {
@@ -116,6 +150,24 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
               {t("factory-setup.doubleStickerPrinting")}
             </Button>
           </div>
+          {isDouble && data && !isError && (
+            <>
+              <DoubleStickerColorSelection
+                colors={data.labelColors ?? []}
+                selected={selectedColors}
+                counts={colorCounts}
+                canEdit={canEdit}
+                onChange={(colors) => {
+                  setSelectedColors(colors);
+                  setDirty(true);
+                }}
+              />
+              <p className="text-sm font-medium">
+                {tNode("factory-setup.doubleStickerEligibleCount", { count: qualifyingCount })}
+              </p>
+              <h3 className="text-sm font-medium">{t("factory-setup.doubleStickerByItem")}</h3>
+            </>
+          )}
           <div className="grid gap-2 sm:grid-cols-3">
             <Input
               aria-label={t("factory-setup.searchNameOrCode")}
@@ -178,6 +230,14 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
                   />
                   <span className="flex-1 text-sm">
                     {item.name} <span className="text-muted-foreground">({item.articleCode || item.code})</span>
+                    {isDouble && item.labelDesignColor && (
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {data?.labelColors?.find((color) => color.slug === item.labelDesignColor)?.label ?? item.labelDesignColor}
+                      </span>
+                    )}
+                    {isDouble && stickerCopiesForProduct(rules, item) === 2 && (
+                      <span className="ml-2 text-xs text-muted-foreground">{t("factory-setup.doubleStickerTwoCopies")}</span>
+                    )}
                   </span>
                   <span className="text-sm">{item.weightKg ?? "—"} KG</span>
                 </label>
@@ -193,7 +253,9 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
                   await factoryApiRequest(
                     "PUT",
                     URL,
-                    isDouble ? { doubleStickerIds: selected } : { selectedIds: selected }
+                    isDouble
+                      ? { doubleStickerIds: selected, doubleStickerColorSlugs: selectedColors }
+                      : { selectedIds: selected }
                   );
                   await refetch();
                   setDirty(false);

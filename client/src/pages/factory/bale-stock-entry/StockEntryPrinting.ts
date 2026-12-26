@@ -17,6 +17,8 @@ interface PrintBale {
   articleCode?: string | null;
   productName?: string | null;
   weightKg: string;
+  /** Server-determined print intent; actual duplicate printing is implemented in the next phase. */
+  stickerCopies?: 1 | 2;
 }
 
 interface PrintCartItem {

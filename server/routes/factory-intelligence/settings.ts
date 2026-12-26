@@ -170,7 +170,10 @@ function rejectProtectedSettings(req: Request, res: Response) {
   if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "automaticPriorityPrintingEnabled")) {
     return res.status(403).json({ message: "Use the protected Automatic Priority Mode endpoint." });
   }
-  if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "doubleStickerProductIds")) {
+  if (
+    Object.prototype.hasOwnProperty.call(req.body ?? {}, "doubleStickerProductIds") ||
+    Object.prototype.hasOwnProperty.call(req.body ?? {}, "doubleStickerColorSlugs")
+  ) {
     return res.status(403).json({ message: "Use the Double Sticker Printing item selection." });
   }
   if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "monthlyProductionRowOrder")) {
