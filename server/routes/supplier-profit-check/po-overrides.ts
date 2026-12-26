@@ -11,7 +11,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "../../db";
 import { requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
 import {
   bulkOverridesInput,
@@ -149,7 +149,7 @@ async function listPoOverrides(req: Request, res: Response) {
     );
     res.json(result.rows);
   } catch (err: unknown) {
-    res.status(500).json({ message: getErrorMessage(err) });
+    sendHttpError(res, err);
   }
 }
 

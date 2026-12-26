@@ -7,7 +7,7 @@
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -210,6 +210,6 @@ async function readFinancialSnapshot(req: Request, res: Response) {
     });
   } catch (error: unknown) {
     logger.error("Factory financial-snapshot error:", { error: error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

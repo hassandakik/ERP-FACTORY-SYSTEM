@@ -25,6 +25,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import { poSupplierReconciliationInput } from "./poSupplierReconciliationSchemas";
 import { loadPoReconciliationRollbackScope } from "./loadPoReconciliationRollbackScope";
 import type { PoolClient } from "pg";
+import { deleteEntriesWithClient } from "../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 /**
  * PO supplier-payable reconciliation and its rollback. Registered directly by
@@ -157,11 +158,7 @@ function registerPoSupplierReconciliationRollbackRoutes(app: Express) {
                           actor: { userId: req.session.userId, username: req.session.username },
                         },
                         async () => {
-                          const deleteInserted = await client.query(
-                            "DELETE FROM voucher_entries WHERE id = ANY($1::int[])",
-                            [entryIds]
-                          );
-                          removedInsertedEntries += deleteInserted.rowCount ?? 0;
+                          removedInsertedEntries += await deleteEntriesWithClient(client, entryIds);
                         }
                       );
                     }

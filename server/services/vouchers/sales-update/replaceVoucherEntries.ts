@@ -1,12 +1,14 @@
 import { assertPostingLedgerLeavesTx } from "../../accounting/postableLedgerAccountPolicy";
 import { type DbTransaction } from "../../../db";
-import { voucherEntries } from "@shared/schema";
-import { eq } from "drizzle-orm";
 import {
   linkCustomerLedgerTargets,
   type ReplacementEntryInput,
   type ReplacementEntryTargets,
 } from "../../accounting/voucher/voucherEntryReplacement";
+import {
+  deleteLinesOfVoucherTx,
+  insertVoucherEntriesTx,
+} from "../../accounting/voucher-entry-writes/voucherEntryWrites";
 
 export async function replaceVoucherEntries(
   tx: DbTransaction,
@@ -21,9 +23,9 @@ export async function replaceVoucherEntries(
     companyId,
     targets.flatMap((target) => (target.ledgerAccountId == null ? [] : [target.ledgerAccountId]))
   );
-  await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, id));
+  await deleteLinesOfVoucherTx(tx, id);
   for (const [index, entry] of entries.entries()) {
-    await tx.insert(voucherEntries).values({
+    await insertVoucherEntriesTx(tx, {
       voucherId: id,
       ...targets[index],
       debitAmount: String(entry.debitAmount || "0"),

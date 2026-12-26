@@ -1,7 +1,7 @@
-import { voucherEntries } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { type MigrationVoucherPlan, migrationClearingAmounts } from "../../routes/admin/accountMigrationBalancePlan";
 import { baseAmount } from "../../routes/admin/getOrCreateMigrationClearingAccount";
+import { insertVoucherEntriesTx } from "../accounting/voucher-entry-writes/voucherEntryWrites";
 
 /** Copies the selected lines to the return voucher, with a clearing line for their net. */
 export async function insertReturnedEntriesTx(
@@ -19,7 +19,8 @@ export async function insertReturnedEntriesTx(
   }
 ) {
   if (plan.selectedEntries.length > 0) {
-    await tx.insert(voucherEntries).values(
+    await insertVoucherEntriesTx(
+      tx,
       plan.selectedEntries.map((entry) => ({
         voucherId: destinationVoucher.id,
         ledgerAccountId: entry.ledgerAccountId,
@@ -41,7 +42,7 @@ export async function insertReturnedEntriesTx(
 
   const clearing = migrationClearingAmounts(plan);
   if (clearing) {
-    await tx.insert(voucherEntries).values({
+    await insertVoucherEntriesTx(tx, {
       voucherId: destinationVoucher.id,
       ledgerAccountId: originalClearingAccountId,
       debitAmount: clearing.debitAmount,

@@ -6,9 +6,10 @@ import {
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { getOrCreateLegacyPoAccount } from "../../services/intercompany/legacyPoAccountIdentity";
-import { voucherEntries, type InsertVoucherEntry } from "@shared/schema";
+import { type InsertVoucherEntry } from "@shared/schema";
 import type { poImportStep, poImportChargePlan } from "./poImportStep";
 import { defined } from "@shared/defined";
+import { insertVoucherEntriesTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
 
@@ -145,11 +146,9 @@ export function poImportPoStep({
         }
       );
 
-      await tx.insert(voucherEntries).values(
-        parentEntries.map((entry) => ({
-          voucherId: parentVoucher.id,
-          ...entry,
-        }))
+      await insertVoucherEntriesTx(
+        tx,
+        parentEntries.map((entry) => ({ voucherId: parentVoucher.id, ...entry }))
       );
 
       return parentVoucher;

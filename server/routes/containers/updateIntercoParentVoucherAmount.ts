@@ -1,7 +1,7 @@
 // Extracted from ./containerHelpers.ts
 import { logger } from "../../lib/logger";
 import { vouchers, voucherEntries } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
@@ -11,6 +11,11 @@ import type { resolveIntercoParentVoucher } from "./resolveIntercoParentVoucher"
 import { type IntercoFreightOpts, type SyncIntercoResult } from "./resolveIntercoParentVoucher";
 
 import { differsByMoreThanTolerance } from "../../services/containers/poAmounts";
+import {
+  insertVoucherEntriesTx,
+  updateVoucherEntryTx,
+} from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
+import { deleteVoucherEntriesTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 export { differsByMoreThanTolerance } from "../../services/containers/poAmounts";
 export async function updateIntercoParentVoucherAmount(
   {
@@ -86,10 +91,7 @@ export async function updateIntercoParentVoucherAmount(
         .where(eq(vouchers.id, parentVoucherId));
       if (recoveredUnnamedLegacy) {
         for (const entry of parentEntries) {
-          await tx
-            .update(voucherEntries)
-            .set({ narration: `PO ${nums[0]} - Container ${containerNumber}` })
-            .where(eq(voucherEntries.id, entry.id));
+          await updateVoucherEntryTx(tx, entry.id, { narration: `PO ${nums[0]} - Container ${containerNumber}` });
         }
       }
 
@@ -133,27 +135,24 @@ async function applySplitFreightTx(
 
   for (const entry of parentEntries) {
     if (toMoney(entry.debitAmount).greaterThan(0)) {
-      await tx.update(voucherEntries).set(usdLineAmounts(amountStr, 0)).where(eq(voucherEntries.id, entry.id));
+      await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(amountStr, 0));
       continue;
     }
     if (!toMoney(entry.creditAmount).greaterThan(0)) continue;
     if (entry.ledgerAccountId === freightOpts.freightParentAccountId) {
       freightEntryFound = true;
-      await tx
-        .update(voucherEntries)
-        .set({
-          ...usdLineAmounts(0, freightAmtStr),
-          narration: `Freight - ${nums.join(", ")}${containerNumber ? ` (${containerNumber})` : ""}`,
-        })
-        .where(eq(voucherEntries.id, entry.id));
+      await updateVoucherEntryTx(tx, entry.id, {
+        ...usdLineAmounts(0, freightAmtStr),
+        narration: `Freight - ${nums.join(", ")}${containerNumber ? ` (${containerNumber})` : ""}`,
+      });
     } else {
       // Supplier CR → intercoTotal (goods share only)
-      await tx.update(voucherEntries).set(usdLineAmounts(0, intercoAmtStr)).where(eq(voucherEntries.id, entry.id));
+      await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(0, intercoAmtStr));
     }
   }
   if (!freightEntryFound) {
     // voucher_entries has no company_id column — scope comes from the parent voucher.
-    await tx.insert(voucherEntries).values({
+    await insertVoucherEntriesTx(tx, {
       voucherId: parentVoucherId,
       ledgerAccountId: freightOpts.freightParentAccountId,
       ...usdLineAmounts(0, freightAmtStr),
@@ -171,11 +170,9 @@ async function removeFreightSplitTx(
   // Reversing parent-paid freight must remove its old freight credit;
   // merely scaling every credit would double-count the payable.
   if (staleFreightEntries.length) {
-    await tx.delete(voucherEntries).where(
-      sql`${voucherEntries.id} IN (${sql.join(
-        staleFreightEntries.map((entry) => sql`${entry.id}`),
-        sql`, `
-      )})`
+    await deleteVoucherEntriesTx(
+      tx,
+      staleFreightEntries.map((entry) => entry.id)
     );
   }
   // No freight split — update the purchase debit and supplier credit.
@@ -183,9 +180,9 @@ async function removeFreightSplitTx(
   for (const entry of parentEntries) {
     if (staleIds.has(entry.id)) continue;
     if (toMoney(entry.debitAmount).greaterThan(0)) {
-      await tx.update(voucherEntries).set(usdLineAmounts(amountStr, 0)).where(eq(voucherEntries.id, entry.id));
+      await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(amountStr, 0));
     } else if (toMoney(entry.creditAmount).greaterThan(0)) {
-      await tx.update(voucherEntries).set(usdLineAmounts(0, amountStr)).where(eq(voucherEntries.id, entry.id));
+      await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(0, amountStr));
     }
   }
 }

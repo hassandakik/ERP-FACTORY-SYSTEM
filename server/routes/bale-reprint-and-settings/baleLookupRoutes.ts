@@ -7,7 +7,7 @@
  */
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { db } from "../../db";
@@ -155,6 +155,6 @@ async function changeBaleProduct(req: Request, res: Response) {
     res.status(result.status).json(result.body);
   } catch (error: unknown) {
     logger.error("Error changing bale product:", { error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

@@ -10,8 +10,6 @@ import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, desc, sql } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
 import {
   factoryBalePhotos,
   factoryBales,
@@ -23,7 +21,13 @@ import {
   customerOrderBales,
 } from "@shared/schema";
 
-import { balePhotoUpload } from "./_helpers";
+import {
+  deleteUploadedImage,
+  imageUpload,
+  saveUploadedImage,
+  sendUploadedImage,
+} from "../../services/uploadedImageStore";
+import { FILE_SIZE_LIMITS } from "@shared/fileSizePolicy";
 import { toMoney } from "../../lib/money";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
@@ -193,7 +197,7 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
   app.post(
     "/api/factory/bales/:id/photos",
     requireAuth,
-    balePhotoUpload.single("photo"),
+    imageUpload(FILE_SIZE_LIMITS.image).single("photo"),
     validateRequest(uploadBalePhotoInput),
     async (req: Request, res: Response) => {
       try {
@@ -203,18 +207,21 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
         if (!req.file) return res.status(400).json({ message: "No photo uploaded" });
 
         const { companyId, baleId } = scope;
-        const url = `/api/factory/uploads/bale-photos/${req.file.filename}`;
-
-        const [photo] = await db
-          .insert(factoryBalePhotos)
-          .values({
-            companyId,
-            baleId,
-            url,
-            fileName: req.file.originalname,
-            uploadedBy: req.session.userId ?? null,
-          })
-          .returning();
+        const file = req.file;
+        const photo = await db.transaction(async (tx) => {
+          const stored = await saveUploadedImage(tx, companyId, "bale-photos", file);
+          const [row] = await tx
+            .insert(factoryBalePhotos)
+            .values({
+              companyId,
+              baleId,
+              url: `/api/factory/uploads/bale-photos/${stored}`,
+              fileName: file.originalname,
+              uploadedBy: req.session.userId ?? null,
+            })
+            .returning();
+          return row;
+        });
 
         res.json(photo);
       } catch (error: unknown) {
@@ -243,14 +250,10 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
         if (!photo) return res.status(404).json({ message: "Photo not found" });
 
         const filename = photo.url?.split("/").pop();
-        if (filename) {
-          const filePath = path.join(process.cwd(), "uploads", "bale-photos", filename);
-          if (fs.existsSync(filePath)) {
-            fs.unlinkSync(filePath);
-          }
-        }
-
-        await db.delete(factoryBalePhotos).where(eq(factoryBalePhotos.id, photoId));
+        await db.transaction(async (tx) => {
+          await tx.delete(factoryBalePhotos).where(eq(factoryBalePhotos.id, photoId));
+          if (filename) await deleteUploadedImage(tx, companyId, "bale-photos", filename);
+        });
 
         res.json({ success: true });
       } catch (error: unknown) {
@@ -260,21 +263,11 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
     }
   );
 
-  app.get("/api/factory/uploads/bale-photos/:filename", requireAuth, (req: Request, res: Response) => {
+  app.get("/api/factory/uploads/bale-photos/:filename", requireAuth, async (req: Request, res: Response) => {
     try {
-      // Strip any directory component from the supplied filename so a caller
-      // cannot escape the uploads/bale-photos directory with "../" segments.
-      const safeName = path.basename(req.params.filename || "");
-      if (!safeName || safeName.startsWith(".")) {
-        return res.status(400).json({ message: "Invalid filename" });
-      }
-      const baseDir = path.resolve(process.cwd(), "uploads", "bale-photos");
-      const filePath = path.resolve(baseDir, safeName);
-      if (!filePath.startsWith(baseDir + path.sep)) {
-        return res.status(400).json({ message: "Invalid filename" });
-      }
-      if (!fs.existsSync(filePath)) return res.status(404).json({ message: "File not found" });
-      res.sendFile(filePath);
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
+      await sendUploadedImage(res, companyId, "bale-photos", req.params.filename);
     } catch (error: unknown) {
       logger.error("Error serving bale photo:", { error: error });
       sendHttpError(res, error);

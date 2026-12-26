@@ -3,7 +3,7 @@ import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { parseOptionalId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logAudit } from "../helpers/auditHelpers";
 import { retireVouchersForRequestTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { logger } from "../../lib/logger";
@@ -149,7 +149,7 @@ async function reverseAdvance(req: Request, res: Response) {
     res.json({ message: "Advance reversed and restored to outstanding" });
   } catch (error: unknown) {
     logger.error("Error reversing advance:", { error: error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -279,6 +279,6 @@ async function postAdvanceAccounting(req: Request, res: Response) {
     });
   } catch (error: unknown) {
     logger.error("Error posting advance accounting:", { error: error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

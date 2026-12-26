@@ -8,7 +8,7 @@ import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId"
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import {
@@ -146,6 +146,6 @@ async function readBulkFxPrefetch(req: Request, res: Response) {
     }
     return res.json({ suppliers: result, cachedAt: Date.now() });
   } catch (err: unknown) {
-    return res.status(500).json({ message: getErrorMessage(err) });
+    return sendHttpError(res, err);
   }
 }

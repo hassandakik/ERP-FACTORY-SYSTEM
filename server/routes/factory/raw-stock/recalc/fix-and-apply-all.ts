@@ -7,7 +7,7 @@
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
@@ -198,7 +198,7 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
           return res.status(500).json({ message: err.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
         }
         logger.error("[raw-stock recalc apply-all-safe] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to apply all safe repairs" });
+        sendHttpError(res, err);
       }
     }
   );

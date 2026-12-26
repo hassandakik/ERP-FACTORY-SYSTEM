@@ -4,6 +4,7 @@ import { logger } from "../../lib/logger";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { inventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
+import { insertInventoryBalanceIfAbsent } from "../../services/inventory/inventory-balance-writes/inventoryRowWrites";
 import { requireAuth, requireRole } from "../../auth";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
@@ -220,16 +221,13 @@ export function registerSpMigrationStockOpeningRoutes(app: Express) {
             rowsCreated++;
 
             const totalVal = (qty * avgRate).toFixed(2);
-            const [invRow] = (
-              await db.execute(sql`
-            INSERT INTO inventory (company_id, location_id, stock_item_id, quantity, average_rate, total_value)
-            VALUES (${targetId}, ${targetLocId}, ${targetStockItemId}, ${qty.toFixed(3)}, ${avgRate.toFixed(2)}, ${totalVal})
-            ON CONFLICT (location_id, stock_item_id) DO NOTHING
-            RETURNING id
-          `)
-            ).rows;
-            if (invRow) {
-              await trackRow(runId, "inventory", pn(invRow.id));
+            const inventoryId = await insertInventoryBalanceIfAbsent(
+              db,
+              { companyId: targetId, locationId: targetLocId, stockItemId: targetStockItemId },
+              { quantity: qty.toFixed(3), averageRate: avgRate.toFixed(2), totalValue: totalVal }
+            );
+            if (inventoryId !== undefined) {
+              await trackRow(runId, "inventory", pn(inventoryId));
               rowsCreated++;
             }
           }

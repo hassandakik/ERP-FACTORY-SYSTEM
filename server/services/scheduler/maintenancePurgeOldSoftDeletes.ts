@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db, pool } from "../../db";
+import { deleteInventoryRowsOfItemsWithClient } from "../inventory/inventory-balance-writes/inventoryRowWrites";
 import { presentStockItemHistoryTables, stockItemHistorySqlText } from "../inventory/stockItemHistory";
 import {
   extractDatabaseErrorMetadata,
@@ -203,7 +204,7 @@ export async function purgeOldSoftDeletes(): Promise<void> {
       // No history: only the item's own empty stock rows, aliases and prices remain.
       const ids = oldStockItems.rows.map((r) => r.id);
       const placeholders = ids.map((_, i) => `$${i + 1}`).join(",");
-      await client.query(`DELETE FROM inventory                         WHERE stock_item_id IN (${placeholders})`, ids);
+      await deleteInventoryRowsOfItemsWithClient(client, ids);
       await client.query(`DELETE FROM stock_item_code_aliases           WHERE stock_item_id IN (${placeholders})`, ids);
       await client.query(`DELETE FROM stock_item_location_prices        WHERE stock_item_id IN (${placeholders})`, ids);
       await auditedPurgeDelete(client, "stock_items", `t.id IN (${placeholders})`, ids);

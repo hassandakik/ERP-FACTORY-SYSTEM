@@ -16,6 +16,7 @@ export type {
   ChargeRow,
   ReconciliationQueryClient,
 } from "./postOffloadReconciliationReconcileActiveVoucherTypes";
+import { restateAmountsOfVoucherLineWithClient } from "../../accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 export const POST_OFFLOAD_REPORT_QUERY_KEYS = [
   "/api/factory/containers",
@@ -153,33 +154,12 @@ export async function reconcileActiveVoucher(params: {
         fxRateToUsd: fxRate.toFixed(),
       });
 
-      const updateResult = await client.query(
-        `UPDATE voucher_entries
-       SET debit_amount = $1,
-           credit_amount = $2,
-           transaction_currency = $3,
-           transaction_debit_amount = $4,
-           transaction_credit_amount = $5,
-           base_debit_amount = $6,
-           base_credit_amount = $7,
-           historical_exchange_rate = $8,
-           rate_convention = $9
-       WHERE id = $10 AND voucher_id = $11`,
-        [
-          normalized.debitAmount,
-          normalized.creditAmount,
-          normalized.transactionCurrency,
-          normalized.transactionDebitAmount,
-          normalized.transactionCreditAmount,
-          normalized.baseDebitAmount,
-          normalized.baseCreditAmount,
-          normalized.historicalExchangeRate,
-          normalized.rateConvention,
-          entry.id,
-          voucher.id,
-        ]
+      const normalizedOnce = await restateAmountsOfVoucherLineWithClient(
+        client,
+        { entryId: entry.id, voucherId: voucher.id },
+        normalized
       );
-      if (updateResult.rowCount !== 1) {
+      if (!normalizedOnce) {
         accountingIssues.push(`charge ${charge.id}: voucher entry ${entry.id} was not normalized exactly once`);
         continue;
       }

@@ -1,7 +1,7 @@
 // Extracted from ./registerStockTransferImportTemplateRoutes.ts
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -240,7 +240,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendStockTransferImportRefusal(res, error)) return;
         logger.error("Stock Transfer Import error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

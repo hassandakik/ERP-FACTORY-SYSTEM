@@ -6,7 +6,7 @@
  */
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
@@ -43,7 +43,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
         res.json(rows);
       } catch (err: unknown) {
         logger.error("[recalc undo-log] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to load undo log" });
+        sendHttpError(res, err);
       }
     }
   );
@@ -223,10 +223,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
         });
       } catch (err: unknown) {
         logger.error("[recalc undo] error:", { error: err });
-        const buildMessageMessageErrFailedResponse = () => ({
-          message: getErrorMessage(err) || "Failed to undo recalculation",
-        });
-        res.status(500).json(buildMessageMessageErrFailedResponse());
+        sendHttpError(res, err);
       }
     }
   );

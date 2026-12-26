@@ -18,7 +18,7 @@ import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../lib/sessionUser";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth, requireRole } from "../../../auth";
 import { logAudit } from "../../helpers/auditHelpers";
@@ -229,7 +229,7 @@ export function registerFactoryFxDiagnosticRoutes(app: Express) {
         const handleReviewErrorResult = handleReviewError(error, res);
         if (handleReviewErrorResult !== undefined) return handleReviewErrorResult;
         logger.error("Error applying FX resolution repair:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

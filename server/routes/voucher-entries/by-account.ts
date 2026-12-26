@@ -10,7 +10,7 @@ import { errorStatus, getErrorMessage, sendHttpError } from "../../lib/httpHandl
 import { db } from "../../db";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { vouchers, voucherEntries, ledgerAccounts, customers } from "@shared/schema";
-import { eq, and, desc, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { eq, and, desc, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { logAudit } from "../helpers/_helpers";
 import { z } from "zod";
@@ -19,6 +19,7 @@ import { parseBoundedPagination, wantsBoundedPagination } from "../../lib/bounde
 import { operationalHistoricalSupplierExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { moveEntriesToAccountTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 const transferAccountInput = {
   query: emptyQuery,
@@ -232,14 +233,10 @@ export function registerVoucherEntryByAccountRoutes(app: Express) {
             .limit(1);
           const destinationCustomerId = destinationCustomer?.id ?? null;
 
-          await tx
-            .update(voucherEntries)
-            .set({ ledgerAccountId: toAccountId, customerId: destinationCustomerId })
-            .where(and(inArray(voucherEntries.id, entryIds), isNotNull(voucherEntries.customerId)));
-          await tx
-            .update(voucherEntries)
-            .set({ ledgerAccountId: toAccountId })
-            .where(and(inArray(voucherEntries.id, entryIds), isNull(voucherEntries.customerId)));
+          await moveEntriesToAccountTx(tx, entryIds, {
+            ledgerAccountId: toAccountId,
+            customerId: destinationCustomerId,
+          });
 
           // Re-pointing posted lines changes historical balances; record exactly what moved.
           await logAudit(

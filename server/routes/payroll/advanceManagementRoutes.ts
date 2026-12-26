@@ -1,7 +1,7 @@
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
@@ -22,6 +22,7 @@ import { registerAdvanceDeleteRoutes } from "./registerAdvanceDeleteRoutes";
 import { registerAdvanceReverseAndPostingRoutes } from "./registerAdvanceReverseAndPostingRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { updateVoucherEntryTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 export { ADVANCE_HAS_PAYROLL_RECOVERY_MESSAGE, ADVANCE_HAS_REPAYMENTS_MESSAGE } from "./registerAdvanceDeleteRoutes";
 
 export function registerAdvanceManagementRoutes(app: Express) {
@@ -172,10 +173,7 @@ async function bulkUpdateAdvanceCashAccount(req: Request, res: Response) {
             .sort((a, b) => toMoney(b.creditAmount).comparedTo(toMoney(a.creditAmount)))[0];
 
           if (creditEntry) {
-            await tx
-              .update(voucherEntries)
-              .set({ ledgerAccountId: cashAccountId })
-              .where(eq(voucherEntries.id, creditEntry.id));
+            await updateVoucherEntryTx(tx, creditEntry.id, { ledgerAccountId: cashAccountId });
             await recordVoucherEditAuditTx(tx, {
               voucherId,
               before: editContext.before,
@@ -230,6 +228,6 @@ async function bulkUpdateAdvanceCashAccount(req: Request, res: Response) {
   } catch (error: unknown) {
     logger.error("Error bulk-updating advance cash accounts:", { error: error });
     if (sendVoucherCorrectionRefusal(res, error)) return;
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

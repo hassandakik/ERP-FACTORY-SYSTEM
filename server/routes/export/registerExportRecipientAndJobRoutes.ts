@@ -212,7 +212,7 @@ export function registerExportJobRoutes(
         error: err,
       });
       if (!res.headersSent) {
-        res.status(500).json({ message: getErrorMessage(err) || "Export archive is unavailable" });
+        sendHttpError(res, err);
       } else if (!res.writableEnded) {
         res.destroy(err instanceof Error ? err : undefined);
       }

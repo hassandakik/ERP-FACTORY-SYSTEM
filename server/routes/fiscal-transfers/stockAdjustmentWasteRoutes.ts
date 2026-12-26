@@ -7,7 +7,7 @@
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -207,6 +207,6 @@ async function deleteWasteDispatch(req: Request, res: Response) {
     res.json({ message: "Waste dispatch deleted and inventory reversed" });
   } catch (error: unknown) {
     logger.error("[Waste Dispatch DELETE] Error:", { error: getErrorMessage(error) });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

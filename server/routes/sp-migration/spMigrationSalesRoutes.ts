@@ -13,6 +13,8 @@ import { z } from "zod";
 import { pn, getCompanyRow, logRun, trackRow } from "./_helpers";
 import { parseMoneyInput, roundCents, toMoney } from "../../lib/money";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { defined } from "@shared/defined";
+import { insertCopiedLineTx } from "../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 // The handler keeps its own required/range checks and messages, so every field is optional here.
 // Amounts go through parseMoneyInput, which takes a number or a numeric string; "" or null
@@ -176,32 +178,32 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           const voucherId = pn(vRow.id);
           afterCommit.push(() => trackRow(runId, "vouchers", voucherId));
 
-          const clrEntry = (
-            await tx.execute(sql`
-          INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
-          VALUES (${voucherId}, ${clrAcctId}, ${profitCents.toFixed(2)}, '0.00', 'Accumulated profit clearing')
-          RETURNING id
-        `)
-          ).rows[0];
-          afterCommit.push(() => trackRow(runId, "voucher_entries", pn(clrEntry.id)));
+          const clrEntryId = await insertCopiedLineTx(tx, {
+            voucherId,
+            ledgerAccountId: defined(clrAcctId, "profit clearing account"),
+            debitAmount: profitCents.toFixed(2),
+            creditAmount: "0.00",
+            narration: "Accumulated profit clearing",
+          });
+          afterCommit.push(() => trackRow(runId, "voucher_entries", pn(clrEntryId)));
 
-          const ourEntry = (
-            await tx.execute(sql`
-          INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
-          VALUES (${voucherId}, ${ourAcctId}, '0.00', ${ourShare.toFixed(2)}, 'Our profit share opening balance')
-          RETURNING id
-        `)
-          ).rows[0];
-          afterCommit.push(() => trackRow(runId, "voucher_entries", pn(ourEntry.id)));
+          const ourEntryId = await insertCopiedLineTx(tx, {
+            voucherId,
+            ledgerAccountId: defined(ourAcctId, "our profit share account"),
+            debitAmount: "0.00",
+            creditAmount: ourShare.toFixed(2),
+            narration: "Our profit share opening balance",
+          });
+          afterCommit.push(() => trackRow(runId, "voucher_entries", pn(ourEntryId)));
 
-          const supEntry = (
-            await tx.execute(sql`
-          INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
-          VALUES (${voucherId}, ${supAcctId}, '0.00', ${supplierShare.toFixed(2)}, 'Supplier profit share opening balance')
-          RETURNING id
-        `)
-          ).rows[0];
-          afterCommit.push(() => trackRow(runId, "voucher_entries", pn(supEntry.id)));
+          const supEntryId = await insertCopiedLineTx(tx, {
+            voucherId,
+            ledgerAccountId: defined(supAcctId, "supplier profit share account"),
+            debitAmount: "0.00",
+            creditAmount: supplierShare.toFixed(2),
+            narration: "Supplier profit share opening balance",
+          });
+          afterCommit.push(() => trackRow(runId, "voucher_entries", pn(supEntryId)));
           return voucherId;
         });
         for (const record of afterCommit) await record();

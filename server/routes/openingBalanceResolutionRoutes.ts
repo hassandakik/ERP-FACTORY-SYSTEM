@@ -1,7 +1,7 @@
 import { sendNoCompanySelected } from "../lib/noCompanySelected";
 import type { Express } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { pool } from "../db";
 import { requireAuth, requireNonPOS } from "../auth";
@@ -196,7 +196,7 @@ export function registerOpeningBalanceResolutionRoutes(app: Express) {
       );
       return res.json(result.rows);
     } catch (error: unknown) {
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 

@@ -8,7 +8,7 @@ import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
  */
 import type { Express, Request, Response, RequestHandler } from "express";
 import { parseOptionalId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool, type Database } from "../../db";
 import { eq, and, sql, isNotNull } from "drizzle-orm";
@@ -47,7 +47,7 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
       const list = rows.map((r) => r.nationality as string).filter(Boolean);
       res.json(list);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -68,7 +68,7 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
       for (const row of rows) result[row.workerId] = row.count;
       res.json(result);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }
@@ -124,7 +124,7 @@ async function listWorkersWithBalances(req: Request, res: Response, db: Database
     res.json(result);
   } catch (error: unknown) {
     logger.error("Error fetching factory workers with balances:", { error: error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }
 
@@ -253,6 +253,6 @@ async function listWorkers(req: Request, res: Response, db: Database) {
     res.json(enriched);
   } catch (error: unknown) {
     logger.error("Error fetching factory workers:", { error: error });
-    res.status(500).json({ message: getErrorMessage(error) });
+    sendHttpError(res, error);
   }
 }

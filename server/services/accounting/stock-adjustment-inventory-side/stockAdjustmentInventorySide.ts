@@ -52,6 +52,7 @@ export type {
   StockAdjustmentInventoryBlocker,
   StockAdjustmentInventoryPlan,
 } from "./stockAdjustmentInventorySideHelpers";
+import { insertUsdLineWithClient } from "../voucher-entry-writes/voucherEntryRepairWrites";
 
 export class StockAdjustmentInventoryRefusal extends Error {
   constructor(
@@ -155,14 +156,14 @@ export function applyStockAdjustmentInventorySide(
       for (const row of plan.vouchers) {
         const debit = row.inventoryLine.side === "debit" ? row.inventoryLine.amount : "0.00";
         const credit = row.inventoryLine.side === "credit" ? row.inventoryLine.amount : "0.00";
-        await client.query(
-          `INSERT INTO voucher_entries
-             (voucher_id, company_id, ledger_account_id, debit_amount, credit_amount,
-              transaction_currency, transaction_debit_amount, transaction_credit_amount,
-              base_debit_amount, base_credit_amount, historical_exchange_rate, rate_convention, narration)
-           VALUES ($1, $2, $3, $4, $5, 'USD', $4, $5, $4, $5, 1, 'IDENTITY', $6)`,
-          [row.voucherId, companyId, inventoryAccountId, debit, credit, STOCK_ADJUSTMENT_INVENTORY_NARRATION]
-        );
+        await insertUsdLineWithClient(client, {
+          voucherId: row.voucherId,
+          companyId,
+          ledgerAccountId: inventoryAccountId,
+          debit,
+          credit,
+          narration: STOCK_ADJUSTMENT_INVENTORY_NARRATION,
+        });
         const check = await client.query<{ debit: string; credit: string }>(
           `SELECT round(COALESCE(SUM(ve.debit_amount), 0), 2)::text AS debit,
                   round(COALESCE(SUM(ve.credit_amount), 0), 2)::text AS credit

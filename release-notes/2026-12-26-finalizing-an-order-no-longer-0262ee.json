@@ -1,0 +1,8 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T11:50:38.709Z",
+  "changes": [
+    "Finalizing an order no longer fails when another customer or account already has the customer's name.",
+    "Stock and ledger changes across the system now go through shared, tested code. Amounts and balances are unchanged."
+  ]
+}

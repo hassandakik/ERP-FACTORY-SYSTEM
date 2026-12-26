@@ -22,11 +22,12 @@
  */
 import { and, eq, isNull, sql } from "drizzle-orm";
 
-import { employees, ledgerAccounts, voucherEntries } from "@shared/schema";
+import { employees, ledgerAccounts } from "@shared/schema";
 import type { DatabaseOrTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 import { writeAuditEvent } from "../audit";
 import { companyClosedThrough, isDateInClosedPeriod } from "./scheduledPostingScope";
+import { moveAccountLineToEmployeeTx } from "./voucher-entry-writes/voucherEntryWrites";
 
 export type LegacyEmployeeAccountRefusalCode =
   | "ACCOUNT_NOT_FOUND"
@@ -172,10 +173,7 @@ export async function migrateLegacyEmployeeAccountTx(
   }
 
   for (const line of lines) {
-    await tx
-      .update(voucherEntries)
-      .set({ ledgerAccountId: null, employeeId })
-      .where(and(eq(voucherEntries.id, line.id), eq(voucherEntries.ledgerAccountId, accountId)));
+    await moveAccountLineToEmployeeTx(tx, { entryId: line.id, ledgerAccountId: accountId }, employeeId);
   }
   const deletedAt = new Date();
   await tx
