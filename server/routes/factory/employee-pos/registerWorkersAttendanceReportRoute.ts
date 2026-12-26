@@ -36,14 +36,15 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
       } else {
         const requestedYear = req.query.year;
         const requestedMonth = req.query.month;
-        const hasInvalidYearMonth = () => (requestedYear !== undefined && (typeof requestedYear !== "string" || !/^\d{4}$/.test(requestedYear))) ||
-        (requestedMonth !== undefined && (typeof requestedMonth !== "string" || !/^\d{1,2}$/.test(requestedMonth)));
+        const hasInvalidYearMonth = () =>
+          (requestedYear !== undefined && (typeof requestedYear !== "string" || !/^\d{4}$/.test(requestedYear))) ||
+          (requestedMonth !== undefined && (typeof requestedMonth !== "string" || !/^\d{1,2}$/.test(requestedMonth)));
         if (hasInvalidYearMonth()) {
           return res.status(400).json({ message: "Invalid year or month" });
         }
-        const resolveYear = () => requestedYear === undefined ? new Date().getFullYear() : Number(requestedYear);
+        const resolveYear = () => (requestedYear === undefined ? new Date().getFullYear() : Number(requestedYear));
         const year = resolveYear();
-        const resolveMonth = () => requestedMonth === undefined ? new Date().getMonth() + 1 : Number(requestedMonth);
+        const resolveMonth = () => (requestedMonth === undefined ? new Date().getMonth() + 1 : Number(requestedMonth));
         const month = resolveMonth();
         if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
           return res.status(400).json({ message: "Invalid year or month" });

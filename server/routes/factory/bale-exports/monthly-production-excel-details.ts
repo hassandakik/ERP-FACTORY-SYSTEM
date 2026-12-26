@@ -24,8 +24,8 @@ function parseIds(raw: unknown): number[] | null {
 function parseMonths(raw: unknown): string[] | null {
   if (typeof raw !== "string" || !raw) return null;
   const parts = raw.split(",");
-  if (parts.length === 0 || parts.length > 240 ||
-      parts.some((part) => !/^\d{4}-(0[1-9]|1[0-2])$/.test(part))) return null;
+  if (parts.length === 0 || parts.length > 240 || parts.some((part) => !/^\d{4}-(0[1-9]|1[0-2])$/.test(part)))
+    return null;
   return [...new Set(parts)];
 }
 
@@ -49,8 +49,14 @@ export function registerFactoryMonthlyProductionExcelDetailRoutes(app: Express):
     }
     const offset = (page - 1) * PAGE_SIZE;
     // Same product fallback / date choice / status exclusions as the live matrix.
-    const productSql = sql.join(productIds.map((id) => sql`${id}`), sql`, `);
-    const monthSql = sql.join(months.map((month) => sql`${month}`), sql`, `);
+    const productSql = sql.join(
+      productIds.map((id) => sql`${id}`),
+      sql`, `
+    );
+    const monthSql = sql.join(
+      months.map((month) => sql`${month}`),
+      sql`, `
+    );
     try {
       const response = await db.execute(sql`
         SELECT b.id AS "baleId", p.id AS "productId",

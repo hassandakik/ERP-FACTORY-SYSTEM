@@ -142,19 +142,19 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
           [valuationBasis, adjustmentId, companyId]
         );
         const resolveSessionUserIdUsername = () => [
-            String(req.session.userId ?? ""),
-            req.session.username ?? null,
-            companyId,
-            adjustmentId,
-            `raw material adjustment ${adjustmentId} valuation basis`,
-            JSON.stringify({
-              before: row.valuation_basis,
-              after: valuationBasis,
-              basisEvidence,
-              currencyCode: row.currency_code || "USD",
-              costPerKg: row.cost_per_kg,
-            }),
-          ];
+          String(req.session.userId ?? ""),
+          req.session.username ?? null,
+          companyId,
+          adjustmentId,
+          `raw material adjustment ${adjustmentId} valuation basis`,
+          JSON.stringify({
+            before: row.valuation_basis,
+            after: valuationBasis,
+            basisEvidence,
+            currencyCode: row.currency_code || "USD",
+            costPerKg: row.cost_per_kg,
+          }),
+        ];
         await client.query(
           `INSERT INTO audit_log
              (user_id, username, company_id, action, table_name, record_id,

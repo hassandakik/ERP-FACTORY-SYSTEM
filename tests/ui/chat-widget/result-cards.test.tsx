@@ -1,8 +1,8 @@
 /** Read-only answers: accounts, vouchers, data tables, container checks, code blocks and file changes. */
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AccountTransaction, ChatResponse, FilePatchDraft } from "@/components/chat-widget/chatWidgetTypes";
-import { computeLineDiff } from "@/components/chat-widget/FileDiffCard";
+import { CodeBlock, computeLineDiff } from "@/components/chat-widget/FileDiffCard";
 import { formatOtwLine } from "@/components/chat-widget/TransferContainerCardsParts";
 import { respond } from "../pageHarness";
 import { chatWithReply, openChat } from "./chatPage";
@@ -215,6 +215,23 @@ describe("Written answers", () => {
     expect(frame).toHaveAttribute("sandbox", "allow-scripts");
     await page.user.click(screen.getByRole("button", { name: "Hide" }));
     expect(screen.queryByTitle("Code preview")).not.toBeInTheDocument();
+  });
+
+  it("offers to copy again after two seconds, and stops waiting when the message is closed", () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+      const view = render(<CodeBlock code="select 1" lang="sql" />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      act(() => vi.advanceTimersByTime(2000));
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      expect(screen.getByRole("button", { name: "Copied!" })).toBeInTheDocument();
+      expect(vi.getTimerCount()).toBe(1);
+      view.unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("previews HTML as written and offers no preview for other languages", async () => {

@@ -140,27 +140,44 @@ export async function findMatchingHadiCashTarget(
   names: string | readonly string[]
 ): Promise<CashTarget> {
   const aliases = [...new Set((typeof names === "string" ? [names] : names).map((name) => name.toLowerCase()))];
-  const nameList = sql.join(aliases.map((name) => sql`${name}`), sql`, `);
+  const nameList = sql.join(
+    aliases.map((name) => sql`${name}`),
+    sql`, `
+  );
   const ledgers = await tx
     .select({ id: ledgerAccounts.id, name: ledgerAccounts.name })
     .from(ledgerAccounts)
-    .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.active, true), isNull(ledgerAccounts.deletedAt),
-      inArray(ledgerAccounts.accountType, ["Cash", "Bank"]),
-      sql`(lower(${ledgerAccounts.name}) IN (${nameList}) OR EXISTS (
+    .where(
+      and(
+        eq(ledgerAccounts.companyId, companyId),
+        eq(ledgerAccounts.active, true),
+        isNull(ledgerAccounts.deletedAt),
+        inArray(ledgerAccounts.accountType, ["Cash", "Bank"]),
+        sql`(lower(${ledgerAccounts.name}) IN (${nameList}) OR EXISTS (
         SELECT 1 FROM audit_log a WHERE a.company_id = ${companyId}
           AND a.table_name = 'ledger_accounts' AND a.record_id = ${ledgerAccounts.id} AND a.action = 'update'
           AND lower(a.changes->'name'->>'old') IN (${nameList})))`
-    )).limit(2);
+      )
+    )
+    .limit(2);
   if (ledgers.length > 1) throw new Error("HADI cash ledger mapping is ambiguous; configure the correct account");
   if (ledgers[0]) return { kind: "ledger", id: Number(ledgers[0].id), name: String(ledgers[0].name) };
 
-  const banks = await tx.select({ id: bankAccounts.id, name: bankAccounts.name }).from(bankAccounts)
-    .where(and(eq(bankAccounts.companyId, companyId), eq(bankAccounts.active, true), isNull(bankAccounts.deletedAt),
-      sql`(lower(${bankAccounts.name}) IN (${nameList}) OR EXISTS (
+  const banks = await tx
+    .select({ id: bankAccounts.id, name: bankAccounts.name })
+    .from(bankAccounts)
+    .where(
+      and(
+        eq(bankAccounts.companyId, companyId),
+        eq(bankAccounts.active, true),
+        isNull(bankAccounts.deletedAt),
+        sql`(lower(${bankAccounts.name}) IN (${nameList}) OR EXISTS (
         SELECT 1 FROM audit_log a WHERE a.company_id = ${companyId}
           AND a.table_name = 'bank_accounts' AND a.record_id = ${bankAccounts.id} AND a.action = 'update'
           AND lower(a.changes->'name'->>'old') IN (${nameList})))`
-    )).limit(2);
+      )
+    )
+    .limit(2);
   if (banks.length > 1) throw new Error("HADI bank account mapping is ambiguous; configure the correct account");
   if (banks[0]) return { kind: "bank", id: Number(banks[0].id), name: String(banks[0].name) };
   throw new Error("No active HADI Cash/Bank account matches the payment account or its audited rename history");

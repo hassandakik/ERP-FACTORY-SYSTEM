@@ -75,24 +75,29 @@ export function registerFactoryProductWriteRoutes(app: Express) {
         }
         const scope = and(eq(factoryBaleProducts.id, id), eq(factoryBaleProducts.companyId, companyId));
         const apply = async (writer: DatabaseOrTransaction) => {
-          const [updated] = await writer.update(factoryBaleProducts)
-            .set({ ...fields, updatedAt: new Date() }).where(scope).returning();
+          const [updated] = await writer
+            .update(factoryBaleProducts)
+            .set({ ...fields, updatedAt: new Date() })
+            .where(scope)
+            .returning();
           return updated;
         };
-        const updated = typeof fields.name === "string"
-          ? await db.transaction(async (tx) => {
-              const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
-              if (!existing) return undefined;
-              const updated = await apply(tx);
-              if (updated && updated.name !== existing.name) {
-                await tx.update(factoryBales)
-                  .set({ productName: updated.name, updatedAt: new Date() })
-                  .where(editableProductBalesScope(id, companyId));
-                await syncLinkedBaleProductName(tx, existing, updated.name);
-              }
-              return updated;
-            })
-          : await apply(db);
+        const updated =
+          typeof fields.name === "string"
+            ? await db.transaction(async (tx) => {
+                const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
+                if (!existing) return undefined;
+                const updated = await apply(tx);
+                if (updated && updated.name !== existing.name) {
+                  await tx
+                    .update(factoryBales)
+                    .set({ productName: updated.name, updatedAt: new Date() })
+                    .where(editableProductBalesScope(id, companyId));
+                  await syncLinkedBaleProductName(tx, existing, updated.name);
+                }
+                return updated;
+              })
+            : await apply(db);
 
         if (!updated) return res.status(404).json({ message: "Product not found" });
         res.json(updated);

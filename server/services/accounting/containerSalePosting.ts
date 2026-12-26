@@ -1,11 +1,7 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 import Decimal from "decimal.js";
 import type { VoucherEntryInsertFields } from "./account/accountingTypes";
-import {
-  PostingValidationError,
-  type CentralPostingRequest,
-  type PostingActor,
-} from "./centralPostingEngine";
+import { PostingValidationError, type CentralPostingRequest, type PostingActor } from "./centralPostingEngine";
 
 export interface BuildContainerSalePostingInput {
   companyId: number;
@@ -47,16 +43,14 @@ function positiveAmount(value: unknown): Decimal {
   return amount;
 }
 
-export function buildContainerSalePostingRequest(
-  input: BuildContainerSalePostingInput,
-): BuiltContainerSalePosting {
+export function buildContainerSalePostingRequest(input: BuildContainerSalePostingInput): BuiltContainerSalePosting {
   const amount = positiveAmount(input.totalAmount).toFixed();
   const customerLedgerAccountId = positiveId(input.customerLedgerAccountId, "customerLedgerAccountId");
   const commissionAccountId = positiveId(input.commissionAccountId, "commissionAccountId");
   if (customerLedgerAccountId === commissionAccountId) {
     throw new PostingValidationError(
       "POSTING_TARGET_INVALID",
-      "Container sale debit and credit accounts must be different",
+      "Container sale debit and credit accounts must be different"
     );
   }
 
@@ -77,19 +71,17 @@ export function buildContainerSalePostingRequest(
       narration: creditNarration,
     },
   ];
-  const payloadFingerprint = createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId: input.companyId,
-        containerId: input.containerId,
-        voucherDate: input.voucherDate,
-        description,
-        amount,
-        customerLedgerAccountId,
-        commissionAccountId,
-      }),
-    )
-    .digest("hex");
+  const payloadFingerprint = sha256Hex(
+    JSON.stringify({
+      companyId: input.companyId,
+      containerId: input.containerId,
+      voucherDate: input.voucherDate,
+      description,
+      amount,
+      customerLedgerAccountId,
+      commissionAccountId,
+    })
+  );
 
   return {
     amount,

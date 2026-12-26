@@ -41,7 +41,10 @@ import {
 } from "../../services/reportBuilder/account-group/accountGroupService";
 import { appendReportManualInput } from "../../services/reportBuilder/manualInputService";
 import { generateReport } from "../../services/reportBuilder/report-generation/reportGeneration";
-import { readReportPreviewPage, downloadGeneratedReport } from "../../services/reportBuilder/report-run-read/reportRunRead";
+import {
+  readReportPreviewPage,
+  downloadGeneratedReport,
+} from "../../services/reportBuilder/report-run-read/reportRunRead";
 import { listReportHistory, readReportHistory } from "../../services/reportBuilder/reportHistory";
 import { reportApiStore } from "../../services/reportBuilder/reportApiStorage";
 import { compareOriginalReport } from "../../services/reportBuilder/baseline-comparison/baselineComparison";

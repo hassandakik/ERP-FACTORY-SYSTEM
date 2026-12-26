@@ -64,7 +64,8 @@ export function registerBaleLookupArticleRoutes(app: Express) {
         return res.status(404).json({ message: "Product not found in this company" });
       }
       let nameLookup = explicitSelection;
-      const matchesExplicitSelectionErpProduct = () => !explicitSelection && !erpProduct && !factoryProductRows.length && !labelPrints.length;
+      const matchesExplicitSelectionErpProduct = () =>
+        !explicitSelection && !erpProduct && !factoryProductRows.length && !labelPrints.length;
       if (matchesExplicitSelectionErpProduct()) {
         const exactNames = await db
           .select(productSelection)
@@ -94,7 +95,10 @@ export function registerBaleLookupArticleRoutes(app: Express) {
       const factoryProductIds = factoryProductRows.map((p) => p.id);
 
       const allEntries = await articleEntries(companyId, articleCode, factoryProductIds, prints);
-      const buildProductDisplayProductLabelResponse = () => ({ product: displayProduct || null, labelPrints: allEntries });
+      const buildProductDisplayProductLabelResponse = () => ({
+        product: displayProduct || null,
+        labelPrints: allEntries,
+      });
       res.json(buildProductDisplayProductLabelResponse());
     } catch (error: unknown) {
       logger.error("Error looking up article:", { error: error });

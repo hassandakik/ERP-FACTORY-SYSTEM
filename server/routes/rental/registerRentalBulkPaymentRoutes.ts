@@ -19,7 +19,13 @@ import {
 
 export function registerRentalBulkPaymentRoutes(
   { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,
-  { app, module, urlPrefix, incomeAccountName, shopExpenseAccountName = "Rent Expense - Shops" }: RentalBulkPaymentConfig
+  {
+    app,
+    module,
+    urlPrefix,
+    incomeAccountName,
+    shopExpenseAccountName = "Rent Expense - Shops",
+  }: RentalBulkPaymentConfig
 ) {
   // ── BULK PAYMENTS ──
   app.post(

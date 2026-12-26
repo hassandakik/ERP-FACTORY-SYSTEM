@@ -55,9 +55,9 @@ export function registerFactoryWorkerLifecycleRoutes(app: Express, requireAuth: 
           if (updateData[f] === "" || updateData[f] === undefined) updateData[f] = "0";
         }
         if (updateData.transportAllowance === "") updateData.transportAllowance = null;
-        const matchesUpdateChildren = () => updateData.numberOfChildren === "" || updateData.numberOfChildren === undefined;
-        if (matchesUpdateChildren())
-          updateData.numberOfChildren = 0;
+        const matchesUpdateChildren = () =>
+          updateData.numberOfChildren === "" || updateData.numberOfChildren === undefined;
+        if (matchesUpdateChildren()) updateData.numberOfChildren = 0;
         const [updated] = await db
           .update(factoryWorkers)
           .set({ ...updateData, updatedAt: new Date() })

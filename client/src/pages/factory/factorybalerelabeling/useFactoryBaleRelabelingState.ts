@@ -164,10 +164,14 @@ export function useFactoryBaleRelabelingState() {
     }
 
     prefetchBannersForPrint();
-    const jobs: LabelPrintJob[] = Array.from(printFormats, fmt => ({
+    const jobs: LabelPrintJob[] = Array.from(printFormats, (fmt) => ({
       format: fmt === "STICKER" ? "sticker" : fmt,
-      render: () => fmt === "A4" ? generateCombinedLabelsHtml(preparedLabels, designColor)
-        : fmt === "A5" ? generateA5LabelsHtml(preparedLabels, designColor) : generateStickerLabelsHtml(preparedLabels, designColor),
+      render: () =>
+        fmt === "A4"
+          ? generateCombinedLabelsHtml(preparedLabels, designColor)
+          : fmt === "A5"
+            ? generateA5LabelsHtml(preparedLabels, designColor)
+            : generateStickerLabelsHtml(preparedLabels, designColor),
     }));
     routeBaleLabelJobs(jobs, { toast });
   };

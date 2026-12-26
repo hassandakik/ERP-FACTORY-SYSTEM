@@ -177,7 +177,8 @@ export function registerVoucherPaymentRoutes(app: Express) {
         } = req.body;
 
         // Validate required fields
-        const hasMissingRequiredFields = () => !voucherType ||
+        const hasMissingRequiredFields = () =>
+          !voucherType ||
           !voucherDate ||
           !paymentAccountId ||
           !entries ||

@@ -201,36 +201,33 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
             `);
           }
           const buildLogAuditInput = (): Parameters<typeof logAudit>[0] => ({
-              userId: actorId,
-              username: req.session.username || req.user?.username || "unknown",
-              companyId,
-              action: "update",
-              tableName: "stock_transfer_revisions",
-              recordId: revisionId,
-              recordIdentifier: `transfer-${transferId}-revision-${revisionNumber}`,
-              changes: {
-                revisionNumber: { new: revisionNumber },
-                status: { new: "approved" },
-                note: { new: note },
-                itemCount: { new: normalized.length },
-                compatibilityMode: { new: "post-update-baseline" },
-                items: {
-                  new: normalized.map((item) => ({
-                    stockItemId: item.stockItemId,
-                    stockItemName: item.stockItemName,
-                    sourceLocationId: item.sourceLocationId,
-                    sourceLocationName: item.sourceLocationName ?? null,
-                    originalQuantity: item.originalQuantity,
-                    newQuantity: item.newQuantity,
-                    delta: item.delta,
-                  })),
-                },
+            userId: actorId,
+            username: req.session.username || req.user?.username || "unknown",
+            companyId,
+            action: "update",
+            tableName: "stock_transfer_revisions",
+            recordId: revisionId,
+            recordIdentifier: `transfer-${transferId}-revision-${revisionNumber}`,
+            changes: {
+              revisionNumber: { new: revisionNumber },
+              status: { new: "approved" },
+              note: { new: note },
+              itemCount: { new: normalized.length },
+              compatibilityMode: { new: "post-update-baseline" },
+              items: {
+                new: normalized.map((item) => ({
+                  stockItemId: item.stockItemId,
+                  stockItemName: item.stockItemName,
+                  sourceLocationId: item.sourceLocationId,
+                  sourceLocationName: item.sourceLocationName ?? null,
+                  originalQuantity: item.originalQuantity,
+                  newQuantity: item.newQuantity,
+                  delta: item.delta,
+                })),
               },
-            });
-          await logAudit(
-            buildLogAuditInput(),
-            tx
-          );
+            },
+          });
+          await logAudit(buildLogAuditInput(), tx);
 
           return {
             mode: "created" as const,
@@ -274,7 +271,8 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
         if (error instanceof z.ZodError) {
           return res.status(400).json({ message: "Invalid revision data", errors: error.issues });
         }
-        const resolveMessage = () => error instanceof Error ? error.message : "Failed to save stock transfer revision";
+        const resolveMessage = () =>
+          error instanceof Error ? error.message : "Failed to save stock transfer revision";
         return res.status(500).json({
           message: resolveMessage(),
         });

@@ -76,7 +76,7 @@ export async function createNoCostExcel(params: {
     const cell = header.getCell(c);
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD4E89E" } };
     cell.font = { bold: true, size: 12 };
-    const resolveHorizontal = () => c === 1 ? "left" : "center";
+    const resolveHorizontal = () => (c === 1 ? "left" : "center");
     cell.alignment = { horizontal: resolveHorizontal(), vertical: "middle" };
   }
   borderRow(header);

@@ -148,7 +148,8 @@ export function registerFactoryFxDiagnosticRoutes(app: Express) {
 
         // Bind the token to THIS exact request: same company, source, row, requested
         // rate, and requesting user as when it was issued.
-        const hasInvalidToken = () => tokenPayload.companyId !== companyId ||
+        const hasInvalidToken = () =>
+          tokenPayload.companyId !== companyId ||
           tokenPayload.source !== source ||
           tokenPayload.id !== parsedId ||
           Math.abs(tokenPayload.newFxRateToUsd - parsedRate) > 1e-9 ||

@@ -196,7 +196,8 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
         for (const d of postable) {
           const resolveGrp = () => (bulkDepEmpGroupMap.get(d.employee.id) || "").trim() || "__default__";
           const grp = resolveGrp();
-          const resolveBulkDepGroupGrp = () => bulkDepByGroup.set(grp, (bulkDepByGroup.get(grp) ?? toMoney(0)).plus(d.amount));
+          const resolveBulkDepGroupGrp = () =>
+            bulkDepByGroup.set(grp, (bulkDepByGroup.get(grp) ?? toMoney(0)).plus(d.amount));
           resolveBulkDepGroupGrp();
         }
         const bulkDepFreshAccounts = await storage.getAllLedgerAccounts(companyId);
@@ -215,7 +216,8 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
               active: true,
             });
           }
-          const resolveNarration = () => isDefault ? `Bulk salary deposit - ${postable.length} employees` : `Salary expense - ${grp}`;
+          const resolveNarration = () =>
+            isDefault ? `Bulk salary deposit - ${postable.length} employees` : `Salary expense - ${grp}`;
           bulkDepGroupDebits.push({
             ledgerAccountId: expAccount.id,
             debit: grpTotal,

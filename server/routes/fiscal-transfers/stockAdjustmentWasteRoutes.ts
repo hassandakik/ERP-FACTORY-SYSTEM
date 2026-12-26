@@ -74,7 +74,8 @@ export function registerStockAdjustmentWasteRoutes(app: Express) {
         }
         // Validate items
         for (const item of items) {
-          const hasEachMustHaveStock = () => !item.stockItemId || !item.quantity || !(parseMoneyInput(item.quantity)?.gt(0) ?? false);
+          const hasEachMustHaveStock = () =>
+            !item.stockItemId || !item.quantity || !(parseMoneyInput(item.quantity)?.gt(0) ?? false);
           if (hasEachMustHaveStock()) {
             return res.status(400).json({ message: "Each item must have stockItemId and positive quantity" });
           }

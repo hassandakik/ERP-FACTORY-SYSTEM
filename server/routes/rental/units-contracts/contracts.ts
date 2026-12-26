@@ -235,14 +235,18 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
                  AND (accrual_voucher_id IS NOT NULL OR voucher_id IS NOT NULL OR paid_amount::numeric<>0)
               LIMIT 1
             `);
-            if (activity.rows.length) throw Object.assign(new Error(
-              "Changing the start date of a lease with payment or accrual history requires a rental allocation reconciliation."
-            ), { status: 409 });
+            if (activity.rows.length)
+              throw Object.assign(
+                new Error(
+                  "Changing the start date of a lease with payment or accrual history requires a rental allocation reconciliation."
+                ),
+                { status: 409 }
+              );
             const newStart = new Date(startDate);
             await tx.execute(sql`
               DELETE FROM property_monthly_ledger WHERE contract_id=${id}
                 AND (year < ${newStart.getUTCFullYear()} OR
-                  (year=${newStart.getUTCFullYear()} AND month<${newStart.getUTCMonth()+1}))
+                  (year=${newStart.getUTCFullYear()} AND month<${newStart.getUTCMonth() + 1}))
                 AND accrual_voucher_id IS NULL AND voucher_id IS NULL AND paid_amount::numeric=0
             `);
           }

@@ -122,47 +122,49 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
     addRecipient.mutate({ name, chatId });
   };
 
-  const renderButton = () => <div className="space-y-2 rounded-lg border p-3" data-testid="scheduled-wa-available-groups">
-    <div className="flex items-center gap-2">
-      <Users className="w-4 h-4" />
-      <p className="text-sm font-medium">Groups from your connected WhatsApp</p>
-      {chatsFetched && !chatsFailed && <Badge variant="outline">{providerGroups.length} to add</Badge>}
-    </div>
-    {chatsFailed && (
-      <p className="text-sm text-destructive">
-        Unable to load WhatsApp groups:{" "}
-        {chatsError instanceof Error ? chatsError.message : "Check your Green API connection."} You can still add
-        a group by chat ID below.
-      </p>
-    )}
-    {!loadingChats && !chatsFailed && chatsFetched && !providerGroups.length && (
-      <p className="text-sm text-muted-foreground">
-        {search
-          ? "No additional connected WhatsApp groups match the search."
-          : "No additional groups were returned. You can add a group manually below."}
-      </p>
-    )}
-    <div className="max-h-60 overflow-y-auto space-y-2">
-      {providerGroups.map((group) => (
-        <div key={group.id} className="flex items-center justify-between gap-3 p-2 border rounded-lg">
-          <div className="min-w-0">
-            <p className="text-sm font-medium truncate">{group.name}</p>
-            <p className="text-xs text-muted-foreground break-all">{group.id}</p>
+  const renderButton = () => (
+    <div className="space-y-2 rounded-lg border p-3" data-testid="scheduled-wa-available-groups">
+      <div className="flex items-center gap-2">
+        <Users className="w-4 h-4" />
+        <p className="text-sm font-medium">Groups from your connected WhatsApp</p>
+        {chatsFetched && !chatsFailed && <Badge variant="outline">{providerGroups.length} to add</Badge>}
+      </div>
+      {chatsFailed && (
+        <p className="text-sm text-destructive">
+          Unable to load WhatsApp groups:{" "}
+          {chatsError instanceof Error ? chatsError.message : "Check your Green API connection."} You can still add a
+          group by chat ID below.
+        </p>
+      )}
+      {!loadingChats && !chatsFailed && chatsFetched && !providerGroups.length && (
+        <p className="text-sm text-muted-foreground">
+          {search
+            ? "No additional connected WhatsApp groups match the search."
+            : "No additional groups were returned. You can add a group manually below."}
+        </p>
+      )}
+      <div className="max-h-60 overflow-y-auto space-y-2">
+        {providerGroups.map((group) => (
+          <div key={group.id} className="flex items-center justify-between gap-3 p-2 border rounded-lg">
+            <div className="min-w-0">
+              <p className="text-sm font-medium truncate">{group.name}</p>
+              <p className="text-xs text-muted-foreground break-all">{group.id}</p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={addRecipient.isPending}
+              onClick={() => addRecipient.mutate({ name: group.name, chatId: group.id })}
+              aria-label={"Add " + group.name}
+            >
+              <Plus className="w-3 h-3 me-1" /> Add
+            </Button>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={addRecipient.isPending}
-            onClick={() => addRecipient.mutate({ name: group.name, chatId: group.id })}
-            aria-label={"Add " + group.name}
-          >
-            <Plus className="w-3 h-3 me-1" /> Add
-          </Button>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
-  </div>;
+  );
   return (
     <div className="space-y-4" data-testid="scheduled-whatsapp-group-picker">
       <div>
@@ -217,9 +219,7 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
           {search ? "No saved groups match your search." : "No saved groups yet. Find or add one below."}
         </p>
       )}
-      {showFinder && (
-        renderButton()
-      )}
+      {showFinder && renderButton()}
 
       <div className="rounded-lg border p-4 space-y-3">
         <h4 className="text-sm font-medium">Add group manually</h4>

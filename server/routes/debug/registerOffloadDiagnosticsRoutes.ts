@@ -68,11 +68,11 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
             // Track for duplicate detection
             const updateIds = () => {
               if (item.stockItemId && item.stockItemId !== 0) {
-              const key = `${po.id}-${item.stockItemId}`;
-              const ids = duplicateCheck.get(key);
-              if (ids) ids.push(item.id);
-              else duplicateCheck.set(key, [item.id]);
-            }
+                const key = `${po.id}-${item.stockItemId}`;
+                const ids = duplicateCheck.get(key);
+                if (ids) ids.push(item.id);
+                else duplicateCheck.set(key, [item.id]);
+              }
             };
             updateIds();
 

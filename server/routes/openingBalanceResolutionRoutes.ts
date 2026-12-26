@@ -228,7 +228,8 @@ export function registerOpeningBalanceResolutionRoutes(app: Express) {
         const baseCurrency = await getBaseCurrency(companyId);
         if (String(req.body.currency || "").toUpperCase() === "ZMW") {
           const company = await storage.getCompanyById(companyId);
-          const hasZmwOpeningCompanyMismatch = () => !company ||
+          const hasZmwOpeningCompanyMismatch = () =>
+            !company ||
             String(company.baseCurrency).toUpperCase() !== "USD" ||
             String(company.displayCurrency).toUpperCase() !== "ZMW";
           if (hasZmwOpeningCompanyMismatch()) {

@@ -99,9 +99,10 @@ export function registerPosWhatsAppRoutes(app: Express): void {
       }
 
       const stockSection = stockLines.length ? stockLines.join("\n") : "  No stock data available";
-      const resolveSalesLine = () => shift
-        ? `*Sales Today:* ${shift.salesCount ?? 0} transactions | ${toMoney(shift.salesTotal).toNumber().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-        : "";
+      const resolveSalesLine = () =>
+        shift
+          ? `*Sales Today:* ${shift.salesCount ?? 0} transactions | ${toMoney(shift.salesTotal).toNumber().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          : "";
       const salesLine = resolveSalesLine();
 
       const senderName = req.user?.username || userId;
@@ -119,7 +120,9 @@ export function registerPosWhatsAppRoutes(app: Express): void {
         .trim();
       const result = await sendWhatsAppTextToChatIdPos(location.whatsappGroupChatId, message);
       if (!result.success) {
-        const buildMessageResultFailedSendResponse = () => ({ message: result.error ?? "Failed to send WhatsApp message" });
+        const buildMessageResultFailedSendResponse = () => ({
+          message: result.error ?? "Failed to send WhatsApp message",
+        });
         return res.status(502).json(buildMessageResultFailedSendResponse());
       }
       res.json({ success: true, message: "Stock report sent to WhatsApp" });
