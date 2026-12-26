@@ -97,7 +97,11 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
   } = useProductionBonusCheckoutPanelState(props);
 
   if (!canUse) return null;
-  const showNoPayableNotice = !manualMode && !isLoading && groups.length > 0 && payableGroups.length === 0;
+  const renderNoPayableNotice = () =>
+    !manualMode &&
+    !isLoading &&
+    groups.length > 0 &&
+    payableGroups.length === 0 && <NoPayableBonusesNotice includesWeeklyBonuses={includesWeeklyBonuses} />;
   return (
     <Card data-testid="production-bonus-checkout" className="overflow-hidden border-border/70 shadow-xs">
       <CardContent className="space-y-5 p-4 sm:p-5">
@@ -178,7 +182,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
           showAll={showAll}
           t={t}
         />
-        {showNoPayableNotice && <NoPayableBonusesNotice includesWeeklyBonuses={includesWeeklyBonuses} />}
+        {renderNoPayableNotice()}
         <ProductionBonusCheckoutSheet
           from={from}
           to={to}
