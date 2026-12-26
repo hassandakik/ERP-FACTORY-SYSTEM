@@ -6,6 +6,10 @@ import type { supplierBalanceSides } from "./supplierDirectoryRows";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
+// Amounts get the wider cards so a large figure stays on one line.
+const COUNT_CARD = "sm:col-span-3 2xl:col-span-1";
+const AMOUNT_CARD = "col-span-2 2xl:col-span-1";
+
 export function SuppliersSummaryStats({
   isLoading,
   activeSuppliers,
@@ -21,13 +25,14 @@ export function SuppliersSummaryStats({
 }) {
   const { t } = useModuleTranslation(suppliersCatalog);
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-6 2xl:grid-cols-5">
       <StatCard
         compact
         loading={isLoading}
         title={t("suppliers.activeSuppliers")}
         value={activeSuppliers.length}
         icon={Users}
+        className={COUNT_CARD}
         data-testid="text-active-suppliers"
       />
       <StatCard
@@ -37,6 +42,7 @@ export function SuppliersSummaryStats({
         value={totalContainers}
         icon={Container}
         tone="info"
+        className={COUNT_CARD}
         data-testid="text-total-containers"
       />
       <StatCard
@@ -46,6 +52,7 @@ export function SuppliersSummaryStats({
         value={formatAmount(balanceSides.weOwe)}
         icon={ArrowUpRight}
         tone="destructive"
+        className={AMOUNT_CARD}
         data-testid="text-we-owe"
       />
       <StatCard
@@ -55,6 +62,7 @@ export function SuppliersSummaryStats({
         value={formatAmount(balanceSides.owedToUs)}
         icon={ArrowDownLeft}
         tone="success"
+        className={AMOUNT_CARD}
         data-testid="text-owed-to-us"
       />
       <StatCard
@@ -64,7 +72,7 @@ export function SuppliersSummaryStats({
         value={formatAmount(balanceSides.net)}
         icon={DollarSign}
         tone="warning"
-        className="col-span-2 lg:col-span-1"
+        className={AMOUNT_CARD}
         data-testid="text-total-balance"
       />
     </div>
