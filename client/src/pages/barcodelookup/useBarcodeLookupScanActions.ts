@@ -2,6 +2,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { BaleProduct } from "@shared/schema";
 import type { ArticleLookupResult } from "./types";
 import type { useBarcodeLookupApi } from "./useBarcodeLookupApi";
@@ -77,7 +78,7 @@ export function useBarcodeLookupScanActions({
     },
   });
 
-  const markScanned = useMutation({
+  const markScanned = useSaveAction({
     mutationFn: async (refNum: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("POST", `/api/lookup/reference/${encodeURIComponent(refNum)}/scan`, {});
@@ -88,7 +89,8 @@ export function useBarcodeLookupScanActions({
         scannedByName?: string | null;
       };
     },
-    onSuccess: (data) => {
+    success: doneToast(text("barcodelookup.scanned"), text("barcodelookup.labelMarkedAsScanned")),
+    onSaved: (data) => {
       setReferenceResult((previous) =>
         previous?.labelPrint
           ? {
@@ -102,12 +104,9 @@ export function useBarcodeLookupScanActions({
             }
           : previous
       );
-      toast(doneToast(text("barcodelookup.scanned"), text("barcodelookup.labelMarkedAsScanned")));
     },
-    onError: (error: unknown) => {
-      if (isGloballyHandledError(error)) return;
-      toast(errorToast(text("barcodelookup.scanFailed"), requestFailure(error)));
-    },
+    errorTitle: text("barcodelookup.scanFailed"),
+    errorFallback: text("barcodelookup.requestFailed"),
   });
 
   const { data: currentUser } = useQuery<{ role: string }>({ queryKey: [API.auth.me.path] });
@@ -123,7 +122,7 @@ export function useBarcodeLookupScanActions({
     return searchAny(changeProductSearch, product.name, product.articleCode, product.code);
   });
 
-  const deleteBaleMutation = useMutation({
+  const deleteBaleMutation = useSaveAction({
     mutationFn: async (refNum: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest(
@@ -134,16 +133,15 @@ export function useBarcodeLookupScanActions({
       if (!response.ok) throw await readError(response, barcodelookupText("barcodelookup.failedToDeleteBale"));
       return response.json();
     },
-    onSuccess: () => {
+    success: doneToast(text("barcodelookup.deleted"), text("barcodelookup.baleHasBeenDeleted")),
+    onSaved: () => {
       invalidateBaleCorrectionQueries(queryClient);
       setShowDeleteDialog(false);
       setReferenceResult(null);
       setSearchValue("");
-      toast(doneToast(text("barcodelookup.deleted"), text("barcodelookup.baleHasBeenDeleted")));
     },
-    onError: (error: Error) => {
-      toast(errorToast(text("barcodelookup.deleteFailed"), requestFailure(error)));
-    },
+    errorTitle: text("barcodelookup.deleteFailed"),
+    errorFallback: text("barcodelookup.requestFailed"),
   });
   return { articleLookup, markScanned, isAdmin, filteredBaleProducts, deleteBaleMutation };
 }

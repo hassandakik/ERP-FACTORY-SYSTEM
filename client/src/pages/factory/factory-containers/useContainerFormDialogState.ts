@@ -1,7 +1,6 @@
 // Extracted from ./ContainerFormDialog.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { enqueueRequest } from "@/lib/offlineQueue";
 import {
@@ -15,7 +14,6 @@ import { useContainerFormDialogFormState } from "./useContainerFormDialogFormSta
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /**
  * The container's single-row other-charge columns, kept in step with its charge lines
@@ -67,7 +65,7 @@ export function useContainerFormDialogState({
     resetForm,
   } = containerFormDialogFormState;
   const { activeSuppliers, selectedSupplier, brokerMismatch } = supplierSelection(suppliers, formData);
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async ({ id, data }: { id: number; data: FormData }) => {
       const freightAmt = parseFloat(data.freight || "0");
       const freightPaidBy = data.freightPaidBy || "supplier";
@@ -160,21 +158,19 @@ export function useContainerFormDialogState({
       }
       return container;
     },
-    onSuccess: (_, vars) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      toast({
-        title: t("factory-containers.containerSaved"),
-        description:
-          parseFloat(vars.data.commissionAmount || "0") > 0
-            ? t("factory-containers.commissionLinked")
-            : t("factory-containers.containerUpdated"),
-      });
+    invalidate: [[API.factory.containers.path], ["/api/factory/suppliers/with-balances"], [API.factory.suppliers.path]],
+    success: (_, vars) => ({
+      title: t("factory-containers.containerSaved"),
+      description:
+        parseFloat(vars.data.commissionAmount || "0") > 0
+          ? t("factory-containers.commissionLinked")
+          : t("factory-containers.containerUpdated"),
+    }),
+    onSaved: () => {
       resetForm();
       onClose();
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.updateFailed") }),
+    errorTitle: t("factory-containers.updateFailed"),
   });
 
   const handleSubmit = () => {

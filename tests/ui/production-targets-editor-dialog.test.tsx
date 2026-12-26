@@ -41,6 +41,7 @@ vi.mock("@/contexts/CompanyContext", async (importOriginal) => ({
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
+  useOptionalApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
 }));
 // The editors' link control is exercised directly below.
 vi.mock("@/pages/factory/productiontargets/ProductionWorkerLinkControl", async (importOriginal) => {

@@ -3,6 +3,7 @@ import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
@@ -136,7 +137,7 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
       saveErrorToast(toast, { title: t("factory-production.noWeeklyBonusPayment") })(error);
     },
   });
-  const reversal = useMutation({
+  const reversal = useSaveAction({
     mutationFn: () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return api("POST", base + "/" + defined(reverseRow, "weekly bonus payment to reverse").paymentId + "/reverse", {
@@ -145,15 +146,15 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
         reason: "Weekly production bonus payment reversal confirmed by the operator",
       });
     },
-    onSuccess: () => {
-      toast({
-        title: t("factory-production.weeklyBonusPaymentReversed"),
-        description: t("factory-production.aReversingReceiptVoucher2"),
-      });
-      setReverseRow(null);
-      void queryClient.invalidateQueries({ queryKey: [base] });
+    invalidate: [[base]],
+    success: {
+      title: t("factory-production.weeklyBonusPaymentReversed"),
+      description: t("factory-production.aReversingReceiptVoucher2"),
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.reversalNotPosted") }),
+    onSaved: () => {
+      setReverseRow(null);
+    },
+    errorTitle: t("factory-production.reversalNotPosted"),
   });
   return {
     accountError,

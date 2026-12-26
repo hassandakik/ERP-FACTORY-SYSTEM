@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { searchAny } from "@shared/searchNormalization";
 /**
  * CreateTransferDialog — extracted sub-component.
@@ -6,13 +5,12 @@ import { searchAny } from "@shared/searchNormalization";
  * Extracted from PosTransferOrders.tsx during the Phase 4 god-file split.
  */
 import { useState, useMemo, useRef } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import type { InventoryItem, NewTransferItem } from "../types";
 import { fmtQty } from "../utils";
 import { SearchField } from "@/components/ui/search-field";
@@ -32,8 +30,6 @@ export function CreateTransferDialog({
   myLocations: { id: number; name: string }[];
 }) {
   const { t } = useModuleTranslation(posCatalog);
-
-  const { toast } = useToast();
   const [sourceId, setSourceId] = useState<string>("");
   const [destId, setDestId] = useState<string>("");
   const [items, setItems] = useState<NewTransferItem[]>([]);
@@ -97,7 +93,7 @@ export function CreateTransferDialog({
     onClose();
   };
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async () => {
       const payload = {
         sourceLocationId: parseInt(sourceId),
@@ -123,15 +119,15 @@ export function CreateTransferDialog({
       }
       return res.json();
     },
-    onSuccess: () => {
-      toast({
-        title: t("pos.createTransferDialog.transferCreated"),
-        description: t("pos.createTransferDialog.submittedForAdminReview"),
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
+    invalidate: [["/api/stock-transfers/list"]],
+    success: {
+      title: t("pos.createTransferDialog.transferCreated"),
+      description: t("pos.createTransferDialog.submittedForAdminReview"),
+    },
+    onSaved: () => {
       handleClose();
     },
-    onError: saveErrorToast(toast, { title: t("pos.createTransferDialog.saveFailed") }),
+    errorTitle: t("pos.createTransferDialog.saveFailed"),
   });
 
   const canSubmit =

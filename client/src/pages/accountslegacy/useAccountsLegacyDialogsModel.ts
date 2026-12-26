@@ -1,10 +1,8 @@
-import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useAccountsLegacyModel.ts: account, bank and WhatsApp-rule dialog state and mutations.
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { updateLedgerAccountSchema } from "@shared/schema";
 import type { UpdateLedgerAccount } from "@shared/schema";
 import { useAccountsLegacyDialogsState } from "./useAccountsLegacyDialogsState";
@@ -65,7 +63,7 @@ export function useAccountsLegacyDialogsModel() {
     resolver: zodResolver(updateLedgerAccountSchema.omit({ id: true, companyId: true })),
   });
 
-  const deleteLedgerMutation = useMutation({
+  const deleteLedgerMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("DELETE", `/api/ledger-accounts/${id}`);
@@ -75,21 +73,22 @@ export function useAccountsLegacyDialogsModel() {
       }
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("accounts.accountDeleted") });
+    invalidate: [
+      [accountsListUrl],
+      ["/api/ledger-accounts/parent-groups", selectedCompany?.id],
+      [API.ledgerAccounts.list.path],
+    ],
+    success: t("accounts.accountDeleted"),
+    onSaved: () => {
       setEditDialogOpen(false);
       setAlterSelectedAccount(null);
       editForm.reset();
-      void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/parent-groups", selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
     },
-    onError: (err: ClientErrorLike) => {
-      toast(errorToast(t("accounts.cannotDelete"), err?.message ?? t("accounts.unknownError")));
-    },
+    errorTitle: t("accounts.cannotDelete"),
+    errorFallback: t("accounts.unknownError"),
   });
 
-  const updateLedgerMutation = useMutation({
+  const updateLedgerMutation = useSaveAction({
     mutationFn: async (data: {
       id: number;
       name?: string;
@@ -104,14 +103,10 @@ export function useAccountsLegacyDialogsModel() {
       const { id, ...rest } = data;
       return apiRequest("PUT", `/api/ledger-accounts/${id}`, rest);
     },
-    onSuccess: () => {
-      toast({ title: t("accounts.accountUpdated") });
-      void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/parent-groups", selectedCompany?.id] });
-    },
-    onError: (err: ClientErrorLike) => {
-      toast(errorToast(t("accounts.updateFailed"), err?.message ?? t("accounts.unknownError")));
-    },
+    invalidate: [[accountsListUrl], ["/api/ledger-accounts/parent-groups", selectedCompany?.id]],
+    success: t("accounts.accountUpdated"),
+    errorTitle: t("accounts.updateFailed"),
+    errorFallback: t("accounts.unknownError"),
   });
 
   return {

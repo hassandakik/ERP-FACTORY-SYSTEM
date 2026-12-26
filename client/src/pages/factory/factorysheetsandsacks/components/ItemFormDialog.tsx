@@ -2,7 +2,7 @@
  * ItemFormDialog — extracted from FactorySheetsAndSacks.tsx during the Phase 4
  * god-file split, built on FormDialog.
  */
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog/FormDialog";
@@ -16,8 +16,7 @@ import { numberText, optionalText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { FormGrid } from "@/components/ui/form";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { ViewUsdText } from "@/components/ViewUsd";
 
 import type { SheetsAndSacksItem } from "../types";
@@ -25,7 +24,6 @@ import { TYPE_LABELS, TYPES } from "../utils";
 import { ColorPicker } from "./ColorPicker";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const itemSchema = z.object({
   type: z.string(),
@@ -65,21 +63,20 @@ export function ItemFormDialog({
   existing?: SheetsAndSacksItem | null;
 }) {
   const { t: mt } = useModuleTranslation(factoryStockCatalog);
-  const { toast } = useToast();
   const form = useFormDialogForm(itemSchema, valuesOf(existing));
   const [packQty, pcsPerPack, unitPrice, rowColor] = form.watch(["packQty", "pcsPerPack", "unitPrice", "rowColor"]);
   const totalPcs = (parseInt(packQty) || 0) * (parseInt(pcsPerPack) || 0);
   const totalValue = totalPcs * (parseFloat(unitPrice) || 0);
 
   const recordChanges = useExistingRecordChangeAccess();
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: createSaveRequest({ recordChanges, existing }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] });
-      toast({ title: existing ? mt("factory-stock.itemUpdated") : mt("factory-stock.itemAdded") });
+    invalidate: [["/api/factory/sheets-sacks"]],
+    success: existing ? mt("factory-stock.itemUpdated") : mt("factory-stock.itemAdded"),
+    onSaved: () => {
       onClose();
     },
-    onError: saveErrorToast(toast, { title: mt("factory-stock.saveFailed") }),
+    errorTitle: mt("factory-stock.saveFailed"),
   });
 
   return (

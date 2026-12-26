@@ -3,13 +3,11 @@ import { useWasteEntryForm, type WasteEntryPayload } from "./useWasteEntryForm";
 import { useState } from "react";
 import { type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { useToast } from "@/hooks/use-toast";
-import { getErrorMessage, isHandledGlobally } from "../factoryworkers/factoryWorkerErrors";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { getDefaultDateRange, type WasteEntry } from "./FactoryWasteHelpers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -18,7 +16,6 @@ import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 export function useFactoryWasteState() {
   const { t } = useModuleTranslation(factoryRawCatalog);
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
   const recordChanges = useExistingRecordChangeAccess();
   const canAddWaste = recordChanges.canCreate("POST", "/api/factory/waste");
@@ -39,33 +36,29 @@ export function useFactoryWasteState() {
     queryFn: () => readWasteEntries(from, to),
   });
 
-  const reportFailure = (title: string) => (error: Error) => {
-    if (!isHandledGlobally(error)) toast({ title, description: getErrorMessage(error), variant: "destructive" });
-  };
-
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (data: WasteEntryPayload) => {
       const res = await factoryApiRequest("POST", "/api/factory/waste", data);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: wasteKey });
+    invalidate: [wasteKey],
+    onSaved: () => {
       setDialogOpen(false);
       entryForm.reset();
     },
-    onError: reportFailure(t("factory-raw.saveFailed")),
+    errorTitle: t("factory-raw.saveFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       await factoryApiRequest("DELETE", `/api/factory/waste/${id}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: wasteKey });
+    invalidate: [wasteKey],
+    onSaved: () => {
       setPendingDeleteId(null);
     },
-    onError: reportFailure(t("factory-raw.deleteFailed")),
+    errorTitle: t("factory-raw.deleteFailed"),
   });
 
   return {

@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { Check, Layers, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { StockCategory } from "@/pages/stockitems/types";
 import type { UseMutationResult } from "@tanstack/react-query";
+import type { ClientErrorLike } from "@/lib/clientError";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -34,12 +35,12 @@ export function ManageCategoriesDialog({
   editingCategoryId: number | null;
   editingCategoryName: string;
   setEditingCategoryName: React.Dispatch<React.SetStateAction<string>>;
-  updateCategoryMutation: UseMutationResult<Response, Error, { id: number; name: string }, unknown>;
+  updateCategoryMutation: UseMutationResult<Response, ClientErrorLike, { id: number; name: string }, unknown>;
   setEditingCategoryId: React.Dispatch<React.SetStateAction<number | null>>;
-  deleteCategoryMutation: UseMutationResult<Response, Error, number, unknown>;
+  deleteCategoryMutation: UseMutationResult<Response, ClientErrorLike, number, unknown>;
   newCategoryName: string;
   setNewCategoryName: React.Dispatch<React.SetStateAction<string>>;
-  createCategoryMutation: UseMutationResult<Response, Error, string, unknown>;
+  createCategoryMutation: UseMutationResult<Response, ClientErrorLike, string, unknown>;
 }) {
   const { t } = useModuleTranslation(stockItemsCatalog);
   const rename = (id: number) => {
@@ -155,7 +156,7 @@ function AddCategoryButton({
   createCategoryMutation,
   newCategoryName,
 }: {
-  createCategoryMutation: UseMutationResult<Response, Error, string, unknown>;
+  createCategoryMutation: UseMutationResult<Response, ClientErrorLike, string, unknown>;
   newCategoryName: string;
 }) {
   const { t } = useModuleTranslation(stockItemsCatalog);

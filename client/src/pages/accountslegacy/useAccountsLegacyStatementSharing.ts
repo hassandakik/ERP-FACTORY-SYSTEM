@@ -2,9 +2,9 @@ import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useAccountsLegacyStatementModel.ts
 import { searchAny } from "@shared/searchNormalization";
 import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef, useMemo } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useReactToPrint } from "react-to-print";
 import { getQueryFn, queryClient, apiRequest } from "@/lib/queryClient";
 import { WaRule, WaChat } from "../accounts/accountTypes";
@@ -15,7 +15,6 @@ import { API } from "@/lib/api/endpoints";
 import { useWhatsAppStatementReceipt } from "./useWhatsAppStatementReceipt";
 import { accountsText as t, accountsText, accountsCatalog } from "@/i18n/catalog/accounts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useAccountsLegacyStatementSharing() {
   const { t: mt } = useModuleTranslation(accountsCatalog);
@@ -80,7 +79,7 @@ export function useAccountsLegacyStatementSharing() {
     setWaRuleDialogOpen(true);
   };
 
-  const saveWaRuleMutation = useMutation({
+  const saveWaRuleMutation = useSaveAction({
     mutationFn: async (rule: WaRule) => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
       if (!selectedAccountType || waDraftTarget !== waTargetKey)
@@ -97,19 +96,18 @@ export function useAccountsLegacyStatementSharing() {
       if (!res.ok) throw new Error(await res.text());
       return res.json();
     },
-    onSuccess: () => {
-      d.toast({ title: t("accounts.whatsappRuleSaved") });
+    invalidate: [waRuleKey],
+    success: t("accounts.whatsappRuleSaved"),
+    onSaved: () => {
       setWaRuleDialogOpen(false);
-      void queryClient.invalidateQueries({ queryKey: waRuleKey });
     },
-    onError: (err: ClientErrorLike) => {
-      d.toast(errorToast(t("accounts.saveFailed"), err?.message ?? t("accounts.unknownError")));
-    },
+    errorTitle: t("accounts.saveFailed"),
+    errorFallback: t("accounts.unknownError"),
   });
 
   const setStatementReceipt = useWhatsAppStatementReceipt(waTargetKey, d.toast);
 
-  const sendWaStatementMutation = useMutation({
+  const sendWaStatementMutation = useSaveAction({
     mutationFn: async ({ accountId, startDate, endDate }: StatementSendInput) => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
       const url =
@@ -125,8 +123,8 @@ export function useAccountsLegacyStatementSharing() {
         throw new Error(accountsText("accounts.whatsappDidNotConfirm"));
       return { result, url, target: waTargetKey, accountType: selectedAccountType };
     },
-    onSuccess: ({ result, url, target, accountType }) => {
-      d.toast({ title: t("accounts.statementQueued"), description: t("accounts.deliveryBeingChecked") });
+    success: { title: t("accounts.statementQueued"), description: t("accounts.deliveryBeingChecked") },
+    onSaved: ({ result, url, target, accountType }) => {
       if (typeof result.messageId === "string" && typeof result.senderInstanceId === "string") {
         setStatementReceipt({
           target,
@@ -137,7 +135,7 @@ export function useAccountsLegacyStatementSharing() {
         });
       }
     },
-    onError: saveErrorToast(d.toast, { title: t("accounts.whatsappSendFailed") }),
+    errorTitle: t("accounts.whatsappSendFailed"),
   });
 
   const printRef = useRef<HTMLDivElement>(null);

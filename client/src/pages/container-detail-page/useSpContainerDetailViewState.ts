@@ -1,11 +1,11 @@
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { useParams } from "wouter";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
-import { queryClient } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { type ExistingRecordChangeAccess, useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -14,7 +14,6 @@ import type { SpContainerDetailResponse } from "../containers/types";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { API } from "@/lib/api/endpoints";
 import { containerDetailPageText } from "@/i18n/catalog/container-detail-page";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 export function fmt2(v: number | string | null | undefined) {
   const n = parseFloat(String(v ?? "0"));
   return isNaN(n) ? "$0.00" : formatUsd(n, 2);
@@ -77,18 +76,17 @@ export function useSpContainerDetailViewState() {
     defaultValues: BLANK_CONTAINER,
   });
 
-  const editMutation = useMutation({
+  const editMutation = useSaveAction({
     mutationFn: async (data: EditForm) => sendItemEdit(recordChanges, id, data),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/sp/containers/${id}`] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
-      toast({
-        title: containerDetailPageText("container-detail-page.containerUpdated"),
-        description: containerDetailPageText("container-detail-page.accountingVoucherHasBeen"),
-      });
+    invalidate: [[`/api/sp/containers/${id}`], ["/api/sp/containers"]],
+    success: {
+      title: containerDetailPageText("container-detail-page.containerUpdated"),
+      description: containerDetailPageText("container-detail-page.accountingVoucherHasBeen"),
+    },
+    onSaved: () => {
       setShowEditDialog(false);
     },
-    onError: saveErrorToast(toast, { title: containerDetailPageText("container-detail-page.updateFailed") }),
+    errorTitle: containerDetailPageText("container-detail-page.updateFailed"),
   });
 
   const openEdit = () => {

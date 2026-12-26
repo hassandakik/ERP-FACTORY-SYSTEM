@@ -1,9 +1,7 @@
 // Extracted from ./HistoricalReplaySafetyPanel.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { inventoryRepairCatalog, inventoryRepairText } from "@/i18n/catalog/inventory-repair";
 
@@ -78,7 +76,6 @@ const PREVIEW_KEY = ["/api/factory/raw-stock/recalc/historical-replay"] as const
 
 export function useHistoricalReplayPreview() {
   const { t } = useModuleTranslation(inventoryRepairCatalog);
-  const { toast } = useToast();
   const [basisEvidenceByAdjustment, setBasisEvidenceByAdjustment] = useState<Record<number, string>>({});
   const previewQuery = useQuery<HistoricalReplayPreview>({
     queryKey: PREVIEW_KEY,
@@ -92,7 +89,7 @@ export function useHistoricalReplayPreview() {
     retry: false,
   });
 
-  const classifyMutation = useMutation({
+  const classifyMutation = useSaveAction({
     mutationFn: async ({
       adjustmentId,
       valuationBasis,
@@ -116,19 +113,19 @@ export function useHistoricalReplayPreview() {
         throw new Error(payload.message || inventoryRepairText("inventory-repair.failedToClassifyAdjustment"));
       return payload;
     },
-    onSuccess: (_response, variables) => {
+    invalidate: [PREVIEW_KEY],
+    success: {
+      title: t("inventory-repair.adjustmentClassified"),
+      description: t("inventory-repair.historicalReplayRecalculating"),
+    },
+    onSaved: (_response, variables) => {
       setBasisEvidenceByAdjustment((previous) => {
         const next = { ...previous };
         delete next[variables.adjustmentId];
         return next;
       });
-      void queryClient.invalidateQueries({ queryKey: PREVIEW_KEY });
-      toast({
-        title: t("inventory-repair.adjustmentClassified"),
-        description: t("inventory-repair.historicalReplayRecalculating"),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("inventory-repair.classificationFailed") }),
+    errorTitle: t("inventory-repair.classificationFailed"),
   });
   return { basisEvidenceByAdjustment, setBasisEvidenceByAdjustment, previewQuery, classifyMutation };
 }

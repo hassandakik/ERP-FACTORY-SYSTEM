@@ -8,11 +8,10 @@ import type { useFactoryLocationInventory } from "../../factorylocationinventory
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import {
   Dialog,
@@ -25,7 +24,6 @@ import {
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function RenameLocationDialog({
   renameDialogOpen,
@@ -43,27 +41,25 @@ export function RenameLocationDialog({
   setRenameInput: FactoryLocationInventoryModel["setRenameInput"];
 }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [deleteMode, setDeleteMode] = useState(false);
 
-  const deleteLocationMutation = useMutation({
+  const deleteLocationMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("DELETE", `/api/locations/${id}`);
       return res.json();
     },
-    onSuccess: (result) => {
-      toast({
-        title: t("factory-stock.locationDeleted"),
-        description: t("factory-stock.wasArchivedSafely", { name: String(result.name) }),
-      });
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
+    invalidate: [[API.locations.list.path], ["/api/factory/locations"]],
+    success: (result) => ({
+      title: t("factory-stock.locationDeleted"),
+      description: t("factory-stock.wasArchivedSafely", { name: String(result.name) }),
+    }),
+    onSaved: () => {
       setDeleteMode(false);
       setRenameDialogOpen(false);
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.cannotDeleteLocation") }),
+    errorTitle: t("factory-stock.cannotDeleteLocation"),
   });
 
   const closeDialog = () => {

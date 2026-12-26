@@ -1,15 +1,13 @@
 // Extracted from ./ProductionTargetDefaultsDialog.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { useToast } from "@/hooks/use-toast";
 import {
   translateFactoryStaffTrackingText,
   type FactoryStaffTrackingTranslationKey,
 } from "@/i18n/factoryStaffTrackingTranslations";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 
@@ -39,7 +37,6 @@ export function useProductionTargetDefaultsDialogState({
   rows,
   effectiveFrom,
 }: Pick<ProductionTargetDefaultsDialogProps, "open" | "onOpenChange" | "rows" | "effectiveFrom">) {
-  const { toast } = useToast();
   const { language } = useApplicationLanguage();
   const tr = (key: FactoryStaffTrackingTranslationKey) => translateFactoryStaffTrackingText(key, language);
   const [draftDefaults, setDraftDefaults] = useState<Record<number, TargetDefaultDraft>>({});
@@ -135,7 +132,7 @@ export function useProductionTargetDefaultsDialogState({
     }));
   };
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async () => {
       const response = await factoryApiRequest("POST", "/api/factory/staff-tracking/production-target-defaults", {
         effectiveFrom,
@@ -143,19 +140,15 @@ export function useProductionTargetDefaultsDialogState({
       });
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/staff-tracking"],
-        refetchType: "active",
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/staff-tracking/production-target-defaults"],
-        refetchType: "active",
-      });
-      toast({ title: tr("defaultTargetsSaved") });
+    invalidate: [
+      { queryKey: ["/api/factory/staff-tracking"], refetchType: "active" },
+      { queryKey: ["/api/factory/staff-tracking/production-target-defaults"], refetchType: "active" },
+    ],
+    success: tr("defaultTargetsSaved"),
+    onSaved: () => {
       onOpenChange(false);
     },
-    onError: saveErrorToast(toast, { title: tr("saveFailed") }),
+    errorTitle: tr("saveFailed"),
   });
   return {
     tr,

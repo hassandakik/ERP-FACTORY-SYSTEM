@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,46 +9,47 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import type { BulkDeleteDialogProps, ReverseOffloadDialogProps } from "./SingleDeleteDialog";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 export { SingleDeleteDialog } from "./SingleDeleteDialog";
 
 // ── Bulk Delete Dialog ────────────────────────────────────────────────────────
 
+/** Everything a deleted container changes. */
+const DELETED_CONTAINER_QUERIES = [
+  [API.factory.containers.path],
+  [API.factory.suppliers.path],
+  [API.factory.rawStock.path],
+  [API.vouchers.root.path],
+  [API.factory.daybook.path],
+];
+
 export function BulkDeleteDialog({ open, selectedIds, onClose, onDeleted }: BulkDeleteDialogProps) {
   const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
-  const { toast } = useToast();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
 
-  const bulkDeleteMutation = useMutation({
+  const bulkDeleteMutation = useSaveAction({
     mutationFn: async (ids: number[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/containers/bulk-delete", { ids });
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+    invalidate: DELETED_CONTAINER_QUERIES,
+    success: (data) => ({
+      title: t("factory-containers.deleted"),
+      description: t("factory-containers.containersAndAllLinked", {
+        count: Number(data.deleted),
+        deleted: String(data.deleted),
+      }),
+    }),
+    onSaved: () => {
       onDeleted();
       onClose();
-      toast({
-        title: t("factory-containers.deleted"),
-        description: t("factory-containers.containersAndAllLinked", {
-          count: Number(data.deleted),
-          deleted: String(data.deleted),
-        }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.deleteFailed") }),
+    errorTitle: t("factory-containers.deleteFailed"),
   });
 
   return (
@@ -125,26 +126,25 @@ function ForEachSelectedContainerSection() {
 
 export function ReverseOffloadDialog({ container, onClose }: ReverseOffloadDialogProps) {
   const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
-  const { toast } = useToast();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
 
-  const reverseOffloadMutation = useMutation({
+  const reverseOffloadMutation = useSaveAction({
     mutationFn: async (id: number) => {
       const res = await factoryApiRequest("POST", `/api/factory/containers/${id}/reverse-offload`, {});
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      onClose();
-      toast({
-        title: t("factory-containers.offloadReversed"),
-        description: t("factory-containers.containerIsBackTo"),
-      });
+    invalidate: [
+      [API.factory.containers.path],
+      [API.factory.rawStock.path],
+      [API.vouchers.root.path],
+      [API.factory.daybook.path],
+    ],
+    success: {
+      title: t("factory-containers.offloadReversed"),
+      description: t("factory-containers.containerIsBackTo"),
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.reversalFailed") }),
+    onSaved: () => onClose(),
+    errorTitle: t("factory-containers.reversalFailed"),
   });
 
   return (

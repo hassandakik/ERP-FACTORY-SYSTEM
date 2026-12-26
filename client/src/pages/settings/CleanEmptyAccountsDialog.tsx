@@ -17,7 +17,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { LedgerAccount } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Eraser } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -29,34 +29,77 @@ interface CleanEmptyAccountsDialogProps {
   companyId?: number;
 }
 
-/** Headings with the select-all box of the empty accounts. */
-function EmptyAccountsHeader({
+/** The empty accounts found by the search, each with its tick box. */
+function EmptyAccountsTable({
   filtered,
   selected,
   setSelected,
+  isLoading,
+  isError,
+  refetch,
 }: {
-  filtered: { id: number }[];
+  filtered: LedgerAccount[];
   selected: number[];
   setSelected: (ids: number[]) => void;
+  isLoading: boolean;
+  isError: boolean;
+  refetch: () => unknown;
 }) {
   const { t } = useModuleTranslation(settingsSystemCatalog);
   return (
-    <TableHeader>
-      <TableRow>
-        <TableHead className="w-12">
-          <Checkbox
-            aria-label={t("settings-system.selectAll")}
-            checked={filtered.length > 0 && selected.length === filtered.length}
-            onCheckedChange={(checked) => {
-              if (checked) setSelected(filtered.map((a) => a.id));
-              else setSelected([]);
-            }}
-          />
-        </TableHead>
-        <TableHead>{t("settings-system.accountName")}</TableHead>
-        <TableHead>{t("settings-system.type")}</TableHead>
-      </TableRow>
-    </TableHeader>
+    <DataTable
+      rows={isError ? [] : filtered}
+      rowKey={(account) => account.id}
+      loading={isLoading}
+      loadingMessage={t("settings-system.loadingAccounts")}
+      emptyMessage={
+        isError ? (
+          <ErrorState onAction={() => void refetch()} actionLabel={t("settings-system.tryAgain2")} />
+        ) : (
+          t("settings-system.noEmptyAccountsFound")
+        )
+      }
+      columns={[
+        {
+          id: "select",
+          header: (
+            <Checkbox
+              aria-label={t("settings-system.selectAll")}
+              checked={filtered.length > 0 && selected.length === filtered.length}
+              onCheckedChange={(checked) => setSelected(checked ? filtered.map((a) => a.id) : [])}
+            />
+          ),
+          label: t("settings-system.selectAll"),
+          headerClassName: "w-12",
+          phone: "actions",
+          cell: (account) => (
+            <Checkbox
+              aria-label={t("settings-system.select", { name: String(account.name) })}
+              checked={selected.includes(account.id)}
+              onCheckedChange={(checked) =>
+                setSelected(checked ? [...selected, account.id] : selected.filter((id) => id !== account.id))
+              }
+            />
+          ),
+        },
+        {
+          id: "name",
+          header: t("settings-system.accountName"),
+          className: "font-medium text-sm",
+          phone: "title",
+          cell: (account) => account.name,
+        },
+        {
+          id: "type",
+          header: t("settings-system.type"),
+          cell: (account) => (
+            <Badge variant="outline" className="text-[11px]">
+              {account.accountType}
+            </Badge>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -111,39 +154,14 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
           />
 
           <div className="border rounded-md overflow-hidden flex-1 overflow-y-auto">
-            <Table mobileLayout="cards">
-              <EmptyAccountsHeader filtered={filtered} selected={selected} setSelected={setSelected} />
-              <TableBody>
-                {isLoading ? (
-                  <LoadingAccountsRow />
-                ) : isError ? (
-                  <AccountsErrorRow refetch={refetch} />
-                ) : filtered.length === 0 ? (
-                  <NoEmptyAccountsRow />
-                ) : (
-                  filtered.map((account) => (
-                    <TableRow key={account.id}>
-                      <TableCell>
-                        <Checkbox
-                          aria-label={t("settings-system.select", { name: String(account.name) })}
-                          checked={selected.includes(account.id)}
-                          onCheckedChange={(checked) => {
-                            if (checked) setSelected([...selected, account.id]);
-                            else setSelected(selected.filter((id) => id !== account.id));
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium text-sm">{account.name}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-[11px]">
-                          {account.accountType}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <EmptyAccountsTable
+              filtered={filtered}
+              selected={selected}
+              setSelected={setSelected}
+              isLoading={isLoading}
+              isError={isError}
+              refetch={refetch}
+            />
           </div>
         </div>
 
@@ -176,38 +194,5 @@ function CleanAccountsHeader() {
       </DialogTitle>
       <DialogDescription>{t("settings-system.deleteLedgerAccountsWith")}</DialogDescription>
     </DialogHeader>
-  );
-}
-
-function LoadingAccountsRow() {
-  const { t } = useModuleTranslation(settingsSystemCatalog);
-  return (
-    <TableRow>
-      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-        {t("settings-system.loadingAccounts")}
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function NoEmptyAccountsRow() {
-  const { t } = useModuleTranslation(settingsSystemCatalog);
-  return (
-    <TableRow>
-      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-        {t("settings-system.noEmptyAccountsFound")}
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function AccountsErrorRow({ refetch }: { refetch: () => unknown }) {
-  const { t } = useModuleTranslation(settingsSystemCatalog);
-  return (
-    <TableRow>
-      <TableCell colSpan={3}>
-        <ErrorState onAction={() => void refetch()} actionLabel={t("settings-system.tryAgain2")} />
-      </TableCell>
-    </TableRow>
   );
 }

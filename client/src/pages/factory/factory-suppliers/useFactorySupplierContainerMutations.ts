@@ -1,6 +1,7 @@
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./useFactorySuppliersMutations.ts
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { changeExisting, refreshSuppliers } from "./refreshSuppliers";
 import type { MoveResult, OpeningCommissionUpdatePayload } from "./useFactorySuppliersModelTypes";
 import type { useFactorySuppliersDataModel } from "./useFactorySuppliersDataModel";
@@ -19,17 +20,17 @@ export function useFactorySupplierContainerMutations({
   "recordChanges" | "setAssignTarget" | "setEditObComm" | "setMoveContainerDialog" | "toast"
 >) {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
-  const moveContainerMutation = useMutation({
+  const moveContainerMutation = useSaveAction({
     mutationFn: createMoveContainerRequest({ recordChanges }),
-    onSuccess: (data) => {
+    success: (data) => ({
+      title: t("factory-suppliers.movedTo", { toSupplierName: String(data.toSupplierName) }),
+      description: t("factory-suppliers.wasUnder", { fromSupplierName: String(data.fromSupplierName) }),
+    }),
+    onSaved: () => {
       setMoveContainerDialog({ open: false, containerId: null, containerRef: "" });
       refreshSuppliers();
-      toast({
-        title: t("factory-suppliers.movedTo", { toSupplierName: String(data.toSupplierName) }),
-        description: t("factory-suppliers.wasUnder", { fromSupplierName: String(data.fromSupplierName) }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-suppliers.moveFailed") }),
+    errorTitle: t("factory-suppliers.moveFailed"),
   });
 
   const assignContainersMutation = useMutation({
