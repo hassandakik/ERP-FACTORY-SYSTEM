@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { orderDetailFields } from "./orderDetailFields";
 import { maskReportFields } from "../../../../services/security/factoryReportFieldPolicy";
@@ -41,7 +42,7 @@ import { registerOrderProfitabilityRoute } from "./orderProfitabilityRoute";
 export function registerOrderDetailRoutes(app: Express) {
   app.get("/api/factory/customer-orders/:id", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
@@ -215,7 +216,7 @@ function registerOrderUpdate(app: Express) {
     validateRequest(hiddenInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, hiddenInput).params;
         const { isHidden } = req.body;

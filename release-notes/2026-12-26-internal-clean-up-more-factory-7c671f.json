@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T06:00:15.598Z",
+  "changes": [
+    "Internal clean-up: more Factory routes now choose the active company through the one shared rule. The same company is chosen as before."
+  ]
+}

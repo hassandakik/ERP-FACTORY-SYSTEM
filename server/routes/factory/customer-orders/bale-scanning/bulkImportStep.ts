@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { factoryOperationalLocationPolicy } from "../../../../services/factory/operationalLocationPolicy";
 // Extracted from ./bulk-import.ts: a stage of bulk-import.
@@ -11,7 +12,7 @@ import type { Request, Response } from "express";
 import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 
 export async function bulkImportStep({ req, res }: { req: Request; res: Response }) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const orderId = parseId(req.params.id);

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { NextFunction, Request, Response } from "express";
 import type { PostOffloadImpactPreviewRequest } from "./postOffloadImpactPreviewMiddleware";
 import { pool } from "../../../db";
@@ -66,7 +67,7 @@ export function postOffloadHistoricalReplayMiddleware(req: Request, res: Respons
     }
 
     void (async () => {
-      const companyId = Number(req.session?.factoryCompanyId || req.session?.currentCompanyId || 0);
+      const companyId = resolveActiveCompanyId(req) ?? 0;
       const userId = String(req.session?.userId || req.user?.id || "system");
       const username = req.session?.username || null;
       const chargeId = Number.isInteger(Number(body?.chargeId)) ? Number(body.chargeId) : null;

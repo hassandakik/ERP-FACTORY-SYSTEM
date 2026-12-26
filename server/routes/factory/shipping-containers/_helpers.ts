@@ -3,12 +3,13 @@
  *
  * Extracted verbatim from the former single-file factoryShippingContainerRoutes.ts.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import multer from "multer";
 import http from "http";
 import { isActiveContentUpload } from "../../../security/uploadedFileResponse";
 
 export function getCompanyId(req: import("express").Request): number | null {
-  return req.session.factoryCompanyId || req.session.currentCompanyId || null;
+  return resolveActiveCompanyId(req);
 }
 
 export const ALLOWED_MIME_TYPES = new Set([

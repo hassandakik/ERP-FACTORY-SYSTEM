@@ -1,4 +1,5 @@
 // Extracted from ./productionBonusCheckoutRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Request } from "express";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
@@ -50,7 +51,7 @@ export const hash = (value: unknown) => sha256Hex(JSON.stringify(value));
 export const allowed = (req: Request) =>
   ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
 
-export const company = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId) || null;
+export const company = (req: Request) => resolveActiveCompanyId(req);
 
 export const actor = (req: Request) => ({
   userId: String(req.session.userId || ""),

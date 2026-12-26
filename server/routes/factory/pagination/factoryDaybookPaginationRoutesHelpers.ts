@@ -1,4 +1,5 @@
 // Extracted from ./factoryDaybookPaginationRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Request, Response } from "express";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { db } from "../../../db";
@@ -101,7 +102,7 @@ async function deriveBaleStockEntryAmounts(rows: BaleStockDaybookRow[], companyI
 /** Company, visibility scope, filters and paging of one paginated Daybook request. */
 export async function factoryDaybookRequestStep1(req: Request, res: Response) {
   const session = req.session;
-  const companyId = session.factoryCompanyId || session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const currentUserId = session.userId != null ? String(session.userId) : undefined;

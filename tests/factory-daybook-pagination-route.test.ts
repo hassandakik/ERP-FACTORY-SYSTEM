@@ -85,6 +85,7 @@ describe("factory Daybook pagination route", () => {
 
   it("returns an own-only filtered page and derives bale-stock value from current product prices", async () => {
     const req = {
+      originalUrl: "/api/factory/daybook?pagination=1",
       session: { factoryCompanyId: 4, userId: 7, currentRole: "Admin" },
       query: {
         pagination: "1",

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireRole } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -23,9 +24,9 @@ interface Phase6RequestContext {
 }
 
 function requestContext(req: import("express").Request): Phase6RequestContext | null {
-  const companyId = Number(req.session?.factoryCompanyId || req.session?.currentCompanyId || 0);
+  const companyId = resolveActiveCompanyId(req);
   const userId = String(req.session?.userId || req.user?.id || "");
-  if (!Number.isInteger(companyId) || companyId <= 0 || !userId) return null;
+  if (!companyId || !userId) return null;
   return {
     companyId,
     userId,

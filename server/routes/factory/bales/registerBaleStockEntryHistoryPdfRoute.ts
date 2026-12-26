@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import {
@@ -23,7 +24,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
   // ── Stock Entry History: PDF Export ──────────────────────────────────────
   app.get("/api/factory/bales/stock-entry-history/export-pdf", requireAuth, async (req: Request, res: Response) => {
     try {
-      const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompanyId = () => resolveActiveCompanyId(req);
       const companyId = resolveCompanyId();
       if (!companyId) return sendNoCompanySelected(res);
       const isPrivileged = readRole(req);

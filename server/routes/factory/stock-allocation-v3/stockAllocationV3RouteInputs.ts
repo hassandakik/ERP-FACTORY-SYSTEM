@@ -1,4 +1,5 @@
 // Extracted from ./registerStockAllocationV3LoadRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Request } from "express";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringIdParams, type RequestSchemas } from "../../../lib/validateRequest";
@@ -21,7 +22,7 @@ export const v3LoadActionInput = {
 } satisfies RequestSchemas;
 
 export function getCompanyId(req: Request): number | null {
-  return req.session?.factoryCompanyId || req.session?.currentCompanyId || null;
+  return resolveActiveCompanyId(req);
 }
 
 export function getUserInfo(req: Request) {

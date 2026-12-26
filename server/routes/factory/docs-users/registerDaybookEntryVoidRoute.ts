@@ -1,4 +1,5 @@
 // Extracted from ./daybookEditRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getClientDate } from "../../../lib/dateUtils";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -32,7 +33,7 @@ export function registerDaybookEntryVoidRoute(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const session = req.session;
-        const companyId = session.factoryCompanyId || session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         const role = (session.currentRole || session.role || "").toLowerCase();
         if (!isVoucherVoidingRole(role)) {

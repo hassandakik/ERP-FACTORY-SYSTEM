@@ -1,4 +1,5 @@
 /** Who may open one intelligence feature. The Factory access boundary has already checked the page grant. */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Request, Response } from "express";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { FACTORY_INTELLIGENCE_PAGES } from "@shared/factoryAccessPagesIntelligence";
@@ -29,7 +30,7 @@ export interface FeatureAccess {
   selling: boolean;
 }
 
-export const companyOf = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId) || null;
+export const companyOf = (req: Request) => resolveActiveCompanyId(req);
 
 function actorOf(req: Request, userId: string): IntelligenceActor {
   return { userId, username: String((req.user as { username?: string } | undefined)?.username ?? userId) };

@@ -1,4 +1,5 @@
 // Extracted from ./locationInventoryExportRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Request, Response } from "express";
 import { getExportPriceVisibility } from "../../../helpers/exportVisibility";
@@ -8,7 +9,7 @@ import { factoryBales, factorySettings } from "@shared/schema";
 import { eq, and, inArray, isNull, not } from "drizzle-orm";
 
 export async function loadLocationInventoryExportBales(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const [fCfgAll] = await db

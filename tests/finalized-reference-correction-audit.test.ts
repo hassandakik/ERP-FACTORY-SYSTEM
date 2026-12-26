@@ -24,6 +24,7 @@ it.each(["user", "username", "neither"])(
       const userId = identity === "user" ? w.userId : undefined;
       const username = identity === "username" ? w.username : undefined;
       const request = {
+        originalUrl: "/api/factory/finalized-sale-returns/apply",
         session: { factoryCompanyId: w.companyId, userId, username },
         body: {
           orderId: inv.orderId,
