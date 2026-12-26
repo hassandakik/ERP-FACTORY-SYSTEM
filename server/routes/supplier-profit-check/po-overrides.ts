@@ -99,9 +99,9 @@ async function upsertBulkRows(client: PoolClient, supplierId: number, rows: Bulk
   }
 }
 
-export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth: RequestHandler) {
-  const writeGuard = [requireAuth, requireRole(...OVERRIDE_WRITER_ROLES)];
-  app.get("/api/supplier-profit-check/po-overrides", requireAuth, async (req: Request, res: Response) => {
+export function registerSupplierProfitPoOverrideRoutes(app: Express, officeOnly: RequestHandler[]) {
+  const writeGuard = [...officeOnly, requireRole(...OVERRIDE_WRITER_ROLES)];
+  app.get("/api/supplier-profit-check/po-overrides", officeOnly, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);

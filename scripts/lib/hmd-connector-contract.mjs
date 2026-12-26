@@ -129,17 +129,8 @@ function sortedRoles(roles){
 // and a role rule where there was none, or list the same roles in another order. Undoing them must restore the bytes of
 // the newest earlier review.
 export function verifyRouteGuardTightening(review,earlier,read){
-  assert.equal(review.enabled,false);
-  assert.ok(earlier.length>0&&earlier.every(older=>older.base===review.base),"Reviewed deltas use different ERP bases");
-  assert.equal(review.changes.length,38);
-  assert.equal(new Set(review.changes.map(change=>change.id)).size,38);
-  assert.deepEqual(review.sources.map(entry=>entry.path),[ACCESS_MANIFEST]);
-  const text=read(ACCESS_MANIFEST);
-  assert.equal(blob(text),review.sources[0].blobSha);
-  let prior=text;
   let tightened=0;
-  for(const {id,previous,current} of review.changes){
-    assert.equal(current.id,id);
+  const undone=undoRuleChanges(review,earlier,read,38,({id,previous,current})=>{
     if(previous.roles==="any"){
       assert.ok(Object.values(current.roles).some(rule=>rule.allow?.length>0||rule.deny?.length>0),id);
       assert.equal(current.guards.replace(/^requireAuth > (<anonymous>|requireNonPOS) > /,"requireAuth > "),previous.guards,id);
@@ -148,20 +139,58 @@ export function verifyRouteGuardTightening(review,earlier,read){
       assert.equal(current.guards,previous.guards,id);
       assert.deepEqual(sortedRoles(current.roles),sortedRoles(previous.roles),id);
     }
+  });
+  assert.equal(tightened,36);
+  return ruleChangeEvidence(review,undone,tightened,read);
+}
+
+// Shop till users are refused on stored files and the supplier profit check: a
+// reviewed tightening chained after the one above. Each of the twelve rows only
+// gains requireNonPOS after requireAuth and the matching POS denial.
+const SHOP_TILL_ID=/^(GET \/api\/(files|files\/:id\/(download|preview)|file-folders)|(GET|POST|PUT) \/api\/supplier-profit-check\/(location-groups|otw-containers|proforma\/:proformaId\/export-supplier|export-internal|po-overrides|po-overrides\/bulk|import-by-codes))#1$/;
+
+export function verifyShopTillRefusals(review,earlier,read){
+  const undone=undoRuleChanges(review,earlier,read,12,({id,previous,current})=>{
+    assert.match(id,SHOP_TILL_ID);
+    assert.equal(current.guards,previous.guards.replace(/^requireAuth > /,"requireAuth > requireNonPOS > "),id);
+    const before=previous.roles==="any"?{}:previous.roles;
+    assert.equal(before.session?.deny,undefined,id);
+    assert.deepEqual(current.roles,{...before,session:{...before.session,deny:["POS"]}},id);
+  });
+  return ruleChangeEvidence(review,undone,review.changes.length,read);
+}
+
+// Checks every reviewed row change and undoes them; the result must be the bytes of the newest earlier review.
+function undoRuleChanges(review,earlier,read,count,inspect){
+  assert.equal(review.enabled,false);
+  assert.ok(earlier.length>0&&earlier.every(older=>older.base===review.base),"Reviewed deltas use different ERP bases");
+  assert.equal(review.changes.length,count);
+  assert.equal(new Set(review.changes.map(change=>change.id)).size,count);
+  assert.deepEqual(review.sources.map(entry=>entry.path),[ACCESS_MANIFEST]);
+  const text=read(ACCESS_MANIFEST);
+  assert.equal(blob(text),review.sources[0].blobSha);
+  let prior=text;
+  for(const change of review.changes){
+    const {id,previous,current}=change;
+    assert.equal(current.id,id);
+    inspect(change);
     assert.deepEqual({...current,guards:previous.guards,roles:previous.roles},previous,id);
     const row=JSON.stringify(current);
     assert.equal(prior.split(row).length,2,"Reviewed rule change not found once: "+id);
     prior=prior.replace(row,()=>JSON.stringify(previous));
   }
-  assert.equal(tightened,36);
   const before=earlier.find(older=>older.sources.some(entry=>entry.path===ACCESS_MANIFEST));
   assert.ok(before,"No earlier review covers "+ACCESS_MANIFEST);
   assert.equal(blob(prior),sourceBlob(before,ACCESS_MANIFEST));
+  return prior;
+}
+
+function ruleChangeEvidence(review,prior,replacements,read){
   return {
     read:file=>file===ACCESS_MANIFEST?prior:read(file),
     apply(lock,reconciliation){
       for(const evidence of [lock,reconciliation])evidence.sources.find(entry=>entry.path===ACCESS_MANIFEST).blobSha=review.sources[0].blobSha;
-      reconciliation.reviewedGuardReplacements+=tightened;
+      reconciliation.reviewedGuardReplacements+=replacements;
     },
   };
 }

@@ -362,4 +362,20 @@ describe("staff messages", () => {
       expect(await unread()).toBe(0);
       expect(await stored()).toBe(0);
     }));
+
+  it("keeps shop till users out of stored files and supplier profit checks", () =>
+    withFactoryWorld(async (w) => {
+      const till = await w.agentFor("POS");
+      for (const path of [
+        "/api/files",
+        "/api/file-folders",
+        "/api/supplier-profit-check/location-groups",
+        "/api/supplier-profit-check/otw-containers?supplierId=1",
+        "/api/supplier-profit-check/po-overrides?supplierId=1",
+      ]) {
+        expect((await till.get(path)).status, path).toBe(403);
+        // An administrator is let in; 404 only means the sample supplier does not exist.
+        expect([200, 404], path).toContain((await w.agent.get(path)).status);
+      }
+    }));
 });

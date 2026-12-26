@@ -47,10 +47,10 @@ function fallbackProfitStatus(
   return (costProfit ?? 0) < 0 ? "losing" : "break_even";
 }
 
-export function registerSupplierProfitInternalExportRoutes(app: Express, requireAuth: RequestHandler) {
+export function registerSupplierProfitInternalExportRoutes(app: Express, officeOnly: RequestHandler[]) {
   app.post(
     "/api/supplier-profit-check/export-internal",
-    requireAuth,
+    officeOnly,
     validateRequest(exportInternalInput),
     async (req: Request, res: Response) => {
       try {
