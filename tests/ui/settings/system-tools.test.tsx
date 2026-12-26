@@ -239,7 +239,7 @@ describe("parent credit account", () => {
     await page.user.click(screen.getByRole("option", { name: "Not Set" }));
     expect(await screen.findByText("Parent credit account updated")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("select-credit-account-3"));
-    await page.user.click(await screen.findByRole("option", { name: /Create New Account/ }));
+    await page.user.click(await screen.findByRole("option", { name: /Add Account/ }));
     await page.user.type(screen.getByTestId("input-new-credit-account-3"), "New Loan");
     await page.user.click(screen.getByTestId("button-save-credit-account-3"));
     await waitFor(() =>
@@ -262,7 +262,7 @@ describe("parent credit account", () => {
       },
     });
     await page.user.click(screen.getByTestId("select-credit-account-3"));
-    await page.user.click(await screen.findByRole("option", { name: /Create New Account/ }));
+    await page.user.click(await screen.findByRole("option", { name: /Add Account/ }));
     await page.user.type(screen.getByTestId("input-new-credit-account-3"), "Loan");
     await page.user.click(screen.getByTestId("button-save-credit-account-3"));
     expect(await screen.findByText(/Name already used/)).toBeInTheDocument();
