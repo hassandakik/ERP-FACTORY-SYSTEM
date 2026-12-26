@@ -4,7 +4,8 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { and, eq, sql } from "drizzle-orm";
-import { spContainers, voucherEntries, vouchers } from "@shared/schema";
+import { spContainers, vouchers } from "@shared/schema";
+import { replaceVoucherEntriesTx } from "../../../services/accounting/replaceVoucherEntriesTx";
 import { getSpAccount, parseNum, requireSpCompany } from "../spHelpers";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
 import {
@@ -137,17 +138,13 @@ export function registerSpContainerUpdateRoutes(app: Express) {
                      WHERE id = ${otwVoucherId} AND company_id = ${companyId}
                        AND supplier_id IS DISTINCT FROM ${supplierIdNum}`
                 );
-                // Delete old entries and recreate with updated amounts
-                await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, otwVoucherId));
-                await tx.insert(voucherEntries).values([
+                await replaceVoucherEntriesTx(tx, otwVoucherId, [
                   {
-                    voucherId: otwVoucherId,
                     ledgerAccountId: otwAcct.id,
                     ...usdLineAmounts(totalUsd, 0),
                     narration: `Goods OTW — ${newSupplierName} inv ${newInvoiceNumber}`,
                   },
                   {
-                    voucherId: otwVoucherId,
                     ledgerAccountId: otwClrAcct.id,
                     supplierId: supplierIdNum,
                     ...usdLineAmounts(0, totalUsd),

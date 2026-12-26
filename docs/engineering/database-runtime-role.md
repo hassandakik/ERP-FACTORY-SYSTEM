@@ -32,6 +32,12 @@ and [`0069_runtime_app_role.sql`](../../migrations/0069_runtime_app_role.sql).
   `bale_product_categories`, `pressing_batches`, `sp_permission_grants`,
   `factory_daily_bale_scans` and `factory_ground_scan_items`. The last two have a
   text `company_id`, so their policy compares the scope as text.
+- **0113** and **0114** create `worker_masters` and `product_masters` with the same ENABLE'd policy. The
+  sync triggers that write them run as the table owner ([single-masters.md](single-masters.md)).
+- **0115** makes `erp_current_company_id()` return NULL instead of raising when the maintenance scope is on
+  and no company is set. PostgreSQL runs every scope lookup when it rechecks a row that another session
+  has just changed, so maintenance work failed there. Without the maintenance scope a missing company
+  still raises, and no policy allows a row by comparing it with NULL.
 - **0069** creates `erp_app`: `NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
   NOREPLICATION NOBYPASSRLS`, with `SELECT, INSERT, UPDATE, DELETE` on every table,
   `USAGE, SELECT, UPDATE` on every sequence, the same as default privileges for
@@ -174,6 +180,8 @@ from 0069 do not apply to its objects: re-run the grants in step 2.
   one of the covered tables, fails closed without a scope, and the
   authorized-companies, maintenance and counterpart-company paths still see both
   companies; the role cannot run DDL or write the migration history.
+- `tests/maintenance-scope-row-recheck.database.test.ts`: two sessions on the same row, in and outside the
+  maintenance scope (0115), and one scope lookup per query.
 - `tests/company-scope-runtime-role-routes.database.test.ts`: the pages of the 0112
   tables, over HTTP, while the database session runs as `erp_app`.
 - `tests/runtime-role-posture.test.ts`: the startup posture check.

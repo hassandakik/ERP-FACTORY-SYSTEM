@@ -1,8 +1,9 @@
-// Extracted from ./reverseOriginalSaleInventory.ts
 import Decimal from "decimal.js";
+
 const ZERO = new Decimal(0);
 const VALUE_DP = 2;
 
+/** The value and rate of a row that takes back units a sale issued. */
 export function restoredInventoryCost(
   params: { value?: Decimal; exact?: boolean },
   storedTotal: Decimal,

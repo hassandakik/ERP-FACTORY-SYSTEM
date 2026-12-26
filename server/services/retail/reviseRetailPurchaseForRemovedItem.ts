@@ -1,6 +1,13 @@
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
-import { accountingPostingRequests, retailStockMovements, retailStockOperations, voucherEntries, vouchers } from "@shared/schema";
+import {
+  accountingPostingRequests,
+  retailStockMovements,
+  retailStockOperations,
+  voucherEntries,
+  vouchers,
+} from "@shared/schema";
+import { restateVoucherEntryAmountsTx } from "../accounting/replaceVoucherEntriesTx";
 import type { DbTransaction } from "../../db";
 import { normalizeVoucherEntryAmounts } from "../accounting/currencyAmounts";
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
@@ -14,7 +21,8 @@ type Entry = typeof voucherEntries.$inferSelect;
 /** Validate both native and base amounts; do not accept unrelated posting targets. */
 function matchesSide(entry: Entry, side: "debit" | "credit", native: Decimal, base: Decimal, currency: string) {
   const dr = side === "debit";
-  const resolveEntryTransactionCurrencyCurrency = () => entry.transactionCurrency === currency &&
+  const resolveEntryTransactionCurrencyCurrency = () =>
+    entry.transactionCurrency === currency &&
     money(dr ? entry.transactionDebitAmount : entry.transactionCreditAmount).eq(native) &&
     money(dr ? entry.transactionCreditAmount : entry.transactionDebitAmount).isZero() &&
     money(dr ? entry.baseDebitAmount : entry.baseCreditAmount).eq(base);
@@ -46,7 +54,10 @@ export async function reviseRetailPurchaseForRemovedItemTx(
 ) {
   const { companyId, operationId, originalVoucherId, variantId } = plan;
 
-  const { data, items, native, base, rate, oldNative, oldBase, nextNative, movement } = await lockRemovalReceipt(tx, plan);
+  const { data, items, native, base, rate, oldNative, oldBase, nextNative, movement } = await lockRemovalReceipt(
+    tx,
+    plan
+  );
   const context = await assertVoucherEditableTx(tx, originalVoucherId, { companyId });
   const original = context.voucher;
 
@@ -88,14 +99,8 @@ export async function reviseRetailPurchaseForRemovedItemTx(
     "remaining invoice does not reconcile to the removed line"
   );
   if (!native.isZero()) {
-    await tx
-      .update(voucherEntries)
-      .set(debit)
-      .where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.id, inventory.id)));
-    await tx
-      .update(voucherEntries)
-      .set(credit)
-      .where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.id, supplier.id)));
+    await restateVoucherEntryAmountsTx(tx, { voucherId: originalVoucherId, entryId: inventory.id, amounts: debit });
+    await restateVoucherEntryAmountsTx(tx, { voucherId: originalVoucherId, entryId: supplier.id, amounts: credit });
     await tx
       .update(vouchers)
       .set({ totalAmount: debit.debitAmount })
@@ -103,7 +108,10 @@ export async function reviseRetailPurchaseForRemovedItemTx(
   }
 
   check(Array.isArray(data.items), "receipt line array missing");
-  const rawItem = data.items.find((line: unknown) => !!line && typeof line === "object" && Number((line as Record<string, unknown>).variantId) === variantId);
+  const rawItem = data.items.find(
+    (line: unknown) =>
+      !!line && typeof line === "object" && Number((line as Record<string, unknown>).variantId) === variantId
+  );
   check(rawItem, "original receipt line missing");
   const nextItems = data.items.filter((line: unknown) => line !== rawItem);
   const remaining = items.filter((row) => row.variantId !== variantId);
@@ -179,7 +187,13 @@ export async function reviseRetailPurchaseForRemovedItemTx(
   return { voucherId: originalVoucherId, purchaseTotal: nextNative.toFixed(6), baseTotal: debit.baseDebitAmount };
 }
 
-async function checkLegacyEntries(tx: DbTransaction, plan: RetailPurchaseRemoval, legacyVoucherId: number, native: Decimal, base: Decimal) {
+async function checkLegacyEntries(
+  tx: DbTransaction,
+  plan: RetailPurchaseRemoval,
+  legacyVoucherId: number,
+  native: Decimal,
+  base: Decimal
+) {
   const { companyId } = plan;
   const lines = await tx
     .select()
@@ -226,7 +240,10 @@ async function verifyLegacyCredit(
     "legacy supplier credit voucher changed"
   );
   // Do not fold a later-period credit into a prior-period invoice automatically.
-  check(String(legacy.voucherDate) === String(original.voucherDate), "legacy credit and original invoice have different accounting dates");
+  check(
+    String(legacy.voucherDate) === String(original.voucherDate),
+    "legacy credit and original invoice have different accounting dates"
+  );
   const [marker] = await tx
     .select()
     .from(accountingPostingRequests)
@@ -243,7 +260,12 @@ async function verifyLegacyCredit(
   await checkLegacyEntries(tx, plan, legacyVoucherId, native, base);
 }
 
-async function lockPurchasePosting(tx: DbTransaction, plan: RetailPurchaseRemoval, oldNative: Decimal, oldBase: Decimal) {
+async function lockPurchasePosting(
+  tx: DbTransaction,
+  plan: RetailPurchaseRemoval,
+  oldNative: Decimal,
+  oldBase: Decimal
+) {
   const { companyId, originalVoucherId, operationId } = plan;
   const entries = await tx
     .select()

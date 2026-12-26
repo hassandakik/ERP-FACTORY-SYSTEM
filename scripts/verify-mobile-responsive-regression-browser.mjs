@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import puppeteer from "puppeteer";
 
+import { watchPageLoads } from "./lib/browser-page-hang.mjs";
 import { awaitAuthenticatedShell, watchSignInResponses } from "./lib/browser-smoke-signin.mjs";
 
 const BASE_URL = (process.env.ERP_SMOKE_BASE_URL || "http://127.0.0.1:5000").replace(/\/$/, "");
@@ -534,6 +535,7 @@ try {
     let stage = "initialize";
     let currentRoute = null;
     page.on("pageerror", (error) => pageErrors.push(error.message));
+    const describeHang = watchPageLoads(page, BASE_URL);
 
     try {
       stage = "authenticate";
@@ -574,6 +576,7 @@ try {
       report.failures.push(
         `${viewport.name}${routeLabel} [${stage}]: ${error instanceof Error ? error.message : String(error)}`,
       );
+      console.error(`${viewport.name}${routeLabel} hang snapshot: ${JSON.stringify(await describeHang())}`);
     } finally {
       report.failures.push(...pageErrors.map((error) => `${viewport.name}: pageerror: ${error}`));
       await page.close();
