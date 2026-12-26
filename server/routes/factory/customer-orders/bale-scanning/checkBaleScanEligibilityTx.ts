@@ -1,6 +1,6 @@
 // Extracted from ./recordOrderBaleScan.ts
-import { normalizeLoadingArticleCode } from "./proformaScanPolicy";
-import { resolvePriorityScanArticleTarget } from "../priority-scan-queue/priorityScanQueue";
+import { normalizeLoadingArticleCode } from "../../../../services/factory/customer-orders/bale-scanning/proformaScanPolicy";
+import { resolvePriorityScanArticleTarget } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { sql } from "drizzle-orm";
 import { alreadyInThisOrder, explainUnavailableBale } from "../../../../services/factory/baleWhereabouts";
 import { firstRow } from "../../../../lib/queryResult";

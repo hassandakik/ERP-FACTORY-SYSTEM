@@ -5,7 +5,7 @@ import { requireAuth } from "../../../../auth";
 import { db } from "../../../../db";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
-import { advanceSatisfiedPriorityScanConfigs } from "../priority-scan-queue/priorityScanQueue";
+import { advanceSatisfiedPriorityScanConfigs } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { customerOrderPriorityScanConfigs, customerOrders, factoryBales } from "@shared/schema";
 import {
   runAutomaticPriorityPrintBatch,

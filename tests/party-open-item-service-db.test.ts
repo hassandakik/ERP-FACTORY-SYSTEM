@@ -11,8 +11,10 @@ import { resultRows } from "../server/lib/queryResult";
 
 const held = vi.hoisted(() => ({ voucherIds: new Set<number>(), calls: [] as unknown[][] }));
 
-vi.mock("../server/routes/factory/customers-core/heldUnfinalizedCustomerCharges", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/routes/factory/customers-core/heldUnfinalizedCustomerCharges")>()),
+vi.mock("../server/services/factory/customers-core/heldUnfinalizedCustomerCharges", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../server/services/factory/customers-core/heldUnfinalizedCustomerCharges")
+  >()),
   loadHeldChargeSnapshot: async (...args: unknown[]) => {
     held.calls.push(args);
     return { byCustomer: new Map(), voucherIds: held.voucherIds };

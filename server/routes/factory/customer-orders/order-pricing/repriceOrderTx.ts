@@ -13,7 +13,10 @@ import { moneyString, toMoney } from "../../../../lib/money";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { PostingValidationError } from "../../../../services/accounting/centralPostingEngine";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
-import { lockCustomerOrderTx, syncOrderTotalsTx } from "../shared/orderChargeLedger";
+import {
+  lockCustomerOrderTx,
+  syncOrderTotalsTx,
+} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
 import { dispatchPricingScopeTx } from "../../../../services/factory/dispatchPricingScope";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";

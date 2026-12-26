@@ -15,7 +15,10 @@ import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { factoryBales, customerOrders, customerOrderBales, customers, customerOrderBaleRemovals } from "@shared/schema";
 import { eq, and, sql, ilike, inArray } from "drizzle-orm";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
-import { lockCustomerOrderTx, syncOrderTotalsTx } from "../shared/orderChargeLedger";
+import {
+  lockCustomerOrderTx,
+  syncOrderTotalsTx,
+} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";

@@ -15,12 +15,15 @@ import { resultRows } from "../../../../lib/queryResult";
 import { buildSafeFilename } from "../../../../lib/contentDisposition";
 import { writeWorkbookToResponse } from "../../../../excelHelper";
 import { logger } from "../../../../lib/logger";
-import { loadFactoryDispatchOrderOverviewTx } from "./loadingDispatchOrderOverviewData";
-import { loadDispatchOrderHistoryPageTx, type DispatchHistorySource } from "./loadingDispatchOrderHistoryData";
+import { loadFactoryDispatchOrderOverviewTx } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData";
+import {
+  loadDispatchOrderHistoryPageTx,
+  type DispatchHistorySource,
+} from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderHistoryData";
 import { buildFactoryDispatchOrderDashboardWorkbook } from "./loadingDispatchOrderOverviewWorkbook";
 import { buildPostedTripInvoiceWorkbook } from "./postedTripInvoiceWorkbook";
-import { OverviewError } from "./loadingDispatchOrderOverviewError";
-import { loadPostedTripInvoiceData } from "./loadingDispatchPostedTripInvoiceData";
+import { OverviewError } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewError";
+import { loadPostedTripInvoiceData } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchPostedTripInvoiceData";
 const prefix = "/api/factory/customer-orders/:id/loading-dispatches/order-overview";
 const access = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
 async function scope(req: Request): Promise<{ companyId: number; orderId: number }> {

@@ -2,7 +2,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { firstRow } from "../../../../lib/queryResult";
 import { factoryBales, factorySettings } from "@shared/schema";
-import { type PriorityScanTransaction } from "../priority-scan-queue/priorityScanQueue";
+import { type PriorityScanTransaction } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 
 export async function isNonBalePriorityProductTx(
   tx: PriorityScanTransaction,

@@ -11,7 +11,7 @@ import {
   assertZmwPurchaseEditAllowed,
   convertNativeChargeEdits,
 } from "../server/routes/containers/purchaseOrderZmwEdit";
-import { loadSupplierSettlementReport } from "../server/routes/factory/suppliers/balance/settlementPools";
+import { loadSupplierSettlementReport } from "../server/services/factory/suppliers/balance/settlementPools";
 import { initializeBalancesStep } from "../server/routes/ledger/initializeBalancesStep";
 import {
   capturePcLedgerAccountCreateTx,

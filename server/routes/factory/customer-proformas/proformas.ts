@@ -10,7 +10,7 @@ import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { errorStatus, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
-import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
+import { syncProformaReservations } from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
 import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
@@ -23,13 +23,13 @@ import {
   proformaStockReservations,
 } from "@shared/schema";
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
-import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
+import { getProformaCapacitySnapshot } from "../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { normalizeProformaDestination } from "./destination";
 import {
   saveProformaLineChanges,
   type ProformaLineChanges,
 } from "../../../services/factory/customer-proformas/saveProformaLineChanges";
-import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
+import { loadProformaPriceDefaults } from "../../../services/factory/customer-proformas/proformaPriceDefaults";
 import { repriceOpenLoadings } from "./registerProformaLineUpdateRoute";
 import { registerProformaListRoute, type ProformaLineRow } from "./registerProformaListRoute";
 import { apiError } from "@shared/i18n/serverMessages";

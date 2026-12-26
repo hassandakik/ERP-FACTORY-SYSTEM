@@ -26,17 +26,18 @@ vi.mock("../server/db", async () => {
         }
         if (text.includes("GROUP") && text.includes("factory_raw_stock")) {
           return {
-            rows: state.scenario === "raw"
-              ? [1, 2].map((supplier_id) => ({
-                  supplier_id,
-                  total_recv: "1",
-                  total_used: "0",
-                  avg_cpk_local: "1.005",
-                  avg_cpk_usd: "1.005",
-                  remaining_value_local: "1.005",
-                  remaining_value_usd: "1.005",
-                }))
-              : [],
+            rows:
+              state.scenario === "raw"
+                ? [1, 2].map((supplier_id) => ({
+                    supplier_id,
+                    total_recv: "1",
+                    total_used: "0",
+                    avg_cpk_local: "1.005",
+                    avg_cpk_usd: "1.005",
+                    remaining_value_local: "1.005",
+                    remaining_value_usd: "1.005",
+                  }))
+                : [],
           };
         }
         return { rows: [] };
@@ -46,7 +47,7 @@ vi.mock("../server/db", async () => {
 });
 
 import { getFactoryBalanceOnTableSnapshot } from "../server/services/factory/productionBalanceOnTable";
-import { computeNetPositionInventory } from "../server/routes/factory/employee-pos/netPositionInventory";
+import { computeNetPositionInventory } from "../server/services/factory/employee-pos/netPositionInventory";
 
 const context = () => ({
   companyId: 7,

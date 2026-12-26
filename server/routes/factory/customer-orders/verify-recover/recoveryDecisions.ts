@@ -1,8 +1,8 @@
-import type { ProformaArticleCapacityDecision } from "../proformaCapacityEnforcement";
-import type { ProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacityHelpers";
+import type { ProformaArticleCapacityDecision } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
+import type { ProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacityHelpers";
 import { customerOrders } from "@shared/schema";
-import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
-import { RECOVERABLE_STATUSES } from "./recoverBalesAtomicActiveBaleLinkExists";
+import { evaluateProformaArticleCapacity } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
+import { RECOVERABLE_STATUSES } from "../../../../services/factory/customer-orders/verify-recover/recoverBalesAtomicActiveBaleLinkExists";
 
 export class RecoverBalesError extends Error {
   constructor(

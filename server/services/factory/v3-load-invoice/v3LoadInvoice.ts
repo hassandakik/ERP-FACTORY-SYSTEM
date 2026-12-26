@@ -44,7 +44,7 @@ import { resultRows } from "../../../lib/queryResult";
 import { syncFactoryInvoiceTx } from "../../accounting/perpetualInventory/factoryInvoice";
 import { writeAuditEvent } from "../../audit";
 import { recalculateOrderTotals } from "../../../routes/factory/helpers/_helpers";
-import { acquireProformaCapacityTransactionLock } from "../../../routes/factory/customer-orders/proformaCapacityConcurrency";
+import { acquireProformaCapacityTransactionLock } from "../customer-orders/proformaCapacityConcurrency";
 import {
   V3_LOAD_NOT_LOADING_MESSAGE,
   V3_LOAD_PROFORMA_MISSING_MESSAGE,
@@ -268,26 +268,23 @@ export async function finalizeV3LoadTx(
     .where(and(eq(factoryV3Loads.id, loadId), eq(factoryV3Loads.companyId, companyId)))
     .returning();
   const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
-      action: "update",
-      tableName: "factory_v3_loads",
-      recordId: loadId,
-      recordIdentifier: `v3-load-finalize:${loadId}`,
-      companyId,
-      userId: params.user.id ?? "system",
-      username: params.user.name ?? "system",
-      changes: {
-        status: { old: load.status, new: "finalized" },
-        customerOrderId: { old: null, new: order.id },
-        invoice: {
-          old: null,
-          new: { invoiceNumber, grandTotal, bales: baleIds.length, journalId, customerId: proforma.customer_id },
-        },
+    action: "update",
+    tableName: "factory_v3_loads",
+    recordId: loadId,
+    recordIdentifier: `v3-load-finalize:${loadId}`,
+    companyId,
+    userId: params.user.id ?? "system",
+    username: params.user.name ?? "system",
+    changes: {
+      status: { old: load.status, new: "finalized" },
+      customerOrderId: { old: null, new: order.id },
+      invoice: {
+        old: null,
+        new: { invoiceNumber, grandTotal, bales: baleIds.length, journalId, customerId: proforma.customer_id },
       },
-    });
-  await writeAuditEvent(
-    buildWriteAuditEventInput(),
-    tx
-  );
+    },
+  });
+  await writeAuditEvent(buildWriteAuditEventInput(), tx);
 
   return {
     load: updated,

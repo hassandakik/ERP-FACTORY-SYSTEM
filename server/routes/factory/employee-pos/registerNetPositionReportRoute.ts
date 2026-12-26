@@ -14,7 +14,10 @@ import { requireAuth } from "../../../auth";
 import { companies } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { computeNetPositionSupplierBalances } from "./netPositionSupplierBalances";
-import { loadNetPositionConfigFx, loadNetPositionLedgerBalances } from "./netPositionLedgerBalances";
+import {
+  loadNetPositionConfigFx,
+  loadNetPositionLedgerBalances,
+} from "../../../services/factory/employee-pos/netPositionLedgerBalances";
 import { classifyFactoryNetPositionLedger } from "./netPositionLedgerClassification";
 import { loadFactoryNetPositionPipeline } from "./netPositionPipeline";
 import { computeFactoryNetPositionTotals } from "./netPositionTotals";

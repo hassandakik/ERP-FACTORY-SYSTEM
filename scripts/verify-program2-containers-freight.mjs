@@ -6,7 +6,7 @@ const requiredFiles = [
   "server/routes/factory/raw-stock/rawStockContainerRoutes.ts",
   "server/routes/factory/raw-stock/rawStockOffloadRoutes.ts",
   "server/routes/factory/suppliers/crud/suppliers.ts",
-  "server/routes/factory/suppliers/broker/_helpers.ts",
+  "server/services/factory/suppliers/broker/_helpers.ts",
   "server/routes/factory/suppliers/balance/with-balances.ts",
   "server/routes/factory/employee-pos/netPositionSupplierBalances.ts",
   "server/services/factory/currencyConversion.ts",

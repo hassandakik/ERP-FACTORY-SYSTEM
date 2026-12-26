@@ -1,5 +1,5 @@
 import { db } from "../../../db";
-import { syncLoadingStartedDaybookTotal } from "../customer-orders/loadingDaybookAmount";
+import { syncLoadingStartedDaybookTotal } from "../../../services/factory/customer-orders/loadingDaybookAmount";
 import {
   ledgerAccounts,
   customerOrderBales,

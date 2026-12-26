@@ -6,7 +6,7 @@ import {
   calculateProductionProfit,
   calculateProductionWeightCost,
   resolveProductionBalanceWeight,
-} from "../server/routes/factory/bale-exports/production-value-math";
+} from "../server/services/factory/bale-exports/production-value-math";
 
 describe("Factory production value report math", () => {
   it("calculates a cumulative weighted-average batch rate through the selected cutoff", () => {

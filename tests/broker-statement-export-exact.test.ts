@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
-vi.mock("../server/routes/factory/suppliers/broker/_helpers", () => ({
+vi.mock("../server/services/factory/suppliers/broker/_helpers", () => ({
   buildBrokerStatement: async () => ({
     supplier: { name: "Broker" },
     currencyLedgers: [

@@ -8,7 +8,7 @@ import { cache } from "../../lib/simpleCache";
 import { eq, sql } from "drizzle-orm";
 import { requireRole } from "../../auth";
 import { writeAuditEvent } from "../../services/audit";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { factorySettings } from "@shared/schema";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
@@ -29,7 +29,15 @@ const nonBalePriorityItemsInput = {
   body: z.strictObject({
     selectedIds: z.array(z.number()).optional(),
     doubleStickerIds: z.array(z.number()).optional(),
-    doubleStickerColorSlugs: z.array(z.string().regex(/^[a-z0-9][a-z0-9-]*$/).nullable()).max(20000).optional(),
+    doubleStickerColorSlugs: z
+      .array(
+        z
+          .string()
+          .regex(/^[a-z0-9][a-z0-9-]*$/)
+          .nullable()
+      )
+      .max(20000)
+      .optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -176,7 +184,10 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
         return res.json(
           doubleStickerIds === undefined
             ? { selectedIds }
-            : { doubleStickerIds: selectedIds, ...(colorSlugs === undefined ? {} : { doubleStickerColorSlugs: colorSlugs }) }
+            : {
+                doubleStickerIds: selectedIds,
+                ...(colorSlugs === undefined ? {} : { doubleStickerColorSlugs: colorSlugs }),
+              }
         );
       } catch (error) {
         return sendHttpError(res, error);

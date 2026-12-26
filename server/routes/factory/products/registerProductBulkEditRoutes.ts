@@ -8,7 +8,10 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { checkFactoryAdmin } from "../helpers/_helpers";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
-import { editableProductBalesScope, syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
+import {
+  editableProductBalesScope,
+  syncLinkedBaleProductName,
+} from "../../../services/factory/products/syncLinkedBaleProductName";
 import { eq, and, or, inArray, ilike } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import {
@@ -140,10 +143,15 @@ export function registerProductBulkEditRoutes(app: Express) {
             const scope = and(eq(factoryBaleProducts.id, item.id), eq(factoryBaleProducts.companyId, companyId));
             const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
             if (!existing) return undefined;
-            const [product] = await tx.update(factoryBaleProducts)
-              .set({ name: item.newName, updatedAt: new Date() }).where(scope).returning();
+            const [product] = await tx
+              .update(factoryBaleProducts)
+              .set({ name: item.newName, updatedAt: new Date() })
+              .where(scope)
+              .returning();
             if (product && product.name !== existing.name) {
-              await tx.update(factoryBales).set({ productName: product.name, updatedAt: new Date() })
+              await tx
+                .update(factoryBales)
+                .set({ productName: product.name, updatedAt: new Date() })
                 .where(editableProductBalesScope(product.id, companyId));
               await syncLinkedBaleProductName(tx, product, product.name);
             }

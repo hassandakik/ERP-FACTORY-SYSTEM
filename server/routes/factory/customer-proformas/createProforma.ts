@@ -13,9 +13,9 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
+import { syncProformaReservations } from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
 import { normalizeProformaDestination } from "./destination";
-import { customerBelongsToCompany } from "./_helpers";
+import { customerBelongsToCompany } from "../../../services/factory/customer-proformas/_helpers";
 import { createProformaInput } from "./customerProformaRouteSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 

@@ -11,7 +11,7 @@ import { logger } from "../../../../lib/logger";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { dispatchNotification } from "../../../../lib/notificationService";
-import { OrderReconciliationError } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
+import { OrderReconciliationError } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
 import {
   assertFactoryDispatchReleaseReadyTx,
   DispatchReleaseNotReadyError,
@@ -114,7 +114,8 @@ export function registerFactoryDispatchCombinedInvoiceRoutes(app: Express): void
         });
       }
       const data = req.body;
-      const resolveConfirmDuplicateReceivableTrip = () => !data ||
+      const resolveConfirmDuplicateReceivableTrip = () =>
+        !data ||
         typeof data !== "object" ||
         Array.isArray(data) ||
         data.confirm !== true ||

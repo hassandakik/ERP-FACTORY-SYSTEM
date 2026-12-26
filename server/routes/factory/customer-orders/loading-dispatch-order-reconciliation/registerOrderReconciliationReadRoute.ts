@@ -8,7 +8,7 @@ import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { resultRows } from "../../../../lib/queryResult";
 import { DispatchReleaseNotReadyError } from "../../../../services/factory/dispatchReleaseReadiness";
-import { OrderReconciliationError } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
+import { OrderReconciliationError } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
 import {
   loadOrderDispatchReconciliationTx,
   type OrderReconciliationScope,

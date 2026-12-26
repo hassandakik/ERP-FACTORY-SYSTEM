@@ -1,9 +1,9 @@
-/** 
+/**
  * Scan-only trip close policy. A truck needs physical scans to be completed;
  * no expected truck allocation is required. Missing bales are reconciled
  * against Pending Loading only after all trips finish.
  */
-import type { LoadingDispatchComparison } from "../loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+import type { LoadingDispatchComparison } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 
 export interface DispatchCloseIssue {
   code: string;
@@ -19,7 +19,11 @@ export function assessFactoryLoadingDispatchClose(comparison: LoadingDispatchCom
     issues.push({ code: "UNEXPECTED_SCANS", label: "Verified bales not in Pending Loading", count: s.unexpectedBales });
   }
   if (s.duplicateBales > 0) {
-    issues.push({ code: "DUPLICATE_ACTIVE_SCANS", label: "Duplicate active verification anomalies", count: s.duplicateBales });
+    issues.push({
+      code: "DUPLICATE_ACTIVE_SCANS",
+      label: "Duplicate active verification anomalies",
+      count: s.duplicateBales,
+    });
   }
   return {
     issues,

@@ -13,7 +13,7 @@ import { db, pool } from "../server/db";
 import { toMoney } from "../server/lib/money";
 import { getPartyBalance } from "../server/services/accounting/balances/ledgerBalanceEngine";
 import { postFactoryVoucherTx } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
-import { loadFactorySupplierLedgerViews } from "../server/routes/factory/suppliers/balance/factorySupplierLedger";
+import { loadFactorySupplierLedgerViews } from "../server/services/factory/suppliers/balance/factorySupplierLedger";
 import { assertVoucherEditableTx } from "../server/services/accounting/voucherCorrection";
 import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import { FX_AGENT_VOUCHER_LOCKED_MESSAGE } from "../server/services/accounting/shared/fxAgentVoucherLock";

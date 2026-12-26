@@ -1354,7 +1354,7 @@
       "dynamicInputs": [
         {
           "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
-          "source": "server/routes/factory/daily-scan/factoryDailyScanPolicy.ts:14-21 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used at server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:232",
+          "source": "server/services/factory/daily-scan/factoryDailyScanPolicy.ts:14-21 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used at server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:232",
           "validation": "code-owned constant string with no interpolated runtime values; it only references fb.* and factory_settings columns"
         }
       ],
@@ -2698,8 +2698,8 @@
       "reason": "Party/company ids may originate from requests but are runtime-checked as safe positive integers twice (positiveId and intLiteral) before being written as digits; the rest of the predicate is code-owned SQL."
     },
     {
-      "id": "325e0612ee4a5bf0835e",
-      "path": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts",
+      "id": "e2e422084deadd37c580",
+      "path": "server/services/factory/ground-scan/factoryGroundScanQueries.ts",
       "kind": "assembled-sql-text",
       "context": "latestGroundScanItemsSql",
       "classification": "trusted-sql-fragment",
@@ -2707,7 +2707,7 @@
       "dynamicInputs": [
         {
           "expression": "groundScanReferenceKeySql(\"g.reference_number\")",
-          "source": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"g.reference_number\" at this site",
+          "source": "server/services/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"g.reference_number\" at this site",
           "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"g.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
@@ -3112,8 +3112,8 @@
       "reason": "Violation check interpolates a quoted table identity and the pg_get_constraintdef() CHECK expression from the committed manifest. adoptionDataChecks is only called by scripts/db/migrate.mjs:287 on planAdoption's statements, and the checks run inside BEGIN READ ONLY (migrate.mjs:289-302), so even a malformed check cannot modify data. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "3a18ca71b3740e220831",
-      "path": "server/routes/factory/customer-orders/loadingDispatchPoExportData.ts",
+      "id": "8f0255609bb4ce7d2e62",
+      "path": "server/services/factory/customer-orders/loadingDispatchPoExportData.ts",
       "kind": "indirect-query-text",
       "context": "query",
       "classification": "trusted-sql-fragment",
@@ -3121,7 +3121,7 @@
       "dynamicInputs": [
         {
           "expression": "value",
-          "source": "server/routes/factory/customer-orders/loadingDispatchPoExportData.ts:30 non-exported query(tx,value: ReturnType<typeof sql>); all callers pass sql`...`",
+          "source": "server/services/factory/customer-orders/loadingDispatchPoExportData.ts:30 non-exported query(tx,value: ReturnType<typeof sql>); all callers pass sql`...`",
           "validation": "Drizzle SQL type; lock toggle is sql`FOR UPDATE`/sql`` (:44), ids via sql.join of sql`${v}` (:99)"
         }
       ],
@@ -3782,7 +3782,7 @@
       "dynamicInputs": [
         {
           "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
-          "source": "server/routes/factory/daily-scan/factoryDailyScanPolicy.ts:13-20 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used in the day-profile query at server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:153",
+          "source": "server/services/factory/daily-scan/factoryDailyScanPolicy.ts:13-20 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used in the day-profile query at server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:153",
           "validation": "code-owned constant string with no interpolated runtime values; it only references fb.* and factory_settings columns"
         }
       ],
@@ -3839,7 +3839,7 @@
       "dynamicInputs": [
         {
           "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
-          "source": "server/routes/factory/daily-scan/factoryDailyScanPolicy.ts:13-20 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), imported by server/offline/browserSync/browserFactoryScanApply.ts:10",
+          "source": "server/services/factory/daily-scan/factoryDailyScanPolicy.ts:13-20 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), imported by server/offline/browserSync/browserFactoryScanApply.ts:10",
           "validation": "code-owned constant string with no interpolated runtime values; it only references fb.* and factory_settings columns"
         }
       ],
@@ -4059,8 +4059,8 @@
       "reason": "Savepoint name at :62 inside the rejects helper is a literal prefix plus a local integer counter (:51, :53); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "4e238689e65454e45359",
-      "path": "server/routes/factory/suppliers/balance/factorySupplierLedger.ts",
+      "id": "493e55deb53071186967",
+      "path": "server/services/factory/suppliers/balance/factorySupplierLedger.ts",
       "kind": "sql.raw",
       "context": "loadFactorySupplierLedgerLines",
       "classification": "trusted-sql-fragment",
@@ -4068,7 +4068,7 @@
       "dynamicInputs": [
         {
           "expression": "higherPriorityTargetsAbsent(\"ve\", \"factory_supplier_id\")",
-          "source": "server/services/accounting/balances/partyLineRules.ts:132 called with literals \"ve\",\"factory_supplier_id\" at server/routes/factory/suppliers/balance/factorySupplierLedger.ts:241",
+          "source": "server/services/accounting/balances/partyLineRules.ts:132 called with literals \"ve\",\"factory_supplier_id\" at server/services/factory/suppliers/balance/factorySupplierLedger.ts:241",
           "validation": "Alias regex check (partyLineRules.ts:133); column typed PartyTargetColumn from as-const list (:32-39)"
         }
       ],
@@ -6801,8 +6801,8 @@
       "reason": "Exercises the zero-value supplier receipt daybook CTE with literal conditions and bound company/date values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "6308a83d8b95bc1aded9",
-      "path": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts",
+      "id": "fc721690b9d2f840ab17",
+      "path": "server/services/factory/ground-scan/factoryGroundScanQueries.ts",
       "kind": "query-text",
       "context": "findGroundScanByReference",
       "classification": "trusted-sql-fragment",
@@ -6810,7 +6810,7 @@
       "dynamicInputs": [
         {
           "expression": "groundScanReferenceKeySql(\"s.reference_number\")",
-          "source": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"s.reference_number\" at this site",
+          "source": "server/services/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"s.reference_number\" at this site",
           "validation": "Parameter type is the literal union \"g.reference_number\" | \"s.reference_number\" and this site passes the string literal \"s.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
@@ -9082,8 +9082,8 @@
       "reason": "The ROW LEVEL SECURITY statement (line 98) interpolates only a format('%I.%I')-quoted table identity from the committed manifest; everything else is literal. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "b54bb2fee5253f9c1b7a",
-      "path": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts",
+      "id": "065ae065dfaadffd5f7a",
+      "path": "server/services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts",
       "kind": "indirect-query-text",
       "context": "rows",
       "classification": "trusted-sql-fragment",
@@ -9091,7 +9091,7 @@
       "dynamicInputs": [
         {
           "expression": "stmt",
-          "source": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts:14 non-exported rows(tx,stmt: ReturnType<typeof sql>); all callers pass sql`...` templates",
+          "source": "server/services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts:14 non-exported rows(tx,stmt: ReturnType<typeof sql>); all callers pass sql`...` templates",
           "validation": "Drizzle SQL object type; no sql.raw/sql.identifier in the file"
         }
       ],
@@ -12160,8 +12160,8 @@
       "userControlled": "no"
     },
     {
-      "id": "f37f26cdefc52b1ae824",
-      "path": "server/routes/factory/suppliers/balance/factorySupplierLedger.ts",
+      "id": "a56c03eef92805f3145d",
+      "path": "server/services/factory/suppliers/balance/factorySupplierLedger.ts",
       "kind": "sql.raw",
       "context": "loadNativeBalances",
       "classification": "trusted-sql-fragment",
@@ -12169,7 +12169,7 @@
       "dynamicInputs": [
         {
           "expression": "higherPriorityTargetsAbsent(\"ve\", \"factory_supplier_id\")",
-          "source": "server/services/accounting/balances/partyLineRules.ts:132 called with literals \"ve\",\"factory_supplier_id\" at server/routes/factory/suppliers/balance/factorySupplierLedger.ts:94",
+          "source": "server/services/accounting/balances/partyLineRules.ts:132 called with literals \"ve\",\"factory_supplier_id\" at server/services/factory/suppliers/balance/factorySupplierLedger.ts:94",
           "validation": "Alias regex check (partyLineRules.ts:133); column typed PartyTargetColumn from as-const list (:32-39)"
         }
       ],

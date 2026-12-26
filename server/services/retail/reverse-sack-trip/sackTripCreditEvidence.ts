@@ -5,10 +5,7 @@ import { z } from "zod";
 import type { DbTransaction } from "../../../db";
 import { MoneyDecimal } from "../../../lib/money";
 import { resultRows } from "../../../lib/queryResult";
-import {
-  loadPostedTripPoSourceTx,
-  type TripPoScope,
-} from "../../../routes/factory/customer-orders/loadingDispatchPoExportData";
+import { loadPostedTripPoSourceTx, type TripPoScope } from "../../factory/customer-orders/loadingDispatchPoExportData";
 import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import { companyClosedThroughTx } from "../../accounting/voucherCorrectionHelpers";
 

@@ -18,13 +18,16 @@ import {
   factoryBales,
 } from "@shared/schema";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
-import { lockCustomerOrderTx, syncOrderTotalsTx } from "../shared/orderChargeLedger";
+import {
+  lockCustomerOrderTx,
+  syncOrderTotalsTx,
+} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
 import {
   hasAnyPhysicalDispatchTx,
   hasLiveFinancialTripTx,
 } from "../../../../services/factory/dispatchTripFinancialGuards";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
 import { registerFinalizedReturnReadRoutes, gate, company, id } from "./registerFinalizedReturnReadRoutes";

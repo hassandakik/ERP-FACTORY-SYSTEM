@@ -1,5 +1,5 @@
 import { maskReportFields } from "../../../services/security/factoryReportFieldPolicy";
-import { normalizeLoadingArticleCode } from "../customer-orders/bale-scanning/proformaScanPolicy";
+import { normalizeLoadingArticleCode } from "../../../services/factory/customer-orders/bale-scanning/proformaScanPolicy";
 
 /** Row shape returned by the raw `customer_proformas` queries. */
 export type ProformaRow = {

@@ -37,7 +37,11 @@ import {
 } from "../../../../services/factory/repairToken";
 import { pool } from "../../../../db";
 
-import { ADMIN_ROLES, RecalcTokenPayload, captureRecalcSnapshot } from "./_helpers";
+import {
+  ADMIN_ROLES,
+  RecalcTokenPayload,
+  captureRecalcSnapshot,
+} from "../../../../services/factory/raw-stock/recalc/_helpers";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcPreviewRoutes(app: Express) {

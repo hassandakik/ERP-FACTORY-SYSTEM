@@ -9,13 +9,13 @@ import { db } from "../../../../db";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
-import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
+import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import {
   loadActivePriorityRows,
   PRIORITY_SCAN_LOCK_NAMESPACE,
   rewriteActivePriorityQueue,
-} from "../priority-scan-queue/priorityScanQueue";
+} from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { customerOrderPriorityScanConfigs, customerOrders } from "@shared/schema";
 import {
   PRIORITY_SCAN_ORDER_PATH,

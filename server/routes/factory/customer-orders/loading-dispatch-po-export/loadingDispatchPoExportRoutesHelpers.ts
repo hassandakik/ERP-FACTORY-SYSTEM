@@ -5,8 +5,15 @@ import { getFactoryAccessState } from "../../../../lib/factoryAccessControl";
 import { parseId } from "../../../../lib/parseId";
 import { resultRows } from "../../../../lib/queryResult";
 import { logger } from "../../../../lib/logger";
-import { TripPoExportError, type TripPoExportResult } from "../loading-dispatch-po-export-model/loadingDispatchPoExportModel";
-import { findTripPoExportTx, loadPostedTripPoSourceTx, type TripPoScope } from "../loadingDispatchPoExportData";
+import {
+  TripPoExportError,
+  type TripPoExportResult,
+} from "../../../../services/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
+import {
+  findTripPoExportTx,
+  loadPostedTripPoSourceTx,
+  type TripPoScope,
+} from "../../../../services/factory/customer-orders/loadingDispatchPoExportData";
 
 export function fail(code: string, message: string, status = 400): never {
   throw new TripPoExportError(code, message, status);

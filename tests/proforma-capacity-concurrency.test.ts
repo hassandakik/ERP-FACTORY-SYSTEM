@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
-import { acquireProformaCapacityTransactionLock } from "../server/routes/factory/customer-orders/proformaCapacityConcurrency";
+import { acquireProformaCapacityTransactionLock } from "../server/services/factory/customer-orders/proformaCapacityConcurrency";
 
 function deferred<T = void>() {
   let resolve!: (value: T | PromiseLike<T>) => void;
