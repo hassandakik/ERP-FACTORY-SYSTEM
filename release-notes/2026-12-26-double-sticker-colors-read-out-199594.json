@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T10:00:34.912Z",
+  "changes": [
+    "Double sticker colors read out the color name and its item count as separate words."
+  ]
+}
