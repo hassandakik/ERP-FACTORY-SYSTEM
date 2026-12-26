@@ -1,4 +1,5 @@
 import { formatNumber } from "@/lib/format/numbers";
+import { unifiedAccountingDashboardText } from "@/i18n/catalog/unified-accounting-dashboard";
 // Extracted from ./UnifiedAccountingDashboard.tsx to keep that module under the source-size cap.
 
 export interface Line {
@@ -134,11 +135,21 @@ export interface Dashboard {
 export const money = (v: string) => formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const classNames: Record<keyof Classes, string> = {
-  cash_and_banks: "Cash & banks",
-  customer_and_party: "Customer / party accounts",
-  recognized_inventory: "Recognized stock accounts",
-  fixed_assets: "Fixed assets",
-  other: "Other accounts",
+  get cash_and_banks() {
+    return unifiedAccountingDashboardText("unified-accounting-dashboard.cashBanks");
+  },
+  get customer_and_party() {
+    return unifiedAccountingDashboardText("unified-accounting-dashboard.customerPartyAccounts");
+  },
+  get recognized_inventory() {
+    return unifiedAccountingDashboardText("unified-accounting-dashboard.recognizedStockAccounts");
+  },
+  get fixed_assets() {
+    return unifiedAccountingDashboardText("unified-accounting-dashboard.fixedAssets");
+  },
+  get other() {
+    return unifiedAccountingDashboardText("unified-accounting-dashboard.otherAccounts");
+  },
 };
 
 const classes = Object.keys(classNames) as Array<keyof Classes>;
@@ -146,7 +157,10 @@ const classes = Object.keys(classNames) as Array<keyof Classes>;
 export async function read(url: string): Promise<Dashboard> {
   const res = await fetch(url, { credentials: "include" });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.message ?? "Dashboard data could not be loaded");
+  if (!res.ok)
+    throw new Error(
+      body.message ?? unifiedAccountingDashboardText("unified-accounting-dashboard.dashboardDataCouldNot")
+    );
   return body as Dashboard;
 }
 

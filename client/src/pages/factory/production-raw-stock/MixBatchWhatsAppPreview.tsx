@@ -111,7 +111,7 @@ export function MixBatchWhatsAppPreview({
             </div>
             <div style={{ display: "flex", gap: "12px", marginBottom: "15px" }}>
               {[
-                { label: tr("totalWeight"), value: formatQuantity(actualTotal) + " kg" },
+                { label: tr("totalWeight"), value: `${formatQuantity(actualTotal)} kg` },
                 { label: tr("recordedCost"), value: formatMoney(historicalTotal) },
                 { label: tr("blendedCost"), value: formatRate(actualTotal > 0 ? historicalTotal / actualTotal : 0) },
               ].map((stat) => (

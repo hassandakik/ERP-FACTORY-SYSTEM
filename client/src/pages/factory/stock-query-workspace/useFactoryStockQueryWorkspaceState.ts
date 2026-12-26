@@ -11,6 +11,8 @@ import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/com
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 const useView = scopedHistoryViewState("factory-stock-query");
 
@@ -249,6 +251,7 @@ function useStockQueryReport(
   params: string,
   scopeReady: boolean
 ) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return useQuery<Report>({
     queryKey: ["/api/factory/stock-query-report", selectedCompany?.id, params, selectedCompany?.role],
     enabled: scopeReady,
@@ -260,7 +263,7 @@ function useStockQueryReport(
         cache: "no-store",
         signal,
       });
-      if (!response.ok) throw new Error("Unable to load factory stock and sales");
+      if (!response.ok) throw new Error(t("factory-stock.unableToLoadFactory"));
       const payload = await response.json();
       assertCompanyReadSnapshot(snapshot);
       if (
@@ -285,7 +288,7 @@ function useStockQueryReport(
             new Set(product.locations.map((location) => location.id)).size !== product.locations.length
         )
       ) {
-        throw new Error("Stock Query response is incomplete or invalid");
+        throw new Error(t("factory-stock.stockQueryResponseIs"));
       }
       return payload;
     },

@@ -20,6 +20,28 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 export type { SupplierDetailDialogProps, SupplierDetailTab } from "./useSupplierDetailDialogState";
 
+/** Destinations found in this supplier's purchases. */
+function DestinationFilterOptions({
+  destinationOptions,
+  hasUnassigned,
+}: {
+  destinationOptions: [number, string][];
+  hasUnassigned: boolean;
+}) {
+  const { t } = useModuleTranslation(suppliersCatalog);
+  return (
+    <SelectContent>
+      <SelectItem value="all">{t("suppliers.allDestinations")}</SelectItem>
+      {destinationOptions.map(([id, name]) => (
+        <SelectItem key={id} value={String(id)}>
+          {name}
+        </SelectItem>
+      ))}
+      {hasUnassigned && <SelectItem value="unassigned">{t("suppliers.unassigned")}</SelectItem>}
+    </SelectContent>
+  );
+}
+
 const DATE_FILTER_LABELS = {
   all: "suppliers.all",
   today: "suppliers.today",
@@ -99,15 +121,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
               >
                 <SelectValue placeholder={t("suppliers.allDestinations")} />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("suppliers.allDestinations")}</SelectItem>
-                {destinationOptions.map(([id, name]) => (
-                  <SelectItem key={id} value={String(id)}>
-                    {name}
-                  </SelectItem>
-                ))}
-                {hasUnassigned && <SelectItem value="unassigned">{t("suppliers.unassigned")}</SelectItem>}
-              </SelectContent>
+              <DestinationFilterOptions destinationOptions={destinationOptions} hasUnassigned={hasUnassigned} />
             </Select>
             <Button
               variant="outline"

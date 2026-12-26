@@ -1,10 +1,3 @@
-export function describeScrolling(scrollDescription: string | undefined, unclipped: boolean) {
-  return (
-    scrollDescription ??
-    (unclipped ? "Scroll horizontally to view additional columns." : "Scroll to view additional rows and columns.")
-  );
-}
-
 export function stickyColumnClasses(stickyFirstColumn: boolean | undefined, cards: boolean) {
   return (
     stickyFirstColumn &&

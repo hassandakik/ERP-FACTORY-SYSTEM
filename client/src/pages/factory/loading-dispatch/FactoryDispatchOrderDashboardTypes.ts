@@ -1,4 +1,5 @@
 import { formatNumber } from "@/lib/format/numbers";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 // Extracted from ./FactoryDispatchOrderDashboard.tsx to keep that module under the source-size cap.
 
 export type Section = "TRIPS" | "CHARGES" | "PO_FILES" | "HISTORY";
@@ -135,9 +136,7 @@ export interface Props {
 }
 
 export const fmtAmount = (v: string | null | undefined): string =>
-  v === null || v === undefined
-    ? "—"
-    : formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  v === null || v === undefined ? "—" : formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const fmtCount = (v: number) => v.toLocaleString();
 
@@ -149,10 +148,10 @@ export async function json<T>(url: string): Promise<T> {
   });
   const type = (result.headers.get("content-type") ?? "").toLowerCase();
   if (!type.includes("application/json")) {
-    throw new Error("The dispatch reporting API did not return JSON. Confirm the correct backend is deployed.");
+    throw new Error(factoryLoadingText("factory-loading.theDispatchReportingApi"));
   }
   const data = await result.json();
-  if (!result.ok) throw new Error(data.message || "Dispatch reporting failed");
+  if (!result.ok) throw new Error(data.message || factoryLoadingText("factory-loading.dispatchReportingFailed"));
   return data as T;
 }
 

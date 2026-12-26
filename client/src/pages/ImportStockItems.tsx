@@ -13,6 +13,9 @@ import { NewItemsTab } from "./ImportStockItemsNewItemsTab";
 import { useBarcodesTabState } from "./ImportStockItemsUseBarcodesTabState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { importStockItemsCatalog } from "@/i18n/catalog/import-stock-items";
+import { type BarcodeRow } from "@/pages/useNewItemsTabState";
 
 const STOCK_IMPORT_TABS = ["items", "barcodes", "categories"] as const;
 type StockImportTab = (typeof STOCK_IMPORT_TABS)[number];
@@ -22,20 +25,19 @@ type StockImportTab = (typeof STOCK_IMPORT_TABS)[number];
 // ═════════════════════════════════════════════════════════════════════════════
 
 function BarcodeColumnsHelp() {
+  const { t } = useModuleTranslation(importStockItemsCatalog);
   return (
     <div className="rounded-md border bg-muted/40 p-4 text-sm space-y-1">
-      <p className="font-medium">Required columns</p>
+      <p className="font-medium">{t("import-stock-items.requiredColumns")}</p>
       <p className="text-muted-foreground">
-        <span className="font-mono bg-background px-1 rounded-sm">Item Code</span> — must match the primary code of an
-        existing item exactly
+        <span className="font-mono bg-background px-1 rounded-sm">{t("import-stock-items.itemCode")}</span>{" "}
+        {t("import-stock-items.mustMatchThePrimary")}
       </p>
       <p className="text-muted-foreground">
-        <span className="font-mono bg-background px-1 rounded-sm">Barcode</span> — the barcode/alias to register (e.g.
-        EAN-13, UPC)
+        <span className="font-mono bg-background px-1 rounded-sm">{t("import-stock-items.barcode")}</span>{" "}
+        {t("import-stock-items.theBarcodeAliasTo")}
       </p>
-      <p className="text-muted-foreground">
-        One item can have many barcodes — just add multiple rows with the same Item Code.
-      </p>
+      <p className="text-muted-foreground">{t("import-stock-items.oneItemCanHave")}</p>
     </div>
   );
 }
@@ -43,20 +45,27 @@ function BarcodeColumnsHelp() {
 type BarcodeImportResult = NonNullable<ReturnType<typeof useBarcodesTabState>["result"]>;
 
 function BarcodeImportResultAlert({ result }: { result: BarcodeImportResult }) {
+  const { t, tNode } = useModuleTranslation(importStockItemsCatalog);
   return (
     <Alert variant={result.notFound > 0 ? "destructive" : "default"}>
       <CheckCircle2 className="h-4 w-4" />
       <AlertDescription className="space-y-1">
         <p>
-          <strong>{result.imported}</strong> barcodes imported successfully
+          {tNode("import-stock-items.barcodesImportedSuccessfully", { imported: <strong>{result.imported}</strong> })}
         </p>
-        {result.skipped > 0 && <p className="text-muted-foreground">{result.skipped} skipped (already assigned)</p>}
+        {result.skipped > 0 && (
+          <p className="text-muted-foreground">
+            {tNode("import-stock-items.skippedAlreadyAssigned", { skipped: result.skipped })}
+          </p>
+        )}
         {result.notFound > 0 && (
           <div>
-            <p>{result.notFound} item code(s) not found:</p>
+            <p>{tNode("import-stock-items.itemCodesNotFoundHeading", { notFound: result.notFound })}</p>
             <p className="font-mono text-xs mt-1">
               {result.notFoundCodes.slice(0, 10).join(", ")}
-              {result.notFoundCodes.length > 10 ? ` +${result.notFoundCodes.length - 10} more` : ""}
+              {result.notFoundCodes.length > 10
+                ? ` ${t("import-stock-items.more", { value: String(result.notFoundCodes.length - 10) })}`
+                : ""}
             </p>
           </div>
         )}
@@ -66,6 +75,7 @@ function BarcodeImportResultAlert({ result }: { result: BarcodeImportResult }) {
 }
 
 function BarcodesTab() {
+  const { t, tNode } = useModuleTranslation(importStockItemsCatalog);
   const {
     downloadTemplate,
     file,
@@ -85,11 +95,8 @@ function BarcodesTab() {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Upload Barcode File</CardTitle>
-          <CardDescription>
-            Match barcodes to existing items using their Item Code. Each row assigns one barcode to one item — you can
-            have multiple rows for the same item.
-          </CardDescription>
+          <CardTitle>{t("import-stock-items.uploadBarcodeFile")}</CardTitle>
+          <CardDescription>{t("import-stock-items.matchBarcodesToExisting")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <BarcodeColumnsHelp />
@@ -100,11 +107,11 @@ function BarcodesTab() {
             data-testid="button-download-barcode-template"
           >
             <Download className="h-4 w-4 me-2" />
-            Download Template
+            {t("import-stock-items.downloadTemplate")}
           </Button>
 
           <div className="space-y-2">
-            <Label htmlFor="barcode-file-upload">Select Excel File</Label>
+            <Label htmlFor="barcode-file-upload">{t("import-stock-items.selectExcelFile")}</Label>
             <Input
               id="barcode-file-upload"
               ref={fileInputRef}
@@ -114,7 +121,11 @@ function BarcodesTab() {
               disabled={isProcessing}
               data-testid="input-barcode-file-upload"
             />
-            {file && <p className="text-sm text-muted-foreground">Selected: {file.name}</p>}
+            {file && (
+              <p className="text-sm text-muted-foreground">
+                {tNode("import-stock-items.selected", { name: file.name })}
+              </p>
+            )}
           </div>
 
           {result && <BarcodeImportResultAlert result={result} />}
@@ -123,30 +134,16 @@ function BarcodesTab() {
 
       {rows.length > 0 && (
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 flex-wrap">
-              Preview
-              <Badge variant="secondary">{validCount} valid</Badge>
-              {rows.filter((r) => r.status === "duplicate").length > 0 && (
-                <Badge variant="outline">{rows.filter((r) => r.status === "duplicate").length} duplicate</Badge>
-              )}
-              {rows.filter((r) => r.status === "empty").length > 0 && (
-                <Badge variant="outline">{rows.filter((r) => r.status === "empty").length} empty</Badge>
-              )}
-            </CardTitle>
-            <CardDescription>
-              Only "valid" rows will be imported. Duplicates and empty rows are skipped.
-            </CardDescription>
-          </CardHeader>
+          <ImportPreviewHeader validCount={validCount} rows={rows} />
           <CardContent>
             <div className="border rounded-md overflow-auto max-h-96">
               <MobileCardsTable className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b">
                     <th className="text-start p-2 text-sm font-medium w-8">#</th>
-                    <th className="text-start p-2 text-sm font-medium">Item Code</th>
-                    <th className="text-start p-2 text-sm font-medium">Barcode</th>
-                    <th className="text-start p-2 text-sm font-medium">Status</th>
+                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.itemCode")}</th>
+                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.barcode")}</th>
+                    <th className="text-start p-2 text-sm font-medium">{t("import-stock-items.status")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -158,19 +155,25 @@ function BarcodesTab() {
                     >
                       <td className="p-2 text-sm text-muted-foreground">{i + 2}</td>
                       <td className="p-2 text-sm font-mono">
-                        {row.itemCode || <span className="text-muted-foreground italic">empty</span>}
+                        {row.itemCode || (
+                          <span className="text-muted-foreground italic">{t("import-stock-items.empty")}</span>
+                        )}
                       </td>
                       <td className="p-2 text-sm font-mono">
-                        {row.barcode || <span className="text-muted-foreground italic">empty</span>}
+                        {row.barcode || (
+                          <span className="text-muted-foreground italic">{t("import-stock-items.empty")}</span>
+                        )}
                       </td>
                       <td className="p-2">
                         {row.status === "ok" && (
                           <Badge variant="success" className="border-0">
-                            Valid
+                            {t("import-stock-items.valid2")}
                           </Badge>
                         )}
-                        {row.status === "duplicate" && <Badge variant="outline">Duplicate</Badge>}
-                        {row.status === "empty" && <Badge variant="outline">Empty</Badge>}
+                        {row.status === "duplicate" && (
+                          <Badge variant="outline">{t("import-stock-items.duplicate2")}</Badge>
+                        )}
+                        {row.status === "empty" && <Badge variant="outline">{t("import-stock-items.empty2")}</Badge>}
                       </td>
                     </tr>
                   ))}
@@ -178,7 +181,7 @@ function BarcodesTab() {
               </MobileCardsTable>
               {rows.length > 200 && (
                 <div className="p-2 text-center text-sm text-muted-foreground border-t">
-                  Showing first 200 of {rows.length} rows
+                  {tNode("import-stock-items.showingFirst200Of", { count: rows.length })}
                 </div>
               )}
             </div>
@@ -190,7 +193,9 @@ function BarcodesTab() {
                 data-testid="button-import-barcodes"
               >
                 <Upload className="h-4 w-4 me-2" />
-                {isProcessing ? "Importing..." : `Import ${validCount} Barcode${validCount !== 1 ? "s" : ""}`}
+                {isProcessing
+                  ? t("import-stock-items.importing")
+                  : t("import-stock-items.importBarcodes", { count: Number(validCount), validCount })}
               </Button>
               {result && (
                 <Button
@@ -203,7 +208,7 @@ function BarcodesTab() {
                   }}
                   data-testid="button-import-barcodes-reset"
                 >
-                  Import Another File
+                  {t("import-stock-items.importAnotherFile")}
                 </Button>
               )}
             </div>
@@ -214,11 +219,35 @@ function BarcodesTab() {
   );
 }
 
+function ImportPreviewHeader({ validCount, rows }: { validCount: number; rows: BarcodeRow[] }) {
+  const { t, tNode } = useModuleTranslation(importStockItemsCatalog);
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2 flex-wrap">
+        {t("import-stock-items.preview")}
+        <Badge variant="secondary">{tNode("import-stock-items.valid", { validCount })}</Badge>
+        {rows.filter((r) => r.status === "duplicate").length > 0 && (
+          <Badge variant="outline">
+            {rows.filter((r) => r.status === "duplicate").length} {t("import-stock-items.duplicate")}
+          </Badge>
+        )}
+        {rows.filter((r) => r.status === "empty").length > 0 && (
+          <Badge variant="outline">
+            {rows.filter((r) => r.status === "empty").length} {t("import-stock-items.empty")}
+          </Badge>
+        )}
+      </CardTitle>
+      <CardDescription>{t("import-stock-items.onlyValidRowsWill")}</CardDescription>
+    </CardHeader>
+  );
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 // Page shell
 // ═════════════════════════════════════════════════════════════════════════════
 
 export default function ImportStockItems() {
+  const { t } = useModuleTranslation(importStockItemsCatalog);
   const [tab, setTab] = useHubQueryState<StockImportTab>({
     key: "tab",
     allowedValues: STOCK_IMPORT_TABS,
@@ -228,24 +257,24 @@ export default function ImportStockItems() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Import Stock Items"
-        subtitle="Bulk import items or assign barcodes from Excel"
+        title={t("import-stock-items.importStockItems")}
+        subtitle={t("import-stock-items.bulkImportItemsOr")}
         backTarget="/create"
       />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as StockImportTab)}>
-        <TabsList aria-label="Stock import sections">
+        <TabsList aria-label={t("import-stock-items.stockImportSections")}>
           <TabsTrigger value="items" data-testid="tab-new-items">
             <Package className="h-4 w-4 me-2" />
-            New Items
+            {t("import-stock-items.newItems")}
           </TabsTrigger>
           <TabsTrigger value="barcodes" data-testid="tab-barcodes">
             <Barcode className="h-4 w-4 me-2" />
-            Barcodes
+            {t("import-stock-items.barcodes")}
           </TabsTrigger>
           <TabsTrigger value="categories" data-testid="tab-categories">
             <Tag className="h-4 w-4 me-2" />
-            Update Categories
+            {t("import-stock-items.updateCategories")}
           </TabsTrigger>
         </TabsList>
 

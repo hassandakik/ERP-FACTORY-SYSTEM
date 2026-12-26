@@ -4,10 +4,13 @@ import { Card } from "@/components/ui/card";
 import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/utils";
 import type { useJournalFormModel } from "./useJournalFormModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 type Model = ReturnType<typeof useJournalFormModel>;
 
 export function JournalAccountSidebar({ model }: { model: Model }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const {
     showAccountSidebar,
     setShowAccountSidebar,
@@ -30,31 +33,13 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
   return (
     <Card className="voucher-journal-account-panel hidden sm:flex flex-col w-full xl:w-80 xl:sticky xl:top-4 max-h-[60vh] xl:max-h-[calc(100dvh-12rem)] self-start">
       <div className="p-4 border-b">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <h3 className="text-sm font-semibold">Search Accounts</h3>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleOpenCreateAccountModal("journal", activeJournalRow ?? undefined)}
-              data-testid="button-journal-create-account"
-            >
-              <Plus className="h-4 w-4 me-1" />
-              New
-            </Button>
-            <button
-              type="button"
-              onClick={() => setShowAccountSidebar(false)}
-              className="text-xs text-muted-foreground hover:text-foreground"
-              data-testid="button-close-account-sidebar"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
+        <SidebarHeading
+          activeJournalRow={activeJournalRow}
+          handleOpenCreateAccountModal={handleOpenCreateAccountModal}
+          setShowAccountSidebar={setShowAccountSidebar}
+        />
         <SearchField
-          placeholder="Search account name..."
+          placeholder={t("vouchers.searchAccountName")}
           value={journalAccountSearchTerm}
           onValueChange={(value) => {
             setJournalAccountSearchTerm(value);
@@ -91,7 +76,7 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
       <div className="flex-1 overflow-y-auto p-2" ref={journalSidebarRef}>
         <div className="space-y-1">
           {filteredJournalAccounts.length === 0 ? (
-            <div className="text-center py-8 text-sm text-muted-foreground">No accounts found</div>
+            <div className="text-center py-8 text-sm text-muted-foreground">{t("vouchers.noAccountsFound")}</div>
           ) : (
             filteredJournalAccounts.map((account, index) => {
               const isHighlighted = index === journalAccountHighlightedIndex && activeJournalRow !== null;
@@ -134,5 +119,42 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
         </div>
       </div>
     </Card>
+  );
+}
+
+function SidebarHeading({
+  activeJournalRow,
+  handleOpenCreateAccountModal,
+  setShowAccountSidebar,
+}: {
+  activeJournalRow: number | null;
+  handleOpenCreateAccountModal: Model["handleOpenCreateAccountModal"];
+  setShowAccountSidebar: Model["setShowAccountSidebar"];
+}) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2 mb-2">
+      <h3 className="text-sm font-semibold">{t("vouchers.searchAccounts2")}</h3>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => handleOpenCreateAccountModal("journal", activeJournalRow ?? undefined)}
+          data-testid="button-journal-create-account"
+        >
+          <Plus className="h-4 w-4 me-1" />
+          {t("vouchers.new")}
+        </Button>
+        <button
+          type="button"
+          onClick={() => setShowAccountSidebar(false)}
+          className="text-xs text-muted-foreground hover:text-foreground"
+          data-testid="button-close-account-sidebar"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
   );
 }

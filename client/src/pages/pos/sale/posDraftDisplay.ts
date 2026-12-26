@@ -10,7 +10,7 @@ export type DraftMoneyView = { activeCurrency: string; exchangeRate: number | nu
 export function draftSaveFields(view?: DraftMoneyView) {
   if (!view) return {};
   const metadata = draftCurrencyMetadata(view.activeCurrency, view.exchangeRate);
-  if (!metadata) throw new Error("An approved exchange rate is required to save this draft.");
+  if (!metadata) throw new Error(posText("pos.anApprovedExchangeRate"));
   return metadata;
 }
 

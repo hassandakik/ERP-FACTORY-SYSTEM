@@ -109,7 +109,7 @@ export function PosSidebar({ user, posImportEnabled, chatUnread, identity, onLog
       </SidebarContent>
       <div className="pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <ModuleFooter
-          user={{ username: user.username, role: "POS user" }}
+          user={{ username: user.username, role: t("shell.posUser") }}
           accent={MODULE_ACCENT.pos}
           onLogout={onLogout}
         />
@@ -124,7 +124,7 @@ function BusinessOsModuleHeader() {
     <ModuleHeader
       icon={ShoppingCart}
       label={t("shell.businessOs")}
-      tagline="Point of Sale"
+      tagline={t("shell.nav.pointOfSale")}
       accent={MODULE_ACCENT.pos}
     />
   );

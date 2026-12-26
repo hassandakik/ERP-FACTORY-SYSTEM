@@ -11,18 +11,27 @@ import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementS
 import { FactoryCustomerStatementSection, FactoryCustomerPriceListTab } from "./FactoryCustomerStatementSection";
 import { FactoryCustomerStatementFilters, FactoryCustomerStatementTab } from "./FactoryCustomerStatementTab";
 import { FactoryHubAccessState } from "../FactoryHubAccessState";
-import { labelled } from "../shared/factoryA11yProps";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 
-const BACK_BUTTON = { variant: "ghost", size: "icon", ...labelled("Back", "button-back") } as const;
+const BACK_BUTTON = {
+  variant: "ghost",
+  size: "icon",
+  get "aria-label"() {
+    return factorySalesText("factory-sales.back");
+  },
+  "data-testid": "button-back",
+} as const;
 
 export default function FactoryCustomerStatement() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const model = useFactoryCustomerStatementState();
 
   const statementError = model.statementQuery.isError && (
     <ErrorState
-      title="Could not load the customer statement"
-      description={model.statement ? "Showing the last loaded statement." : model.statementQuery.error?.message}
-      actionLabel="Retry"
+      title={t("factory-sales.couldNotLoadThe2")}
+      description={model.statement ? t("factory-sales.showingTheLastLoaded") : model.statementQuery.error?.message}
+      actionLabel={t("factory-sales.retry")}
       onAction={() => void model.statementQuery.refetch()}
       actionPending={model.statementQuery.isFetching}
     />
@@ -32,7 +41,7 @@ export default function FactoryCustomerStatement() {
     const buildStatementResult = () => (
       <div className="space-y-4 sm:p-6">
         <PageHeader
-          title="Customer Statement"
+          title={t("factory-sales.customerStatement")}
           onBack={() => model.navigate("/factory/customers")}
           backButtonTestId="button-back"
         />
@@ -47,10 +56,10 @@ export default function FactoryCustomerStatement() {
             hasFilters={model.hasFilters}
           />
         )}
-        {model.statementQuery.isLoading && <LoadingState title="Loading customer statement…" />}
+        {model.statementQuery.isLoading && <LoadingState title={t("factory-sales.loadingCustomerStatement")} />}
         {statementError}
         {model.statementQuery.isSuccess && model.statementQuery.data === null && (
-          <EmptyState title="Customer not found" data-testid="text-not-found" />
+          <EmptyState title={t("factory-sales.customerNotFound")} data-testid="text-not-found" />
         )}
       </div>
     );
@@ -68,26 +77,25 @@ export default function FactoryCustomerStatement() {
     setFilterDateFrom: model.setFilterDateFrom,
     setFilterDateTo: model.setFilterDateTo,
   };
-  const renderTabsTrigger = () => <TabsList className="mb-4" aria-label="Customer statement sections">
-    {model.showStatementTab && (
-      <TabsTrigger value="statement" data-testid="tab-statement">
-        Statement
-      </TabsTrigger>
-    )}
-    {model.showPriceListTab && (
-      <TabsTrigger value="pricelist" data-testid="tab-pricelist">
-        Price List
-        {(model.priceListQuery.data?.length ?? 0) > 0 && (
-          <Badge
-            variant="secondary"
-            className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
-          >
-            {model.priceListQuery.data?.length}
-          </Badge>
-        )}
-      </TabsTrigger>
-    )}
-  </TabsList>;
+  const renderTabsTrigger = () => (
+    <TabsList className="mb-4" aria-label={t("factory-sales.customerStatementSections")}>
+      {model.showStatementTab && (
+        <TabsTrigger value="statement" data-testid="tab-statement">
+          {t("factory-sales.statement")}
+        </TabsTrigger>
+      )}
+      {model.showPriceListTab && (
+        <TabsTrigger value="pricelist" data-testid="tab-pricelist">
+          {t("factory-sales.priceList")}
+          {(model.priceListQuery.data?.length ?? 0) > 0 && (
+            <Badge variant="secondary" className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate">
+              {model.priceListQuery.data?.length}
+            </Badge>
+          )}
+        </TabsTrigger>
+      )}
+    </TabsList>
+  );
   return (
     <div className="flex h-full flex-col overflow-y-auto sm:p-6">
       {/* Header */}
@@ -99,7 +107,7 @@ export default function FactoryCustomerStatement() {
           <div className="flex flex-wrap items-center gap-3">
             <PageHeader title={customer.legalName} />
             <Badge variant={customer.active ? "default" : "secondary"} data-testid="badge-customer-status">
-              {customer.active ? "Active" : "Inactive"}
+              {customer.active ? t("factory-sales.active") : t("factory-sales.inactive")}
             </Badge>
           </div>
           {customer.phone && (
@@ -124,7 +132,7 @@ export default function FactoryCustomerStatement() {
       {model.showStatementTab && (
         <div className={`grid grid-cols-1 gap-4 mb-6 ${hasOpeningBalance ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           <div className="rounded-xl border p-4">
-            <p className="text-xs text-muted-foreground mb-1">Current Balance</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("factory-sales.currentBalance")}</p>
             <p className="text-2xl font-bold font-mono" data-testid="text-current-balance">
               {fmtMoney(currentBalance)}
             </p>
@@ -134,7 +142,7 @@ export default function FactoryCustomerStatement() {
           </div>
           {renderOpeningBalance(hasOpeningBalance, openingBalance, openingBalanceSide)}
           <div className="rounded-xl border p-4">
-            <p className="text-xs text-muted-foreground mb-1">Total Invoices</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("factory-sales.totalInvoices")}</p>
             <p className="text-2xl font-bold" data-testid="text-total-invoices">
               {model.statement.invoices.length}
             </p>
@@ -210,12 +218,7 @@ export default function FactoryCustomerStatement() {
                 setPriceEdits={model.setPriceEdits}
               />
 
-              <p className="text-xs text-muted-foreground mt-3">
-                Excel format: columns named <span className="font-mono">article_code</span> and{" "}
-                <span className="font-mono">price</span> (or <span className="font-mono">price_per_bale</span>). Prices
-                are saved only to the selected destination. Use "Save as Agreed Prices" on a proforma to store its
-                prices here.
-              </p>
+              <ExcelFormatColumnsNamedNote />
             </TabsContent>
           )}
         </Tabs>
@@ -226,11 +229,26 @@ export default function FactoryCustomerStatement() {
   );
 }
 
+function ExcelFormatColumnsNamedNote() {
+  const { tNode } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <p className="text-xs text-muted-foreground mt-3">
+      {tNode("factory-sales.excelFormatColumnsNamed", {
+        span: <span className="font-mono">article_code</span>,
+        span2: <span className="font-mono">price</span>,
+        span3: <span className="font-mono">price_per_bale</span>,
+      })}
+    </p>
+  );
+}
+
 function renderOpeningBalance(hasOpeningBalance: boolean, openingBalance: number, openingBalanceSide: string) {
   return (
     hasOpeningBalance && (
       <div className="rounded-xl border p-4">
-        <p className="text-xs text-muted-foreground mb-1">Opening Balance</p>
+        <p className="text-xs text-muted-foreground mb-1">
+          <FactorySalesMessage k="factory-sales.openingBalance" />
+        </p>
         <p className="text-xl font-semibold font-mono" data-testid="text-opening-balance">
           {fmtMoney(Number(openingBalance || 0))}
         </p>

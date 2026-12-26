@@ -16,7 +16,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { productNamesCatalog } from "@/i18n/catalog/product-names";
+import { productNamesCatalog, productNamesText } from "@/i18n/catalog/product-names";
 
 interface ProductOption {
   id: number;
@@ -42,7 +42,7 @@ async function patchJson(path: string, body: unknown): Promise<void> {
     body: JSON.stringify(body),
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.message || "Unable to update translation");
+  if (!response.ok) throw new Error(payload.message || productNamesText("product-names.unableToUpdateTranslation"));
 }
 
 export function FactoryCatalogTranslationEditor() {
@@ -59,7 +59,7 @@ export function FactoryCatalogTranslationEditor() {
     queryKey: companyQueryKey(API.factory.baleProducts.path, companyId, "translation-editor"),
     queryFn: async () => {
       const response = await fetch("/api/factory/bale-products?lang=en", { credentials: "include" });
-      if (!response.ok) throw new Error("Unable to load products");
+      if (!response.ok) throw new Error(t("product-names.unableToLoadProducts"));
       return response.json();
     },
     enabled: open,
@@ -68,7 +68,7 @@ export function FactoryCatalogTranslationEditor() {
     queryKey: companyQueryKey(API.factory.categories.path, companyId, "translation-editor"),
     queryFn: async () => {
       const response = await fetch("/api/factory/categories?lang=en", { credentials: "include" });
-      if (!response.ok) throw new Error("Unable to load categories");
+      if (!response.ok) throw new Error(t("product-names.unableToLoadCategories"));
       return response.json();
     },
     enabled: open,
@@ -174,9 +174,7 @@ export function FactoryCatalogTranslationEditor() {
                   <SelectContent>
                     {categories.map((category) => (
                       <SelectItem key={category.id} value={String(category.id)}>
-                        {category.nameEn ||
-                          category.name ||
-                          t("product-names.categoryLabel", { id: String(category.id) })}
+                        {category.nameEn || category.name || t("product-names.categoryLabel", { id: category.id })}
                       </SelectItem>
                     ))}
                   </SelectContent>

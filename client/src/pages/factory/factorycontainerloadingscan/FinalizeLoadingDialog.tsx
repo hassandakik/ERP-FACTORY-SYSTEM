@@ -8,95 +8,97 @@ import { AlertTriangle, CheckCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 
+type ProformaLine = FactoryContainerLoadingScanModel["proformaProgress"][number];
+/** A proforma line, or an article that was loaded without being on the proforma. */
+type ReviewRow = { line: ProformaLine } | { line: null; code: string };
+
+const LINE_CLASS: Partial<Record<string, string>> = {
+  fulfilled: "bg-success-soft",
+  overloaded: "bg-warning-soft",
+  short: "bg-warning-soft",
+  none: "bg-destructive-soft",
+};
+
+function LineStatus({ line, tr }: { line: ProformaLine; tr: FactoryContainerLoadingScanModel["tr"] }) {
+  if (line.status === "fulfilled")
+    return <span className="text-success-soft-foreground font-semibold">{tr("loaded")}</span>;
+  const [tone, text] =
+    line.status === "overloaded"
+      ? ["text-warning-soft-foreground", `${tr("overloaded")} +${line.excess}`]
+      : line.status === "short"
+        ? ["text-warning-soft-foreground", tr("lessLoaded")]
+        : ["text-destructive-soft-foreground", tr("missing")];
+  return (
+    <span className={`${tone} font-semibold flex items-center justify-end gap-1`}>
+      <AlertTriangle className="h-3 w-3" />
+      {text}
+    </span>
+  );
+}
+
 function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
-  const { proformaProgress, extraArticles, groupedBalesMap, loadedByArticle } = model;
+  const { proformaProgress, extraArticles, groupedBalesMap, loadedByArticle, tr } = model;
+  const rows: ReviewRow[] = [
+    ...proformaProgress.map((line) => ({ line })),
+    ...extraArticles.map((code) => ({ line: null, code })),
+  ];
+  const quantity = (id: string, header: string, value: (line: ProformaLine) => number): DataTableColumn<ReviewRow> => ({
+    id,
+    header,
+    numeric: true,
+    className: (row) => (row.line ? "font-mono text-sm" : "font-mono text-sm text-muted-foreground"),
+    cell: (row) => (row.line ? value(row.line) : "—"),
+  });
   return (
     <div className="max-h-[340px] overflow-y-auto rounded-xl border max-sm:max-h-none max-sm:overflow-visible">
-      <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow>
-            <TableHead>
-              {model.tr("article")} / {model.tr("product")}
-            </TableHead>
-            <TableHead className="text-end">{model.tr("proforma")}</TableHead>
-            <TableHead className="text-end">{model.tr("loadedKpi")}</TableHead>
-            <TableHead className="text-end">{model.tr("remaining")}</TableHead>
-            <TableHead className="text-end">{model.tr("status")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {proformaProgress.map((line) => {
-            const rowClass =
-              line.status === "fulfilled"
-                ? "bg-success-soft"
-                : line.status === "overloaded"
-                  ? "bg-warning-soft"
-                  : line.status === "short"
-                    ? "bg-warning-soft"
-                    : line.status === "none"
-                      ? "bg-destructive-soft"
-                      : "";
-            return (
-              <TableRow key={line.id} className={rowClass}>
-                <TableCell className="text-sm">
-                  <div className="font-mono text-xs">{line.articleCode}</div>
-                  <div className="text-muted-foreground text-xs">{line.productName}</div>
-                </TableCell>
-                <TableCell className="text-end font-mono text-sm">{line.quantity}</TableCell>
-                <TableCell className="text-end font-mono text-sm">{line.totalLoaded}</TableCell>
-                <TableCell className="text-end font-mono text-sm">{line.remaining}</TableCell>
-                <TableCell className="text-end text-sm">
-                  {line.status === "fulfilled" && (
-                    <span className="text-success-soft-foreground font-semibold">{model.tr("loaded")}</span>
-                  )}
-                  {line.status === "overloaded" && (
-                    <span className="text-warning-soft-foreground font-semibold flex items-center justify-end gap-1">
-                      <AlertTriangle className="h-3 w-3" />
-                      {model.tr("overloaded")} +{line.excess}
-                    </span>
-                  )}
-                  {line.status === "short" && (
-                    <span className="text-warning-soft-foreground font-semibold flex items-center justify-end gap-1">
-                      <AlertTriangle className="h-3 w-3" />
-                      {model.tr("lessLoaded")}
-                    </span>
-                  )}
-                  {line.status === "none" && (
-                    <span className="text-destructive-soft-foreground font-semibold flex items-center justify-end gap-1">
-                      <AlertTriangle className="h-3 w-3" />
-                      {model.tr("missing")}
-                    </span>
-                  )}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-          {extraArticles.map((code) => (
-            <TableRow key={code} className="bg-muted/20">
-              <TableCell className="text-sm">
-                <div className="font-mono text-xs">{code}</div>
-                {groupedBalesMap[code]?.baleName && (
-                  <div className="text-muted-foreground text-xs font-sans font-normal">
-                    {groupedBalesMap[code].baleName}
-                  </div>
-                )}
-                <div className="text-muted-foreground text-xs">{model.tr("notOnProformaAllowed")}</div>
-              </TableCell>
-              <TableCell className="text-end font-mono text-sm text-muted-foreground">—</TableCell>
-              <TableCell className="text-end font-mono text-sm font-semibold">{loadedByArticle[code]}</TableCell>
-              <TableCell className="text-end font-mono text-sm text-muted-foreground">—</TableCell>
-              <TableCell className="text-end text-sm">
+      <DataTable
+        columns={[
+          {
+            id: "article",
+            header: `${tr("article")} / ${tr("product")}`,
+            className: "text-sm",
+            cell: (row) => {
+              const name = row.line ? row.line.productName : groupedBalesMap[row.code]?.baleName;
+              return (
+                <>
+                  <div className="font-mono text-xs">{row.line ? row.line.articleCode : row.code}</div>
+                  {name && <div className="text-muted-foreground text-xs">{name}</div>}
+                  {!row.line && <div className="text-muted-foreground text-xs">{tr("notOnProformaAllowed")}</div>}
+                </>
+              );
+            },
+          },
+          quantity("proforma", tr("proforma"), (line) => line.quantity),
+          {
+            id: "loaded",
+            header: tr("loadedKpi"),
+            numeric: true,
+            className: (row) => (row.line ? "font-mono text-sm" : "font-mono text-sm font-semibold"),
+            cell: (row) => (row.line ? row.line.totalLoaded : loadedByArticle[row.code]),
+          },
+          quantity("remaining", tr("remaining"), (line) => line.remaining),
+          {
+            id: "status",
+            header: tr("status"),
+            align: "end",
+            className: "text-sm",
+            cell: (row) =>
+              row.line ? (
+                <LineStatus line={row.line} tr={tr} />
+              ) : (
                 <Badge variant="outline" className="text-xs text-muted-foreground">
-                  {model.tr("notOnProformaAllowed")}
+                  {tr("notOnProformaAllowed")}
                 </Badge>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+              ),
+          },
+        ]}
+        rows={rows}
+        rowKey={(row) => (row.line ? row.line.id : row.code)}
+        rowProps={(row) => ({ className: row.line ? LINE_CLASS[row.line.status] : "bg-muted/20" })}
+      />
     </div>
   );
 }

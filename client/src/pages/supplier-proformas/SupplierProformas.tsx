@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,8 +10,33 @@ import { useSupplierProformasState } from "./useSupplierProformasState";
 import { SupplierProformasDialogSection, SupplierProformasSection } from "./SupplierProformasSection";
 import { SupplierProformaDetailCard } from "./SupplierProformaDetailCard";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierProformasCatalog } from "@/i18n/catalog/supplier-proformas";
+
+/** Confirms deleting one proforma. */
+function DeleteProformaDialog({
+  pendingDelete,
+  setPendingDelete,
+}: {
+  pendingDelete: (() => void) | null;
+  setPendingDelete: Dispatch<SetStateAction<(() => void) | null>>;
+}) {
+  return (
+    <DeleteConfirmDialog
+      open={!!pendingDelete}
+      onOpenChange={(o) => {
+        if (!o) setPendingDelete(null);
+      }}
+      onConfirm={() => {
+        pendingDelete?.();
+        setPendingDelete(null);
+      }}
+    />
+  );
+}
 
 export default function SupplierProformas() {
+  const { t, tNode } = useModuleTranslation(supplierProformasCatalog);
   const {
     isError,
     refetch,
@@ -80,21 +106,26 @@ export default function SupplierProformas() {
 
   return (
     <div className="flex flex-col h-full overflow-y-auto sm:p-4 lg:p-6">
-      <HiddenFileInput aria-label="Import Excel" ref={fileInputRef} accept=".xlsx,.csv" onChange={handleFileImport} />
+      <HiddenFileInput
+        aria-label={t("supplier-proformas.importExcel")}
+        ref={fileInputRef}
+        accept=".xlsx,.csv"
+        onChange={handleFileImport}
+      />
 
       <PageHeader
-        title="Supplier Proformas"
+        title={t("supplier-proformas.supplierProformas")}
         onBack={handleBack}
-        meta={<span>Manage proformas for supplier #{supplierId}</span>}
+        meta={<span>{tNode("supplier-proformas.manageProformasForSupplier", { supplierId })}</span>}
       >
         <Button variant="outline" onClick={voidAsync(downloadTemplate)} data-testid="button-download-template">
           <Download className="me-2 h-4 w-4" />
-          Download template
+          {t("supplier-proformas.downloadTemplate")}
         </Button>
         {recordChanges.allowed && (
           <Button onClick={() => setShowCreateDialog(true)} data-testid="button-create-proforma">
             <Plus className="me-2 h-4 w-4" />
-            New Proforma
+            {t("supplier-proformas.newProforma")}
           </Button>
         )}
       </PageHeader>
@@ -149,16 +180,7 @@ export default function SupplierProformas() {
         />
       </div>
 
-      <DeleteConfirmDialog
-        open={!!pendingDelete}
-        onOpenChange={(o) => {
-          if (!o) setPendingDelete(null);
-        }}
-        onConfirm={() => {
-          pendingDelete?.();
-          setPendingDelete(null);
-        }}
-      />
+      <DeleteProformaDialog pendingDelete={pendingDelete} setPendingDelete={setPendingDelete} />
 
       <SupplierProformasDialogSection
         createDestinationId={createDestinationId}

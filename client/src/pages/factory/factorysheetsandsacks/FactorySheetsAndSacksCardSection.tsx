@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from "react";
+import type { SheetsAndSacksItem } from "@/pages/factory/factorysheetsandsacks/types";
 // Extracted from ./FactorySheetsAndSacks.tsx to keep that module under the source-size cap.
 import { renderStockActions } from "./sheetStockActions";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -9,6 +11,8 @@ import { fmtInt } from "./utils";
 import { useFactorySheetsAndSacksState } from "./useFactorySheetsAndSacksState";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { ActionsTableHead } from "../shared/ActionsTableHead";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 
 export function FactorySheetsAndSacksCardSection({
   allVisibleSelected,
@@ -48,12 +52,13 @@ export function FactorySheetsAndSacksCardSection({
   | "toggleVisibleSelection"
   | "typeBadge"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const renderItemsError = () =>
     itemsQuery.isError && (
       <ErrorState
-        title="Could not load sheets and sacks"
-        description={items.length > 0 ? "Showing the last loaded stock." : itemsQuery.error?.message}
-        actionLabel="Retry"
+        title={t("factory-stock.couldNotLoadSheets2")}
+        description={items.length > 0 ? t("factory-stock.showingTheLastLoaded3") : itemsQuery.error?.message}
+        actionLabel={t("factory-stock.retry")}
         onAction={() => void itemsQuery.refetch()}
         actionPending={itemsQuery.isFetching}
       />
@@ -62,8 +67,8 @@ export function FactorySheetsAndSacksCardSection({
     itemsQuery.isSuccess && (
       <EmptyState
         icon={Layers}
-        title={items.length === 0 ? "No items yet. Add your first sheet or sack." : "No items match your search."}
-        actionLabel={items.length === 0 && canEdit ? "Add Item" : undefined}
+        title={items.length === 0 ? t("factory-stock.noItemsYetAdd") : t("factory-stock.noItemsMatchYour")}
+        actionLabel={items.length === 0 && canEdit ? t("factory-stock.addItem") : undefined}
         onAction={() => setShowAddDialog(true)}
       />
     );
@@ -72,7 +77,7 @@ export function FactorySheetsAndSacksCardSection({
       <CardContent className="p-0">
         {renderItemsError()}
         {itemsQuery.isLoading ? (
-          <LoadingState title="Loading sheets and sacks…" />
+          <LoadingState title={t("factory-stock.loadingSheetsAndSacks")} />
         ) : filtered.length === 0 ? (
           renderItems()
         ) : (
@@ -123,15 +128,7 @@ export function FactorySheetsAndSacksCardSection({
                       style={bg ? { backgroundColor: bg } : undefined}
                     >
                       <TableCell className="px-3">
-                        <Checkbox
-                          aria-label={`Select ${item.name}`}
-                          checked={selected}
-                          onCheckedChange={(checked) =>
-                            setSelectedIds((ids) =>
-                              checked ? [...new Set([...ids, item.id])] : ids.filter((id) => id !== item.id)
-                            )
-                          }
-                        />
+                        <SelectSection item={item} selected={selected} setSelectedIds={setSelectedIds} />
                       </TableCell>
                       <TableCell className="px-1">
                         <span
@@ -170,7 +167,13 @@ export function FactorySheetsAndSacksCardSection({
                   <td className="px-3 py-3" />
                   <td className="px-1 py-3" />
                   <td className="px-4 py-3 text-sm">
-                    Totals <span className="font-normal text-muted-foreground">({filtered.length} items)</span>
+                    {tNode("factory-stock.totals", {
+                      span: (
+                        <span className="font-normal text-muted-foreground">
+                          {tNode("factory-stock.items4", { count: filtered.length })}
+                        </span>
+                      ),
+                    })}
                   </td>
                   {columnVisible("type") && <td className="px-4 py-3" />}
                   {columnVisible("size") && <td className="px-4 py-3" />}
@@ -202,7 +205,13 @@ function renderSelectionState(allVisibleSelected: boolean, someVisibleSelected: 
 }
 
 function renderEditHeader(canEdit: boolean) {
-  return canEdit && <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Actions</TableHead>;
+  return (
+    canEdit && (
+      <TableHead className="text-end text-xs font-bold uppercase tracking-wide">
+        <FactoryStockMessage k="factory-stock.actions" />
+      </TableHead>
+    )
+  );
 }
 
 function renderPackTotals(colTotals: { packQty: number; pcs: number; value: number }) {
@@ -228,35 +237,78 @@ function renderStockHeader({
       <TableRow className="border-border bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-muted">
         <TableHead className="w-9 px-3">
           <Checkbox
-            aria-label="Select all visible stock rows"
+            aria-label={factoryStockText("factory-stock.selectAllVisibleStock")}
             checked={renderSelectionState(allVisibleSelected, someVisibleSelected)}
             onCheckedChange={(checked) => toggleVisibleSelection(checked === true)}
           />
         </TableHead>
-        <ActionsTableHead className="w-7 px-1" label="Row Color" />
-        <TableHead className="min-w-40 text-xs font-bold uppercase tracking-wide">Name</TableHead>
-        {columnVisible("type") && <TableHead className="text-xs font-bold uppercase tracking-wide">Type</TableHead>}
+        <ActionsTableHead className="w-7 px-1" label={factoryStockText("factory-stock.rowColor")} />
+        <TableHead className="min-w-40 text-xs font-bold uppercase tracking-wide">
+          <FactoryStockMessage k="factory-stock.name" />
+        </TableHead>
+        {columnVisible("type") && (
+          <TableHead className="text-xs font-bold uppercase tracking-wide">
+            <FactoryStockMessage k="factory-stock.type" />
+          </TableHead>
+        )}
         {columnVisible("size") && (
-          <TableHead className="text-xs font-bold uppercase tracking-wide">Size / Weight</TableHead>
+          <TableHead className="text-xs font-bold uppercase tracking-wide">
+            <FactoryStockMessage k="factory-stock.sizeWeight" />
+          </TableHead>
         )}
         {columnVisible("packs") && (
-          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Qty (packs)</TableHead>
+          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">
+            <FactoryStockMessage k="factory-stock.qtyPacks" />
+          </TableHead>
         )}
         {columnVisible("perPack") && (
-          <TableHead className="text-end text-xs font-bold uppercase tracking-wide"># / Pack</TableHead>
+          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">
+            <FactoryStockMessage k="factory-stock.pack" />
+          </TableHead>
         )}
         {columnVisible("pieces") && (
-          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Pcs</TableHead>
+          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">
+            <FactoryStockMessage k="factory-stock.totalPcs" />
+          </TableHead>
         )}
         {columnVisible("price") && (
-          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Price / Pc</TableHead>
+          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">
+            <FactoryStockMessage k="factory-stock.pricePc" />
+          </TableHead>
         )}
         {columnVisible("value") && (
-          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Value</TableHead>
+          <TableHead className="text-end text-xs font-bold uppercase tracking-wide">
+            <FactoryStockMessage k="factory-stock.totalValue" />
+          </TableHead>
         )}
-        {columnVisible("notes") && <TableHead className="text-xs font-bold uppercase tracking-wide">Notes</TableHead>}
+        {columnVisible("notes") && (
+          <TableHead className="text-xs font-bold uppercase tracking-wide">
+            <FactoryStockMessage k="factory-stock.notes" />
+          </TableHead>
+        )}
         {renderEditHeader(canEdit)}
       </TableRow>
     </TableHeader>
+  );
+}
+
+function SelectSection({
+  item,
+  selected,
+  setSelectedIds,
+}: {
+  item: SheetsAndSacksItem;
+  selected: boolean;
+  setSelectedIds: Dispatch<SetStateAction<number[]>>;
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <Checkbox
+      aria-label={t("factory-stock.select", { name: String(item.name) })}
+      checked={selected}
+      onCheckedChange={(checked) =>
+        setSelectedIds((ids) => (checked ? [...new Set([...ids, item.id])] : ids.filter((id) => id !== item.id)))
+      }
+    />
   );
 }

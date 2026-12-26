@@ -1,7 +1,6 @@
 // Extracted from ./usePosImportSubmission.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { ChangeEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { usePosImportState } from "./usePosImportState";
 import { API } from "@/lib/api/endpoints";
@@ -108,12 +107,12 @@ export function usePosImportHandlers({
 >) {
   const { t } = useModuleTranslation(posCatalog);
 
-  const creditImportMutation = useMutation({
+  const creditImportMutation = useSaveAction({
     mutationFn: async (data: unknown) => {
       const res = await apiRequest("POST", "/api/credit-sales-import/import", data);
       return await res.json();
     },
-    onSuccess: (data) => {
+    onSaved: (data) => {
       toast({
         title: t("pos.usePosImportHandlers.creditSaleImportSuccessful"),
         description: t("pos.usePosImportHandlers.itemsImportedTotalTo", {
@@ -145,7 +144,7 @@ export function usePosImportHandlers({
       setShowPrintDialog(true);
       refreshImportIdentity();
     },
-    onError: saveErrorToast(toast, { title: t("pos.usePosImportHandlers.creditImportError") }),
+    errorTitle: t("pos.usePosImportHandlers.creditImportError"),
   });
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {

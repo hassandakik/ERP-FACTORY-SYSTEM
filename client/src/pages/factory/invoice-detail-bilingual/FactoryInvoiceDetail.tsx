@@ -1,3 +1,4 @@
+import type { OrderDetail } from "@/pages/factory/factoryinvoicedetail/types";
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,8 +15,11 @@ import { FactoryInvoiceChargesCard } from "./FactoryInvoiceChargesCard";
 import { FactoryInvoiceLinesTable } from "./FactoryInvoiceLinesTable";
 import { FactoryInvoiceDetailHeader } from "./FactoryInvoiceDetailHeader";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export default function FactoryInvoiceDetail() {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const m = useFactoryInvoiceDetailPageModel();
   const { order } = m;
 
@@ -34,7 +38,7 @@ export default function FactoryInvoiceDetail() {
     return (
       <div className="flex flex-col items-center justify-center h-full p-6">
         <p className="text-muted-foreground" data-testid="text-not-found">
-          Invoice not found
+          {t("factory-sales.invoiceNotFound")}
         </p>
         <Button
           variant="outline"
@@ -43,7 +47,7 @@ export default function FactoryInvoiceDetail() {
           data-testid="button-back-to-list"
         >
           <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" />
-          Back to Invoices
+          {t("factory-sales.backToInvoices")}
         </Button>
       </div>
     );
@@ -52,18 +56,7 @@ export default function FactoryInvoiceDetail() {
 
   return (
     <div className="flex flex-col h-full p-6 overflow-y-auto">
-      <PageHeader
-        title={<span data-testid="text-invoice-number">{order.invoiceNumber || `Order #${order.id}`}</span>}
-        backTarget={m.backTarget}
-        meta={
-          <>
-            {m.getStatusBadge(order.status)}
-            <span data-testid="text-order-date">{order.orderDate ? m.formatDisplayDate(order.orderDate) : "-"}</span>
-          </>
-        }
-      >
-        <FactoryDocumentCompareButton kind="invoice" id={order.id} />
-      </PageHeader>
+      <OrderPageHeader order={order} m={m} />
 
       <FactoryInvoiceDetailHeader order={order} m={m} v={v} />
 
@@ -74,7 +67,7 @@ export default function FactoryInvoiceDetail() {
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div className="flex items-center gap-2">
                 <Truck className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm font-semibold">Dispatch Batch</span>
+                <span className="text-sm font-semibold">{t("factory-sales.dispatchBatch")}</span>
                 {m.dispatchBatch?.batch && (
                   <span className="font-mono font-bold">{m.dispatchBatch.batch.batchNumber}</span>
                 )}
@@ -86,40 +79,43 @@ export default function FactoryInvoiceDetail() {
                 data-testid="button-view-dispatch-batch"
               >
                 <ExternalLink className="w-3.5 h-3.5 me-1.5" />
-                View Batch
+                {t("factory-sales.viewBatch")}
               </Button>
             </div>
             {m.dispatchBatch ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2 text-sm">
                 {m.dispatchBatch.proforma && (
                   <div>
-                    <p className="text-xs text-muted-foreground">Proforma</p>
+                    <p className="text-xs text-muted-foreground">{t("factory-sales.proforma")}</p>
                     <p>{m.dispatchBatch.proforma.name}</p>
                   </div>
                 )}
                 {m.dispatchBatch.customerName && (
                   <div>
-                    <p className="text-xs text-muted-foreground">Customer</p>
+                    <p className="text-xs text-muted-foreground">{t("factory-sales.customer")}</p>
                     <p>{m.dispatchBatch.customerName}</p>
                   </div>
                 )}
                 {m.dispatchBatch.totals && (
                   <>
                     <div>
-                      <p className="text-xs text-muted-foreground">Total Bales</p>
+                      <p className="text-xs text-muted-foreground">{t("factory-sales.totalBales")}</p>
                       <p className="font-mono font-medium">{m.dispatchBatch.totals.totalBales}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">Rides</p>
+                      <p className="text-xs text-muted-foreground">{t("factory-sales.rides")}</p>
                       <p>
-                        {m.dispatchBatch.rides?.length || 0} truck{m.dispatchBatch.rides?.length !== 1 ? "s" : ""}
+                        {tNode("factory-sales.trucks", {
+                          count: m.dispatchBatch.rides?.length,
+                          count2: m.dispatchBatch.rides?.length || 0,
+                        })}
                       </p>
                     </div>
                   </>
                 )}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">Loading batch info…</p>
+              <p className="text-xs text-muted-foreground">{t("factory-sales.loadingBatchInfo")}</p>
             )}
           </CardContent>
         </Card>
@@ -140,13 +136,15 @@ export default function FactoryInvoiceDetail() {
             />
           )}
           <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-            <span>Total Bales Qty</span>
+            <span>{t("factory-sales.totalBalesQty")}</span>
             <span data-testid="text-total-bales-qty">{v.totalBalesQty}</span>
           </div>
           <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-            <span>Total Weight</span>
+            <span>{t("factory-sales.totalWeight")}</span>
             <span className="font-mono" data-testid="text-total-weight-kg">
-              {formatNumber(v.totalWeightKg, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} kg
+              {tNode("factory-sales.kg7", {
+                totalWeightKg: formatNumber(v.totalWeightKg, { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
+              })}
             </span>
           </div>
         </div>
@@ -163,5 +161,27 @@ export default function FactoryInvoiceDetail() {
       {/* Exchange Bale Dialog */}
       <FactoryInvoiceDetailDialog5 model={m.model} />
     </div>
+  );
+}
+
+function OrderPageHeader({ order, m }: { order: OrderDetail; m: ReturnType<typeof useFactoryInvoiceDetailPageModel> }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <PageHeader
+      title={
+        <span data-testid="text-invoice-number">
+          {order.invoiceNumber || t("factory-sales.order", { id: String(order.id) })}
+        </span>
+      }
+      backTarget={m.backTarget}
+      meta={
+        <>
+          {m.getStatusBadge(order.status)}
+          <span data-testid="text-order-date">{order.orderDate ? m.formatDisplayDate(order.orderDate) : "-"}</span>
+        </>
+      }
+    >
+      <FactoryDocumentCompareButton kind="invoice" id={order.id} />
+    </PageHeader>
   );
 }

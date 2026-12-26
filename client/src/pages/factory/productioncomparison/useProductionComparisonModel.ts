@@ -6,6 +6,7 @@ import type { MergedRow, SupplierDayRow } from "./types";
 import { mergeProductionPeriods, escapeSupplierCsvCell } from "./utils";
 import { useProductionComparisonFilters } from "./useProductionComparisonFilters";
 import { useProductionComparisonWorkerSummary } from "./useProductionComparisonWorkerSummary";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function useProductionComparisonModel() {
   const productionComparisonFilters = useProductionComparisonFilters();
@@ -188,15 +189,7 @@ export function useProductionComparisonModel() {
 
   /** CSV respects the selected supplier filter and cost-field permissions. */
   function exportSupplierCsv() {
-    const header = ["Supplier", labelA + " KG", labelB + " KG", "KG Difference", "KG Change %"];
-    if (!costsHidden)
-      header.push(
-        labelA + " Cost USD",
-        labelA + " Rate/KG",
-        labelB + " Cost USD",
-        labelB + " Rate/KG",
-        "Cost Difference USD"
-      );
+    const header = supplierCsvHeader(labelA, labelB, costsHidden);
     const rows = supplierSummary.map((row) => {
       const values = [
         row.supplier,
@@ -288,3 +281,22 @@ export function useProductionComparisonModel() {
 }
 
 export type ProductionComparisonModel = ReturnType<typeof useProductionComparisonModel>;
+
+function supplierCsvHeader(labelA: string, labelB: string, costsHidden: boolean) {
+  const header = [
+    factoryProductionText("factory-production.supplier"),
+    factoryProductionText("factory-production.kg22", { labelA }),
+    factoryProductionText("factory-production.kg23", { labelB }),
+    factoryProductionText("factory-production.kgDifference2"),
+    factoryProductionText("factory-production.kgChange"),
+  ];
+  if (!costsHidden)
+    header.push(
+      factoryProductionText("factory-production.costUsd", { labelA }),
+      factoryProductionText("factory-production.rateKg3", { labelA }),
+      factoryProductionText("factory-production.costUsd2", { labelB }),
+      factoryProductionText("factory-production.rateKg4", { labelB }),
+      factoryProductionText("factory-production.costDifferenceUsd")
+    );
+  return header;
+}

@@ -3,6 +3,23 @@ import { useCallback, useEffect } from "react";
 import { draftStorageKey } from "./poImportShared";
 import { useErpPOImportData } from "./useErpPOImportData";
 import { useErpPOImportParsing } from "./useErpPOImportParsing";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
+
+/** What to say for each field that must be filled first, in the order the form asks for them. */
+const REQUIRED_IMPORT_FIELDS = [
+  ["currency", "poimport.invoiceCurrencyRequired", "poimport.chooseWhetherThisPurchase"],
+  ["rate", "poimport.historicalRateRequired", "poimport.approveTheUsdZmw"],
+  ["company", "poimport.companyRequired", "poimport.pleaseSelectACompany"],
+  ["supplier", "poimport.supplierRequired", "poimport.pleaseSelectASupplier"],
+  ["containerNumber", "poimport.containerNumberRequired", "poimport.pleaseEnterAContainer"],
+  ["preview", "poimport.noPreviewData", "poimport.pleaseParseTheFile"],
+] as const;
+
+function missingImportField(missing: Record<(typeof REQUIRED_IMPORT_FIELDS)[number][0], boolean>) {
+  const field = REQUIRED_IMPORT_FIELDS.find(([name]) => missing[name]);
+  return field ? ([field[1], field[2]] as const) : null;
+}
 
 export function useErpPOImportActions({
   containerNumber,
@@ -62,6 +79,7 @@ export function useErpPOImportActions({
   | "validatedAgainstStockItemsAt"
   | "validationResult"
 >) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const {
     handleFileChange,
     handleParse,
@@ -141,43 +159,16 @@ export function useErpPOImportActions({
   ]);
 
   const checkRequiredFields = () => {
-    if (requiresImportCurrency && !importCurrency) {
-      toast({
-        title: "Invoice currency required",
-        description: "Choose whether this purchase invoice is in USD or Kwacha (ZMW) before validating.",
-        variant: "destructive",
-      });
-      return false;
-    }
-    if (isNativeZmw && !lockedRate) {
-      toast({
-        title: "Historical rate required",
-        description: "Approve the USD/ZMW company rate for the import date before validating.",
-        variant: "destructive",
-      });
-      return false;
-    }
-    if (!selectedCompany?.id) {
-      toast({ title: "Company required", description: "Please select a company first", variant: "destructive" });
-      return false;
-    }
-    if (!selectedSupplier) {
-      toast({ title: "Supplier required", description: "Please select a supplier", variant: "destructive" });
-      return false;
-    }
-    if (!containerNumber) {
-      toast({
-        title: "Container number required",
-        description: "Please enter a container number",
-        variant: "destructive",
-      });
-      return false;
-    }
-    if (!preview) {
-      toast({ title: "No preview data", description: "Please parse the file first", variant: "destructive" });
-      return false;
-    }
-    return true;
+    const missing = missingImportField({
+      currency: requiresImportCurrency && !importCurrency,
+      rate: isNativeZmw && !lockedRate,
+      company: !selectedCompany?.id,
+      supplier: !selectedSupplier,
+      containerNumber: !containerNumber,
+      preview: !preview,
+    });
+    if (missing) toast({ title: t(missing[0]), description: t(missing[1]), variant: "destructive" });
+    return !missing;
   };
 
   const handleValidate = () => {
@@ -190,24 +181,24 @@ export function useErpPOImportActions({
     if (!checkRequiredFields()) return;
     if (!isValidated) {
       toast({
-        title: "Validation required",
-        description: "Please validate the data before importing",
+        title: t("poimport.validationRequired"),
+        description: t("poimport.pleaseValidateTheData"),
         variant: "destructive",
       });
       return;
     }
     if (hasValidationErrors) {
       toast({
-        title: "Validation errors present",
-        description: "Please fix validation errors before importing",
+        title: t("poimport.validationErrorsPresent"),
+        description: t("poimport.pleaseFixValidationErrors"),
         variant: "destructive",
       });
       return;
     }
     if (freightPaidBy === "parent" && Number(selectedContainer?.charges?.freight || 0) > 0 && !freightParentAccountId) {
       toast({
-        title: "Parent freight account required",
-        description: "Please select a parent company account to book the freight against",
+        title: t("poimport.parentFreightAccountRequired"),
+        description: t("poimport.pleaseSelectAParent"),
         variant: "destructive",
       });
       return;

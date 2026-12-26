@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryReprintLabels.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
 import { CheckSquare, ChevronDown, Filter, Package, Printer, Search, Square, X } from "lucide-react";
@@ -13,6 +14,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { ErrorState } from "@/components/ui/page-state";
 import { FactoryReprintLabelsSectionContent } from "./FactoryReprintLabelsSectionContent";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function FactoryReprintLabelsSection({
   refetchBales,
@@ -60,6 +63,7 @@ export function FactoryReprintLabelsSection({
   | "balesError"
   | "refetchBales"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const renderFactoryReprintLabelsSectionContent = () =>
     balesLoading ? (
       <div className="space-y-2">
@@ -68,11 +72,11 @@ export function FactoryReprintLabelsSection({
         ))}
       </div>
     ) : balesError && balesData.length === 0 ? (
-      <ErrorState onAction={() => void refetchBales()} actionLabel="Try again" />
+      <ErrorState onAction={() => void refetchBales()} actionLabel={t("factory-stock.tryAgain2")} />
     ) : filteredBales.length === 0 ? (
       <Card className="p-8 text-center text-muted-foreground">
         <Package className="h-8 w-8 mx-auto mb-2 opacity-40" />
-        {balesData.length === 0 ? "No bales in stock at this location." : "No bales match the filter."}
+        {balesData.length === 0 ? t("factory-stock.noBalesInStock") : t("factory-stock.noBalesMatchThe")}
       </Card>
     ) : (
       <FactoryReprintLabelsSectionContent
@@ -87,7 +91,7 @@ export function FactoryReprintLabelsSection({
       {/* Search bar + actions */}
       <div className="flex items-center gap-2 flex-wrap">
         <SearchField
-          placeholder="Filter by bale name or reference…"
+          placeholder={t("factory-stock.filterByBaleName")}
           value={search}
           onValueChange={setSearch}
           wrapperClassName="flex-1 min-w-[200px]"
@@ -98,23 +102,17 @@ export function FactoryReprintLabelsSection({
           <PopoverTrigger asChild>
             <Button variant="outline" size="default" className="gap-2" data-testid="button-article-code-filter">
               <Filter className="h-4 w-4" />
-              {articleCodeFilters.size === 0 ? "Article code" : `${articleCodeFilters.size} selected`}
+              {articleCodeFilters.size === 0
+                ? t("factory-stock.articleCode2")
+                : t("factory-stock.selected", { size: String(articleCodeFilters.size) })}
               <ChevronDown className="h-3 w-3 text-muted-foreground" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-64 p-2" align="start">
-            <div className="relative mb-2">
-              <Search className="absolute start-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-              <Input
-                aria-label="Search article codes"
-                placeholder="Search article codes…"
-                value={articleCodeSearch}
-                onChange={(e) => setArticleCodeSearch(e.target.value)}
-                className="ps-7 h-8 text-sm"
-                data-testid="input-article-code-search"
-              />
-              {articleCodeSearch && <ClearSearchButton setArticleCodeSearch={setArticleCodeSearch} />}
-            </div>
+            <SearchArticleCodesSection
+              articleCodeSearch={articleCodeSearch}
+              setArticleCodeSearch={setArticleCodeSearch}
+            />
 
             {articleCodeFilters.size > 0 && (
               <button
@@ -122,7 +120,7 @@ export function FactoryReprintLabelsSection({
                 className="text-xs text-muted-foreground hover:text-foreground mb-2 w-full text-start"
                 data-testid="button-clear-article-filters"
               >
-                Clear all ({articleCodeFilters.size})
+                {tNode("factory-stock.clearAll", { size: articleCodeFilters.size })}
               </button>
             )}
 
@@ -152,7 +150,11 @@ export function FactoryReprintLabelsSection({
                   </label>
                 ))}
               {uniqueArticleCodes.filter((c) => !articleCodeSearch.trim() || searchAny(articleCodeSearch, c)).length ===
-                0 && <p className="text-sm text-muted-foreground text-center py-2">No article codes found</p>}
+                0 && (
+                <p className="text-sm text-muted-foreground text-center py-2">
+                  {t("factory-stock.noArticleCodesFound")}
+                </p>
+              )}
             </div>
           </PopoverContent>
         </Popover>
@@ -166,11 +168,11 @@ export function FactoryReprintLabelsSection({
         >
           {allFilteredSelected ? (
             <>
-              <Square className="h-4 w-4 me-1.5" /> Deselect All
+              <Square className="h-4 w-4 me-1.5" /> {t("factory-stock.deselectAll")}
             </>
           ) : (
             <>
-              <CheckSquare className="h-4 w-4 me-1.5" /> Select All
+              <CheckSquare className="h-4 w-4 me-1.5" /> {t("factory-stock.selectAll2")}
             </>
           )}
         </Button>
@@ -183,7 +185,12 @@ export function FactoryReprintLabelsSection({
             data-testid="button-print-selected"
           >
             <Printer className="h-4 w-4 me-1.5" />
-            Print {selectedIds.size > 0 ? `${selectedIds.size} Label(s)` : "Selected"}
+            {tNode("factory-stock.print2", {
+              value:
+                selectedIds.size > 0
+                  ? t("factory-stock.labelS2", { size: String(selectedIds.size) })
+                  : t("factory-stock.selected2"),
+            })}
           </Button>
         )}
       </div>
@@ -191,7 +198,7 @@ export function FactoryReprintLabelsSection({
       {/* Active article code filter chips */}
       {articleCodeFilters.size > 0 && (
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs text-muted-foreground">Filtering by:</span>
+          <span className="text-xs text-muted-foreground">{t("factory-stock.filteringBy")}</span>
           {Array.from(articleCodeFilters).map((code) => (
             <Badge
               key={code}
@@ -210,13 +217,7 @@ export function FactoryReprintLabelsSection({
               <X className="h-3 w-3" />
             </Badge>
           ))}
-          <button
-            onClick={() => setArticleCodeFilters(new Set())}
-            className="text-xs text-muted-foreground hover:text-foreground"
-            data-testid="button-clear-all-chips"
-          >
-            Clear all
-          </button>
+          <ClearAllButton setArticleCodeFilters={setArticleCodeFilters} />
         </div>
       )}
       {/* Bale list */}
@@ -226,14 +227,52 @@ export function FactoryReprintLabelsSection({
 }
 
 function ClearSearchButton({ setArticleCodeSearch }: { setArticleCodeSearch: (value: string) => void }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <button
       type="button"
-      aria-label="Clear article code search"
+      aria-label={t("factory-stock.clearArticleCodeSearch")}
       onClick={() => setArticleCodeSearch("")}
       className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground"
     >
       <X className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+function SearchArticleCodesSection({
+  articleCodeSearch,
+  setArticleCodeSearch,
+}: {
+  articleCodeSearch: string;
+  setArticleCodeSearch: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <div className="relative mb-2">
+      <Search className="absolute start-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+      <Input
+        aria-label={t("factory-stock.searchArticleCodes")}
+        placeholder={t("factory-stock.searchArticleCodes2")}
+        value={articleCodeSearch}
+        onChange={(e) => setArticleCodeSearch(e.target.value)}
+        className="ps-7 h-8 text-sm"
+        data-testid="input-article-code-search"
+      />
+      {articleCodeSearch && <ClearSearchButton setArticleCodeSearch={setArticleCodeSearch} />}
+    </div>
+  );
+}
+
+function ClearAllButton({ setArticleCodeFilters }: { setArticleCodeFilters: Dispatch<SetStateAction<Set<string>>> }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <button
+      onClick={() => setArticleCodeFilters(new Set())}
+      className="text-xs text-muted-foreground hover:text-foreground"
+      data-testid="button-clear-all-chips"
+    >
+      {t("factory-stock.clearAll2")}
     </button>
   );
 }

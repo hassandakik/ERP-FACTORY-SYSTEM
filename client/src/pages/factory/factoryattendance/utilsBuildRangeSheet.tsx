@@ -1,8 +1,10 @@
+import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./utils.tsx to keep that module under the source-size cap.
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import { utils as sheetUtils } from "@/lib/excelHelperPlainCellValue";
 import type { AttendanceStatus, PrintLang, ViewMode, WeekDay, WorkerRow } from "./types";
 import { localDateStr, LABELS, STATUS_MARKS, type AttendancePersonKind } from "./utilsBuildRangeSheetHelpers";
+import { factoryStaffText } from "@/i18n/catalog/factory-staff";
 export {
   STATUS_COLORS,
   localDateStr,
@@ -107,14 +109,17 @@ export const PERSON_LABELS: Record<
     },
   },
   employee: {
-    en: {
-      name: "Employee Name",
-      total: "Total Employees",
-      active: "Active Employees",
-      inactive: "Inactive Employees",
-      activeSheet: "Active Employees",
-      inactiveSheet: "Inactive Employees",
-    },
+    en: labelSet(
+      {
+        name: "factory-staff.employeeName",
+        total: "factory-staff.totalEmployees",
+        active: "factory-staff.activeEmployees",
+        inactive: "factory-staff.inactiveEmployees",
+        activeSheet: "factory-staff.activeEmployees",
+        inactiveSheet: "factory-staff.inactiveEmployees",
+      },
+      factoryStaffText
+    ),
     ar: {
       name: "اسم الموظف",
       total: "مجموع الموظفين",

@@ -1,3 +1,4 @@
+import type { PayrollEmployee } from "./payrollContracts";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -8,7 +9,40 @@ import { BulkBonusDialog } from "./BulkBonusDialog";
 import { LabelledInput } from "@/components/ui/labelled-input";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
 import { BulkDialogsContent } from "./BulkDialogsContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 export type { BulkDialogsProps } from "./BulkDialogsTypes";
+
+/** Headings with the select-all box of the bulk deposit list. */
+function BulkDepositEmployeesHeader({
+  employeeStaff,
+  bulkDepositSelections,
+  handleSelectAllEmployees,
+}: {
+  employeeStaff: PayrollEmployee[];
+  bulkDepositSelections: Record<number, boolean>;
+  handleSelectAllEmployees: (checked: boolean | "indeterminate") => void;
+}) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <TableHeader className="sticky top-0 bg-background">
+      <TableRow>
+        <TableHead className="w-10">
+          <Checkbox
+            checked={employeeStaff.length > 0 && employeeStaff.every((emp) => bulkDepositSelections[emp.id])}
+            onCheckedChange={handleSelectAllEmployees}
+            aria-label={t("payroll.selectAll")}
+            data-testid="checkbox-select-all-employees"
+          />
+        </TableHead>
+        <TableHead>{t("payroll.employee2")}</TableHead>
+        <TableHead className="text-end">{t("payroll.monthlySalary")}</TableHead>
+        <TableHead className="text-end min-w-[150px]">{t("payroll.depositAmount")}</TableHead>
+        <TableHead className="text-end">{t("payroll.currentBalance")}</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
 
 export function BulkDialogs({
   deposit,
@@ -20,6 +54,7 @@ export function BulkDialogs({
   locations,
   allCompanyLocations,
 }: BulkDialogsProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const {
     bulkDepositDialogOpen,
     setBulkDepositDialogOpen,
@@ -47,25 +82,22 @@ export function BulkDialogs({
           data-testid="dialog-bulk-deposit"
         >
           <DialogHeader>
-            <DialogTitle>Bulk Salary Deposit</DialogTitle>
-            <DialogDescription>
-              Select employees, then edit the deposit amount for this payment if needed. The saved monthly salary is
-              only used as the default.
-            </DialogDescription>
+            <DialogTitle>{t("payroll.bulkSalaryDeposit")}</DialogTitle>
+            <DialogDescription>{t("payroll.selectEmployeesThenEdit")}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <LabelledInput
-                label="Deposit Date"
+                label={t("payroll.depositDate")}
                 type="date"
                 value={bulkDepositDate}
                 onChange={(e) => setBulkDepositDate(e.target.value)}
                 data-testid="input-bulk-deposit-date"
               />
               <LabelledInput
-                label="Notes (optional)"
-                placeholder="e.g., November 2025 salary"
+                label={t("payroll.notesOptional2")}
+                placeholder={t("payroll.eGNovember2025")}
                 value={bulkDepositNotes}
                 onChange={(e) => setBulkDepositNotes(e.target.value)}
                 data-testid="input-bulk-deposit-notes"
@@ -75,24 +107,11 @@ export function BulkDialogs({
             <div className="border rounded-md flex-1 overflow-hidden">
               <div className="max-h-[360px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
                 <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 bg-background">
-                    <TableRow>
-                      <TableHead className="w-10">
-                        <Checkbox
-                          checked={
-                            employeeStaff.length > 0 && employeeStaff.every((emp) => bulkDepositSelections[emp.id])
-                          }
-                          onCheckedChange={handleSelectAllEmployees}
-                          aria-label="Select all"
-                          data-testid="checkbox-select-all-employees"
-                        />
-                      </TableHead>
-                      <TableHead>Employee</TableHead>
-                      <TableHead className="text-end">Monthly Salary</TableHead>
-                      <TableHead className="text-end min-w-[150px]">Deposit Amount</TableHead>
-                      <TableHead className="text-end">Current Balance</TableHead>
-                    </TableRow>
-                  </TableHeader>
+                  <BulkDepositEmployeesHeader
+                    employeeStaff={employeeStaff}
+                    bulkDepositSelections={bulkDepositSelections}
+                    handleSelectAllEmployees={handleSelectAllEmployees}
+                  />
                   <TableBody>
                     {employeeStaff.map((emp) => {
                       const salary = parseFloat(emp.monthlySalary || "0");
@@ -109,7 +128,10 @@ export function BulkDialogs({
                               checked={bulkDepositSelections[emp.id] || false}
                               onClick={(event) => event.stopPropagation()}
                               onCheckedChange={() => handleToggleEmployeeDeposit(emp.id)}
-                              aria-label={`Select ${emp.firstName} ${emp.lastName}`}
+                              aria-label={t("payroll.select", {
+                                firstName: String(emp.firstName),
+                                lastName: String(emp.lastName),
+                              })}
                               data-testid={`checkbox-deposit-employee-${emp.id}`}
                             />
                           </TableCell>
@@ -119,9 +141,7 @@ export function BulkDialogs({
                             </div>
                             {emp.code && <div className="text-xs text-muted-foreground">{emp.code}</div>}
                             {!hasValidSalary && (
-                              <div className="text-xs text-muted-foreground">
-                                No default salary set — enter an amount manually
-                              </div>
+                              <div className="text-xs text-muted-foreground">{t("payroll.noDefaultSalarySet")}</div>
                             )}
                           </TableCell>
                           <TableCell className="text-end font-mono">{formatAmount(salary)}</TableCell>
@@ -140,7 +160,10 @@ export function BulkDialogs({
                                 }))
                               }
                               className="ms-auto h-8 w-32 text-end font-mono"
-                              aria-label={`Deposit amount for ${emp.firstName} ${emp.lastName}`}
+                              aria-label={t("payroll.depositAmountFor", {
+                                firstName: String(emp.firstName),
+                                lastName: String(emp.lastName),
+                              })}
                               data-testid={`input-bulk-deposit-amount-${emp.id}`}
                             />
                           </TableCell>
@@ -157,10 +180,10 @@ export function BulkDialogs({
 
             <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t">
               <div className="text-sm">
-                <span className="text-muted-foreground">Total deposit: </span>
+                <span className="text-muted-foreground">{t("payroll.totalDeposit")} </span>
                 <span className="font-semibold font-mono">{formatAmount(bulkDepositTotal)}</span>
                 <span className="text-muted-foreground ms-2">
-                  ({validSelectedEmployees.length} employee{validSelectedEmployees.length !== 1 ? "s" : ""})
+                  {tNode("payroll.employees2", { count: validSelectedEmployees.length })}
                 </span>
               </div>
               <div className="flex gap-2">
@@ -169,7 +192,7 @@ export function BulkDialogs({
                   onClick={() => setBulkDepositDialogOpen(false)}
                   data-testid="button-cancel-bulk-deposit"
                 >
-                  Cancel
+                  {t("payroll.cancel")}
                 </Button>
                 <Button
                   onClick={() => bulkDepositMutation.mutate()}
@@ -177,8 +200,11 @@ export function BulkDialogs({
                   data-testid="button-confirm-bulk-deposit"
                 >
                   {bulkDepositMutation.isPending
-                    ? "Processing..."
-                    : `Deposit ${validSelectedEmployees.length} Employee${validSelectedEmployees.length !== 1 ? "s" : ""}`}
+                    ? t("payroll.processing")
+                    : t("payroll.depositEmployees", {
+                        count: validSelectedEmployees.length,
+                        count2: String(validSelectedEmployees.length),
+                      })}
                 </Button>
               </div>
             </div>

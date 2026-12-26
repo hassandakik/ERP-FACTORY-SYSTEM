@@ -7,15 +7,15 @@ import type { StockTransferFormModel } from "./useStockTransferFormModel";
  * when the cell unmounts, so it never updates a form that is already gone.
  */
 export function useCloseLookupOnBlur(
-  model: Pick<StockTransferFormModel, "transferFocusIdRef">,
+  lookup: Pick<StockTransferFormModel["lookup"], "transferFocusIdRef">,
   delayMs: number,
   close: () => void
 ) {
   const afterDelay = useUnmountSafeTimeout();
   return () => {
-    const focusId = model.transferFocusIdRef.current;
+    const focusId = lookup.transferFocusIdRef.current;
     afterDelay(() => {
-      if (model.transferFocusIdRef.current === focusId) close();
+      if (lookup.transferFocusIdRef.current === focusId) close();
     }, delayMs);
   };
 }

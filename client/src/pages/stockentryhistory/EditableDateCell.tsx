@@ -1,3 +1,5 @@
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 interface EditableDateCellProps {
   dateStr: string;
   editKey: string;
@@ -15,13 +17,14 @@ export function StockEntryHistoryEditableDateCell({
   formatDisplayDate,
   onSave,
 }: EditableDateCellProps) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const isEditing = editingDateKey === editKey;
   if (isEditing) {
     return (
       <input
         autoFocus
         type="date"
-        aria-label="Date"
+        aria-label={t("stock-items.date")}
         defaultValue={dateStr}
         className="border rounded-sm px-1 py-0.5 text-xs w-32"
         onBlur={(event) => {
@@ -45,7 +48,7 @@ export function StockEntryHistoryEditableDateCell({
     <button
       type="button"
       className="cursor-pointer hover:underline hover:text-primary text-start"
-      title="Click to edit date"
+      title={t("stock-items.clickToEditDate")}
       onClick={() => setEditingDateKey(editKey)}
     >
       {dateStr ? formatDisplayDate(dateStr) : "—"}

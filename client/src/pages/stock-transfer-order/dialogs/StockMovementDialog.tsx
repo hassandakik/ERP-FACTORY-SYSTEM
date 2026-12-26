@@ -18,11 +18,22 @@ import {
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { type PeriodFilterValue } from "@/components/ui/period-filter";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Location, StockItemData, StockMovementSummaryData } from "../../stocktransferorder/types";
+import type {
+  Location,
+  MonthlyStockMovement,
+  StockItemData,
+  StockMovementSummaryData,
+} from "../../stocktransferorder/types";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { activationProps } from "@/lib/keyboardActivation";
 import { formatNumber } from "@/lib/format/numbers";
 import { StockMovementTableHead } from "./StockMovementTableHead";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  stockTransferOrderCatalog,
+  stockTransferOrderText,
+  StockTransferOrderMessage,
+} from "@/i18n/catalog/stock-transfer-order";
 
 type StockMovementDialogProps = {
   formatAmount: (amount: number) => string;
@@ -44,6 +55,7 @@ type StockMovementDialogProps = {
 };
 
 export function StockMovementDialog(props: StockMovementDialogProps) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const mobileCards = useMobileCardTable();
   const typedHistoryData = props.historyData as StockMovementSummaryData | undefined;
   const monthlyData = typedHistoryData?.monthlyData ?? [];
@@ -90,7 +102,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
     >
       <DialogContent className="max-w-7xl w-[95vw] flex flex-col" style={{ maxHeight: "90vh" }}>
         <DialogHeader>
-          <DialogTitle>Stock Movement — {props.historyItem?.name}</DialogTitle>
+          <DialogTitle>{tNode("stock-transfer-order.stockMovement", { name: props.historyItem?.name })}</DialogTitle>
           <DialogDescription className="flex items-center gap-1.5 text-sm">
             <MapPin className="h-3.5 w-3.5 shrink-0" />
             {props.historyLocation?.name}
@@ -110,7 +122,9 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
               ))}
             </div>
           ) : !hasMovement ? (
-            <div className="text-center py-12 text-muted-foreground text-sm">No stock movement for this period</div>
+            <div className="text-center py-12 text-muted-foreground text-sm">
+              {t("stock-transfer-order.noStockMovementFor")}
+            </div>
           ) : (
             <table
               {...mobileCards.tableProps}
@@ -122,7 +136,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                 {menus.filteredRows.length === 0 && (
                   <tr>
                     <td colSpan={13} className="py-6 text-center text-muted-foreground">
-                      No matching months.
+                      {t("stock-transfer-order.noMatchingMonths")}
                     </td>
                   </tr>
                 )}
@@ -144,23 +158,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                       <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
                         {formatValue(month.openingValue)}
                       </td>
-                      <td
-                        className={`text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground font-medium ${month.inwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-success-soft-foreground" : ""}`}
-                        {...activationProps(
-                          () => {
-                            if (month.inwardQty <= 0) return;
-                            props.setDetailYear(parseInt(props.historyPeriod.fromDate.slice(0, 4)));
-                            props.setDetailMonth(month.month);
-                            props.setDetailMonthName(month.monthName);
-                            props.setDetailDirection("in");
-                            props.setDetailOpen(true);
-                          },
-                          { role: null }
-                        )}
-                        title={month.inwardQty > 0 ? "Click to see individual transactions" : undefined}
-                      >
-                        {formatQty(month.inwardQty)}
-                      </td>
+                      <MonthInwardCell month={month} props={props} formatQty={formatQty} />
                       <td className="text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground">
                         {formatRate(month.inwardRate)}
                       </td>
@@ -180,7 +178,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                           },
                           { role: null }
                         )}
-                        title={month.outwardQty > 0 ? "Click to see individual transactions" : undefined}
+                        title={month.outwardQty > 0 ? t("stock-transfer-order.clickToSeeIndividual") : undefined}
                       >
                         {formatQty(month.outwardQty)}
                       </td>
@@ -202,7 +200,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
               {typedHistoryData?.grandTotal && (
                 <tfoot className="sticky bottom-0 z-10">
                   <tr className="bg-muted font-bold border-t-2">
-                    <td className="px-3 py-2 border-e">Total</td>
+                    <td className="px-3 py-2 border-e">{t("stock-transfer-order.total")}</td>
                     <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
                       {formatQty(typedHistoryData.grandTotal.openingQty)}
                     </td>
@@ -252,6 +250,37 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
   );
 }
 
+function MonthInwardCell({
+  month,
+  props,
+  formatQty,
+}: {
+  month: MonthlyStockMovement;
+  props: StockMovementDialogProps;
+  formatQty: (value: number) => string;
+}) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
+  return (
+    <td
+      className={`text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground font-medium ${month.inwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-success-soft-foreground" : ""}`}
+      {...activationProps(
+        () => {
+          if (month.inwardQty <= 0) return;
+          props.setDetailYear(parseInt(props.historyPeriod.fromDate.slice(0, 4)));
+          props.setDetailMonth(month.month);
+          props.setDetailMonthName(month.monthName);
+          props.setDetailDirection("in");
+          props.setDetailOpen(true);
+        },
+        { role: null }
+      )}
+      title={month.inwardQty > 0 ? t("stock-transfer-order.clickToSeeIndividual") : undefined}
+    >
+      {formatQty(month.inwardQty)}
+    </td>
+  );
+}
+
 function renderButtonHistoryClose(
   setHistoryDialogOpen: React.Dispatch<React.SetStateAction<boolean>>,
   historyLocation: StockMovementDialogProps["historyLocation"],
@@ -261,7 +290,7 @@ function renderButtonHistoryClose(
   return (
     <DialogFooter className="shrink-0 pt-2">
       <Button variant="outline" onClick={() => setHistoryDialogOpen(false)} data-testid="button-history-close">
-        Close
+        <StockTransferOrderMessage k="stock-transfer-order.close" />
       </Button>
       <Button
         variant="default"
@@ -273,28 +302,99 @@ function renderButtonHistoryClose(
         }}
       >
         <ExternalLink className="h-4 w-4 me-1.5" />
-        Open full history
+        <StockTransferOrderMessage k="stock-transfer-order.openFullHistory" />
       </Button>
     </DialogFooter>
   );
 }
 
-function buildStockMovementDialogColumns(): StockReportColumn<
-  NonNullable<StockMovementSummaryData["monthlyData"]>[number]
->[] {
+type MonthlyMovementColumn = StockReportColumn<NonNullable<StockMovementSummaryData["monthlyData"]>[number]>;
+
+function buildStockMovementDialogColumns(): MonthlyMovementColumn[] {
   return [
-    { id: "month", label: "Month", kind: "text", value: (r) => r.monthName },
-    { id: "openingQty", label: "Opening Qty", kind: "number", value: (r) => r.openingQty },
-    { id: "openingRate", label: "Opening Rate", kind: "number", value: (r) => r.openingRate },
-    { id: "openingValue", label: "Opening Value", kind: "number", value: (r) => r.openingValue },
-    { id: "inwardQty", label: "Stock In Qty", kind: "number", value: (r) => r.inwardQty },
-    { id: "inwardRate", label: "Stock In Rate", kind: "number", value: (r) => r.inwardRate },
-    { id: "inwardValue", label: "Stock In Value", kind: "number", value: (r) => r.inwardValue },
-    { id: "outwardQty", label: "Stock Out Qty", kind: "number", value: (r) => r.outwardQty },
-    { id: "outwardRate", label: "Stock Out Rate", kind: "number", value: (r) => r.outwardRate },
-    { id: "outwardValue", label: "Stock Out Value", kind: "number", value: (r) => r.outwardValue },
-    { id: "closingQty", label: "Closing Qty", kind: "number", value: (r) => r.closingQty },
-    { id: "closingRate", label: "Closing Rate", kind: "number", value: (r) => r.closingRate },
-    { id: "closingValue", label: "Closing Value", kind: "number", value: (r) => r.closingValue },
+    {
+      id: "month",
+      label: stockTransferOrderText("stock-transfer-order.month"),
+      kind: "text",
+      value: (r) => r.monthName,
+    },
+    {
+      id: "openingQty",
+      label: stockTransferOrderText("stock-transfer-order.openingQty"),
+      kind: "number",
+      value: (r) => r.openingQty,
+    },
+    {
+      id: "openingRate",
+      label: stockTransferOrderText("stock-transfer-order.openingRate"),
+      kind: "number",
+      value: (r) => r.openingRate,
+    },
+    {
+      id: "openingValue",
+      label: stockTransferOrderText("stock-transfer-order.openingValue"),
+      kind: "number",
+      value: (r) => r.openingValue,
+    },
+    {
+      id: "inwardQty",
+      label: stockTransferOrderText("stock-transfer-order.stockInQty"),
+      kind: "number",
+      value: (r) => r.inwardQty,
+    },
+    {
+      id: "inwardRate",
+      label: stockTransferOrderText("stock-transfer-order.stockInRate"),
+      kind: "number",
+      value: (r) => r.inwardRate,
+    },
+    {
+      id: "inwardValue",
+      label: stockTransferOrderText("stock-transfer-order.stockInValue"),
+      kind: "number",
+      value: (r) => r.inwardValue,
+    },
+    ...outwardAndClosingColumns(),
+  ];
+}
+
+function outwardAndClosingColumns(): MonthlyMovementColumn[] {
+  return [
+    {
+      id: "outwardQty",
+      label: stockTransferOrderText("stock-transfer-order.stockOutQty"),
+      kind: "number",
+      value: (r) => r.outwardQty,
+    },
+    {
+      id: "outwardRate",
+      label: stockTransferOrderText("stock-transfer-order.stockOutRate"),
+      kind: "number",
+      value: (r) => r.outwardRate,
+    },
+    {
+      id: "outwardValue",
+      label: stockTransferOrderText("stock-transfer-order.stockOutValue"),
+      kind: "number",
+      value: (r) => r.outwardValue,
+    },
+    {
+      id: "closingQty",
+      label: stockTransferOrderText("stock-transfer-order.closingQty"),
+      kind: "number",
+      value: (r) => r.closingQty,
+    },
+    {
+      id: "closingRate",
+      label: stockTransferOrderText("stock-transfer-order.closingRate"),
+      kind: "number",
+      value: (r) => r.closingRate,
+    },
+    {
+      id: "closingValue",
+      label: stockTransferOrderText("stock-transfer-order.closingValue"),
+      kind: "number",
+      value: (r) => r.closingValue,
+    },
   ];
 }

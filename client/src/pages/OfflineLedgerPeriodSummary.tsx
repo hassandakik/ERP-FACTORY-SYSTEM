@@ -1,6 +1,8 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 export type LedgerPeriodRoute = { accountId: number; year: number; month: number };
 type Saved = {
@@ -109,6 +111,7 @@ export function OfflineLedgerPeriodSummary({
   now: number;
   route: LedgerPeriodRoute;
 }) {
+  const { t, tNode } = useModuleTranslation(offlineWorkspaceCatalog);
   const saved = reads
     .map((read) => parseSaved(read, route, companyId, now))
     .filter((value) => value !== null)
@@ -116,40 +119,36 @@ export function OfflineLedgerPeriodSummary({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-ledger-period-heading">
       <h2 id="offline-ledger-period-heading" className="text-xl font-semibold">
-        Ledger Period Summary
+        {t("offline-workspace.ledgerPeriodSummary")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved posted totals for one exact account and calendar month. Voucher rows, numbers, descriptions, narrations,
-        parties, document links, exports, drilldowns, and edits are removed before storage and require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("offline-workspace.savedPostedTotalsFor")}</p>
       {!saved ? (
-        <p role="status">An exact complete-month summary for this ledger account wasn’t saved for offline use.</p>
+        <p role="status">{t("offline-workspace.anExactCompleteMonth")}</p>
       ) : (
         <>
           <p>
             {saved.account.name} ({saved.account.code}) · {saved.monthName} {route.year}
           </p>
           <p className="text-sm text-muted-foreground">
-            Saved at {formatDateTime(saved.cachedAt)}. One authoritative response; no voucher pages or snapshots are
-            combined.
+            {tNode("offline-workspace.savedAtOneAuthoritative", { cachedAt: formatDateTime(saved.cachedAt) })}
           </p>
           <dl className="grid gap-3 sm:grid-cols-4">
             <div>
-              <dt>Opening</dt>
+              <dt>{t("offline-workspace.opening")}</dt>
               <dd>
                 {amount(saved.opening)} {side(saved.opening)}
               </dd>
             </div>
             <div>
-              <dt>Debit</dt>
+              <dt>{t("offline-workspace.debit")}</dt>
               <dd>{amount(saved.debit)}</dd>
             </div>
             <div>
-              <dt>Credit</dt>
+              <dt>{t("offline-workspace.credit")}</dt>
               <dd>{amount(saved.credit)}</dd>
             </div>
             <div>
-              <dt>Closing</dt>
+              <dt>{t("offline-workspace.closing")}</dt>
               <dd>
                 {amount(saved.closing)} {side(saved.closing)}
               </dd>

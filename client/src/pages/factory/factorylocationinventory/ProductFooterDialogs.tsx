@@ -21,6 +21,8 @@ import { StockOverloadWarningDialog } from "../factory-location-inventory/dialog
 import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
 import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 
@@ -29,40 +31,26 @@ export function FactoryLocationInventoryProductFooterDialogs({
 }: {
   inventory: FactoryLocationInventoryModel;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const {
     bulkCreateMutation,
     colors,
-    createCustomerMutation,
     canChangeExistingRecords,
     canCreateProforma,
-    customerSearch,
     deleteDialogOpen,
     deleteProduct,
-    deleteQty,
-    deleteReason,
-    deleteSupervisorPass,
-    deleteSupervisorUser,
     editingProformaId,
-    filteredCustomers,
-    finalizeOpen,
     fmt,
     formatAmount,
     grandTotal,
-    handleCloseFinalizeDialog,
     handleDoPrint,
-    handleExportExcel,
-    handleExportPdf,
     handleFinalize,
     handleSaveProforma,
-    newCustomerName,
     openBrowserReprintLabels,
     overloadWarning,
     proformaAutoSave,
     proformaMode,
-    proformaName,
-    proformaDestination,
     removeBalesMutation,
-    removeFromFinalize,
     renameDialogOpen,
     renameInput,
     renameLocationMutation,
@@ -74,35 +62,19 @@ export function FactoryLocationInventoryProductFooterDialogs({
     reprintLoading,
     reprintPendingLabels,
     reprintProduct,
-    savedProformaId,
-    selectedCustomerId,
-    selectedItems,
     selectedLocation,
     selections,
-    setCustomerSearch,
     setDeleteDialogOpen,
     setDeleteProduct,
-    setDeleteQty,
-    setDeleteReason,
-    setDeleteSupervisorPass,
-    setDeleteSupervisorUser,
-    setNewCustomerName,
     setOverloadWarning,
-    setProformaName,
-    setProformaDestination,
     setRenameDialogOpen,
     setRenameInput,
     setReprintBales,
     setReprintDesignPickerOpen,
     setReprintDialogOpen,
     setReprintProduct,
-    setSelectedCustomerId,
-    setShowCreateCustomer,
-    showCreateCustomer,
     totalSelectedBales,
     totalSelectedKg,
-    updateFinalizePrice,
-    updateFinalizeQty,
   } = inventory;
 
   return (
@@ -112,17 +84,21 @@ export function FactoryLocationInventoryProductFooterDialogs({
           <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-3 flex-wrap">
               <Badge variant="secondary" className="text-sm">
-                {selections.size} items
+                {tNode("factory-stock.items2", { size: selections.size })}
               </Badge>
-              <span className="text-sm font-mono font-medium">{totalSelectedBales} bales</span>
+              <span className="text-sm font-mono font-medium">
+                {tNode("factory-stock.bales7", { totalSelectedBales })}
+              </span>
               <span className="text-sm font-mono text-muted-foreground">{fmt(totalSelectedKg)} KG</span>
-              <span className="text-sm font-mono text-muted-foreground">{formatAmount(grandTotal)} total</span>
+              <span className="text-sm font-mono text-muted-foreground">
+                {tNode("factory-stock.total3", { grandTotal: formatAmount(grandTotal) })}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               {editingProformaId && proformaAutoSave && (
                 <span className="text-xs text-success-soft-foreground flex items-center gap-1">
                   <Zap className="h-3.5 w-3.5 fill-green-500" />
-                  {replaceLinesMutation.isPending ? "Saving…" : "Auto-saving"}
+                  {replaceLinesMutation.isPending ? t("factory-stock.saving") : t("factory-stock.autoSaving")}
                 </span>
               )}
               {(editingProformaId ? canChangeExistingRecords : canCreateProforma) && (
@@ -132,7 +108,7 @@ export function FactoryLocationInventoryProductFooterDialogs({
                   data-testid="button-finalize-proforma-bar"
                 >
                   <FileText className="h-4 w-4 me-1" />
-                  {editingProformaId ? "Update Proforma" : "Finalize Proforma"}
+                  {editingProformaId ? t("factory-stock.updateProforma") : t("factory-stock.finalizeProforma")}
                 </Button>
               )}
             </div>
@@ -140,57 +116,17 @@ export function FactoryLocationInventoryProductFooterDialogs({
         </div>
       )}
 
-      <FinalizeProformaDialog
-        bulkCreateMutation={bulkCreateMutation}
-        createCustomerMutation={createCustomerMutation}
-        customerSearch={customerSearch}
-        editingProformaId={editingProformaId}
-        filteredCustomers={filteredCustomers}
-        finalizeOpen={finalizeOpen}
-        formatAmount={formatAmount}
-        grandTotal={grandTotal}
-        handleCloseFinalizeDialog={handleCloseFinalizeDialog}
-        handleExportExcel={handleExportExcel}
-        handleExportPdf={handleExportPdf}
-        handleSaveProforma={handleSaveProforma}
-        newCustomerName={newCustomerName}
-        proformaName={proformaName}
-        proformaDestination={proformaDestination}
-        setProformaDestination={setProformaDestination}
-        removeFromFinalize={removeFromFinalize}
-        replaceLinesMutation={replaceLinesMutation}
-        savedProformaId={savedProformaId}
-        selectedCustomerId={selectedCustomerId}
-        chosenItems={Array.from(selections.values())}
-        selectedItems={selectedItems}
-        setCustomerSearch={setCustomerSearch}
-        setNewCustomerName={setNewCustomerName}
-        setProformaName={setProformaName}
-        setSelectedCustomerId={setSelectedCustomerId}
-        setShowCreateCustomer={setShowCreateCustomer}
-        showCreateCustomer={showCreateCustomer}
-        totalSelectedBales={totalSelectedBales}
-        updateFinalizePrice={updateFinalizePrice}
-        updateFinalizeQty={updateFinalizeQty}
-      />
+      <FinalizeProformaDialog proforma={inventory} chosenItems={Array.from(selections.values())} />
 
       <StockOverloadWarningDialog overloadWarning={overloadWarning} setOverloadWarning={setOverloadWarning} />
 
       <RemoveBalesDialog
         deleteDialogOpen={deleteDialogOpen}
         deleteProduct={deleteProduct}
-        deleteQty={deleteQty}
-        deleteReason={deleteReason}
-        deleteSupervisorPass={deleteSupervisorPass}
-        deleteSupervisorUser={deleteSupervisorUser}
         removeBalesMutation={removeBalesMutation}
         selectedLocation={selectedLocation}
         setDeleteDialogOpen={setDeleteDialogOpen}
         setDeleteProduct={setDeleteProduct}
-        setDeleteQty={setDeleteQty}
-        setDeleteReason={setDeleteReason}
-        setDeleteSupervisorPass={setDeleteSupervisorPass}
-        setDeleteSupervisorUser={setDeleteSupervisorUser}
       />
 
       <PrintBarcodesDialog
@@ -208,8 +144,8 @@ export function FactoryLocationInventoryProductFooterDialogs({
       <Dialog open={reprintDesignPickerOpen} onOpenChange={setReprintDesignPickerOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Choose Label Design</DialogTitle>
-            <DialogDescription>Pick the branding for the labels.</DialogDescription>
+            <DialogTitle>{t("factory-stock.chooseLabelDesign")}</DialogTitle>
+            <DialogDescription>{t("factory-stock.pickTheBrandingFor")}</DialogDescription>
           </DialogHeader>
           <LabelDesignChoices
             colors={colors}
@@ -226,14 +162,14 @@ export function FactoryLocationInventoryProductFooterDialogs({
               }}
               data-testid="button-inv-design-none"
             >
-              No Branding
+              {t("factory-stock.noBranding")}
             </Button>
             <Button
               variant="ghost"
               onClick={() => setReprintDesignPickerOpen(false)}
               data-testid="button-inv-design-cancel"
             >
-              Cancel
+              {t("factory-stock.cancel")}
             </Button>
           </DialogFooter>
         </DialogContent>

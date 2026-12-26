@@ -13,8 +13,11 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { SuppliersDirectoryExport } from "./SuppliersDirectoryExport";
 import { FactorySuppliersDirectoryIdentity } from "./FactorySuppliersDirectoryIdentity";
 import { FactorySuppliersDirectoryActions } from "./FactorySuppliersDirectoryActions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   const formatUsd = useDisplayUsdFormatter();
   // Search only narrows displayed rows; balances remain based on all suppliers.
   const [supplierSearch, setSupplierSearch] = useState("");
@@ -30,7 +33,10 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         {/* Parties hub "Suppliers" tab: the hub PageHeader titles the page, so no second page title here. */}
         <p className="text-sm text-muted-foreground">
-          {model.brokerCount} brokers · {model.standaloneCount} standalone
+          {tNode("factory-suppliers.brokersStandalone", {
+            brokerCount: model.brokerCount,
+            standaloneCount: model.standaloneCount,
+          })}
         </p>
         <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
           <div className="relative min-w-0 flex-1 lg:w-72">
@@ -41,8 +47,8 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
             <Input
               value={supplierSearch}
               onChange={(event) => setSupplierSearch(event.target.value)}
-              placeholder="Search suppliers..."
-              aria-label="Search suppliers"
+              placeholder={t("factory-suppliers.searchSuppliers")}
+              aria-label={t("factory-suppliers.searchSuppliers2")}
               data-testid="input-search-suppliers"
               className="h-10 w-full rounded-xl border-border bg-white ps-10 text-foreground placeholder:text-muted-foreground dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)] dark:text-white"
             />
@@ -52,15 +58,20 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Brokers" value={model.brokerCount} icon={<UsersRound className="h-5 w-5" />} tone="blue" />
         <Metric
-          label="Standalone Suppliers"
+          label={t("factory-suppliers.brokers")}
+          value={model.brokerCount}
+          icon={<UsersRound className="h-5 w-5" />}
+          tone="blue"
+        />
+        <Metric
+          label={t("factory-suppliers.standaloneSuppliers")}
           value={model.standaloneCount}
           icon={<Boxes className="h-5 w-5" />}
           tone="emerald"
         />
         <Metric
-          label="Total Containers"
+          label={t("factory-suppliers.totalContainers")}
           value={model.totalContainers}
           icon={<Package className="h-5 w-5" />}
           tone="violet"
@@ -71,9 +82,11 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
               <Wallet className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-muted-foreground">Supplier balances (display equivalent)</p>
+              <p className="text-xs font-semibold text-muted-foreground">
+                {t("factory-suppliers.supplierBalancesDisplayEquival")}
+              </p>
               <div className="mt-1 text-sm">
-                <span className="text-muted-foreground">You owe </span>
+                <span className="text-muted-foreground">{t("factory-suppliers.youOwe")} </span>
                 <span
                   className="font-bold tabular-nums text-destructive-soft-foreground"
                   data-testid="text-total-usd-owed"
@@ -82,7 +95,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
                 </span>
               </div>
               <div className="text-sm">
-                <span className="text-muted-foreground">Owed to you </span>
+                <span className="text-muted-foreground">{t("factory-suppliers.owedToYou")} </span>
                 <span
                   className="font-bold tabular-nums text-success-soft-foreground"
                   data-testid="text-total-usd-overpaid"
@@ -92,7 +105,9 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
               </div>
               {model.unpricedSupplierCount > 0 && (
                 <p className="mt-1 text-[11px] text-warning-soft-foreground" role="alert">
-                  {model.unpricedSupplierCount} supplier(s) excluded: missing FX rates or broker statement
+                  {tNode("factory-suppliers.supplierSExcludedMissing", {
+                    unpricedSupplierCount: model.unpricedSupplierCount,
+                  })}
                 </p>
               )}
             </div>
@@ -105,33 +120,17 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
           <SupplierFilterTrigger />
           <SupplierFilterOptions />
         </Select>
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]">
-          <Switch
-            checked={model.listIncludeOtw}
-            onCheckedChange={model.setListIncludeOtw}
-            id="list-otw-toggle"
-            data-testid="switch-include-otw"
-          />
-          <label htmlFor="list-otw-toggle" className="cursor-pointer select-none text-sm font-medium">
-            Include OTW
-          </label>
-          <Switch
-            checked={model.showInactive}
-            onCheckedChange={model.setShowInactive}
-            id="list-inactive-toggle"
-            data-testid="switch-show-inactive"
-          />
-          <label htmlFor="list-inactive-toggle" className="cursor-pointer select-none text-sm font-medium">
-            Show inactive
-          </label>
-        </div>
+        <IncludeOtwSection model={model} />
         <span className="ms-auto text-xs text-muted-foreground" aria-live="polite">
-          Showing {visibleSuppliers.length} of {model.filteredTopLevel.length} suppliers
+          {tNode("factory-suppliers.showingOfSuppliers", {
+            count: visibleSuppliers.length,
+            count2: model.filteredTopLevel.length,
+          })}
         </span>
         <SuppliersDirectoryExport model={model} suppliers={visibleSuppliers} />
       </div>
 
-      <div className="space-y-3" aria-label="Supplier directory">
+      <div className="space-y-3" aria-label={t("factory-suppliers.supplierDirectory")}>
         {visibleSuppliers.map((supplier) => {
           // One rule for every supplier and broker: the inside statement's
           // signed pools as USD + Σ(native × Factory Settings rate).
@@ -208,11 +207,37 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
           );
         })}
         {visibleSuppliers.length === 0 && !model.isLoading && (
-          <PageState title="No suppliers found" icon={Package} className="border-0" />
+          <PageState title={t("factory-suppliers.noSuppliersFound")} icon={Package} className="border-0" />
         )}
       </div>
 
       <FactorySuppliersDialogBundle model={model} includeDeleteConfirm />
+    </div>
+  );
+}
+
+function IncludeOtwSection({ model }: { model: SuppliersModel }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]">
+      <Switch
+        checked={model.listIncludeOtw}
+        onCheckedChange={model.setListIncludeOtw}
+        id="list-otw-toggle"
+        data-testid="switch-include-otw"
+      />
+      <label htmlFor="list-otw-toggle" className="cursor-pointer select-none text-sm font-medium">
+        {t("factory-suppliers.includeOtw")}
+      </label>
+      <Switch
+        checked={model.showInactive}
+        onCheckedChange={model.setShowInactive}
+        id="list-inactive-toggle"
+        data-testid="switch-show-inactive"
+      />
+      <label htmlFor="list-inactive-toggle" className="cursor-pointer select-none text-sm font-medium">
+        {t("factory-suppliers.showInactive")}
+      </label>
     </div>
   );
 }
@@ -226,6 +251,7 @@ function SupplierDirectoryBalance({
   usdEquivalent: number | null;
   missingRates: NonNullable<SuppliersModel["filteredTopLevel"][number]["usdEquivalentMissingRates"]>;
 }) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <div
@@ -234,14 +260,16 @@ function SupplierDirectoryBalance({
     >
       <div className="text-xs text-muted-foreground">
         {usdEquivalent === null || Math.abs(usdEquivalent) <= 0.005
-          ? "Balance (display equivalent)"
+          ? t("factory-suppliers.balanceDisplayEquivalent")
           : usdEquivalent > 0
-            ? "You owe this supplier (display equivalent)"
-            : "This supplier owes you (display equivalent)"}
+            ? t("factory-suppliers.youOweThisSupplier")
+            : t("factory-suppliers.thisSupplierOwesYou")}
       </div>
       {usdEquivalent === null ? (
         <div className="text-xs text-warning-soft-foreground" role="alert">
-          Set FX rate for {missingRates.join(", ") || "the outstanding currency"} in Factory Settings
+          {tNode("factory-suppliers.setFxRateFor", {
+            missingRates: missingRates.join(", ") || t("factory-suppliers.theOutstandingCurrency"),
+          })}
         </div>
       ) : (
         <div
@@ -264,23 +292,25 @@ function SupplierDirectoryBalance({
 }
 
 function SupplierFilterOptions() {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <SelectContent>
-      <SelectItem value="all">All</SelectItem>
-      <SelectItem value="brokers">Brokers</SelectItem>
-      <SelectItem value="standalone">Standalone</SelectItem>
-      <SelectItem value="with-balance">With Balance</SelectItem>
-      <SelectItem value="zero-balance">Zero Balance</SelectItem>
-      <SelectItem value="has-foreign">Has Foreign Currency</SelectItem>
+      <SelectItem value="all">{t("factory-suppliers.all")}</SelectItem>
+      <SelectItem value="brokers">{t("factory-suppliers.brokers")}</SelectItem>
+      <SelectItem value="standalone">{t("factory-suppliers.standalone")}</SelectItem>
+      <SelectItem value="with-balance">{t("factory-suppliers.withBalance")}</SelectItem>
+      <SelectItem value="zero-balance">{t("factory-suppliers.zeroBalance")}</SelectItem>
+      <SelectItem value="has-foreign">{t("factory-suppliers.hasForeignCurrency")}</SelectItem>
     </SelectContent>
   );
 }
 
 function SupplierFilterTrigger() {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <SelectTrigger
       className="h-10 w-44 rounded-xl border-border bg-white dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]"
-      aria-label="Filter"
+      aria-label={t("factory-suppliers.filter")}
       data-testid="select-supplier-filter"
     >
       <SelectValue />
@@ -289,6 +319,7 @@ function SupplierFilterTrigger() {
 }
 
 function NewSupplierButton({ model }: { model: SuppliersModel }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <Button
       className="h-10 shrink-0 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-md shadow-blue-600/15 hover:bg-blue-500 "
@@ -298,7 +329,7 @@ function NewSupplierButton({ model }: { model: SuppliersModel }) {
       }}
     >
       <Plus className="me-2 h-4 w-4" />
-      Add Supplier
+      {t("factory-suppliers.addSupplier")}
     </Button>
   );
 }

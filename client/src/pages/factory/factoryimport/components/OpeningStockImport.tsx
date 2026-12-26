@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * OpeningStockImport — extracted sub-component.
  *
@@ -10,15 +9,22 @@ import { AlertCircle, CheckCircle2, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import Papa from "papaparse";
 
 import type { OpeningStockRow } from "../types";
 import { ImportModeChooser } from "./ImportModeChooser";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+const MONO = { className: "font-mono" };
 
 export function OpeningStockImport() {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const [mode, setMode] = useState<"choose" | "csv">("choose");
   const [csvData, setCsvData] = useState<OpeningStockRow[]>([]);
   const [result, setResult] = useState<{
@@ -35,9 +41,12 @@ export function OpeningStockImport() {
     },
     onSuccess: (data) => {
       setResult(data);
-      toast({ title: "Import complete", description: `${data.imported} opening stock records imported` });
+      toast({
+        title: t("factory-containers.importComplete"),
+        description: t("factory-containers.openingStockRecordsImported", { imported: String(data.imported) }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Import failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.importFailed") }),
   });
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -85,26 +94,31 @@ export function OpeningStockImport() {
               </div>
             )}
             <div className="text-center">
-              <h3 className="text-lg font-semibold">Import Complete</h3>
+              <h3 className="text-lg font-semibold">{t("factory-containers.importComplete2")}</h3>
               <div className="flex items-center gap-3 mt-2 justify-center flex-wrap">
-                {result.imported > 0 && <Badge variant="secondary">{result.imported} records created</Badge>}
-                {result.errors.length > 0 && <Badge variant="destructive">{result.errors.length} errors</Badge>}
+                {result.imported > 0 && (
+                  <Badge variant="secondary">
+                    {tNode("factory-containers.recordsCreated", { imported: result.imported })}
+                  </Badge>
+                )}
+                {result.errors.length > 0 && (
+                  <Badge variant="destructive">
+                    {tNode("factory-containers.errors", { count: result.errors.length })}
+                  </Badge>
+                )}
                 {result.recalcStats && result.recalcStats.totalAllocatedKg > 0 && (
-                  <Badge variant="outline">{result.recalcStats.totalAllocatedKg.toFixed(1)} kg allocated</Badge>
+                  <Badge variant="outline">
+                    {tNode("factory-containers.kgAllocated", {
+                      totalAllocatedKg: result.recalcStats.totalAllocatedKg.toFixed(1),
+                    })}
+                  </Badge>
                 )}
               </div>
             </div>
             {result.errors.length > 0 && (
               <div className="w-full max-w-lg border rounded-md p-3 bg-destructive/5 max-h-48 overflow-auto">
-                <p className="text-sm font-medium text-destructive mb-2">Errors:</p>
-                <ul className="text-sm space-y-1">
-                  {result.errors.map((err, i) => (
-                    <li key={i} className="text-muted-foreground flex items-start gap-2">
-                      <AlertCircle className="h-3.5 w-3.5 mt-0.5 text-destructive shrink-0" />
-                      {err}
-                    </li>
-                  ))}
-                </ul>
+                <p className="text-sm font-medium text-destructive mb-2">{t("factory-containers.errors2")}</p>
+                <AlertCircleSection result={result} />
               </div>
             )}
             <Button
@@ -115,7 +129,7 @@ export function OpeningStockImport() {
               }}
               data-testid="button-import-again-opening"
             >
-              Import More
+              {t("factory-containers.importMore")}
             </Button>
           </div>
         </CardContent>
@@ -126,8 +140,8 @@ export function OpeningStockImport() {
   if (mode === "choose") {
     return (
       <ImportModeChooser
-        title="Import Opening Raw Stock"
-        description="Import opening stock by supplier with per-supplier currency and rate. Existing bale consumption will be auto-deducted via FIFO allocation."
+        title={t("factory-containers.importOpeningRawStock")}
+        description={t("factory-containers.importOpeningStockBy")}
         templateType="opening-raw-stock"
         onFileUpload={handleFileUpload}
         onManual={() => {
@@ -141,7 +155,9 @@ export function OpeningStockImport() {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <CardTitle className="text-lg">Preview Opening Raw Stock ({csvData.length} rows)</CardTitle>
+          <CardTitle className="text-lg">
+            {tNode("factory-containers.previewOpeningRawStock", { count: csvData.length })}
+          </CardTitle>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -151,7 +167,7 @@ export function OpeningStockImport() {
               }}
               data-testid="button-back-opening"
             >
-              <X className="h-4 w-4 me-1" /> Cancel
+              <X className="h-4 w-4 me-1" /> {t("factory-containers.cancel")}
             </Button>
             <Button
               onClick={() => importMutation.mutate(csvData)}
@@ -159,42 +175,45 @@ export function OpeningStockImport() {
               data-testid="button-confirm-import-opening"
             >
               {importMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
-              Import {csvData.length} Records
+              {tNode("factory-containers.importRecords", { count: csvData.length })}
             </Button>
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <div className="border rounded-md overflow-auto max-h-96">
-          <Table mobileLayout="cards">
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow>
-                <TableHead>Supplier</TableHead>
-                <TableHead>KG</TableHead>
-                <TableHead>Cost/kg</TableHead>
-                <TableHead>Currency</TableHead>
-                <TableHead>FX Rate</TableHead>
-                <TableHead>Opening Date</TableHead>
-                <TableHead>Notes</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {csvData.map((row, i) => (
-                <TableRow key={i}>
-                  <TableCell className="font-medium">{row.supplier}</TableCell>
-                  <TableCell className="font-mono">{row.kg}</TableCell>
-                  <TableCell className="font-mono">{row.costPerKg}</TableCell>
-                  <TableCell>{row.currency}</TableCell>
-                  <TableCell className="font-mono">{row.fxRateToUsd}</TableCell>
-                  <TableCell>{row.openingDate}</TableCell>
-                  <TableCell className="text-muted-foreground max-w-[150px] truncate">{row.notes || "—"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <SupplierSection csvData={csvData} />
       </CardContent>
     </Card>
+  );
+}
+
+function SupplierSection({ csvData }: { csvData: OpeningStockRow[] }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <DataTable
+      columns={[
+        {
+          id: "supplier",
+          header: t("factory-containers.supplier"),
+          className: "font-medium",
+          cell: (row) => row.supplier,
+        },
+        { ...MONO, id: "kg", header: "KG", cell: (row) => row.kg },
+        { ...MONO, id: "costKg", header: t("factory-containers.costKg4"), cell: (row) => row.costPerKg },
+        { id: "currency", header: t("factory-containers.currency"), cell: (row) => row.currency },
+        { ...MONO, id: "fxRate", header: t("factory-containers.fxRate"), cell: (row) => row.fxRateToUsd },
+        { id: "openingDate", header: t("factory-containers.openingDate"), cell: (row) => row.openingDate },
+        {
+          id: "notes",
+          header: t("factory-containers.notes"),
+          className: "text-muted-foreground max-w-[150px] truncate",
+          cell: (row) => row.notes || "—",
+        },
+      ]}
+      rows={csvData}
+      rowKey={(_row, i) => i}
+      maxHeight="24rem"
+    />
   );
 }
 
@@ -218,4 +237,21 @@ function getOpeningDate(row: Record<string, unknown>) {
 
 function readSupplierName(row: Record<string, unknown>) {
   return row.supplier || row.Supplier || "";
+}
+
+function AlertCircleSection({
+  result,
+}: {
+  result: { imported: number; errors: string[]; recalcStats?: { totalAllocatedKg: number } | undefined };
+}) {
+  return (
+    <ul className="text-sm space-y-1">
+      {result.errors.map((err, i) => (
+        <li key={i} className="text-muted-foreground flex items-start gap-2">
+          <AlertCircle className="h-3.5 w-3.5 mt-0.5 text-destructive shrink-0" />
+          {err}
+        </li>
+      ))}
+    </ul>
+  );
 }

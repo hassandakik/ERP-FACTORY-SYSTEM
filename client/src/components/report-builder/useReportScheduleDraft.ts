@@ -8,6 +8,7 @@ import {
 import type { z } from "zod";
 import type { ReportDeliveryUiAdapter } from "./useReportDeliveryData";
 import type { ReportPanelWork } from "./useReportPanelWork";
+import { reportBuilderText } from "@/i18n/catalog/report-builder";
 
 export interface ScheduleSummary {
   id: string;
@@ -87,7 +88,7 @@ export function useScheduleList(props: SchedulePanelProps, panel: ReportPanelWor
   async function refresh(after?: string) {
     const result = await props.adapter.list({ templateId: props.templateId, after, limit: 50 });
     if (result.items.length > 50 || result.items.some((s) => s.templateId !== props.templateId))
-      throw Error("Invalid schedule response");
+      throw Error(reportBuilderText("report-builder.invalidScheduleResponse"));
     if (panel.alive.current) {
       setRows(result.items);
       setNext(result.next);
@@ -106,7 +107,7 @@ function draftRecurrence(draft: Draft): ScheduleRecurrence {
 
 export async function saveDraft(props: SchedulePanelProps, draft: Draft, list: ScheduleList, panel: ReportPanelWork) {
   const { editing, name, zone } = draft;
-  if (!props.published && !editing) throw Error("Published version required");
+  if (!props.published && !editing) throw Error(reportBuilderText("report-builder.publishedVersionRequired"));
   const base = {
     templateId: props.templateId,
     versionId: editing?.versionId ?? props.versionId,
@@ -119,10 +120,11 @@ export async function saveDraft(props: SchedulePanelProps, draft: Draft, list: S
         updateScheduleSchema.parse({ ...base, scheduleId: editing.id, expectedUpdatedAt: editing.updatedAt })
       )
     : await props.adapter.create(createScheduleSchema.parse(base));
-  if (result.templateId !== props.templateId || result.enabled) throw Error("Unexpected schedule response");
+  if (result.templateId !== props.templateId || result.enabled)
+    throw Error(reportBuilderText("report-builder.unexpectedScheduleResponse"));
   if (panel.alive.current) {
     draft.reset();
-    panel.setNotice("Disabled schedule saved. Enable it explicitly when ready.");
+    panel.setNotice(reportBuilderText("report-builder.disabledScheduleSavedEnable"));
   }
   await list.refresh();
 }

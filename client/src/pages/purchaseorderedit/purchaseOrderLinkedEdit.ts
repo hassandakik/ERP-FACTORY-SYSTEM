@@ -3,6 +3,7 @@
 // every check runs in the same order and throws the same message as before.
 import { linkedLineAmount } from "@shared/linkedPurchaseOrderAmounts";
 import type { LineItem, LinkedPoEditContext, PurchaseOrder } from "./types";
+import { purchaseordereditText } from "@/i18n/catalog/purchaseorderedit";
 
 export type PurchaseOrderUpdate = {
   poNumber: string;
@@ -45,7 +46,7 @@ const originalPayerChanged = (data: PurchaseOrderUpdate, po: PurchaseOrder) =>
 
 function assertProtectedIdentity(data: PurchaseOrderUpdate, po: PurchaseOrder, historical: boolean) {
   if (headerChanged(data, po) || (!historical && chargesChanged(data, po)) || originalPayerChanged(data, po))
-    throw new Error("Linked PO number, status, currency and original payer identity are protected.");
+    throw new Error(purchaseordereditText("purchaseorderedit.linkedPoNumberStatus"));
 }
 
 function assertFreightMigrated(
@@ -58,7 +59,7 @@ function assertFreightMigrated(
     historical &&
     (!linked.freightContext || (!linked.freightContext.freightEditable && !sameAmount(data.freight, po.freight)))
   )
-    throw new Error("Migrate the original freight account to Properties before changing its freight.");
+    throw new Error(purchaseordereditText("purchaseorderedit.migrateTheOriginalFreight"));
 }
 
 type LineContext = {
@@ -73,8 +74,8 @@ function lineProductChanged(item: LineItem, old: LineItem, historical: boolean):
   if (changed && !item.stockItemId)
     throw new Error(
       historical
-        ? "Select a verified historical article from the stock picker"
-        : "Select a verified replacement product on an open imported PO"
+        ? purchaseordereditText("purchaseorderedit.selectAVerifiedHistorical")
+        : purchaseordereditText("purchaseorderedit.selectAVerifiedReplacement")
     );
   return changed;
 }
@@ -82,12 +83,10 @@ function lineProductChanged(item: LineItem, old: LineItem, historical: boolean):
 function linkedEditLine(item: LineItem, { original, links, historical }: LineContext) {
   const old = original.get(item.id),
     link = item.id === undefined ? undefined : links.get(item.id);
-  if (!old || !link) throw new Error("Every original linked line must be retained exactly once");
+  if (!old || !link) throw new Error(purchaseordereditText("purchaseorderedit.everyOriginalLinkedLine"));
   const changed = lineProductChanged(item, old, historical);
   if (linkedLineAmount(item.quantity, item.rate) === null)
-    throw new Error(
-      "Enter positive quantities with at most three decimals and nonnegative USD rates with at most two decimals."
-    );
+    throw new Error(purchaseordereditText("purchaseorderedit.enterPositiveQuantitiesWith"));
   // Historical corrections record the selected article name; open imported
   // POs keep the original description and only replace the product.
   return {
@@ -111,7 +110,7 @@ function linkedEditLines(
     data.items.length !== linked.rows.length ||
     new Set(data.items.map((item) => item.id)).size !== linked.rows.length
   )
-    throw new Error("Every original linked line must be retained exactly once");
+    throw new Error(purchaseordereditText("purchaseorderedit.everyOriginalLinkedLine"));
   return data.items.map((item) => linkedEditLine(item, { original, links, historical }));
 }
 
@@ -120,7 +119,7 @@ function linkedEditCharges(data: PurchaseOrderUpdate, historical: boolean) {
     chargeFields.map((field) => {
       const raw = String(data[field as keyof typeof data] ?? "").trim() || "0";
       if (historical && !/^\d+(?:\.\d{1,2})?$/.test(raw))
-        throw new Error("Enter nonnegative USD charges with at most two decimal places");
+        throw new Error(purchaseordereditText("purchaseorderedit.enterNonnegativeUsdCharges"));
       return [field, raw];
     })
   );
@@ -134,9 +133,7 @@ function assertEligibleFreightCreditor(linked: LinkedPoEditContext, form: Linked
     (freightCreditorSelection !== "supplier" &&
       !linked.freightContext.creditorChoices?.some((a) => String(a.id) === freightCreditorSelection))
   )
-    throw new Error(
-      "Choose an eligible Properties freight creditor and confirm the reviewed full unpaid freight amount"
-    );
+    throw new Error(purchaseordereditText("purchaseorderedit.chooseAnEligibleProperties"));
 }
 
 function freightPayerChangeFor(linked: LinkedPoEditContext, historical: boolean, form: LinkedEditForm) {
@@ -162,7 +159,7 @@ function assertAdjustmentEvidence(form: LinkedEditForm) {
     form.adjustmentReference.trim().length < 5 ||
     form.adjustmentReason.trim().length < 8
   )
-    throw new Error("Confirm the real supplier adjustment document and evidence before saving");
+    throw new Error(purchaseordereditText("purchaseorderedit.confirmTheRealSupplier"));
 }
 
 /** Only the existing source-side carrier can receive the narrowly authorized amount increase. */

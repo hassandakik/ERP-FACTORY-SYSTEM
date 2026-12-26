@@ -5,6 +5,7 @@ import GroundScan from "./GroundScan";
 import DailyScan from "./DailyScan";
 import PressingMachineManagement from "./PressingMachineManagement";
 import type { FactoryMyAccess } from "@shared/apiTypes";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function pressingTab(showPressingMachines: boolean, mountedTabs: Set<string>, activeTab: string) {
   return (
@@ -50,8 +51,8 @@ export function historyTab(showHistory: boolean, mountedTabs: Set<string>) {
 
 export function tabHeading(activeTab: string) {
   return activeTab === "pressing-machines"
-    ? "Scan and record bale production from pressing machines"
-    : "Scan and record bale production";
+    ? factoryProductionText("factory-production.scanAndRecordBale")
+    : factoryProductionText("factory-production.scanAndRecordBale2");
 }
 
 export function isVisibleTab(

@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { ProductionWorkerLinkControl } from "./ProductionWorkerLinkControl";
 import { SearchField } from "@/components/ui/search-field";
 import {
@@ -80,88 +81,86 @@ export function ProductionTargetDefaultsDialog({
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto">
-          <Table mobileLayout="cards" wrapperClassName="overflow-visible rounded-none border-0">
-            <TableHeader className="sticky top-0 z-10 bg-background">
-              <TableRow>
-                <TableHead className="min-w-[230px]">{tr("person")}</TableHead>
-                <TableHead className="min-w-[180px]">{tr("category")}</TableHead>
-                <TableHead className="w-[170px] text-end">{tr("dailyDefaultTarget")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={3} className="py-12 text-center text-muted-foreground">
-                    {tr("loadingStaff")}
-                  </TableCell>
-                </TableRow>
-              ) : visibleRows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={3} className="py-12 text-center text-muted-foreground">
-                    {tr("noMatchingStaff")}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                visibleRows.map((row) => (
-                  <TableRow key={row.personId}>
-                    <TableCell>
-                      <div className="font-medium" dir="auto">
-                        {row.name}
+          <DataTable
+            columns={[
+              {
+                id: "person",
+                header: tr("person"),
+                headerClassName: "min-w-[230px]",
+                cell: (row) => (
+                  <>
+                    <div className="font-medium" dir="auto">
+                      {row.name}
+                    </div>
+                    {row.linkGroupId != null && (row.linkedWorkers?.length ?? 0) > 1 && (
+                      <div className="mt-1 text-xs text-muted-foreground" dir="auto">
+                        {tr("linkedWith")}:{" "}
+                        {(row.linkedWorkers ?? [])
+                          .filter((member) => member.workerId !== row.personId)
+                          .map((member) => member.workerName)
+                          .join(", ")}
                       </div>
-                      {row.linkGroupId != null && (row.linkedWorkers?.length ?? 0) > 1 && (
-                        <div className="mt-1 text-xs text-muted-foreground" dir="auto">
-                          {tr("linkedWith")}:{" "}
-                          {(row.linkedWorkers ?? [])
-                            .filter((member) => member.workerId !== row.personId)
-                            .map((member) => member.workerName)
-                            .join(", ")}
-                        </div>
-                      )}
-                      <div className="mt-1.5">
-                        <ProductionWorkerLinkControl
-                          row={row}
-                          rows={rows}
-                          effectiveFrom={effectiveFrom}
-                          disabled={isLoading || saveMutation.isPending || changedRecords.length > 0}
-                        />
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        aria-label={`${tr("category")} ${row.name}`}
-                        value={draftDefaults[row.personId]?.category ?? row.defaultCategory ?? row.category}
-                        disabled={isLoading || saveMutation.isPending}
-                        onChange={(event) =>
-                          setDraftDefaults((current) => ({
-                            ...current,
-                            [row.personId]: {
-                              category: event.target.value,
-                              targetBales: (current[row.personId] ?? { targetBales: row.defaultTargetBales ?? null })
-                                .targetBales,
-                            },
-                          }))
-                        }
-                        placeholder={tr("categoryStation")}
-                        data-testid={`input-production-default-category-${row.personId}`}
+                    )}
+                    <div className="mt-1.5">
+                      <ProductionWorkerLinkControl
+                        row={row}
+                        rows={rows}
+                        effectiveFrom={effectiveFrom}
+                        disabled={isLoading || saveMutation.isPending || changedRecords.length > 0}
                       />
-                    </TableCell>
-                    <TableCell>
-                      <NumericInput
-                        aria-label={`${tr("dailyDefaultTarget")} ${row.name}`}
-                        min="0"
-                        step="1"
-                        value={draftDefaults[row.personId]?.targetBales ?? ""}
-                        disabled={isLoading || saveMutation.isPending}
-                        onChange={(event) => updateTargetDefault(row, targetValue(event.target.value))}
-                        className="text-end tabular-nums"
-                        data-testid={`input-production-default-target-${row.personId}`}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                    </div>
+                  </>
+                ),
+              },
+              {
+                id: "category",
+                header: tr("category"),
+                headerClassName: "min-w-[180px]",
+                cell: (row) => (
+                  <Input
+                    aria-label={`${tr("category")} ${row.name}`}
+                    value={draftDefaults[row.personId]?.category ?? row.defaultCategory ?? row.category}
+                    disabled={isLoading || saveMutation.isPending}
+                    onChange={(event) =>
+                      setDraftDefaults((current) => ({
+                        ...current,
+                        [row.personId]: {
+                          category: event.target.value,
+                          targetBales: (current[row.personId] ?? { targetBales: row.defaultTargetBales ?? null })
+                            .targetBales,
+                        },
+                      }))
+                    }
+                    placeholder={tr("categoryStation")}
+                    data-testid={`input-production-default-category-${row.personId}`}
+                  />
+                ),
+              },
+              {
+                id: "dailydefaulttarget",
+                header: tr("dailyDefaultTarget"),
+                headerClassName: "text-end w-[170px]",
+                cell: (row) => (
+                  <NumericInput
+                    aria-label={`${tr("dailyDefaultTarget")} ${row.name}`}
+                    min="0"
+                    step="1"
+                    value={draftDefaults[row.personId]?.targetBales ?? ""}
+                    disabled={isLoading || saveMutation.isPending}
+                    onChange={(event) => updateTargetDefault(row, targetValue(event.target.value))}
+                    className="text-end tabular-nums"
+                    data-testid={`input-production-default-target-${row.personId}`}
+                  />
+                ),
+              },
+            ]}
+            rows={visibleRows}
+            rowKey={(row) => row.personId}
+            loading={isLoading}
+            loadingMessage={tr("loadingStaff")}
+            emptyMessage={tr("noMatchingStaff")}
+            wrapperClassName="overflow-visible rounded-none border-0"
+          />
         </div>
 
         <DialogFooter className="shrink-0 border-t px-5 py-4">

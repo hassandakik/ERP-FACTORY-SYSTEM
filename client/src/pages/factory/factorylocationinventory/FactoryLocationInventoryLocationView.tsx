@@ -1,3 +1,4 @@
+import type { Location } from "@/pages/factory/factorylocationinventory/types";
 import "./FactoryLocationInventoryRedesign.css";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
@@ -11,10 +12,13 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 
 export function FactoryLocationInventoryLocationView({ inventory }: { inventory: FactoryLocationInventoryModel }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const { toast } = useToast();
   const {
     canChangeExistingRecords,
@@ -37,11 +41,11 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
   return (
     <div className="factory-location-inventory inventory-location-view p-4 md:p-6 w-full space-y-6">
       {/* Header */}
-      <PageHeader title="Location Inventory" subtitle="Owned inventory by location, including lost bales">
+      <PageHeader title={t("factory-stock.locationInventory")} subtitle={t("factory-stock.ownedInventoryByLocation")}>
         <ExportButton
           size="sm"
           className="inventory-export-button"
-          label="Export Excel (All Locations)"
+          label={t("factory-stock.exportExcelAllLocations")}
           onClick={voidAsync(async () => {
             const p = new URLSearchParams({ view: "book" });
             if (hideAvgCost) p.set("includeCost", "0");
@@ -53,8 +57,8 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
               });
             } catch (error) {
               toast({
-                title: "Export failed",
-                description: error instanceof Error ? error.message : "Please try again.",
+                title: t("factory-stock.exportFailed"),
+                description: error instanceof Error ? error.message : t("factory-stock.pleaseTryAgain"),
                 variant: "destructive",
               });
             }
@@ -68,19 +72,14 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
         <div className="border-b px-4 py-3 sm:px-5">
           <div className="inventory-selector-label flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             <MapPin className="h-3.5 w-3.5" />
-            Select Location
+            {t("factory-stock.selectLocation2")}
           </div>
         </div>
         <div className="border-b px-4 py-4 sm:px-5">
-          <div>
-            <div className="inventory-selector-title text-lg font-semibold tracking-tight">Location Inventory</div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {locations.length} location{locations.length !== 1 ? "s" : ""} available
-            </p>
-          </div>
+          <LocationInventorySection locations={locations} />
           <div className="relative mt-4 w-full sm:max-w-sm">
             <SearchField
-              placeholder="Search locations..."
+              placeholder={t("factory-stock.searchLocations")}
               value={locationSearch}
               onValueChange={setLocationSearch}
               className="inventory-search-input h-9 text-sm"
@@ -100,10 +99,12 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
           ) : locations.length === 0 ? (
             <div className="text-center py-10 text-muted-foreground">
               <MapPin className="h-8 w-8 mx-auto mb-2 opacity-30" />
-              No locations found.
+              {t("factory-stock.noLocationsFound")}
             </div>
           ) : filteredLocations.length === 0 ? (
-            <div className="text-center py-10 text-muted-foreground text-sm">No locations match your search.</div>
+            <div className="text-center py-10 text-muted-foreground text-sm">
+              {t("factory-stock.noLocationsMatchYour")}
+            </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {filteredLocations.map((location) => (
@@ -118,7 +119,9 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold leading-snug">{location.name}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">Tap to view inventory</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {t("factory-stock.tapToViewInventory")}
+                    </span>
                   </div>
                   {canChangeExistingRecords && (
                     <Button
@@ -127,7 +130,7 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
                       className="h-7 w-7 shrink-0 text-muted-foreground opacity-70 hover:text-foreground"
                       onClick={(e) => openRenameDialog(location, e)}
                       data-testid={`button-rename-location-${location.id}`}
-                      title="Rename location"
+                      title={t("factory-stock.renameLocation")}
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
@@ -140,7 +143,7 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
 
           {!locationsLoading && filteredLocations.length > 0 && (
             <div className="mt-3 text-xs text-muted-foreground">
-              {filteredLocations.length} of {locations.length} location{locations.length !== 1 ? "s" : ""}
+              {tNode("factory-stock.ofLocations", { count: locations.length, count2: filteredLocations.length })}
             </div>
           )}
         </div>
@@ -154,6 +157,20 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
         setRenameDialogOpen={setRenameDialogOpen}
         setRenameInput={setRenameInput}
       />
+    </div>
+  );
+}
+
+function LocationInventorySection({ locations }: { locations: Location[] }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <div>
+      <div className="inventory-selector-title text-lg font-semibold tracking-tight">
+        {t("factory-stock.locationInventory")}
+      </div>
+      <p className="text-xs text-muted-foreground mt-0.5">
+        {tNode("factory-stock.locationsAvailable", { count: locations.length })}
+      </p>
     </div>
   );
 }

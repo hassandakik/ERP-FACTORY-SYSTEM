@@ -2,15 +2,13 @@
 import { ErpFilterSheet } from "@/components/ui/erp-mobile-filters";
 import { FilterBar } from "./FilterBar";
 import type { useGITContainersState } from "./useGITContainersState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 
 type GITContainersState = ReturnType<typeof useGITContainersState>;
 
 /** The filter bar: inline panel on wide layouts, bottom sheet on phones. */
-export function GITContainersFilterPanels({
-  state,
-  gitFilterCount,
-  clearFilters,
-}: {
+type FilterPanelsProps = {
   state: Pick<
     GITContainersState,
     | "agentFilters"
@@ -54,7 +52,10 @@ export function GITContainersFilterPanels({
   >;
   gitFilterCount: number;
   clearFilters: () => void;
-}) {
+};
+
+export function GITContainersFilterPanels({ state, gitFilterCount, clearFilters }: FilterPanelsProps) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   const {
     agentFilters,
     agents,
@@ -144,7 +145,7 @@ export function GITContainersFilterPanels({
         <ErpFilterSheet
           open={showFilters}
           onOpenChange={setShowFilters}
-          label="Container filters"
+          label={t("git-containers.containerFilters")}
           onClear={clearFilters}
           canClear={gitFilterCount > 0}
           data-testid="otw-filters"

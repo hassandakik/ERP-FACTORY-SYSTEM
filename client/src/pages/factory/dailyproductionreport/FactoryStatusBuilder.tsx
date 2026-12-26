@@ -10,25 +10,28 @@ import { StatusBuilderToolbar } from "../factorystatusbuilder/components/StatusB
 import { FactoryStatusBuilderSection, useFactoryStatusBuilderState } from "./useFactoryStatusBuilderState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { FactoryStatusBuilderSheetBody } from "./FactoryStatusBuilderSheetBody";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 const columnHeaderInput = (ci: number) => ({
-  "aria-label": `Column ${ci + 1}`,
+  "aria-label": factoryProductionText("factory-production.column", { value: String(ci + 1) }),
   "data-testid": `sb-input-col-header-${ci}`,
 });
 
 /** The last header cell: the add-column button, named for screen readers when it is not offered. */
 function AddColumnHead({ canEdit, onAdd }: { canEdit: boolean; onAdd: () => void }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <th className="border-b border-border/60 bg-muted px-3 py-2 text-center">
-      <span className="sr-only">Actions</span>
+      <span className="sr-only">{t("factory-production.actions")}</span>
       {canEdit && (
         <button
           data-testid="sb-button-add-column"
           onClick={onAdd}
           className="text-muted-foreground hover:text-foreground transition-colors"
-          title="Add column"
+          title={t("factory-production.addColumn")}
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -37,7 +40,19 @@ function AddColumnHead({ canEdit, onAdd }: { canEdit: boolean; onAdd: () => void
   );
 }
 
+function NoPages() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <EmptyState
+      icon={LayoutGrid}
+      title={t("factory-production.noPagesYetImport")}
+      className="flex-1 rounded-none border-0"
+    />
+  );
+}
+
 export default function FactoryStatusBuilder() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const {
     apiSheets,
     refetch,
@@ -87,13 +102,12 @@ export default function FactoryStatusBuilder() {
     viewMode,
   } = useFactoryStatusBuilderState();
 
-  // ── Render ─────────────────────────────────────────────────────────────────
   if (isLoading) {
-    return <LoadingState title="Loading pages…" />;
+    return <LoadingState title={t("factory-production.loadingPages")} />;
   }
 
   if (isError && !apiSheets) {
-    return <ErrorState onAction={() => void refetch()} actionLabel="Try again" />;
+    return <ErrorState onAction={() => void refetch()} actionLabel={t("factory-production.tryAgain")} />;
   }
 
   const diffRow = activeSheet ? calcDiff(localSheets, activeSheet) : [];
@@ -146,11 +160,7 @@ export default function FactoryStatusBuilder() {
 
         {/* Content */}
         {!activeSheet ? (
-          <EmptyState
-            icon={LayoutGrid}
-            title="No pages yet. Import an Excel file or add a page."
-            className="flex-1 rounded-none border-0"
-          />
+          <NoPages />
         ) : viewMode === "history" ? (
           <StatusHistoryPanel historyLoading={historyLoading} historyLog={historyLog} />
         ) : (
@@ -161,7 +171,7 @@ export default function FactoryStatusBuilder() {
                 <thead className="sticky top-0 z-30">
                   <tr>
                     <th className="min-w-[230px] border-b border-e border-border/60 bg-muted px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Label
+                      {t("factory-production.label")}
                     </th>
                     {activeSheet.columns.map((col, ci) => (
                       <th
@@ -180,10 +190,14 @@ export default function FactoryStatusBuilder() {
                             <button
                               data-testid={`sb-button-remove-col-${ci}`}
                               onClick={() =>
-                                setPendingDelete({ type: "col", idx: ci, label: col.label || `Column ${ci + 1}` })
+                                setPendingDelete({
+                                  type: "col",
+                                  idx: ci,
+                                  label: col.label || t("factory-production.column", { value: String(ci + 1) }),
+                                })
                               }
                               className="shrink-0 rounded p-1 text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
-                              title="Delete column (removes data); use Columns to hide instead"
+                              title={t("factory-production.deleteColumnRemovesData")}
                             >
                               <X className="h-3 w-3" />
                             </button>

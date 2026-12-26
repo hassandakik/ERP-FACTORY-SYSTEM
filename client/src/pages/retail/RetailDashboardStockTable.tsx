@@ -2,6 +2,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { quantity, type DashboardRow } from "./RetailDashboardRankingTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export interface Location {
   id: number;
@@ -18,6 +20,7 @@ export function StockTable({
   rows: DashboardRow[];
   mode: "low" | "out" | "slow";
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -28,7 +31,7 @@ export function StockTable({
           columns={[
             {
               id: "product",
-              header: "Product",
+              header: t("retail.product"),
               cell: (row) => (
                 <>
                   <div className="font-medium">{row.name ?? row.product_name ?? "—"}</div>
@@ -36,12 +39,12 @@ export function StockTable({
                 </>
               ),
             },
-            { id: "color", header: "Color", value: (row) => row.color },
-            { id: "size", header: "Size", value: (row) => row.size },
-            mode === "low" && { id: "location", header: "Location", value: (row) => row.location_name },
+            { id: "color", header: t("retail.color"), value: (row) => row.color },
+            { id: "size", header: t("retail.size"), value: (row) => row.size },
+            mode === "low" && { id: "location", header: t("retail.location"), value: (row) => row.location_name },
             {
               id: "quantity",
-              header: "Qty",
+              header: t("retail.qty"),
               numeric: true,
               className: "font-medium",
               value: (row) => row.quantity,
@@ -49,21 +52,21 @@ export function StockTable({
             },
             mode === "low" && {
               id: "threshold",
-              header: "Low at",
+              header: t("retail.lowAt"),
               numeric: true,
               value: (row) => row.threshold,
               format: (value) => quantity(value as number | undefined),
             },
             mode === "slow" && {
               id: "lastSale",
-              header: "Last sale",
+              header: t("retail.lastSale"),
               className: "text-muted-foreground",
-              cell: (row) => (row.last_sale_at ? new Date(row.last_sale_at).toLocaleDateString() : "Never"),
+              cell: (row) => (row.last_sale_at ? new Date(row.last_sale_at).toLocaleDateString() : t("retail.never")),
             },
           ]}
           rows={rows}
           rowKey={(row, index) => `${row.variant_id ?? index}-${row.location_id ?? "all"}`}
-          emptyMessage="Nothing to review."
+          emptyMessage={t("retail.nothingToReview")}
           minimumWidth="620px"
           wrapperClassName="rounded-none border-x-0"
         />

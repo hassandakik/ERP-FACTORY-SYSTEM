@@ -9,7 +9,7 @@ import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSmartTransferGeneratorDialogState } from "./useSmartTransferGeneratorDialogState";
 import { SmartTransferGeneratorDialogSectionTableBody } from "./SmartTransferGeneratorDialogSectionTableBody";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { stockTransferCatalog, StockTransferMessage } from "@/i18n/catalog/stock-transfer";
+import { stockTransferText, stockTransferCatalog, StockTransferMessage } from "@/i18n/catalog/stock-transfer";
 
 const DETAILS_HEADING = (
   <span className="sr-only">
@@ -22,7 +22,13 @@ const ACTIONS_HEADING = (
   </span>
 );
 
-const QUANTITY_FIELD = { min: "1", step: "1", "aria-label": "Quantity" } as const;
+const QUANTITY_FIELD = {
+  min: "1",
+  step: "1",
+  get "aria-label"() {
+    return stockTransferText("stock-transfer.quantity");
+  },
+} as const;
 
 export function SmartTransferGeneratorDialogSection({
   addManualLine,

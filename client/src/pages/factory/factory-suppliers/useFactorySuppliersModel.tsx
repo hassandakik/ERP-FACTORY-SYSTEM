@@ -1,6 +1,7 @@
 import { useFactorySuppliersDataModel } from "./useFactorySuppliersDataModel";
 import { useFactorySuppliersMutations } from "./useFactorySuppliersMutations";
 import { formatNumber } from "@/lib/format/numbers";
+import { factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 export type { FxSourceType, SupplierFilter, SupplierFormData } from "./useFactorySuppliersModelTypes";
 
 export function useFactorySuppliersModel() {
@@ -262,6 +263,8 @@ function useFactorySuppliersModelPart3({
   const formatNum = (value: string) =>
     formatNumber(parseFloat(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const statusDisplayLabel = (status: string) =>
-    status === "OTW" ? "On the Way" : status.charAt(0) + status.slice(1).toLowerCase();
+    status === "OTW"
+      ? factorySuppliersText("factory-suppliers.onTheWay")
+      : status.charAt(0) + status.slice(1).toLowerCase();
   return { formatDate: formatDisplayDate, formatNum, statusDisplayLabel, toggleStmtSection };
 }

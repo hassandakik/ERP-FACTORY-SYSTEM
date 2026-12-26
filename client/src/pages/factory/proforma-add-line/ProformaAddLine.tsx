@@ -10,8 +10,11 @@ import { ViewUsdText } from "@/components/ViewUsd";
 import { useProformaAddLineState } from "./useProformaAddLineState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { ghostIcon } from "../shared/proformaA11y";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export default function ProformaAddLine() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const {
     allItems,
     refetchItems,
@@ -42,69 +45,71 @@ export default function ProformaAddLine() {
     toggleAutoSave,
   } = useProformaAddLineState();
 
-  const renderViewUsdText = () => <div
-        className={`flex-1 overflow-y-auto px-4 ${selectedItem ? "pb-[calc(11rem+env(safe-area-inset-bottom))]" : "pb-6"}`}
-      >
-        {itemsLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mt-2">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <Skeleton key={i} className="h-24" />
-            ))}
-          </div>
-        ) : itemsError && allItems.length === 0 ? (
-          <ErrorState onAction={() => void refetchItems()} actionLabel="Try again" className="mt-2" />
-        ) : filtered.length === 0 ? (
-          <EmptyState icon={Search} title="No items found" className="mt-2" />
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mt-2">
-            {filtered.map((item) => {
-              const added = isAdded(item);
-              const selected = isSelected(item);
-              const effectiveWt = getEffectiveWeight(item);
-              const wt = effectiveWt ? parseFloat(effectiveWt) : null;
-              const wtFromBaleProduct = !item.weightPerBaleKg || parseFloat(item.weightPerBaleKg) === 0;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => !added && handleSelectItem(item)}
-                  disabled={added}
-                  className={`relative text-start rounded-md border p-3 transition-colors flex flex-col gap-1
+  const renderViewUsdText = () => (
+    <div
+      className={`flex-1 overflow-y-auto px-4 ${selectedItem ? "pb-[calc(11rem+env(safe-area-inset-bottom))]" : "pb-6"}`}
+    >
+      {itemsLoading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mt-2">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
+        </div>
+      ) : itemsError && allItems.length === 0 ? (
+        <ErrorState onAction={() => void refetchItems()} actionLabel={t("factory-sales.tryAgain2")} className="mt-2" />
+      ) : filtered.length === 0 ? (
+        <EmptyState icon={Search} title={t("factory-sales.noItemsFound")} className="mt-2" />
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mt-2">
+          {filtered.map((item) => {
+            const added = isAdded(item);
+            const selected = isSelected(item);
+            const effectiveWt = getEffectiveWeight(item);
+            const wt = effectiveWt ? parseFloat(effectiveWt) : null;
+            const wtFromBaleProduct = !item.weightPerBaleKg || parseFloat(item.weightPerBaleKg) === 0;
+            return (
+              <button
+                key={item.id}
+                onClick={() => !added && handleSelectItem(item)}
+                disabled={added}
+                className={`relative text-start rounded-md border p-3 transition-colors flex flex-col gap-1
                     ${added ? "opacity-50 cursor-default bg-muted" : "cursor-pointer"}
                     ${selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border bg-card hover-elevate"}
                   `}
-                  data-testid={`button-item-${item.id}`}
-                >
-                  {added && (
-                    <span className="absolute top-2 end-2 bg-green-500 text-white rounded-full p-0.5">
-                      <Check className="h-3 w-3" />
-                    </span>
-                  )}
-                  {selected && !added && (
-                    <span className="absolute top-2 end-2 bg-primary text-primary-foreground rounded-full p-0.5">
-                      <Check className="h-3 w-3" />
-                    </span>
-                  )}
-                  <p className="text-sm font-medium leading-snug line-clamp-2 pe-5">{item.name}</p>
-                  {item.code && <p className="text-xs font-mono text-muted-foreground">{item.code}</p>}
-                  {wt !== null && (
-                    <p className="text-xs text-muted-foreground mt-auto">
-                      {formatNumber(wt)} kg/bale{wtFromBaleProduct && wt > 0 ? " *" : ""}
-                    </p>
-                  )}
-                  {item.salePrice && parseFloat(item.salePrice) > 0 && (
-                    <ViewUsdText as="p" className="text-xs text-muted-foreground" value={parseFloat(item.salePrice)} />
-                  )}
-                  {item.stockGroup?.name && (
-                    <Badge variant="secondary" className="text-xs mt-1 w-fit no-default-active-elevate">
-                      {item.stockGroup.name}
-                    </Badge>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>;
+                data-testid={`button-item-${item.id}`}
+              >
+                {added && (
+                  <span className="absolute top-2 end-2 bg-green-500 text-white rounded-full p-0.5">
+                    <Check className="h-3 w-3" />
+                  </span>
+                )}
+                {selected && !added && (
+                  <span className="absolute top-2 end-2 bg-primary text-primary-foreground rounded-full p-0.5">
+                    <Check className="h-3 w-3" />
+                  </span>
+                )}
+                <p className="text-sm font-medium leading-snug line-clamp-2 pe-5">{item.name}</p>
+                {item.code && <p className="text-xs font-mono text-muted-foreground">{item.code}</p>}
+                {wt !== null && (
+                  <p className="text-xs text-muted-foreground mt-auto">
+                    {formatNumber(wt)} kg/bale{wtFromBaleProduct && wt > 0 ? " *" : ""}
+                  </p>
+                )}
+                {item.salePrice && parseFloat(item.salePrice) > 0 && (
+                  <ViewUsdText as="p" className="text-xs text-muted-foreground" value={parseFloat(item.salePrice)} />
+                )}
+                {item.stockGroup?.name && (
+                  <Badge variant="secondary" className="text-xs mt-1 w-fit no-default-active-elevate">
+                    {item.stockGroup.name}
+                  </Badge>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
@@ -112,11 +117,9 @@ export default function ProformaAddLine() {
           (previously pinned 57px down) sliding underneath it. */}
       <div className="sticky top-0 z-20 bg-background">
         <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-          <Button size="icon" variant="ghost" onClick={goBack} aria-label="Back" data-testid="button-back">
-            <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-          </Button>
+          <BackButton goBack={goBack} />
           <div className="min-w-40 flex-1">
-            <p className="text-xs text-muted-foreground">Adding line to</p>
+            <p className="text-xs text-muted-foreground">{t("factory-sales.addingLineTo")}</p>
             <PageHeader title={proformaName} />
           </div>
           {/* Autosave toggle */}
@@ -128,10 +131,10 @@ export default function ProformaAddLine() {
                 : "bg-background border-border text-muted-foreground"
             }`}
             data-testid="button-autosave-toggle"
-            title={autoSave ? "Autosave ON — items added automatically" : "Autosave OFF — press Add manually"}
+            title={autoSave ? t("factory-sales.autosaveOnItemsAdded") : t("factory-sales.autosaveOffPressAdd")}
           >
             <Zap className={`h-4 w-4 ${autoSave ? "fill-green-500 text-success-soft-foreground" : ""}`} />
-            <span className="hidden sm:inline">Autosave</span>
+            <span className="hidden sm:inline">{t("factory-sales.autosave")}</span>
             <span
               className={`w-8 h-4 rounded-full relative transition-colors ${autoSave ? "bg-green-500" : "bg-muted-foreground/30"}`}
             >
@@ -141,14 +144,14 @@ export default function ProformaAddLine() {
             </span>
           </button>
           <Button variant="outline" size="sm" onClick={goBack} data-testid="button-done">
-            Done
+            {t("factory-sales.done")}
           </Button>
         </div>
 
         {/* Search + Group filters */}
         <div className="border-b px-4 py-2 space-y-2">
           <SearchField
-            placeholder="Search by name or article code..."
+            placeholder={t("factory-sales.searchByNameOr")}
             value={search}
             onValueChange={setSearch}
             autoFocus
@@ -168,7 +171,7 @@ export default function ProformaAddLine() {
                   }`}
                   data-testid={`button-group-${g}`}
                 >
-                  {g === "all" ? "All" : g}
+                  {g === "all" ? t("factory-sales.all2") : g}
                 </button>
               ))}
             </div>
@@ -204,7 +207,7 @@ export default function ProformaAddLine() {
                   {autoSave && (
                     <span className="text-xs text-success-soft-foreground flex items-center gap-0.5 shrink-0">
                       <Zap className="h-3 w-3 fill-green-500" />
-                      {addMutation.isPending ? "Saving…" : "Auto-adding…"}
+                      {addMutation.isPending ? t("factory-sales.saving") : t("factory-sales.autoAdding")}
                     </span>
                   )}
                 </div>
@@ -217,30 +220,23 @@ export default function ProformaAddLine() {
                       !selectedItem.weightPerBaleKg || parseFloat(selectedItem.weightPerBaleKg) === 0;
                     return (
                       <p className="text-xs text-muted-foreground">
-                        {formatNumber(parseFloat(ew))} kg/bale{fromBaleProduct ? " (from product)" : ""}
+                        {formatNumber(parseFloat(ew))} kg/bale
+                        {fromBaleProduct ? ` ${t("factory-sales.fromProduct")}` : ""}
                       </p>
                     );
                   })()}
                 </div>
               </div>
-              <Button
-                {...ghostIcon("Clear selection")}
-                className="shrink-0"
-                onClick={() => {
-                  setSelectedItem(null);
-                  clearAutoSaveTimers();
-                }}
-                data-testid="button-deselect"
-              >
-                <X className="h-4 w-4" />
-              </Button>
+              <ClearSelectionButton setSelectedItem={setSelectedItem} clearAutoSaveTimers={clearAutoSaveTimers} />
             </div>
             <div className="flex gap-3 items-end">
               <div className="flex-1">
-                <label className="text-xs font-medium mb-1 block text-muted-foreground">Quantity (bales)</label>
+                <label className="text-xs font-medium mb-1 block text-muted-foreground">
+                  {t("factory-sales.quantityBales")}
+                </label>
                 <NumericInput
                   min="1"
-                  placeholder="Qty"
+                  placeholder={t("factory-sales.qty")}
                   value={qty}
                   onChange={(e) => setQty(e.target.value)}
                   onKeyDown={(e) => {
@@ -251,7 +247,9 @@ export default function ProformaAddLine() {
                 />
               </div>
               <div className="flex-1">
-                <label className="text-xs font-medium mb-1 block text-muted-foreground">Price per bale (USD)</label>
+                <label className="text-xs font-medium mb-1 block text-muted-foreground">
+                  {t("factory-sales.pricePerBaleUsd")}
+                </label>
                 <NumericInput
                   step="0.01"
                   placeholder="0.00"
@@ -273,7 +271,7 @@ export default function ProformaAddLine() {
                 data-testid="button-add-line"
               >
                 <Plus className="h-4 w-4 me-1" />
-                {addMutation.isPending ? "Adding..." : "Add"}
+                {addMutation.isPending ? t("factory-sales.adding") : t("factory-sales.add")}
               </Button>
             </div>
           </div>
@@ -283,8 +281,44 @@ export default function ProformaAddLine() {
   );
 }
 
+function BackButton({ goBack }: { goBack: ReturnType<typeof useProformaAddLineState>["goBack"] }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button size="icon" variant="ghost" onClick={goBack} aria-label={t("factory-sales.back")} data-testid="button-back">
+      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
+    </Button>
+  );
+}
+
 function itemCountLabel(itemsLoading: boolean, filtered: { length: number }, search: string) {
   return itemsLoading
-    ? "Loading..."
-    : `${filtered.length} item${filtered.length !== 1 ? "s" : ""}${search ? ` matching "${search}"` : ""}`;
+    ? factorySalesText("factory-sales.loading5")
+    : factorySalesText("factory-sales.items3", {
+        count: filtered.length,
+        count2: String(filtered.length),
+        value: String(search ? ` ${factorySalesText("factory-sales.matching", { search: String(search) })}` : ""),
+      });
+}
+
+function ClearSelectionButton({
+  setSelectedItem,
+  clearAutoSaveTimers,
+}: {
+  setSelectedItem: ReturnType<typeof useProformaAddLineState>["setSelectedItem"];
+  clearAutoSaveTimers: ReturnType<typeof useProformaAddLineState>["clearAutoSaveTimers"];
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button
+      {...ghostIcon(t("factory-sales.clearSelection"))}
+      className="shrink-0"
+      onClick={() => {
+        setSelectedItem(null);
+        clearAutoSaveTimers();
+      }}
+      data-testid="button-deselect"
+    >
+      <X className="h-4 w-4" />
+    </Button>
+  );
 }

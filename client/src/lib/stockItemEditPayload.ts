@@ -7,9 +7,21 @@ export function stockItemEditPayload<T extends object>(original: T, proposed: Pa
   return patch;
 }
 
-export function stockItemRequiredTextError(code: string, name: string, uom: string): string | null {
-  if (!code.trim()) return "Code is required";
-  if (!name.trim()) return "Name is required";
-  if (!uom.trim()) return "Unit of measure is required";
+const ENGLISH_REQUIRED_TEXT = {
+  code: "Code is required",
+  name: "Name is required",
+  uom: "Unit of measure is required",
+};
+
+/** Screens use `missingStockItemText`, which passes the messages in the user's language. */
+export function stockItemRequiredTextError(
+  code: string,
+  name: string,
+  uom: string,
+  messages = ENGLISH_REQUIRED_TEXT
+): string | null {
+  if (!code.trim()) return messages.code;
+  if (!name.trim()) return messages.name;
+  if (!uom.trim()) return messages.uom;
   return null;
 }

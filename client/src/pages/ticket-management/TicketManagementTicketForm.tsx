@@ -1,17 +1,20 @@
-// Extracted from ./TicketManagement.tsx to keep that module under the source-size cap.
 import { ErrorText } from "@/components/error-help/ErrorText";
+// Extracted from ./TicketManagement.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { categories, priorities, useTicketFormState } from "./useTicketFormState";
+import { categories, categoryLabel, priorities, useTicketFormState } from "./useTicketFormState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { ticketsCatalog } from "@/i18n/catalog/tickets";
 
 export function TicketForm(props: {
   onCreated: (id: number, warning?: string) => void;
   onCancel: () => void;
   sourceMode: "erp" | "factory";
 }) {
+  const { t } = useModuleTranslation(ticketsCatalog);
   const {
     assignedTo,
     category,
@@ -43,44 +46,42 @@ export function TicketForm(props: {
   return (
     <Card className="mx-auto w-full max-w-3xl">
       <CardHeader>
-        <CardTitle>Create Ticket</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Assign a problem to a user and optionally link an exact voucher.
-        </p>
+        <CardTitle>{t("tickets.createTicket2")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t("tickets.assignAProblemTo")}</p>
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} className="space-y-4">
           <label className="block space-y-1 text-sm font-medium">
-            Ticket title
+            {t("tickets.ticketTitle")}
             <Input
               required
               minLength={3}
               maxLength={240}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="What needs to be fixed?"
+              placeholder={t("tickets.whatNeedsToBe")}
             />
           </label>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block space-y-1 text-sm font-medium">
-              Issue type
+              {t("tickets.issueType")}
               <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger className="w-full min-w-0 text-sm" aria-label="Issue type">
+                <SelectTrigger className="w-full min-w-0 text-sm" aria-label={t("tickets.issueType")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((c) => (
                     <SelectItem key={c} value={c}>
-                      {c}
+                      {categoryLabel(c)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </label>
             <label className="block space-y-1 text-sm font-medium">
-              Priority
+              {t("tickets.priority")}
               <Select value={priority} onValueChange={(value) => setPriority(value as typeof priority)}>
-                <SelectTrigger className="w-full min-w-0 text-sm" aria-label="Priority">
+                <SelectTrigger className="w-full min-w-0 text-sm" aria-label={t("tickets.priority")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -94,17 +95,17 @@ export function TicketForm(props: {
             </label>
           </div>
           <label className="block space-y-1 text-sm font-medium">
-            Assign to employee
+            {t("tickets.assignToEmployee")}
             <Select
               value={assignedTo || "__none__"}
               onValueChange={(value) => setAssignedTo(value === "__none__" ? "" : value)}
               required
             >
-              <SelectTrigger className="w-full min-w-0 text-sm" aria-label="Assign to employee">
-                <SelectValue placeholder="Select employee..." />
+              <SelectTrigger className="w-full min-w-0 text-sm" aria-label={t("tickets.assignToEmployee")}>
+                <SelectValue placeholder={t("tickets.selectEmployee")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__none__">Select employee...</SelectItem>
+                <SelectItem value="__none__">{t("tickets.selectEmployee")}</SelectItem>
                 {users.data?.users.map((u) => (
                   <SelectItem key={u.id} value={String(u.id)}>
                     {u.username}
@@ -114,16 +115,19 @@ export function TicketForm(props: {
             </Select>
           </label>
           <label className="block space-y-1 text-sm font-medium">
-            Employee associated with reported error (optional)
+            {t("tickets.employeeAssociatedWithReported")}
             <Select
               value={reportedUserId || "__none__"}
               onValueChange={(value) => setReportedUserId(value === "__none__" ? "" : value)}
             >
-              <SelectTrigger className="w-full min-w-0 text-sm" aria-label="Employee associated with reported error">
-                <SelectValue placeholder="Not specified / system issue" />
+              <SelectTrigger
+                className="w-full min-w-0 text-sm"
+                aria-label={t("tickets.employeeAssociatedWithReported2")}
+              >
+                <SelectValue placeholder={t("tickets.notSpecifiedSystemIssue")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__none__">Not specified / system issue</SelectItem>
+                <SelectItem value="__none__">{t("tickets.notSpecifiedSystemIssue")}</SelectItem>
                 {users.data?.users.map((u) => (
                   <SelectItem key={u.id} value={String(u.id)}>
                     {u.username}
@@ -134,12 +138,12 @@ export function TicketForm(props: {
           </label>
           {users.isError && (
             <ErrorText role="alert" className="text-sm text-destructive">
-              Unable to load employees.
+              {t("tickets.unableToLoadEmployees")}
             </ErrorText>
           )}
           <div className="space-y-2">
             <label className="block text-sm font-medium" htmlFor="ticket-voucher-search">
-              Linked voucher (optional)
+              {t("tickets.linkedVoucherOptional")}
             </label>
             {voucherId ? (
               <div className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
@@ -154,25 +158,25 @@ export function TicketForm(props: {
                     setVoucherQ("");
                   }}
                 >
-                  Remove
+                  {t("tickets.remove")}
                 </Button>
               </div>
             ) : (
               <>
                 <Input
                   id="ticket-voucher-search"
-                  placeholder="Search voucher number (minimum 2 characters)"
+                  placeholder={t("tickets.searchVoucherNumberMinimum")}
                   value={voucherQ}
                   onChange={(e) => setVoucherQ(e.target.value)}
                 />
                 {voucherQ.length >= 2 && (
                   <div
                     className="max-h-44 space-y-1 overflow-auto rounded-md border p-1"
-                    aria-label="Matching vouchers"
+                    aria-label={t("tickets.matchingVouchers")}
                   >
-                    {vouchers.isLoading && <p className="p-2 text-sm">Searching...</p>}
+                    {vouchers.isLoading && <p className="p-2 text-sm">{t("tickets.searching")}</p>}
                     {vouchers.isError && (
-                      <p className="p-2 text-sm text-muted-foreground">Voucher search unavailable or restricted.</p>
+                      <p className="p-2 text-sm text-muted-foreground">{t("tickets.voucherSearchUnavailableOr")}</p>
                     )}
                     {vouchers.data?.records.map((v) => (
                       <button
@@ -188,7 +192,7 @@ export function TicketForm(props: {
                       </button>
                     ))}
                     {vouchers.data?.records.length === 0 && (
-                      <p className="p-2 text-sm text-muted-foreground">No matching vouchers.</p>
+                      <p className="p-2 text-sm text-muted-foreground">{t("tickets.noMatchingVouchers")}</p>
                     )}
                   </div>
                 )}
@@ -196,15 +200,13 @@ export function TicketForm(props: {
             )}
           </div>
           <div className="space-y-2">
-            <span className="block text-sm font-medium">Photo or evidence (optional)</span>
-            <p className="text-xs text-muted-foreground">
-              Select a photo now, or add evidence from inside the ticket later. Maximum 5 MB.
-            </p>
+            <span className="block text-sm font-medium">{t("tickets.photoOrEvidenceOptional")}</span>
+            <p className="text-xs text-muted-foreground">{t("tickets.selectAPhotoNow")}</p>
             <div className="flex flex-wrap gap-2">
               <label className="inline-flex min-h-10 cursor-pointer items-center rounded-md border px-3 py-2 text-sm">
-                Take photo
+                {t("tickets.takePhoto")}
                 <input
-                  aria-label="Take initial ticket photo"
+                  aria-label={t("tickets.takeInitialTicketPhoto")}
                   type="file"
                   capture="environment"
                   accept="image/*"
@@ -213,9 +215,9 @@ export function TicketForm(props: {
                 />
               </label>
               <label className="inline-flex min-h-10 cursor-pointer items-center rounded-md border px-3 py-2 text-sm">
-                Choose file
+                {t("tickets.chooseFile")}
                 <input
-                  aria-label="Select initial ticket evidence"
+                  aria-label={t("tickets.selectInitialTicketEvidence")}
                   type="file"
                   accept="image/jpeg,image/png,image/webp,application/pdf"
                   className="sr-only"
@@ -227,13 +229,13 @@ export function TicketForm(props: {
               <div className="flex items-center gap-2 text-xs">
                 <span className="min-w-0 break-all">{initialEvidence.name}</span>
                 <Button type="button" size="sm" variant="outline" onClick={() => setInitialEvidence(null)}>
-                  Remove
+                  {t("tickets.remove")}
                 </Button>
               </div>
             )}
           </div>
           <label className="block space-y-1 text-sm font-medium">
-            Describe the issue
+            {t("tickets.describeTheIssue")}
             <Textarea
               required
               minLength={3}
@@ -241,7 +243,7 @@ export function TicketForm(props: {
               rows={5}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Explain the mistake and the correction needed."
+              placeholder={t("tickets.explainTheMistakeAnd")}
             />
           </label>
           {error && (
@@ -251,10 +253,10 @@ export function TicketForm(props: {
           )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={onCancel}>
-              Cancel
+              {t("tickets.cancel")}
             </Button>
             <Button type="submit" disabled={create.isPending || !assignedTo}>
-              {create.isPending ? "Creating..." : "Create ticket"}
+              {create.isPending ? t("tickets.creating") : t("tickets.createTicket3")}
             </Button>
           </div>
         </form>

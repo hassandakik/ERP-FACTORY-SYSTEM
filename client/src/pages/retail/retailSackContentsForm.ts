@@ -1,4 +1,5 @@
 import type { RetailSupplierImportRow } from "./retailSupplierImportDraft";
+import { retailText } from "@/i18n/catalog/retail";
 export type SackItem = {
   rowNumber: number;
   name: string;
@@ -44,14 +45,14 @@ export const empty = () => ({
 });
 export type Form = ReturnType<typeof empty>;
 export const fields = [
-  ["name", "Item name", 240],
-  ["category", "Category", 160],
-  ["brand", "Brand", 120],
-  ["size", "Size", 100],
-  ["color", "Color", 100],
-  ["sku", "SKU", 191],
-  ["barcode", "Barcode", 191],
-  ["description", "Description", 5000],
+  ["name", () => retailText("retail.itemName2"), 240],
+  ["category", () => retailText("retail.category"), 160],
+  ["brand", () => retailText("retail.brand"), 120],
+  ["size", () => retailText("retail.retailVariantReports.size"), 100],
+  ["color", () => retailText("retail.color"), 100],
+  ["sku", () => retailText("retail.sku"), 191],
+  ["barcode", () => retailText("retail.barcode"), 191],
+  ["description", () => retailText("retail.description"), 5000],
 ] as const;
 export const excelLine = (row: RetailSupplierImportRow): Item => ({
   name: row.name,

@@ -9,7 +9,7 @@ import {
 import type { z } from "zod";
 import { saveVerifiedReport, usePanelWork, verifyDownloadedReport, type DownloadedReport } from "./reportPanelWork";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { reportBuilderText, reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 type Query = z.output<typeof listReportHistorySchema>;
 export interface ReportHistoryAdapter {
   list(input: Query): Promise<{ items: ReportHistoryItem[]; next: Query["after"] | null }>;
@@ -58,7 +58,9 @@ function HistoryRow({
       <p>
         {tNode("report-builder.file", {
           state: row.artifact?.state ?? t("report-builder.noAccessibleArtifact"),
-          value: row.artifact?.expiresAt ? " · expires " + row.artifact.expiresAt : "",
+          value: row.artifact?.expiresAt
+            ? reportBuilderText("report-builder.expiresExpiresat", { expiresAt: row.artifact.expiresAt })
+            : "",
         })}
       </p>
       <Button type="button" variant="outline" size="sm" onClick={onInspect}>
@@ -142,13 +144,14 @@ function HistoryFilters({
   );
 }
 function useHistoryActions(templateId: string | undefined, adapter: ReportHistoryAdapter, disabled: boolean) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [mode, setMode] = useState<Query["mode"]>(),
     [state, setState] = useState<Query["state"]>();
   const [rows, setRows] = useState<ReportHistoryItem[]>([]),
     [next, setNext] = useState<Query["after"] | null>(null);
   const [detail, setDetail] = useState<ReportHistoryDetail | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const work = usePanelWork(disabled, "History or file unavailable. Refresh and check current permissions.");
+  const work = usePanelWork(disabled, t("report-builder.historyOrFileUnavailable"));
   const { alive } = work;
   function reset() {
     setRows([]);
@@ -160,7 +163,8 @@ function useHistoryActions(templateId: string | undefined, adapter: ReportHistor
     void work.run(async () => {
       setDetail(null);
       const result = await adapter.list(listReportHistorySchema.parse({ templateId, mode, state, after, limit: 50 }));
-      if (historyPageMismatch(result.items, { templateId, mode, state })) throw Error("History response mismatch");
+      if (historyPageMismatch(result.items, { templateId, mode, state }))
+        throw Error(t("report-builder.historyResponseMismatch"));
       if (alive.current) {
         setRows(result.items);
         setNext(result.next ?? null);
@@ -172,7 +176,7 @@ function useHistoryActions(templateId: string | undefined, adapter: ReportHistor
     void work.run(async () => {
       setDetail(null);
       const result = await adapter.detail({ runId: row.id });
-      if (historyDetailMismatch(result, row)) throw Error("History detail mismatch");
+      if (historyDetailMismatch(result, row)) throw Error(t("report-builder.historyDetailMismatch"));
       if (alive.current) setDetail(result);
     });
   }
@@ -183,8 +187,8 @@ function useHistoryActions(templateId: string | undefined, adapter: ReportHistor
       await verifyDownloadedReport(result, {
         sha256: row.artifact.sha256,
         sizeBytes: row.artifact.sizeBytes,
-        mismatch: "Archive file mismatch",
-        integrityFailure: "Archive integrity failure",
+        mismatch: t("report-builder.archiveFileMismatch"),
+        integrityFailure: t("report-builder.archiveIntegrityFailure"),
       });
       if (!alive.current) return;
       saveVerifiedReport(result);

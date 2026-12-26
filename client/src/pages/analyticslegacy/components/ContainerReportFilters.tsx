@@ -76,7 +76,7 @@ export function ContainerReportFilters({
               ).sort((a, b) => a.name.localeCompare(b.name));
               const label =
                 reportSupplierIds.length === 0
-                  ? "All Suppliers"
+                  ? t("analytics.allSuppliers")
                   : reportSupplierIds.length === 1
                     ? (supplierOptions.find((s) => s.id === reportSupplierIds[0])?.name ?? "1 supplier")
                     : `${reportSupplierIds.length} suppliers`;

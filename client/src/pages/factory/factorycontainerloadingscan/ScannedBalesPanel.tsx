@@ -3,6 +3,8 @@
  * Ignore-Proforma and Excel import controls, the last-scanned banner, the
  * grouped bale list and the removal log.
  */
+import type { BaleRemoval } from "@/pages/factory/factorycontainerloadingscan/types";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatNumber } from "@/lib/format";
 import { useMemo } from "react";
 import { useLocation } from "wouter";
@@ -10,7 +12,8 @@ import { useQuery } from "@tanstack/react-query";
 import { AlignJustify, ChevronDown, ChevronUp, History, Rows3, ScanLine, Trash2, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { canEmptyFactoryLoadingContainer } from "@shared/factoryPermissionCatalog";
@@ -19,57 +22,53 @@ import { BaleGroups, ScanControls, type BaleScanAudit } from "./ScannedBalesPane
 import { API } from "@/lib/api/endpoints";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { removalLogColumns } from "./removalLogColumns";
-import type { BaleRemoval } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
-function RemovalLogRows({
-  rows,
-  noMatches,
-  model,
-}: {
-  rows: readonly BaleRemoval[];
-  noMatches: boolean;
-  model: FactoryContainerLoadingScanModel;
-}) {
-  return (
-    <>
-      {noMatches && (
-        <TableRow>
-          <TableCell colSpan={5} className="text-center text-sm text-muted-foreground">
-            {model.tr("noRemovedBalesMatch")}
-          </TableCell>
-        </TableRow>
-      )}
-      {rows.map((r) => (
-        <TableRow key={r.id} data-testid={`row-removal-${r.id}`} className="text-sm text-muted-foreground">
-          <TableCell className="font-mono" data-testid={`text-removal-ref-${r.id}`}>
-            {r.referenceNumber}
-          </TableCell>
-          <TableCell>{r.articleCode || "—"}</TableCell>
-          <TableCell className="text-end font-mono">
-            {r.weightKg ? (
-              <>
-                {formatNumber(parseFloat(r.weightKg))} {model.tr("kgUnit")}
-              </>
-            ) : (
-              "—"
-            )}
-          </TableCell>
-          <TableCell>{r.removedByUsername || "—"}</TableCell>
-          <TableCell className="whitespace-nowrap">{new Date(r.removedAt).toLocaleString()}</TableCell>
-        </TableRow>
-      ))}
-    </>
-  );
+function removalLogColumns2({ model }: { model: FactoryContainerLoadingScanModel }): DataTableColumn<BaleRemoval>[] {
+  return [
+    {
+      id: "reference",
+      header: model.tr("reference"),
+      className: "font-mono",
+      cellProps: (r) => ({ "data-testid": `text-removal-ref-${r.id}` }),
+      cell: (r) => r.referenceNumber,
+    },
+    { id: "article", header: model.tr("article"), cell: (r) => r.articleCode || "—" },
+    {
+      id: "weight",
+      header: model.tr("weight"),
+      numeric: true,
+      className: "font-mono",
+      cell: (r) => {
+        return r.weightKg ? (
+          <>
+            {formatNumber(parseFloat(r.weightKg))} {model.tr("kgUnit")}
+          </>
+        ) : (
+          "—"
+        );
+      },
+    },
+    { id: "removedby", header: model.tr("removedBy"), cell: (r) => r.removedByUsername || "—" },
+    {
+      id: "time",
+      header: model.tr("time"),
+      className: "whitespace-nowrap",
+      cell: (r) => new Date(r.removedAt).toLocaleString(),
+    },
+  ];
 }
 
 function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { orderId, baleRemovals, showRemovalLog } = model;
   const rules = useToolbarColumnRules(
     baleRemovals,
     removalLogColumns,
     `loading-removals:${orderId ?? "none"}`,
     "loading-removals",
-    "Removed bale column filters"
+    t("factory-loading.removedBaleColumnFilters")
   );
   if (!orderId || baleRemovals.length === 0) return null;
 
@@ -98,20 +97,13 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
       {showRemovalLog && (
         <div className="border-t">
           {rules.controls && <div className="px-4 pt-3">{rules.controls}</div>}
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{model.tr("reference")}</TableHead>
-                <TableHead>{model.tr("article")}</TableHead>
-                <TableHead className="text-end">{model.tr("weight")}</TableHead>
-                <TableHead>{model.tr("removedBy")}</TableHead>
-                <TableHead>{model.tr("time")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <RemovalLogRows rows={rules.filteredRows} noMatches={rules.noMatches} model={model} />
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={removalLogColumns2({ model })}
+            rows={rules.filteredRows}
+            rowKey={(r) => r.id}
+            emptyMessage={rules.noMatches ? model.tr("noRemovedBalesMatch") : undefined}
+            rowProps={(r) => ({ "data-testid": `row-removal-${r.id}`, className: "text-sm text-muted-foreground" })}
+          />
         </div>
       )}
     </div>
@@ -119,6 +111,7 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
 }
 
 export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingScanModel }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const [, navigate] = useLocation();
   const { scanFlash, bales, totalWeight, viewMode, lastScannedRef } = model;
   const { data: currentUser } = useQuery<{
@@ -172,11 +165,11 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
           variant="outline"
           className="h-8 border-blue-300 bg-blue-50 px-2.5 text-blue-700 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-sky-200 dark:hover:bg-blue-500/20"
           onClick={() => navigate("/factory/sales/loading/dispatch/" + model.orderId)}
-          title="Open truck dispatch verification for this loading"
+          title={t("factory-loading.openTruckDispatchVerification")}
           data-testid="button-loading-dispatch"
         >
           <Truck className="me-1.5 h-3.5 w-3.5" />
-          Dispatch
+          {t("factory-loading.dispatch4")}
         </Button>
       )}
 
@@ -230,12 +223,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-blue-100/90 text-blue-600 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-sky-400">
               <ScanLine className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold tracking-tight sm:text-base" data-testid="text-bales-header">
-                {model.tr("scannedBales")}
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">{model.tr("liveContents")}</p>
-            </div>
+            <BalesHeaderSection model={model} />
           </div>
           {renderAlignJustify()}
         </div>
@@ -272,6 +260,17 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
       </div>
 
       <RemovalLog model={model} />
+    </div>
+  );
+}
+
+function BalesHeaderSection({ model }: { model: FactoryContainerLoadingScanModel }) {
+  return (
+    <div className="min-w-0">
+      <h2 className="text-sm font-bold tracking-tight sm:text-base" data-testid="text-bales-header">
+        {model.tr("scannedBales")}
+      </h2>
+      <p className="mt-0.5 text-xs text-muted-foreground">{model.tr("liveContents")}</p>
     </div>
   );
 }

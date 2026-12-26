@@ -1,4 +1,5 @@
 import type { Location } from "../pos-components/posTypes";
+import { posText } from "@/i18n/catalog/pos";
 
 interface GoldenCoastPhase6SaleItem {
   stockItemId: number | string;
@@ -96,7 +97,7 @@ export function normalizeGoldenCoastPhase6Sale(
   const revenuePosting = (raw.postings || []).find((posting) => posting.role === "revenue");
   const revenueVoucher = revenuePosting?.voucher;
   if (!revenueVoucher?.id) {
-    throw new Error("Golden Coast sale was posted without a revenue voucher");
+    throw new Error(posText("pos.goldenCoastSaleWas"));
   }
 
   const phase6Lines = Array.isArray(raw.lines) ? raw.lines : [];
@@ -107,7 +108,7 @@ export function normalizeGoldenCoastPhase6Sale(
     const amount = line?.revenueUsd ?? (Number(quantity) * Number(rate)).toFixed(2);
     return {
       stockItemId: item.stockItemId,
-      stockItemName: item.stockItemName || `Stock item #${item.stockItemId}`,
+      stockItemName: item.stockItemName || posText("pos.stockItem", { stockItemId: item.stockItemId }),
       stockItemCode: item.stockItemCode || "",
       quantity,
       rate,

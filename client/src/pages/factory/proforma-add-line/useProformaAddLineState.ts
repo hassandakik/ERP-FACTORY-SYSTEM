@@ -1,6 +1,5 @@
 // Extracted from ./ProformaAddLine.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation, useParams } from "wouter";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -10,6 +9,9 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const AUTOSAVE_KEY = "proforma-autosave-enabled";
 
@@ -68,6 +70,7 @@ function stockGroupFilterOptions(allItems: StockItem[]) {
 }
 
 export function useProformaAddLineState() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { proformaId } = useParams<{ proformaId: string }>();
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -156,7 +159,7 @@ export function useProformaAddLineState() {
 
   const addMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedItem) throw new Error("No item selected");
+      if (!selectedItem) throw new Error(t("factory-sales.noItemSelected"));
       const res = await modeApiRequest("POST", "/api/factory/customer-proforma-lines", {
         proformaId: numericProformaId,
         articleCode: selectedItem.code,
@@ -174,13 +177,16 @@ export function useProformaAddLineState() {
       if (selectedItem) {
         const added = selectedItem;
         setAddedCodes((prev) => new Set([...prev, added.code]));
-        toast({ title: "Added", description: `${added.name} added to proforma` });
+        toast({
+          title: t("factory-sales.added"),
+          description: t("factory-sales.addedToProforma", { name: String(added.name) }),
+        });
       }
       setSelectedItem(null);
       setQty("1");
       setPrice("");
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
   });
 
   const clearAutoSaveTimers = () => {
@@ -195,16 +201,7 @@ export function useProformaAddLineState() {
     setAutoSaveCountdown(0);
   };
 
-  const toggleAutoSave = () => {
-    const next = !autoSave;
-    setAutoSave(next);
-    try {
-      localStorage.setItem(AUTOSAVE_KEY, String(next));
-    } catch {
-      // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
-    }
-    if (!next) clearAutoSaveTimers();
-  };
+  const toggleAutoSave = createToggleAutoSave({ autoSave, setAutoSave, clearAutoSaveTimers });
 
   // Start autosave countdown whenever selectedItem, qty, or price change (and autosave is on)
   useEffect(() => {
@@ -275,5 +272,26 @@ export function useProformaAddLineState() {
     setSearch,
     setSelectedItem,
     toggleAutoSave,
+  };
+}
+
+function createToggleAutoSave({
+  autoSave,
+  setAutoSave,
+  clearAutoSaveTimers,
+}: {
+  autoSave: boolean;
+  setAutoSave: Dispatch<SetStateAction<boolean>>;
+  clearAutoSaveTimers: () => void;
+}) {
+  return () => {
+    const next = !autoSave;
+    setAutoSave(next);
+    try {
+      localStorage.setItem(AUTOSAVE_KEY, String(next));
+    } catch {
+      // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
+    }
+    if (!next) clearAutoSaveTimers();
   };
 }

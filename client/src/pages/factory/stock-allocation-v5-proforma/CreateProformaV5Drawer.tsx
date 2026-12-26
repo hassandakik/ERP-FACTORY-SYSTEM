@@ -13,8 +13,11 @@ import { SearchField } from "@/components/ui/search-field";
 import { CreateProformaV5DrawerHeader } from "./CreateProformaV5DrawerHeader";
 import { CreateProformaV5DrawerFooter } from "./CreateProformaV5DrawerFooter";
 import { CATALOG_TRIGGER, V5_CONTAINER_NAME_INPUT, V5_REMOVE_CONTAINER_BUTTON } from "../shared/proformaA11y";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export default function CreateProformaV5Drawer(props: Props) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const {
     addContainer,
     appliedPrice,
@@ -139,10 +142,10 @@ export default function CreateProformaV5Drawer(props: Props) {
       {sendToLoading && (
         <div className="px-5 py-3 border-b shrink-0 bg-muted/20">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-medium text-muted-foreground">Container names — click to rename</p>
+            <p className="text-xs font-medium text-muted-foreground">{t("factory-sales.containerNamesClickTo")}</p>
             <Button size="sm" variant="outline" onClick={addContainer} data-testid="button-v5-add-container">
               <Plus className="h-3.5 w-3.5 me-1" />
-              Add
+              {t("factory-sales.add")}
             </Button>
           </div>
           {errors.containers && <p className="text-xs text-destructive mb-1">{errors.containers}</p>}
@@ -182,27 +185,27 @@ export default function CreateProformaV5Drawer(props: Props) {
         <SearchField
           value={articleSearch}
           onValueChange={setArticleSearch}
-          placeholder="Search product name or code..."
+          placeholder={t("factory-sales.searchProductNameOr")}
           wrapperClassName="w-full sm:w-72"
           className="h-10 rounded-lg text-sm"
           data-testid="input-v5-create-search"
           clearTestId="button-v5-create-clear-search"
         />
         <div className="w-full sm:w-56">
-          <Label className="mb-1 block text-xs font-medium">Catalog</Label>
+          <Label className="mb-1 block text-xs font-medium">{t("factory-sales.catalog")}</Label>
           <Select value={catalogFilter} onValueChange={setCatalogFilter}>
             <SelectTrigger {...CATALOG_TRIGGER} data-testid="select-v5-create-catalog">
-              <SelectValue placeholder="All Catalogs" />
+              <SelectValue placeholder={t("factory-sales.allCatalogs")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all__">All Catalogs</SelectItem>
+              <SelectItem value="__all__">{t("factory-sales.allCatalogs")}</SelectItem>
               {catalogCategories.map((category) => (
                 <SelectItem key={category} value={category}>
                   {category}
                 </SelectItem>
               ))}
               {articleRows.some((row) => !row.categoryName?.trim()) && (
-                <SelectItem value="__uncategorized__">Uncategorized</SelectItem>
+                <SelectItem value="__uncategorized__">{t("factory-sales.uncategorized")}</SelectItem>
               )}
             </SelectContent>
           </Select>
@@ -222,9 +225,7 @@ export default function CreateProformaV5Drawer(props: Props) {
         onKgPriceChange={(code, value) => setKgPrices((previous) => ({ ...previous, [code]: value }))}
         onModeChange={(code, value) => setPricingModes((previous) => ({ ...previous, [code]: value }))}
         weightPerBale={(code) => Number(map.get(code)?.weightPerBaleKg || 0)}
-        shortageCount={(row, qty) =>
-          Math.max(0, qty * (sendToLoading && n > 0 ? n : 1) - (row.currentStock ?? 0))
-        }
+        shortageCount={(row, qty) => Math.max(0, qty * (sendToLoading && n > 0 ? n : 1) - (row.currentStock ?? 0))}
         multiplier={sendToLoading && n > 0 ? n : 1}
         errors={errors}
       />

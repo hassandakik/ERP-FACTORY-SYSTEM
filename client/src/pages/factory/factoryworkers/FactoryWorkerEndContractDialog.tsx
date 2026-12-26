@@ -11,6 +11,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { CashAccount } from "@/pages/factory/factoryworkers/types";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, type factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 export interface FactoryWorkersModelProps {
   model: ReturnType<typeof useFactoryWorkersModel>;
@@ -55,6 +57,7 @@ export function FactoryWorkerEndContractDialog({
   handleEndContract: (payNow: boolean) => Promise<void>;
   endSubmitting: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const renderViewUsd = () =>
     balance > 0 ? (
       <>
@@ -64,7 +67,7 @@ export function FactoryWorkerEndContractDialog({
           disabled={endSubmitting || !endCashAccountId}
           data-testid="button-pay-now"
         >
-          {endSubmitting ? "Processing..." : <ViewUsd prefix="Pay Now " value={balance} />}
+          {payNowLabel(t, endSubmitting, balance)}
         </Button>
         <Button
           variant="outline"
@@ -73,7 +76,7 @@ export function FactoryWorkerEndContractDialog({
           disabled={endSubmitting}
           data-testid="button-pay-later"
         >
-          Pay Later — End Contract
+          {t("factory-staff.payLaterEndContract")}
         </Button>
       </>
     ) : (
@@ -88,11 +91,9 @@ export function FactoryWorkerEndContractDialog({
     >
       <DialogContent data-testid="dialog-end-contract">
         <DialogHeader>
-          <DialogTitle>End Contract — {endContractWorker?.fullName}</DialogTitle>
+          <DialogTitle>{tNode("factory-staff.endContract", { fullName: endContractWorker?.fullName })}</DialogTitle>
           <DialogDescription>
-            {endStep === 1
-              ? "Set the period to calculate the final settlement."
-              : "Review the settlement and choose how to pay."}
+            {endStep === 1 ? t("factory-staff.setThePeriodTo") : t("factory-staff.reviewTheSettlementAnd")}
           </DialogDescription>
         </DialogHeader>
 
@@ -101,7 +102,7 @@ export function FactoryWorkerEndContractDialog({
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label className="text-xs" htmlFor="input-end-start">
-                  Period Start
+                  {t("factory-staff.periodStart")}
                 </Label>
                 <Input
                   id="input-end-start"
@@ -113,7 +114,7 @@ export function FactoryWorkerEndContractDialog({
               </div>
               <div className="space-y-1">
                 <Label className="text-xs" htmlFor="input-end-end">
-                  Period End
+                  {t("factory-staff.periodEnd")}
                 </Label>
                 <Input
                   id="input-end-end"
@@ -131,7 +132,7 @@ export function FactoryWorkerEndContractDialog({
               data-testid="button-calculate-settlement"
             >
               <Calculator className="h-4 w-4 me-2" />
-              {endCalculating ? "Calculating..." : "Calculate Settlement"}
+              {endCalculating ? t("factory-staff.calculating") : t("factory-staff.calculateSettlement")}
             </Button>
           </div>
         )}
@@ -140,13 +141,13 @@ export function FactoryWorkerEndContractDialog({
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-md border p-3 text-center">
-                <p className="text-xs text-muted-foreground mb-1">Earned</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.earned")}</p>
                 <p className="font-semibold text-sm" data-testid="text-settlement-earned">
                   <ViewUsd value={parseFloat(endResult.earned)} />
                 </p>
               </div>
               <div className="rounded-md border p-3 text-center">
-                <p className="text-xs text-muted-foreground mb-1">Already Paid</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.alreadyPaid")}</p>
                 <p className="font-semibold text-sm" data-testid="text-settlement-paid">
                   <ViewUsd value={parseFloat(endResult.paid)} />
                 </p>
@@ -154,7 +155,7 @@ export function FactoryWorkerEndContractDialog({
               <div
                 className={`rounded-md border p-3 text-center ${parseFloat(endResult.advances) > 0 ? "border-warning-soft-border bg-warning-soft" : ""}`}
               >
-                <p className="text-xs text-muted-foreground mb-1">Advances</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.advances")}</p>
                 <p className="font-semibold text-sm" data-testid="text-settlement-advances">
                   <ViewUsd value={parseFloat(endResult.advances)} />
                 </p>
@@ -162,7 +163,7 @@ export function FactoryWorkerEndContractDialog({
               <div
                 className={`rounded-md border p-3 text-center ${balance > 0 ? "border-warning-soft-border bg-warning-soft" : "border-success-soft-border bg-success-soft"}`}
               >
-                <p className="text-xs text-muted-foreground mb-1">Balance Owed</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.balanceOwed")}</p>
                 <p className="font-semibold text-sm" data-testid="text-settlement-balance">
                   <ViewUsd value={balance} />
                 </p>
@@ -171,19 +172,19 @@ export function FactoryWorkerEndContractDialog({
 
             {balance > 0 && (
               <div className="space-y-1">
-                <Label className="text-xs">Cash Account (for Pay Now)</Label>
+                <Label className="text-xs">{t("factory-staff.cashAccountForPay")}</Label>
                 <UnifiedAccountPicker
                   value={endCashAccountId}
                   onChange={setEndCashAccountId}
                   options={(cashAccounts ?? []).map((account) => ({ value: String(account.id), name: account.name }))}
-                  placeholder="Select cash account"
+                  placeholder={t("factory-staff.selectCashAccount")}
                   testId="select-end-cash-account"
                 />
               </div>
             )}
             <div className="flex gap-2 flex-wrap">
               <Button
-                aria-label="Back"
+                aria-label={t("factory-staff.back")}
                 variant="outline"
                 size="icon"
                 onClick={() => {
@@ -207,6 +208,7 @@ function SaveEndDateButton({
   handleEndContract,
   endSubmitting,
 }: Pick<Parameters<typeof FactoryWorkerEndContractDialog>[0], "handleEndContract" | "endSubmitting">) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Button
       className="flex-1"
@@ -214,7 +216,11 @@ function SaveEndDateButton({
       disabled={endSubmitting}
       data-testid="button-end-contract-confirm"
     >
-      {endSubmitting ? "Processing..." : "End Contract"}
+      {endSubmitting ? t("factory-staff.processing") : t("factory-staff.endContract2")}
     </Button>
   );
+}
+
+function payNowLabel(t: typeof factoryStaffText, busy: boolean, balance: number) {
+  return busy ? t("factory-staff.processing") : <ViewUsd prefix={`${t("factory-staff.payNow2")} `} value={balance} />;
 }

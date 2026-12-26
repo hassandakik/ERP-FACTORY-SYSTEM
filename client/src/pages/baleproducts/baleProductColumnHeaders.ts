@@ -1,19 +1,36 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { FactoryBaleProduct } from "@shared/schema";
+import { baleproductsText } from "@/i18n/catalog/baleproducts";
 
 type FilterRow = FactoryBaleProduct & { filterCategory?: string };
 
 export const activeBaleProductColumns = defineLoadedTableColumns(
   ["articleCode", "name", "nameAr", "category", "source", "weight", "productionPrice", "sellingPrice"] as const,
   {
-    articleCode: "Article Code",
-    name: "Name",
-    nameAr: "Arabic Name",
-    category: "Category",
-    source: "Source",
-    weight: "Wt/Bale (kg)",
-    productionPrice: "Production Price",
-    sellingPrice: "Selling Price",
+    get articleCode() {
+      return baleproductsText("baleproducts.articleCode");
+    },
+    get name() {
+      return baleproductsText("baleproducts.name");
+    },
+    get nameAr() {
+      return baleproductsText("baleproducts.arabicName");
+    },
+    get category() {
+      return baleproductsText("baleproducts.category");
+    },
+    get source() {
+      return baleproductsText("baleproducts.source");
+    },
+    get weight() {
+      return baleproductsText("baleproducts.wtBaleKg");
+    },
+    get productionPrice() {
+      return baleproductsText("baleproducts.productionPrice");
+    },
+    get sellingPrice() {
+      return baleproductsText("baleproducts.sellingPrice");
+    },
   },
   {
     articleCode: "text",
@@ -39,7 +56,20 @@ export const activeBaleProductColumns = defineLoadedTableColumns(
 
 export const hiddenBaleProductColumns = defineLoadedTableColumns(
   ["articleCode", "name", "category", "source"] as const,
-  { articleCode: "Article Code", name: "Name", category: "Category", source: "Source" },
+  {
+    get articleCode() {
+      return baleproductsText("baleproducts.articleCode");
+    },
+    get name() {
+      return baleproductsText("baleproducts.name");
+    },
+    get category() {
+      return baleproductsText("baleproducts.category");
+    },
+    get source() {
+      return baleproductsText("baleproducts.source");
+    },
+  },
   { articleCode: "text", name: "text", category: "text", source: "text" },
   {
     articleCode: (row: FilterRow) => row.articleCode || null,

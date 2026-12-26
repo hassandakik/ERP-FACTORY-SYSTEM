@@ -1,7 +1,7 @@
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useBalesHistoryDataModel.ts
 import { getErrorDetails } from "@shared/errorUtils";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -20,9 +20,12 @@ import type { BaleRow } from "./useBalesHistoryModelTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 const useView = scopedHistoryViewState("factory-bale-history");
 
 export function useBalesHistoryUiState() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { selectedCompany } = useCompany();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const recordChanges = useExistingRecordChangeAccess();
@@ -71,24 +74,7 @@ export function useBalesHistoryUiState() {
     setEditingNameId(null);
   }, [selectedCompany?.id, pageState.columnRules.state.query]);
 
-  const handleExport = async () => {
-    setExportLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (exportFrom) params.set("from", exportFrom);
-      if (exportTo) params.set("to", exportTo);
-      const url = `/api/factory/bales/stock-register.xlsx${params.toString() ? `?${params}` : ""}`;
-      await downloadFromUrl(url, {
-        fileName: exportFileName("stock register", "xlsx", { from: exportFrom, to: exportTo }),
-        preferLocalFileName: true,
-      });
-      setShowExportDialog(false);
-    } catch (err) {
-      toast({ title: "Export failed", description: getErrorDetails(err).message, variant: "destructive" });
-    } finally {
-      setExportLoading(false);
-    }
-  };
+  const handleExport = createHandleExport({ setExportLoading, exportFrom, exportTo, setShowExportDialog, toast, t });
 
   const { data: factoryAccess } = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
@@ -165,5 +151,44 @@ export function useBalesHistoryUiState() {
     setWeightEditBale,
     handleExport,
     myAccess,
+  };
+}
+
+function createHandleExport({
+  setExportLoading,
+  exportFrom,
+  exportTo,
+  setShowExportDialog,
+  toast,
+  t,
+}: {
+  setExportLoading: Dispatch<SetStateAction<boolean>>;
+  exportFrom: string;
+  exportTo: string;
+  setShowExportDialog: Dispatch<SetStateAction<boolean>>;
+  toast: ReturnType<typeof useToast>["toast"];
+  t: typeof factoryStockText;
+}) {
+  return async () => {
+    setExportLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (exportFrom) params.set("from", exportFrom);
+      if (exportTo) params.set("to", exportTo);
+      const url = `/api/factory/bales/stock-register.xlsx${params.toString() ? `?${params}` : ""}`;
+      await downloadFromUrl(url, {
+        fileName: exportFileName("stock register", "xlsx", { from: exportFrom, to: exportTo }),
+        preferLocalFileName: true,
+      });
+      setShowExportDialog(false);
+    } catch (err) {
+      toast({
+        title: t("factory-stock.exportFailed"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
+    } finally {
+      setExportLoading(false);
+    }
   };
 }

@@ -1,3 +1,4 @@
+import type { ContainerDetail } from "@/pages/factory/daybook/entry-views/types";
 /**
  * Factory Daybook entry detail modal.
  *
@@ -20,6 +21,8 @@ import { ViewEntryVoucherView } from "./ViewEntryVoucherView";
 import { ViewEntryBaleStockSection } from "./ViewEntryBaleStockSection";
 import { ViewEntryOffloadRawStockSection } from "./ViewEntryOffloadRawStockSection";
 import { ViewEntryTransactionDetailsSection } from "./ViewEntryTransactionDetailsSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog, FactoryBooksMessage } from "@/i18n/catalog/factory-books";
 
 interface ViewEntryModalProps {
   entry: DaybookEntry;
@@ -43,6 +46,7 @@ function ViewEntryDetails({
   onNavigate,
   formatDisplayDate,
 }: ViewEntryModalProps & { m: ReturnType<typeof useViewEntryModalModel> }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const {
     isVoucherBacked,
     isContainerImport,
@@ -163,19 +167,16 @@ function ViewEntryDetails({
       <div className="space-y-4">
         <div className="rounded-md border p-4 space-y-2">
           {!c && metaContainerId ? (
-            <LoadingState title="Loading container details…" className="min-h-0 border-0 bg-transparent p-0 sm:p-0" />
+            <LoadingState
+              title={t("factory-books.loadingContainerDetails")}
+              className="min-h-0 border-0 bg-transparent p-0 sm:p-0"
+            />
           ) : c ? (
-            <div className="flex items-start justify-between gap-2 flex-wrap">
-              <div>
-                <p className="font-semibold text-base">{c.containerNumber}</p>
-                {c.supplierName && <p className="text-xs text-muted-foreground">Supplier: {c.supplierName}</p>}
-              </div>
-              <OpenContainerButton containerId={metaContainerId} onClose={onClose} onNavigate={onNavigate} />
-            </div>
+            <SupplierSection c={c} metaContainerId={metaContainerId} onClose={onClose} onNavigate={onNavigate} />
           ) : null}
         </div>
         <div className="rounded-md border px-4 py-3 space-y-1">
-          <p className="text-xs text-muted-foreground">Commission Amount</p>
+          <p className="text-xs text-muted-foreground">{t("factory-books.commissionAmount")}</p>
           <DaybookEntryAmount entry={entry} />
           {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
         </div>
@@ -185,9 +186,9 @@ function ViewEntryDetails({
       <>
         <DialogHeader>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <DialogTitle>Commission</DialogTitle>
+            <DialogTitle>{t("factory-books.commission")}</DialogTitle>
             <Badge variant={badgeVariant} className={badgeClass}>
-              Commission
+              {t("factory-books.commission")}
             </Badge>
           </div>
           <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
@@ -209,9 +210,9 @@ function ViewEntryDetails({
       <>
         <DialogHeader>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <DialogTitle>Other Charge</DialogTitle>
+            <DialogTitle>{t("factory-books.otherCharge")}</DialogTitle>
             <Badge variant={badgeVariant} className={badgeClass}>
-              Other Charge
+              {t("factory-books.otherCharge")}
             </Badge>
           </div>
           <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
@@ -223,7 +224,9 @@ function ViewEntryDetails({
                 <div>
                   <p className="font-semibold text-base">{c.supplierName || c.containerNumber}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Container: <span className="font-mono">{c.containerNumber}</span>
+                    {tNode("factory-books.container", {
+                      containerNumber: <span className="font-mono">{c.containerNumber}</span>,
+                    })}
                   </p>
                 </div>
                 <OpenContainerButton containerId={entry.referenceId} onClose={onClose} onNavigate={onNavigate} />
@@ -231,7 +234,7 @@ function ViewEntryDetails({
             </div>
           )}
           <div className="rounded-md border px-4 py-3 space-y-1">
-            <p className="text-xs text-muted-foreground">Amount</p>
+            <p className="text-xs text-muted-foreground">{t("factory-books.amount2")}</p>
             <DaybookEntryAmount entry={entry} />
             {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
           </div>
@@ -265,9 +268,11 @@ function renderEntryModal(
     <>
       <DialogHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <DialogTitle>Waste Disposal</DialogTitle>
+          <DialogTitle>
+            <FactoryBooksMessage k="factory-books.wasteDisposal" />
+          </DialogTitle>
           <Badge variant={badgeVariant} className={badgeClass}>
-            Waste Disposal
+            <FactoryBooksMessage k="factory-books.wasteDisposal" />
           </Badge>
         </div>
         <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
@@ -279,10 +284,39 @@ function renderEntryModal(
           </div>
         )}
         <div className="rounded-md border px-4 py-3">
-          <p className="text-xs text-muted-foreground">Written Off Value</p>
+          <p className="text-xs text-muted-foreground">
+            <FactoryBooksMessage k="factory-books.writtenOffValue" />
+          </p>
           <DaybookEntryAmount entry={entry} />
         </div>
       </div>
     </>
+  );
+}
+
+function SupplierSection({
+  c,
+  metaContainerId,
+  onClose,
+  onNavigate,
+}: {
+  c: ContainerDetail;
+  metaContainerId: number | undefined;
+  onClose: () => void;
+  onNavigate: (path: string) => void;
+}) {
+  const { tNode } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <div className="flex items-start justify-between gap-2 flex-wrap">
+      <div>
+        <p className="font-semibold text-base">{c.containerNumber}</p>
+        {c.supplierName && (
+          <p className="text-xs text-muted-foreground">
+            {tNode("factory-books.supplier", { supplierName: c.supplierName })}
+          </p>
+        )}
+      </div>
+      <OpenContainerButton containerId={metaContainerId} onClose={onClose} onNavigate={onNavigate} />
+    </div>
   );
 }

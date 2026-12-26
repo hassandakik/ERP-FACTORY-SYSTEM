@@ -1,11 +1,13 @@
 // Extracted from ./TransferWhatsAppSection.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
 
 interface CompanyWaSetting {
   companyId: number;
@@ -31,7 +33,21 @@ export interface LocationItem {
   transferWaGroupChatId?: string | null;
 }
 
+async function saveLocationTransferGroup({
+  id,
+  name,
+  transferWaGroupChatId,
+}: {
+  id: number;
+  name: string;
+  transferWaGroupChatId: string | null;
+}) {
+  const res = await apiRequest("PATCH", `/api/locations/${id}`, { name, transferWaGroupChatId });
+  return res.json();
+}
+
 export function useTransferWhatsAppState() {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   const { toast } = useToast();
   const [expanded, setExpanded] = useState(false);
   const [chatsLoading, setChatsLoading] = useState(false);
@@ -62,7 +78,11 @@ export function useTransferWhatsAppState() {
       const data = (await res.json()) as GreenChat[];
       setChats(data.filter((c) => c.type === "group" || String(c.id).endsWith("@g.us")));
     } catch (e) {
-      toast({ title: "Could not load chats", description: getErrorDetails(e).message, variant: "destructive" });
+      toast({
+        title: t("settings-whatsapp.couldNotLoadChats"),
+        description: getErrorDetails(e).message,
+        variant: "destructive",
+      });
     } finally {
       setChatsLoading(false);
     }
@@ -73,33 +93,26 @@ export function useTransferWhatsAppState() {
     try {
       await apiRequest("PATCH", `/api/git/transfer-wa-settings/${companyId}`, { groupChatId });
       void queryClient.invalidateQueries({ queryKey: ["/api/git/transfer-wa-settings"] });
-      toast({ title: "Saved", description: `Transfer WA group updated for company.` });
+      toast({ title: t("settings-whatsapp.saved"), description: t("settings-whatsapp.transferWaGroupUpdated") });
     } catch (e) {
-      toast({ title: "Save failed", description: getErrorDetails(e).message, variant: "destructive" });
+      toast({
+        title: t("settings-whatsapp.saveFailed"),
+        description: getErrorDetails(e).message,
+        variant: "destructive",
+      });
     } finally {
       setSavingCompany(null);
     }
   }
 
-  const saveLocGroupMutation = useMutation({
-    mutationFn: async ({
-      id,
-      name,
-      transferWaGroupChatId,
-    }: {
-      id: number;
-      name: string;
-      transferWaGroupChatId: string | null;
-    }) => {
-      const res = await apiRequest("PATCH", `/api/locations/${id}`, { name, transferWaGroupChatId });
-      return res.json();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
-      toast({ title: "Saved", description: `Transfer group updated for location.` });
+  const saveLocGroupMutation = useSaveAction({
+    mutationFn: saveLocationTransferGroup,
+    invalidate: [[API.locations.list.path]],
+    success: { title: t("settings-whatsapp.saved"), description: t("settings-whatsapp.transferGroupUpdatedFor") },
+    onSaved: () => {
       setLocDialogOpen(false);
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("settings-whatsapp.saveFailed"),
   });
 
   function openLocDialog(loc: LocationItem) {

@@ -2,6 +2,7 @@
 import FactoryDispatchOrderFinancialReview from "./FactoryDispatchOrderFinancialReview";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { DispatchOrderReconciliation } from "@/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export function buildSelectedId({
   selectedId,
@@ -27,7 +28,7 @@ export function buildSelectedId({
           financialReconciliation.isError
             ? financialReconciliation.error instanceof Error
               ? financialReconciliation.error.message
-              : "Financial reconciliation unavailable"
+              : factoryLoadingText("factory-loading.financialReconciliationUnavail")
             : null
         }
         orderId={orderId}

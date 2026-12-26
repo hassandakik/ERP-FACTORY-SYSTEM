@@ -2,6 +2,7 @@ import type { TemplateSection, TemplateWorksheet } from "@shared/reportBuilder/t
 import { worksheetFormattingSchema, type ImportedStyleSample } from "@shared/reportBuilder/worksheetFormatting";
 import { validateStyleSampleWidth } from "@shared/reportBuilder/importReview";
 import { parseOrExplain } from "./editorModel";
+import { reportBuilderText } from "@/i18n/catalog/report-builder";
 
 /** Raw text inputs of the original-Excel style sample form. */
 export interface StyleSampleDraft {
@@ -106,10 +107,11 @@ export function buildImportedFormatting({ sheet, section, draft }: ImportedForma
   const grid = isGridSection(section);
   const sample = buildStyleSample(section.key, draft, grid);
   if (!validateStyleSampleWidth(sample, sectionOutputWidth(section)))
-    throw Error("Source column mapping must match output width");
-  if (requiredRowsMissing(section, sample, grid)) throw Error("Complete the required sample rows");
+    throw Error(reportBuilderText("report-builder.sourceColumnMappingMust"));
+  if (requiredRowsMissing(section, sample, grid))
+    throw Error(reportBuilderText("report-builder.completeTheRequiredSample"));
   if (current && current.sourceSheet !== draft.sourceSheet && current.samples.some((s) => s.sectionKey !== section.key))
-    throw Error("Changing the source sheet requires reviewing all samples in advanced formatting");
+    throw Error(reportBuilderText("report-builder.changingTheSourceSheet"));
   return parseOrExplain(worksheetFormattingSchema, {
     ...sheet.formatting,
     imported: {

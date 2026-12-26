@@ -1,3 +1,4 @@
+import type { WorkerRow } from "@/pages/factory/factoryattendance/types";
 // Extracted from ./FactoryAttendanceCardSection.tsx
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -5,6 +6,8 @@ import type { AttendanceStatus } from "../factoryattendance/types";
 import { STATUS_COLORS, STATUS_OPTIONS } from "../factoryattendance/utils";
 import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function FactoryAttendanceCardSectionContent({
   attendanceMap,
@@ -36,6 +39,7 @@ export function FactoryAttendanceCardSectionContent({
   >,
   "attendanceMap" | "notesMap" | "setNotes" | "setStatus" | "visibleWorkers" | "workers"
 >) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <>
       {/* Desktop table */}
@@ -91,7 +95,7 @@ export function FactoryAttendanceCardSectionContent({
                   <td className="px-4 py-2">
                     <Input
                       data-testid={`input-notes-${worker.id}`}
-                      placeholder="Optional notes"
+                      placeholder={t("factory-staff.optionalNotes")}
                       value={notesMap[worker.id] ?? ""}
                       onChange={(e) => setNotes(worker.id, e.target.value)}
                       className="attendance-notes-input h-9 rounded-lg bg-background/70 text-xs"
@@ -121,14 +125,7 @@ export function FactoryAttendanceCardSectionContent({
                   <p className="font-medium text-sm" dir="auto" data-testid={`text-worker-name-mobile-${worker.id}`}>
                     {worker.fullName}
                   </p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                    {worker.employeeCode && (
-                      <span className="font-mono" data-testid={`text-worker-code-mobile-${worker.id}`}>
-                        {worker.employeeCode}
-                      </span>
-                    )}
-                    {(worker.position || worker.department) && <span>{worker.position || worker.department}</span>}
-                  </div>
+                  <WorkerCodeMobileSection worker={worker} />
                 </div>
                 <span className="text-xs text-muted-foreground shrink-0">{idx + 1}</span>
               </div>
@@ -151,7 +148,7 @@ export function FactoryAttendanceCardSectionContent({
               </Select>
               <Input
                 data-testid={`input-notes-mobile-${worker.id}`}
-                placeholder="Notes (optional)"
+                placeholder={t("factory-staff.notesOptional")}
                 value={notesMap[worker.id] ?? ""}
                 onChange={(e) => setNotes(worker.id, e.target.value)}
                 className="attendance-notes-input h-9 rounded-lg bg-background/70 text-xs"
@@ -166,15 +163,29 @@ export function FactoryAttendanceCardSectionContent({
 }
 
 function AttendanceTableHeader() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <thead className="sticky top-0 z-30 bg-muted">
       <tr className="border-b border-border/60">
         <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
-        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">Code</th>
-        <th className="text-start px-4 py-2 font-medium text-muted-foreground">Worker Name</th>
-        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-44">Status</th>
-        <th className="text-start px-4 py-2 font-medium text-muted-foreground">Notes</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">{t("factory-staff.code")}</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground">{t("factory-staff.workerName")}</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-44">{t("factory-staff.status")}</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground">{t("factory-staff.notes")}</th>
       </tr>
     </thead>
+  );
+}
+
+function WorkerCodeMobileSection({ worker }: { worker: WorkerRow }) {
+  return (
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      {worker.employeeCode && (
+        <span className="font-mono" data-testid={`text-worker-code-mobile-${worker.id}`}>
+          {worker.employeeCode}
+        </span>
+      )}
+      {(worker.position || worker.department) && <span>{worker.position || worker.department}</span>}
+    </div>
   );
 }

@@ -4,6 +4,8 @@ import type { BonusSheetDay } from "@/pages/factory/productiontargets/Production
 import type { BonusSheetWorker } from "@/pages/factory/productiontargets/ProductionBonusWeeklySheetLinkedDailyProgressHelpers";
 import type { ReactNode } from "react";
 import type { useProductionBonusWeeklySheetState } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 export function ProductionBonusWeeklySheetDayCell({
   span,
   day,
@@ -27,6 +29,7 @@ export function ProductionBonusWeeklySheetDayCell({
   renderDayActions: ((workerId: number, date: string) => ReactNode) | undefined;
   visibleWorkers: ReturnType<typeof useProductionBonusWeeklySheetState>["visibleWorkers"];
 }) {
+  const { tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <td
       rowSpan={span}
@@ -49,27 +52,13 @@ export function ProductionBonusWeeklySheetDayCell({
             </div>
             {renderBonusProgress(achieved, day, percent)}
           </div>
-          {day.target > 0 && (
-            <div
-              role="progressbar"
-              aria-label={String(percent) + "% of daily target"}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
-              className="h-2 w-full overflow-hidden rounded-full bg-muted"
-            >
-              <div
-                className={"h-full rounded-full " + (achieved ? "bg-success-soft-foreground" : "bg-primary")}
-                style={{ width: percent + "%" }}
-              />
-            </div>
-          )}
+          {day.target > 0 && <OfDailyTargetSection percent={percent} achieved={achieved} />}
           <div className="[overflow-wrap:anywhere] text-sm font-medium text-muted-foreground" title={day.category}>
             {day.category || "—"}
           </div>
           {day.linkedMemberIds.length > 1 && (
             <div className="text-xs font-semibold text-violet-600 dark:text-violet-300">
-              Shared daily target · {day.linkedMemberIds.length} workers
+              {tNode("factory-production.sharedDailyTargetWorkers", { count: day.linkedMemberIds.length })}
             </div>
           )}
           {issue && (
@@ -105,10 +94,29 @@ export function ProductionBonusWeeklySheetDayCell({
   );
 }
 
+function OfDailyTargetSection({ percent, achieved }: { percent: number; achieved: boolean }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div
+      role="progressbar"
+      aria-label={t("factory-production.ofDailyTarget", { percent: String(String(percent)) })}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      className="h-2 w-full overflow-hidden rounded-full bg-muted"
+    >
+      <div
+        className={"h-full rounded-full " + (achieved ? "bg-success-soft-foreground" : "bg-primary")}
+        style={{ width: percent + "%" }}
+      />
+    </div>
+  );
+}
+
 function renderBonusProgress(achieved: boolean, day: BonusSheetDay & { linkedMemberIds: number[] }, percent: number) {
   return achieved ? (
     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground">
-      <Check className="h-4 w-4" strokeWidth={3} aria-label="Target met" />
+      <Check className="h-4 w-4" strokeWidth={3} aria-label={factoryProductionText("factory-production.targetMet")} />
     </span>
   ) : (
     <span className="text-sm font-medium tabular-nums text-muted-foreground">

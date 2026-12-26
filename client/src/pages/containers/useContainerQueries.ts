@@ -5,6 +5,7 @@ import { useErpCostFields } from "@/hooks/useErpCostFields";
 import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 import type { SpContainerWithLines } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { containersText } from "@/i18n/catalog/containers";
 
 interface SelectedCompany {
   id: number;
@@ -28,10 +29,10 @@ export function useContainerQueries(selectedCompany: SelectedCompany | null | un
       const response = await fetch("/api/containers/active", { credentials: "include" });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || "Unable to load container list");
+        throw new Error(body.message || containersText("containers.unableToLoadContainer"));
       }
       const data: unknown = await response.json();
-      if (!Array.isArray(data)) throw new Error("Container API returned an invalid list");
+      if (!Array.isArray(data)) throw new Error(containersText("containers.containerApiReturnedAn"));
       return data as Container[];
     },
     staleTime: 0,
@@ -47,10 +48,10 @@ export function useContainerQueries(selectedCompany: SelectedCompany | null | un
       const response = await fetch("/api/sp/containers", { credentials: "include" });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw new Error(body?.message || "Unable to load Supplier Partner containers");
+        throw new Error(body?.message || containersText("containers.unableToLoadSupplier"));
       }
       const data: unknown = await response.json();
-      if (!Array.isArray(data)) throw new Error("Supplier Partner container API returned an invalid list");
+      if (!Array.isArray(data)) throw new Error(containersText("containers.supplierPartnerContainerApi"));
       return data as SpContainerWithLines[];
     },
     enabled: !!selectedCompany?.id && isSupplierPartner,

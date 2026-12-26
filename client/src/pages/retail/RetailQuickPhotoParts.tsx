@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { uploadRetailPhoto } from "./retailPhotoUpload";
 import { MAX_VARIANT_IMAGES, type RetailVariant } from "./retailInventoryTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 export type Placement = "overlay" | "inline";
 
@@ -31,7 +31,7 @@ export async function appendVariantPhoto(productId: number, variantId: number, f
   const url = await uploadRetailPhoto(file);
   const match = /^\/api\/retail\/media\/(\d+)$/.exec(url);
   const fileId = Number(match?.[1]);
-  if (!Number.isSafeInteger(fileId) || fileId <= 0) throw new Error("Invalid uploaded image reference");
+  if (!Number.isSafeInteger(fileId) || fileId <= 0) throw new Error(retailText("retail.invalidUploadedImageReference"));
   await apiRequest("PATCH", `/api/retail/products/${productId}`, {
     appendPhoto: { variantId, fileId, makeMain },
   });
@@ -87,7 +87,7 @@ export function QuickPhotoTrigger({
         )}
         disabled={busy || Boolean(unavailable)}
         aria-label={t("retail.retailQuickPhotoButton.addPhoto")}
-        title={unavailable ?? "Take or upload photo"}
+        title={unavailable ?? t("retail.takeOrUploadPhoto")}
         onClick={onOpen}
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-5 w-5" />}
@@ -226,7 +226,7 @@ export function QuickPhotoFooter({
         {t("retail.retailQuickPhotoButton.cancel")}
       </Button>
       <Button type="button" disabled={saveDisabled} onClick={onSave}>
-        {busy ? "Saving…" : "Save photo"}
+        {busy ? t("retail.saving") : t("retail.savePhoto")}
       </Button>
     </DialogFooter>
   );

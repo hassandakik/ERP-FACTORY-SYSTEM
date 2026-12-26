@@ -106,6 +106,91 @@ export function monochromeBaleLogo(pixels: ImageData): void {
   }
 }
 
+/** Transparent or near-white: what a logo file has around the drawing itself. */
+function isBlankPixel(data: Uint8ClampedArray, i: number): boolean {
+  return data[i + 3] < 16 || (data[i] >= 244 && data[i + 1] >= 244 && data[i + 2] >= 244);
+}
+
+function inkBounds({ data, width, height }: ImageData) {
+  let [left, right, top, bottom] = [width, -1, height, -1];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (isBlankPixel(data, (y * width + x) * 4)) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  return { left, right, top, bottom, inkWidth: right - left + 1, inkHeight: bottom - top + 1 };
+}
+
+/** Clears only the near-white background connected to the outer border; white details enclosed in the logo stay. */
+function clearExteriorBackground({ data, width: w, height: h }: ImageData): void {
+  const [visited, queue] = [new Uint8Array(w * h), new Int32Array(w * h)];
+  let [read, write] = [0, 0];
+  const visit = (index: number) => {
+    if (visited[index]) return;
+    visited[index] = 1;
+    if (isBlankPixel(data, index * 4)) {
+      data[index * 4 + 3] = 0;
+      queue[write++] = index;
+    }
+  };
+  for (let x = 0; x < w; x++) {
+    visit(x);
+    visit((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y++) {
+    visit(y * w);
+    visit(y * w + w - 1);
+  }
+  while (read < write) {
+    const index = queue[read++];
+    const [x, y] = [index % w, Math.floor(index / w)];
+    if (x > 0) visit(index - 1);
+    if (x + 1 < w) visit(index + 1);
+    if (y > 0) visit(index - w);
+    if (y + 1 < h) visit(index + w);
+  }
+}
+
+/** The picture ready for a label, "" to keep the original, or null when this browser gives no canvas. */
+function trimmedArtwork(doc: Document, img: HTMLImageElement, monochrome: boolean): string | null {
+  const scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+  const width = Math.max(1, Math.round(img.naturalWidth * scale));
+  const height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const canvas = doc.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, width, height);
+  const image = ctx.getImageData(0, 0, width, height);
+  const { inkWidth, inkHeight, ...ink } = inkBounds(image);
+  // Only trim a clearly padded image, not a tightly framed logo.
+  if (inkWidth < 12 || inkHeight < 12 || (inkWidth > width * 0.85 && inkHeight > height * 0.85)) {
+    if (!monochrome) return "";
+    monochromeBaleLogo(image);
+    ctx.putImageData(image, 0, 0);
+    return canvas.toDataURL("image/png");
+  }
+  const pad = Math.max(1, Math.ceil(Math.max(inkWidth, inkHeight) * 0.025));
+  const left = Math.max(0, ink.left - pad);
+  const top = Math.max(0, ink.top - pad);
+  const cropped = doc.createElement("canvas");
+  cropped.width = Math.min(width - 1, ink.right + pad) - left + 1;
+  cropped.height = Math.min(height - 1, ink.bottom + pad) - top + 1;
+  const output = cropped.getContext("2d");
+  if (!output) return null;
+  output.drawImage(canvas, left, top, cropped.width, cropped.height, 0, 0, cropped.width, cropped.height);
+  const pixels = output.getImageData(0, 0, cropped.width, cropped.height);
+  clearExteriorBackground(pixels);
+  if (monochrome) monochromeBaleLogo(pixels);
+  output.putImageData(pixels, 0, 0);
+  return cropped.toDataURL("image/png");
+}
+
 /**
  * Remove only exterior empty white/transparent padding from uploaded banner
  * artwork. Older wide A4 banners may contain a small centered circular logo.
@@ -126,97 +211,12 @@ export function trimBaleLabelArtwork(doc: Document, root: ParentNode = doc): voi
       if (cached) img.src = cached;
       continue;
     }
-    const remember = (value: string) => {
-      cache.set(localKey, value);
-      cacheLabelArtwork(source, mode, value);
-    };
     try {
-      const scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
-      const width = Math.max(1, Math.round(img.naturalWidth * scale));
-      const height = Math.max(1, Math.round(img.naturalHeight * scale));
-      const canvas = doc.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (!ctx) continue;
-      ctx.drawImage(img, 0, 0, width, height);
-      const image = ctx.getImageData(0, 0, width, height);
-      const { data } = image;
-      const blank = (i: number) => data[i + 3] < 16 || (data[i] >= 244 && data[i + 1] >= 244 && data[i + 2] >= 244);
-      let [left, right, top, bottom] = [width, -1, height, -1];
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          if (!blank((y * width + x) * 4)) {
-            left = Math.min(left, x);
-            right = Math.max(right, x);
-            top = Math.min(top, y);
-            bottom = Math.max(bottom, y);
-          }
-        }
-      }
-      const [inkWidth, inkHeight] = [right - left + 1, bottom - top + 1];
-      // Only trim a clearly padded image, not a tightly framed logo.
-      if (inkWidth < 12 || inkHeight < 12 || (inkWidth > width * 0.85 && inkHeight > height * 0.85)) {
-        if (monochrome) {
-          monochromeBaleLogo(image);
-          ctx.putImageData(image, 0, 0);
-          const result = canvas.toDataURL("image/png");
-          remember(result);
-          img.src = result;
-        } else {
-          remember("");
-        }
-        continue;
-      }
-      const pad = Math.max(1, Math.ceil(Math.max(inkWidth, inkHeight) * 0.025));
-      left = Math.max(0, left - pad);
-      right = Math.min(width - 1, right + pad);
-      top = Math.max(0, top - pad);
-      bottom = Math.min(height - 1, bottom + pad);
-      const cropped = doc.createElement("canvas");
-      cropped.width = right - left + 1;
-      cropped.height = bottom - top + 1;
-      const output = cropped.getContext("2d");
-      if (!output) continue;
-      output.drawImage(canvas, left, top, cropped.width, cropped.height, 0, 0, cropped.width, cropped.height);
-      // Clear only the exterior near-white background connected to the outer
-      // border; keep white details enclosed inside the logo itself.
-      const pixels = output.getImageData(0, 0, cropped.width, cropped.height);
-      const { width: w, height: h } = cropped;
-      const [visited, queue] = [new Uint8Array(w * h), new Int32Array(w * h)];
-      let [read, write] = [0, 0];
-      const visit = (index: number) => {
-        if (visited[index]) return;
-        visited[index] = 1;
-        const i = index * 4;
-        const d = pixels.data;
-        if (d[i + 3] < 16 || (d[i] >= 244 && d[i + 1] >= 244 && d[i + 2] >= 244)) {
-          d[i + 3] = 0;
-          queue[write++] = index;
-        }
-      };
-      for (let x = 0; x < w; x++) {
-        visit(x);
-        visit((h - 1) * w + x);
-      }
-      for (let y = 0; y < h; y++) {
-        visit(y * w);
-        visit(y * w + w - 1);
-      }
-      while (read < write) {
-        const index = queue[read++];
-        const x = index % w,
-          y = Math.floor(index / w);
-        if (x > 0) visit(index - 1);
-        if (x + 1 < w) visit(index + 1);
-        if (y > 0) visit(index - w);
-        if (y + 1 < h) visit(index + w);
-      }
-      if (monochrome) monochromeBaleLogo(pixels);
-      output.putImageData(pixels, 0, 0);
-      const result = cropped.toDataURL("image/png");
-      remember(result);
-      img.src = result;
+      const result = trimmedArtwork(doc, img, monochrome);
+      if (result === null) continue;
+      cache.set(localKey, result);
+      cacheLabelArtwork(source, mode, result);
+      if (result) img.src = result;
     } catch {
       // Cross-origin/unsupported canvas: use the original unmodified artwork.
       cache.set(localKey, "");

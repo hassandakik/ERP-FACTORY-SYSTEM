@@ -1,13 +1,13 @@
+import { z } from "zod";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { numberText, requiredChoice } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { ViewUsd } from "@/components/ViewUsd";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/formatNumber";
-import { labelled } from "../shared/factoryA11yProps";
 import type { MixBatchRow } from "./MixBatchList";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText, FactoryRawMessage } from "@/i18n/catalog/factory-raw";
 
 interface AddToBatchPayload {
   batchId: number;
@@ -15,6 +15,9 @@ interface AddToBatchPayload {
   weightKg: string;
   costPerKg: string;
 }
+
+const addToBatchSchema = z.object({ batchId: requiredChoice(), weightKg: numberText(), costPerKg: numberText() });
+const EMPTY_VALUES = { batchId: "", weightKg: "", costPerKg: "" };
 
 interface MutationLike<TVars> {
   isPending: boolean;
@@ -45,104 +48,88 @@ export function AddToBatchDialog({
   addToBatchMutation,
   wrapAdminAction,
 }: AddToBatchDialogProps) {
-  const [addToBatchTargetId, setAddToBatchTargetId] = useState("");
-  const [addToBatchKg, setAddToBatchKg] = useState("");
-  const [addToBatchCost, setAddToBatchCost] = useState("");
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  const form = useFormDialogForm(addToBatchSchema, EMPTY_VALUES);
+
   if (!addToBatchSource) return null;
 
   const activeBatches =
     mixBatches?.filter((b) => b.status === "ACTIVE" || b.status === "OPEN" || b.status === "CARRY_FORWARD") ?? [];
-
-  const handleSubmit = () => {
-    addToBatchMutation.mutate({
-      batchId: parseInt(addToBatchTargetId),
-      supplierId: addToBatchSource.supplierId,
-      weightKg: addToBatchKg,
-      costPerKg: addToBatchCost,
-    });
-  };
-
-  const canSubmit = !!addToBatchTargetId && !!addToBatchKg && !!addToBatchCost && !addToBatchMutation.isPending;
+  const freeKg = formatNumber(parseFloat(addToBatchSource.remainingKg));
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add to Batch</DialogTitle>
-          <DialogDescription>
-            {`Stock from ${addToBatchSource.supplierName} — ${formatNumber(parseFloat(addToBatchSource.remainingKg))} kg free`}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <TargetBatchSelect {...{ activeBatches, addToBatchTargetId, setAddToBatchTargetId }} />
-          <div className="space-y-2">
-            <Label>Weight to Add (kg)</Label>
-            <NumericInput
-              step="0.001"
-              placeholder={`Max ${formatNumber(parseFloat(addToBatchSource.remainingKg))} kg`}
-              value={addToBatchKg}
-              onChange={(e) => setAddToBatchKg(e.target.value)}
-              data-testid="input-add-to-batch-kg"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Cost/kg (USD)</Label>
-            <NumericInput
-              step="0.0001"
-              value={addToBatchCost}
-              onChange={(e) => setAddToBatchCost(e.target.value)}
-              {...labelled("Cost/kg (USD)", "input-add-to-batch-cost")}
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={!canSubmit}
-              onClick={() => wrapAdminAction(handleSubmit, "Add to Batch")}
-              data-testid="button-confirm-add-to-batch"
-            >
-              {addToBatchMutation.isPending ? "Adding..." : "Add to Batch"}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      title={t("factory-raw.addToBatch")}
+      description={t("factory-raw.stockFromKgFree", {
+        supplierName: String(addToBatchSource.supplierName),
+        freeKg: String(freeKg),
+      })}
+      resetValues={EMPTY_VALUES}
+      onSubmit={(values) =>
+        wrapAdminAction(
+          () =>
+            addToBatchMutation.mutate({
+              batchId: parseInt(values.batchId),
+              supplierId: addToBatchSource.supplierId,
+              weightKg: values.weightKg,
+              costPerKg: values.costPerKg,
+            }),
+          t("factory-raw.addToBatch")
+        )
+      }
+      pending={addToBatchMutation.isPending}
+      submitLabel={t("factory-raw.addToBatch")}
+      pendingLabel={t("factory-raw.adding")}
+      otherErrors="caller"
+      contentClassName="max-w-md"
+      submitTestId="button-confirm-add-to-batch"
+    >
+      <FormSelectField
+        control={form.control}
+        name="batchId"
+        label={t("factory-raw.targetBatch")}
+        required
+        testId="select-add-to-batch-target"
+        placeholder={t("factory-raw.selectBatch")}
+        options={batchOptions(activeBatches)}
+      />
+      <FormNumberField
+        control={form.control}
+        name="weightKg"
+        label={t("factory-raw.weightToAddKg")}
+        required
+        testId="input-add-to-batch-kg"
+        inputProps={{ step: "0.001", placeholder: t("factory-raw.maxKg", { freeKg: String(freeKg) }) }}
+      />
+      <FormNumberField
+        control={form.control}
+        name="costPerKg"
+        label={t("factory-raw.costKgUsd")}
+        required
+        testId="input-add-to-batch-cost"
+        inputProps={{ step: "0.0001" }}
+      />
+    </FormDialog>
   );
 }
 
-function TargetBatchSelect({
-  activeBatches,
-  addToBatchTargetId,
-  setAddToBatchTargetId,
-}: {
-  activeBatches: MixBatchRow[];
-  addToBatchTargetId: string;
-  setAddToBatchTargetId: (id: string) => void;
-}) {
-  return (
-    <div className="space-y-2">
-      <Label>Target Batch</Label>
-      <Select value={addToBatchTargetId} onValueChange={setAddToBatchTargetId}>
-        <SelectTrigger {...labelled("Target Batch", "select-add-to-batch-target")}>
-          <SelectValue placeholder="Select batch..." />
-        </SelectTrigger>
-        <SelectContent>
-          {activeBatches.map((b) => (
-            <SelectItem key={b.id} value={b.id.toString()}>
-              {b.name || b.batchCode} — {formatNumber(parseFloat(b.remainingKg))} kg @{" "}
-              <ViewUsd value={b.costPerKg} precision={4} />
-              /kg
-            </SelectItem>
-          ))}
-          {activeBatches.length === 0 && (
-            <SelectItem value="__none__" disabled>
-              No active batches
-            </SelectItem>
-          )}
-        </SelectContent>
-      </Select>
-    </div>
-  );
+function batchOptions(activeBatches: MixBatchRow[]) {
+  if (activeBatches.length === 0)
+    return [{ value: "__none__", label: factoryRawText("factory-raw.noActiveBatches"), disabled: true }];
+  return activeBatches.map((b) => ({
+    value: b.id.toString(),
+    label: (
+      <>
+        <FactoryRawMessage
+          k="factory-raw.kg"
+          params={{ name: b.name || b.batchCode, remainingKg: formatNumber(parseFloat(b.remainingKg)) }}
+        />{" "}
+        <ViewUsd value={b.costPerKg} precision={4} />
+        /kg
+      </>
+    ),
+  }));
 }

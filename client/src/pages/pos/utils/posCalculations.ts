@@ -4,6 +4,7 @@ import Decimal from "decimal.js";
 import { roundZmwLineAmount } from "@shared/posZmwMoney";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { normalizeSearchText } from "@shared/searchNormalization";
+import { posText } from "@/i18n/catalog/pos";
 
 export interface POSColumn {
   key: "itemName" | "quantity" | "rate" | "amount" | "plBale" | "totalPL" | "delete";
@@ -12,10 +13,34 @@ export interface POSColumn {
 }
 
 export const POS_COLUMNS: POSColumn[] = [
-  { key: "itemName", label: "Item", width: "flex-1" },
-  { key: "quantity", label: "Qty", width: "w-20" },
-  { key: "rate", label: "Rate", width: "w-24" },
-  { key: "amount", label: "Amt", width: "w-28" },
+  {
+    key: "itemName",
+    get label() {
+      return posText("pos.item2");
+    },
+    width: "flex-1",
+  },
+  {
+    key: "quantity",
+    get label() {
+      return posText("pos.qty");
+    },
+    width: "w-20",
+  },
+  {
+    key: "rate",
+    get label() {
+      return posText("pos.rate");
+    },
+    width: "w-24",
+  },
+  {
+    key: "amount",
+    get label() {
+      return posText("pos.amt");
+    },
+    width: "w-28",
+  },
   { key: "plBale", label: "P/L", width: "w-20" },
   { key: "totalPL", label: "T.P/L", width: "w-20" },
   { key: "delete", label: "", width: "w-12" },

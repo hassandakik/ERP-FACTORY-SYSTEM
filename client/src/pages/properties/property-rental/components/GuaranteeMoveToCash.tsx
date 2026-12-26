@@ -7,6 +7,18 @@ import { AccountSearchSelect } from "./AccountSearchSelect";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
+
+/** What moving the guarantee does to the accounts. */
+function MoveToCashEffect({ tenantPays }: { tenantPays: boolean }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
+  return (
+    <p className="text-xs text-muted-foreground">
+      {tenantPays ? t("property-rental.recoversGuaranteeReturnedBy") : t("property-rental.recordsGuaranteeReceivedDr")}
+    </p>
+  );
+}
 
 export function GuaranteeMoveToCash({
   tenantPays,
@@ -35,17 +47,16 @@ export function GuaranteeMoveToCash({
   setMoveNotes: Dispatch<SetStateAction<string>>;
   moveToCash: UseMutationResult<Response, ClientErrorLike, void, unknown>;
 }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <div className="border rounded-md p-3 space-y-3">
-      <p className="text-sm font-semibold">{tenantPays ? "Recover Guarantee" : "Move Guarantee to Cash"}</p>
-      <p className="text-xs text-muted-foreground">
-        {tenantPays
-          ? "Recovers guarantee returned by landlord: Dr Cash / Cr Security Deposits Paid"
-          : "Records guarantee received: Dr Cash Account / Cr Tenant Deposits"}
+      <p className="text-sm font-semibold">
+        {tenantPays ? t("property-rental.recoverGuarantee") : t("property-rental.moveGuaranteeToCash")}
       </p>
+      <MoveToCashEffect tenantPays={tenantPays} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <LabelledNumericInput
-          label="Amount ($)"
+          label={t("property-rental.amount2")}
           wrapperClassName=""
           step="0.01"
           value={moveAmount}
@@ -53,7 +64,7 @@ export function GuaranteeMoveToCash({
           data-testid={`input-${testIdPrefix}-guarantee-move-amount`}
         />
         <LabelledInput
-          label="Date"
+          label={t("property-rental.date")}
           wrapperClassName=""
           type="date"
           value={moveDate}
@@ -62,16 +73,16 @@ export function GuaranteeMoveToCash({
         />
         <div className="sm:col-span-2">
           <AccountSearchSelect
-            label={tenantPays ? "Cash account (received into)" : "Target Cash Account"}
+            label={tenantPays ? t("property-rental.cashAccountReceivedInto") : t("property-rental.targetCashAccount")}
             accounts={cashAccounts}
             value={moveAccountId}
             onChange={setMoveAccountId}
-            placeholder="Select cash account…"
+            placeholder={t("property-rental.selectCashAccount")}
             testId={`select-${testIdPrefix}-guarantee-move-cash`}
           />
         </div>
         <LabelledTextarea
-          label="Notes"
+          label={t("property-rental.notes")}
           wrapperClassName="sm:col-span-2"
           rows={2}
           value={moveNotes}
@@ -87,11 +98,11 @@ export function GuaranteeMoveToCash({
         >
           {moveToCash.isPending
             ? tenantPays
-              ? "Recovering…"
-              : "Moving…"
+              ? t("property-rental.recovering")
+              : t("property-rental.moving")
             : tenantPays
-              ? "Recover to Cash"
-              : "Move to Cash"}
+              ? t("property-rental.recoverToCash")
+              : t("property-rental.moveToCash")}
         </Button>
       </div>
     </div>

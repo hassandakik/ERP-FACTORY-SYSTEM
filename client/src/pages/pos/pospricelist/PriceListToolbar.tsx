@@ -79,7 +79,7 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
             className="gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
-            {model.exporting ? "Exporting…" : "Export"}
+            {model.exporting ? t("pos.exporting") : t("pos.export")}
           </Button>
         )}
       </PageHeader>
@@ -167,31 +167,6 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
     zeroQtyCount,
   } = model;
   if (!selectedLocationId) return null;
-  const renderEyeOff = () => <button
-    type="button"
-    data-testid="button-show-zero-qty"
-    aria-pressed={showZeroQty}
-    onClick={() => model.setShowZeroQty(!showZeroQty)}
-    className={cn(
-      "inline-flex items-center gap-2 h-9 px-3 rounded-md text-sm font-medium border transition-colors shrink-0",
-      showZeroQty
-        ? "bg-primary text-primary-foreground border-primary"
-        : "bg-muted/60 text-foreground border-transparent hover-elevate"
-    )}
-  >
-    {showZeroQty ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-    {showZeroQty ? "Hide 0 Qty" : "Show 0 Qty"}
-    {zeroQtyCount > 0 && (
-      <span
-        className={cn(
-          "inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-sm text-[11px] font-semibold",
-          showZeroQty ? "bg-primary-foreground/20 text-primary-foreground" : "bg-foreground/10 text-foreground"
-        )}
-      >
-        {zeroQtyCount}
-      </span>
-    )}
-  </button>;
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-b shrink-0">
       <SearchField
@@ -236,58 +211,123 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
         </Select>
       )}
       {Boolean(model.posUser) && !model.canEditPrices && (
-        renderEyeOff()
+        <ShowZeroQtyButton model={model} showZeroQty={showZeroQty} zeroQtyCount={zeroQtyCount} />
       )}
-      {canEdit && (
-        <button
-          data-testid="button-hide-zero-qty"
-          onClick={() => model.setHideZeroQty(!hideZeroQty)}
-          className={cn(
-            "inline-flex items-center gap-2 h-9 px-3 rounded-md text-sm font-medium border transition-colors shrink-0",
-            hideZeroQty
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-muted/60 text-foreground border-transparent hover-elevate"
-          )}
-        >
-          <EyeOff className="w-3.5 h-3.5" />
-          {t("pos.priceListToolbar.hide0Qty")}
-          {zeroQtyCount > 0 && (
-            <span
-              className={cn(
-                "inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-sm text-[11px] font-semibold",
-                hideZeroQty ? "bg-primary-foreground/20 text-primary-foreground" : "bg-foreground/10 text-foreground"
-              )}
-            >
-              {zeroQtyCount}
-            </span>
-          )}
-        </button>
-      )}
-      {canEdit && (
-        <button
-          data-testid="button-show-unpriced"
-          onClick={model.toggleUnpriced}
-          className={cn(
-            "inline-flex items-center gap-2 h-9 px-3 rounded-md text-sm font-medium border transition-colors shrink-0",
-            showUnpriced
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-muted/60 text-foreground border-transparent hover-elevate"
-          )}
-        >
-          <EyeOff className="w-3.5 h-3.5" />
-          {t("pos.priceListToolbar.unpriced")}
-          {unpricedCount > 0 && (
-            <span
-              className={cn(
-                "inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-sm text-[11px] font-semibold",
-                showUnpriced ? "bg-primary-foreground/20 text-primary-foreground" : "bg-foreground/10 text-foreground"
-              )}
-            >
-              {unpricedCount}
-            </span>
-          )}
-        </button>
-      )}
+      {canEdit && <HideZeroQtyButton hideZeroQty={hideZeroQty} model={model} zeroQtyCount={zeroQtyCount} />}
+      {canEdit && <UnpricedButton model={model} showUnpriced={showUnpriced} unpricedCount={unpricedCount} />}
     </div>
+  );
+}
+
+function ShowZeroQtyButton({
+  model,
+  showZeroQty,
+  zeroQtyCount,
+}: {
+  model: PosPriceListModel;
+  showZeroQty: boolean;
+  zeroQtyCount: number;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <button
+      type="button"
+      data-testid="button-show-zero-qty"
+      aria-pressed={showZeroQty}
+      onClick={() => model.setShowZeroQty(!showZeroQty)}
+      className={cn(
+        "inline-flex items-center gap-2 h-9 px-3 rounded-md text-sm font-medium border transition-colors shrink-0",
+        showZeroQty
+          ? "bg-primary text-primary-foreground border-primary"
+          : "bg-muted/60 text-foreground border-transparent hover-elevate"
+      )}
+    >
+      {showZeroQty ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+      {showZeroQty ? t("pos.hide0Qty") : t("pos.show0Qty")}
+      {zeroQtyCount > 0 && (
+        <span
+          className={cn(
+            "inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-sm text-[11px] font-semibold",
+            showZeroQty ? "bg-primary-foreground/20 text-primary-foreground" : "bg-foreground/10 text-foreground"
+          )}
+        >
+          {zeroQtyCount}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function HideZeroQtyButton({
+  hideZeroQty,
+  model,
+  zeroQtyCount,
+}: {
+  hideZeroQty: boolean;
+  model: PosPriceListModel;
+  zeroQtyCount: number;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <button
+      data-testid="button-hide-zero-qty"
+      onClick={() => model.setHideZeroQty(!hideZeroQty)}
+      className={cn(
+        "inline-flex items-center gap-2 h-9 px-3 rounded-md text-sm font-medium border transition-colors shrink-0",
+        hideZeroQty
+          ? "bg-primary text-primary-foreground border-primary"
+          : "bg-muted/60 text-foreground border-transparent hover-elevate"
+      )}
+    >
+      <EyeOff className="w-3.5 h-3.5" />
+      {t("pos.priceListToolbar.hide0Qty")}
+      {zeroQtyCount > 0 && (
+        <span
+          className={cn(
+            "inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-sm text-[11px] font-semibold",
+            hideZeroQty ? "bg-primary-foreground/20 text-primary-foreground" : "bg-foreground/10 text-foreground"
+          )}
+        >
+          {zeroQtyCount}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function UnpricedButton({
+  model,
+  showUnpriced,
+  unpricedCount,
+}: {
+  model: PosPriceListModel;
+  showUnpriced: boolean;
+  unpricedCount: number;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <button
+      data-testid="button-show-unpriced"
+      onClick={model.toggleUnpriced}
+      className={cn(
+        "inline-flex items-center gap-2 h-9 px-3 rounded-md text-sm font-medium border transition-colors shrink-0",
+        showUnpriced
+          ? "bg-primary text-primary-foreground border-primary"
+          : "bg-muted/60 text-foreground border-transparent hover-elevate"
+      )}
+    >
+      <EyeOff className="w-3.5 h-3.5" />
+      {t("pos.priceListToolbar.unpriced")}
+      {unpricedCount > 0 && (
+        <span
+          className={cn(
+            "inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-sm text-[11px] font-semibold",
+            showUnpriced ? "bg-primary-foreground/20 text-primary-foreground" : "bg-foreground/10 text-foreground"
+          )}
+        >
+          {unpricedCount}
+        </span>
+      )}
+    </button>
   );
 }

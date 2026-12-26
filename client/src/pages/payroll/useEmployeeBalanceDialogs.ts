@@ -11,7 +11,7 @@ import type { PayrollActionEnv } from "./payrollContracts";
 import type { PayrollDirectory } from "./usePayrollData";
 import { type DepositFormData, depositSchema, type WithdrawalFormData, withdrawalSchema } from "./payrollSchemas";
 import type { WithdrawalDialogProps } from "./WithdrawalDialog";
-import { payrollText as t } from "@/i18n/catalog/payroll";
+import { payrollText as t, payrollText } from "@/i18n/catalog/payroll";
 
 export interface EmployeeBalanceController {
   openDeposit: (employee: Employee) => void;
@@ -48,7 +48,7 @@ export function useEmployeeBalanceDialogs(
   const depositMutation = useMutation({
     mutationFn: async (data: DepositFormData) => {
       env.assertCanChangeRecords();
-      if (!selectedEmployee) throw new Error("No employee selected");
+      if (!selectedEmployee) throw new Error(payrollText("payroll.noEmployeeSelected"));
       return await env.apiRequest("POST", "/api/payroll/deposit-employee", {
         employeeId: selectedEmployee.id,
         amount: data.amount,
@@ -62,13 +62,13 @@ export function useEmployeeBalanceDialogs(
       setDepositDialogOpen(false);
       depositForm.reset();
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(payrollText("payroll.saveFailed")),
   });
 
   const withdrawalMutation = useMutation({
     mutationFn: async (data: WithdrawalFormData) => {
       env.assertCanChangeRecords();
-      if (!selectedEmployee) throw new Error("No employee selected");
+      if (!selectedEmployee) throw new Error(payrollText("payroll.noEmployeeSelected"));
       return await env.apiRequest("POST", "/api/payroll/withdraw-employee", {
         employeeId: selectedEmployee.id,
         amount: data.amount,
@@ -86,7 +86,7 @@ export function useEmployeeBalanceDialogs(
       setWithdrawalDialogOpen(false);
       withdrawalForm.reset();
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(payrollText("payroll.saveFailed")),
   });
 
   return {

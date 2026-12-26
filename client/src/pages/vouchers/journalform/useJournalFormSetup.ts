@@ -22,8 +22,11 @@ import type {
   Supplier,
 } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
 
 export function useJournalFormSetup(props: JournalFormProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const { voucherIdToEdit, isPOS } = props;
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
@@ -85,7 +88,7 @@ export function useJournalFormSetup(props: JournalFormProps) {
       const response = await fetch(`/api/suppliers?search=${encodeURIComponent(debouncedAccountSearch)}&limit=50`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Failed to search suppliers");
+      if (!response.ok) throw new Error(t("vouchers.failedToSearchSuppliers"));
       return response.json();
     },
   });
@@ -97,22 +100,14 @@ export function useJournalFormSetup(props: JournalFormProps) {
       const response = await fetch(`/api/customers?search=${encodeURIComponent(debouncedAccountSearch)}&limit=50`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Failed to search customers");
+      if (!response.ok) throw new Error(t("vouchers.failedToSearchCustomers"));
       return response.json();
     },
   });
   const { data: voucherToEdit } = useEditSourceQuery<JournalVoucherToEdit | undefined>({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
-    queryFn: async () => {
-      const response = await fetch(`/api/vouchers/${voucherIdToEdit}`);
-      if (!response.ok) throw new Error("Failed to fetch voucher");
-      const voucher = (await response.json()) as JournalVoucherToEdit;
-      return {
-        ...voucher,
-        notes: voucher.notes ?? voucher.description ?? null,
-      };
-    },
+    queryFn: async () => loadVoucherToEdit(voucherIdToEdit),
   });
   return {
     voucherIdToEdit,
@@ -150,5 +145,15 @@ export function useJournalFormSetup(props: JournalFormProps) {
     supplierSearchResults,
     customerSearchResults,
     voucherToEdit,
+  };
+}
+
+async function loadVoucherToEdit(voucherIdToEdit: number | null) {
+  const response = await fetch(`/api/vouchers/${voucherIdToEdit}`);
+  if (!response.ok) throw new Error(vouchersText("vouchers.failedToFetchVoucher"));
+  const voucher = (await response.json()) as JournalVoucherToEdit;
+  return {
+    ...voucher,
+    notes: voucher.notes ?? voucher.description ?? null,
   };
 }

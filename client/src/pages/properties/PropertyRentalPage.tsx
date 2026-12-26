@@ -28,8 +28,11 @@ import { PropertyRentalMobileSummary } from "./PropertyRentalMobileSummary";
 import { PropertyRentalStatCards } from "./PropertyRentalStatCards";
 import { RenameLocationGroupDialog } from "./RenameLocationGroupDialog";
 import { PropertyRentalReconciliationNote } from "./PropertyRentalReconciliationNote";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 
 export default function PropertyRentalPage(props: Props) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   const m = usePropertyRentalPageState(props);
   const {
     unitType,
@@ -93,19 +96,15 @@ export default function PropertyRentalPage(props: Props) {
     const unitsEmptyState = (
       <EmptyState
         icon={SectionIcon}
-        title={
-          unitType === "WAREHOUSE"
-            ? "No warehouses yet. Add your first unit above."
-            : "No shops yet. Add your first unit above."
-        }
+        title={unitType === "WAREHOUSE" ? t("property-rental.noWarehousesYetAdd") : t("property-rental.noShopsYetAdd")}
       />
     );
 
     const unitsState = isLoading ? (
-      <LoadingState title="Loading units…" />
+      <LoadingState title={t("property-rental.loadingUnits")} />
     ) : grouped.length === 0 && unitsQuery.isSuccess ? (
       unitHeaderFilters?.active && units.length > 0 ? (
-        <EmptyState icon={SectionIcon} title="No rental units match these filters." />
+        <EmptyState icon={SectionIcon} title={t("property-rental.noRentalUnitsMatch")} />
       ) : (
         unitsEmptyState
       )
@@ -115,23 +114,24 @@ export default function PropertyRentalPage(props: Props) {
 
   const unitsState = buildEmptyState();
 
-  const renderPropertyRentalUnitsTable = () => (unitsState || grouped.length > 0) &&
-  (phoneCards ? (
-    unitsState || (
-      <RentalUnitCards
-        landlordView={isPropertiesRental}
-        grouped={grouped}
-        selectedContractIds={selectedContractIds}
-        onToggleSelect={(contractId) => toggleSelect(contractId)}
-        onOpenUnit={setOpenUnitId}
-        onDeleteUnit={setConfirmDeleteUnitId}
-        onRenameGroup={isPropertiesRental ? openRenameGroup : undefined}
-        canRenameGroup={(groupUnits) => !!editableUnitInGroup(groupUnits)}
-      />
-    )
-  ) : (
-    <PropertyRentalUnitsTable m={m} unitsState={unitsState} />
-  ));
+  const renderPropertyRentalUnitsTable = () =>
+    (unitsState || grouped.length > 0) &&
+    (phoneCards ? (
+      unitsState || (
+        <RentalUnitCards
+          landlordView={isPropertiesRental}
+          grouped={grouped}
+          selectedContractIds={selectedContractIds}
+          onToggleSelect={(contractId) => toggleSelect(contractId)}
+          onOpenUnit={setOpenUnitId}
+          onDeleteUnit={setConfirmDeleteUnitId}
+          onRenameGroup={isPropertiesRental ? openRenameGroup : undefined}
+          canRenameGroup={(groupUnits) => !!editableUnitInGroup(groupUnits)}
+        />
+      )
+    ) : (
+      <PropertyRentalUnitsTable m={m} unitsState={unitsState} />
+    ));
   return (
     <ApiBaseCtx.Provider value={apiBase}>
       <div
@@ -166,15 +166,11 @@ export default function PropertyRentalPage(props: Props) {
         {renderInternalLeaseNotice(isPropertiesRental, units)}
         {!contractTotalsAvailable && (
           <p role="status" className="text-xs text-warning-soft-foreground">
-            A contract currency or exchange rate is unavailable. Combined totals are withheld rather than mixing
-            currencies. Individual contracts and ledger balances remain unchanged.
+            {t("property-rental.aContractCurrencyOr")}
           </p>
         )}
         {localCurrencyView && (
-          <p className="text-xs text-muted-foreground">
-            Rental viewing amounts use the current company exchange rate. Contract records, payment entry and official
-            statement exports retain their recorded currency.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("property-rental.rentalViewingAmountsUse")}</p>
         )}
         {canShowReconciliation(
           currentRole,

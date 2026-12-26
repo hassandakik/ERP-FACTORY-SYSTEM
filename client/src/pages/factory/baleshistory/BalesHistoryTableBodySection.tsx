@@ -20,6 +20,8 @@ import {
 } from "./balesHistoryA11y";
 import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 type BaleTableState = ReturnType<typeof useBalesHistoryState>;
 
@@ -31,6 +33,33 @@ function orderBaleGroups(groups: BaleTableState["groupedFiltered"], mhd: BaleTab
       uniqueStatuses: [...new Set(group.rows.map(({ bale }) => bale.status))],
     }));
 }
+
+type BalesHistoryTableBodySectionProps = Pick<
+  BaleTableState,
+  | "canChangeExistingRecords"
+  | "editingNameId"
+  | "editingNameValue"
+  | "expandedGroups"
+  | "groupedFiltered"
+  | "handleReprint"
+  | "mhd"
+  | "myAccess"
+  | "nameInputRef"
+  | "saveEditName"
+  | "selectedIds"
+  | "setDeleteConfirm"
+  | "setEditingNameId"
+  | "setEditingNameValue"
+  | "setRepackConfirm"
+  | "setReturnToStockBale"
+  | "setSelectedIds"
+  | "setWeightEditBale"
+  | "startEditName"
+  | "toggleGroup"
+  | "toggleSelect"
+  | "updateStatus"
+  | "wrapAdminAction"
+>;
 
 export function BalesHistoryTableBodySection({
   canChangeExistingRecords,
@@ -56,32 +85,8 @@ export function BalesHistoryTableBodySection({
   toggleSelect,
   updateStatus,
   wrapAdminAction,
-}: Pick<
-  BaleTableState,
-  | "canChangeExistingRecords"
-  | "editingNameId"
-  | "editingNameValue"
-  | "expandedGroups"
-  | "groupedFiltered"
-  | "handleReprint"
-  | "mhd"
-  | "myAccess"
-  | "nameInputRef"
-  | "saveEditName"
-  | "selectedIds"
-  | "setDeleteConfirm"
-  | "setEditingNameId"
-  | "setEditingNameValue"
-  | "setRepackConfirm"
-  | "setReturnToStockBale"
-  | "setSelectedIds"
-  | "setWeightEditBale"
-  | "startEditName"
-  | "toggleGroup"
-  | "toggleSelect"
-  | "updateStatus"
-  | "wrapAdminAction"
->) {
+}: BalesHistoryTableBodySectionProps) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const orderedGroups = useMemo(() => orderBaleGroups(groupedFiltered, mhd), [groupedFiltered, mhd]);
   return (
     <TableBody>
@@ -154,9 +159,11 @@ export function BalesHistoryTableBodySection({
                         )}
                       </div>
                     );
-                  const renderTableCell = () => <TableCell className="font-mono text-xs ps-6">
-                    {bale.referenceNumber || bale.baleCode || "-"}
-                  </TableCell>;
+                  const renderTableCell = () => (
+                    <TableCell className="font-mono text-xs ps-6">
+                      {bale.referenceNumber || bale.baleCode || "-"}
+                    </TableCell>
+                  );
                   return (
                     <TableRow key={bale.id} className="bg-background" data-testid={`row-bale-${bale.id}`}>
                       <TableCell className="ps-6">
@@ -184,7 +191,7 @@ export function BalesHistoryTableBodySection({
                               weightKg: bale.weightKg,
                             });
                           }}
-                          title={canChangeExistingRecords ? "Correct weight" : undefined}
+                          title={canChangeExistingRecords ? t("factory-stock.correctWeight") : undefined}
                         >
                           {formatLabelNum(bale.weightKg)}
                           {canChangeExistingRecords && (
@@ -199,7 +206,7 @@ export function BalesHistoryTableBodySection({
                           onValueChange={(val) =>
                             wrapAdminAction(
                               () => updateStatus.mutate({ id: bale.id, status: val }),
-                              "Update Bale Status"
+                              t("factory-stock.updateBaleStatus")
                             )
                           }
                         >
@@ -212,19 +219,19 @@ export function BalesHistoryTableBodySection({
                             />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="PENDING_PRESSING">Pending Pressing</SelectItem>
-                            <SelectItem value="LABEL_PRINTED">Label Printed</SelectItem>
-                            <SelectItem value="PRESSED">Pressed</SelectItem>
-                            <SelectItem value="FINALIZED">Finalized</SelectItem>
-                            <SelectItem value="IN_STOCK">In Stock</SelectItem>
-                            <SelectItem value="RESERVED">Reserved</SelectItem>
-                            <SelectItem value="SOLD">Sold</SelectItem>
-                            <SelectItem value="REPACKED">Repacked</SelectItem>
+                            <SelectItem value="PENDING_PRESSING">{t("factory-stock.pendingPressing")}</SelectItem>
+                            <SelectItem value="LABEL_PRINTED">{t("factory-stock.labelPrinted")}</SelectItem>
+                            <SelectItem value="PRESSED">{t("factory-stock.pressed")}</SelectItem>
+                            <SelectItem value="FINALIZED">{t("factory-stock.finalized")}</SelectItem>
+                            <SelectItem value="IN_STOCK">{t("factory-stock.inStock")}</SelectItem>
+                            <SelectItem value="RESERVED">{t("factory-stock.reserved")}</SelectItem>
+                            <SelectItem value="SOLD">{t("factory-stock.sold")}</SelectItem>
+                            <SelectItem value="REPACKED">{t("factory-stock.repacked")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground" data-testid={`text-last-printed-${bale.id}`}>
-                        {row.lastPrintedAt ? new Date(row.lastPrintedAt).toLocaleString() : "Never"}
+                        {row.lastPrintedAt ? new Date(row.lastPrintedAt).toLocaleString() : t("factory-stock.never")}
                       </TableCell>
                       <TableCell className="text-end">
                         <div className="flex items-center justify-end gap-1">
@@ -236,7 +243,7 @@ export function BalesHistoryTableBodySection({
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => setReturnToStockBale(row)}
-                                title="Return bale to stock"
+                                title={t("factory-stock.returnBaleToStock")}
                                 data-testid={`button-return-to-stock-${bale.id}`}
                               >
                                 <Undo2 className="h-4 w-4 text-blue-500" />
@@ -248,7 +255,7 @@ export function BalesHistoryTableBodySection({
                               variant="ghost"
                               onClick={() => setRepackConfirm(row)}
                               disabled={bale.status === "REPACKED" || bale.status === "SOLD"}
-                              title="Repack bale"
+                              title={t("factory-stock.repackBale")}
                               data-testid={`button-repack-${bale.id}`}
                             >
                               <RefreshCw className="h-4 w-4" />

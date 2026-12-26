@@ -2,14 +2,31 @@ import { Link, useLocation } from "wouter";
 import { ShoppingCart, Trash2 } from "lucide-react";
 import { useFactoryNavigationAccess } from "@/hooks/useFactoryNavigationAccess";
 import { FACTORY_SALES_DISPATCH_ROUTES } from "@/pages/factory/config/navigationPresentation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
 
 const DESTINATIONS = [
-  { label: "Factory POS", route: FACTORY_SALES_DISPATCH_ROUTES.pos, icon: ShoppingCart, testId: "switch-factory-pos" },
-  { label: "Waste Dispatch", route: FACTORY_SALES_DISPATCH_ROUTES.wasteDispatch, icon: Trash2, testId: "switch-waste-dispatch" },
+  {
+    get label() {
+      return factorySetupText("factory-setup.factoryPos");
+    },
+    route: FACTORY_SALES_DISPATCH_ROUTES.pos,
+    icon: ShoppingCart,
+    testId: "switch-factory-pos",
+  },
+  {
+    get label() {
+      return factorySetupText("factory-setup.wasteDispatch");
+    },
+    route: FACTORY_SALES_DISPATCH_ROUTES.wasteDispatch,
+    icon: Trash2,
+    testId: "switch-waste-dispatch",
+  },
 ] as const;
 
 /** Single in-page switcher for the existing, independently protected workflows. */
 export function FactorySalesDispatchSwitcher() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const [location] = useLocation();
   const { ready, canOpen } = useFactoryNavigationAccess();
   if (!ready) return null;
@@ -18,7 +35,11 @@ export function FactorySalesDispatchSwitcher() {
   if (!destinations.length) return null;
 
   return (
-    <nav aria-label="POS and waste dispatch" className="flex flex-wrap gap-1 rounded-xl border border-border/70 bg-muted/60 p-1.5" data-testid="factory-pos-dispatch-switcher">
+    <nav
+      aria-label={t("factory-setup.posAndWasteDispatch")}
+      className="flex flex-wrap gap-1 rounded-xl border border-border/70 bg-muted/60 p-1.5"
+      data-testid="factory-pos-dispatch-switcher"
+    >
       {destinations.map(({ label, route, icon: Icon, testId }) => {
         const selected = location === route;
         return (

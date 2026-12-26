@@ -15,6 +15,8 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { FileStorageNameDialog } from "./FileStorageFileDialogs";
 import { useArrivingDialogRequest, type DialogRequest } from "./useDialogRequest";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog } from "@/i18n/catalog/settings-exports";
 
 export type FolderDialogRequest =
   | { kind: "new" }
@@ -48,6 +50,7 @@ export function FileStorageFolderDialogs({ request, onFolderDeleted }: FileStora
 }
 
 function NewFolderDialog({ request }: { request: FolderRequest }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const { toast } = useToast();
   const onError = useFailureToast();
   const [open, setOpen] = useState(false);
@@ -57,31 +60,32 @@ function NewFolderDialog({ request }: { request: FolderRequest }) {
   const createFolderMutation = useMutation({
     mutationFn: async (folderName: string) => apiRequest("POST", "/api/file-folders", { name: folderName }),
     onSuccess: () => {
-      toast({ title: "Folder created" });
+      toast({ title: t("settings-exports.folderCreated") });
       setName("");
       setOpen(false);
       void queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
     },
-    onError: onError("Failed"),
+    onError: onError(t("settings-exports.failed")),
   });
 
   return (
     <FileStorageNameDialog
       open={open}
       onOpenChange={setOpen}
-      title="New Folder"
-      placeholder="Folder name"
+      title={t("settings-exports.newFolder")}
+      placeholder={t("settings-exports.folderName")}
       value={name}
       onValueChange={setName}
       onSubmit={(folderName) => createFolderMutation.mutate(folderName)}
       pending={createFolderMutation.isPending}
-      confirmLabel="Create"
+      confirmLabel={t("settings-exports.create")}
       testIds={{ input: "input-new-folder-name", confirm: "button-create-folder-confirm" }}
     />
   );
 }
 
 function RenameFolderDialog({ request }: { request: FolderRequest }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const { toast } = useToast();
   const onError = useFailureToast();
   const [open, setOpen] = useState(false);
@@ -98,26 +102,26 @@ function RenameFolderDialog({ request }: { request: FolderRequest }) {
     mutationFn: async ({ id, name: folderName }: { id: number; name: string }) =>
       apiRequest("PATCH", `/api/file-folders/${id}`, { name: folderName }),
     onSuccess: () => {
-      toast({ title: "Folder renamed" });
+      toast({ title: t("settings-exports.folderRenamed") });
       setOpen(false);
       void queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
     },
-    onError: onError("Failed"),
+    onError: onError(t("settings-exports.failed")),
   });
 
   return (
     <FileStorageNameDialog
       open={open}
       onOpenChange={setOpen}
-      title="Rename Folder"
-      placeholder="Folder name"
+      title={t("settings-exports.renameFolder")}
+      placeholder={t("settings-exports.folderName")}
       value={name}
       onValueChange={setName}
       onSubmit={(folderName) => {
         if (folderId) renameFolderMutation.mutate({ id: folderId, name: folderName });
       }}
       pending={renameFolderMutation.isPending}
-      confirmLabel="Rename"
+      confirmLabel={t("settings-exports.rename")}
       testIds={{ input: "input-rename-folder", confirm: "button-rename-folder-confirm" }}
     />
   );
@@ -130,6 +134,7 @@ function DeleteFolderDialog({
   request: FolderRequest;
   onFolderDeleted: (folderId: number) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(settingsExportsCatalog);
   const { toast } = useToast();
   const onError = useFailureToast();
   const [folderId, setFolderId] = useState<number | null>(null);
@@ -144,13 +149,13 @@ function DeleteFolderDialog({
   const deleteFolderMutation = useMutation({
     mutationFn: async (id: number) => apiRequest("DELETE", `/api/file-folders/${id}`),
     onSuccess: (_result, id) => {
-      toast({ title: "Folder deleted" });
+      toast({ title: t("settings-exports.folderDeleted") });
       setFolderId(null);
       onFolderDeleted(id);
       void queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
     },
     onError: (e: ClientErrorLike) => {
-      onError("Cannot delete")(e);
+      onError(t("settings-exports.cannotDelete"))(e);
       setFolderId(null);
     },
   });
@@ -164,15 +169,13 @@ function DeleteFolderDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete folder "{folder.name}"?</AlertDialogTitle>
+          <AlertDialogTitle>{tNode("settings-exports.deleteFolder", { name: folder.name })}</AlertDialogTitle>
           <AlertDialogDescription>
-            {folder.hasFiles
-              ? "This folder still has files. Move or delete them before removing the folder."
-              : "This folder will be permanently deleted. This cannot be undone."}
+            {folder.hasFiles ? t("settings-exports.thisFolderStillHas") : t("settings-exports.thisFolderWillBe")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("settings-exports.cancel")}</AlertDialogCancel>
           {!folder.hasFiles && (
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground"
@@ -181,7 +184,7 @@ function DeleteFolderDialog({
               }}
               data-testid="button-confirm-delete-folder"
             >
-              Delete
+              {t("settings-exports.delete")}
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

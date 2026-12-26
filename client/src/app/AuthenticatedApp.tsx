@@ -19,6 +19,7 @@ import { voidAsync } from "@/lib/voidAsync";
 import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOrderCompanySwitch } from "./RetailOrderCompanySwitch";
 import { WorkspaceFrame } from "./WorkspaceFrame";
+import { shellText } from "@/i18n/catalog/shell";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
@@ -38,9 +39,9 @@ function renderAccessDecision(
   if (decision.kind === "access-denied") {
     return <FactoryAccessRecovery onRetry={retryFactoryAccess} onLogout={handleLogout} />;
   }
-  if (decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
+  if (decision.kind === "loading") return <AppLoadingState message={shellText("shell.loadingFactoryAccess")} />;
   if (decision.kind === "bootstrap-error")
-    return <AppLoadingState message="Loading Factory access" showRecovery />;
+    return <AppLoadingState message={shellText("shell.loadingFactoryAccess")} showRecovery />;
   if (decision.kind === "redirect") return <AppWorkspaceRedirect to={decision.to} />;
   return null;
 }

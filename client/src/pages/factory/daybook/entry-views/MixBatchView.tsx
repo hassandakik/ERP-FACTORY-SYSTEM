@@ -14,6 +14,8 @@ import type { DaybookEntry, DisplayDate, MixBatchDetail, MixBatchSource, Navigat
 import { apiNumber } from "./types";
 import { ViewUsd } from "@/components/ViewUsd";
 import { MixBatchSourcesTable } from "./MixBatchSourcesTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export function MixBatchView({
   entry,
@@ -30,6 +32,7 @@ export function MixBatchView({
   mixBatchSources: MixBatchSource[];
   onNavigate: Navigate;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const mb = mixBatchDetail;
   const totalKg = mb ? apiNumber(mb.totalWeightKg || "0") : 0;
   const totalCost = mb ? apiNumber(mb.totalCost || "0") : 0;
@@ -39,8 +42,10 @@ export function MixBatchView({
     <>
       <DialogHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <DialogTitle>Mix Batch Details</DialogTitle>
-          <Badge variant="warning">{entry.txType === "MIX_BATCH_TOPUP" ? "Top-up" : "Mix Batch Created"}</Badge>
+          <DialogTitle>{t("factory-books.mixBatchDetails")}</DialogTitle>
+          <Badge variant="warning">
+            {entry.txType === "MIX_BATCH_TOPUP" ? t("factory-books.topUp") : t("factory-books.mixBatchCreated")}
+          </Badge>
         </div>
         <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
       </DialogHeader>
@@ -49,7 +54,10 @@ export function MixBatchView({
         {/* Batch summary card */}
         <div className="rounded-md border p-4 space-y-3">
           {!mb ? (
-            <LoadingState title="Loading batch details…" className="min-h-0 border-0 bg-transparent p-0 sm:p-0" />
+            <LoadingState
+              title={t("factory-books.loadingBatchDetails")}
+              className="min-h-0 border-0 bg-transparent p-0 sm:p-0"
+            />
           ) : (
             <>
               <div className="flex items-start justify-between gap-2 flex-wrap">
@@ -57,40 +65,34 @@ export function MixBatchView({
                   <p className="font-semibold text-base font-mono">{mb.batchCode}</p>
                   {mb.name && <p className="text-sm text-muted-foreground mt-0.5">{mb.name}</p>}
                   {mb.operatorUser && (
-                    <p className="text-xs text-muted-foreground mt-0.5">Operator: {mb.operatorUser}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {tNode("factory-books.operator", { operatorUser: mb.operatorUser })}
+                    </p>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="text-xs">
                     {mb.status}
                   </Badge>
-                  <Button
-                    size="sm"
-                    variant="default"
-                    onClick={() => {
-                      onClose();
-                      onNavigate(`/factory/mix-batches`);
-                    }}
-                    data-testid="button-open-mix-batch"
-                  >
-                    Open
-                  </Button>
+                  <OpenButton onClose={onClose} onNavigate={onNavigate} />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
-                  <p className="text-xs text-muted-foreground">Total Weight</p>
-                  <p className="font-semibold font-mono">{formatNumber(totalKg)} kg</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-books.totalWeight")}</p>
+                  <p className="font-semibold font-mono">
+                    {tNode("factory-books.kg3", { totalKg: formatNumber(totalKg) })}
+                  </p>
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
-                  <p className="text-xs text-muted-foreground">Total Cost</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-books.totalCost")}</p>
                   <p className="font-semibold font-mono">
                     <ViewUsd value={totalCost} precision={[0, 2]} />
                   </p>
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
-                  <p className="text-xs text-muted-foreground">Cost / kg</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-books.costKg2")}</p>
                   <p className="font-semibold font-mono">
                     <ViewUsd value={costPerKg} precision={[0, 2]} />
                   </p>
@@ -103,5 +105,22 @@ export function MixBatchView({
         <MixBatchSourcesTable mixBatchSources={mixBatchSources} />
       </div>
     </>
+  );
+}
+
+function OpenButton({ onClose, onNavigate }: { onClose: () => void; onNavigate: Navigate }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="default"
+      onClick={() => {
+        onClose();
+        onNavigate(`/factory/mix-batches`);
+      }}
+      data-testid="button-open-mix-batch"
+    >
+      {t("factory-books.open")}
+    </Button>
   );
 }

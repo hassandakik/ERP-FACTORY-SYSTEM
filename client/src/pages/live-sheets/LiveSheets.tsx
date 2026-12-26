@@ -1,7 +1,7 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,17 +24,18 @@ import { zodResolver } from "@/lib/form-resolver";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { z } from "zod";
 import { Plus, Sheet } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { AuthMe } from "@shared/apiTypes";
 import { LiveSheetsSheetList, type LiveSpreadsheet } from "./LiveSheetsSheetList";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { liveSheetsText, liveSheetsCatalog } from "@/i18n/catalog/live-sheets";
 
 const formSchema = z.object({
-  name: z.string().min(1, "Name is required"),
+  name: z.string().min(1, { error: () => liveSheetsText("live-sheets.nameIsRequired") }),
   url: z.string().url("Must be a valid URL (e.g. https://docs.google.com/...)"),
   description: z.string().optional(),
   isActive: z.boolean().default(true),
@@ -52,7 +53,7 @@ function SheetFormDialog({
   existing?: LiveSpreadsheet | null;
   isAdmin: boolean;
 }) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(liveSheetsCatalog);
   const isEdit = !!existing;
 
   const form = useForm<FormValues>({
@@ -65,19 +66,20 @@ function SheetFormDialog({
     },
   });
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (values: FormValues) => {
       if (existing) {
         return apiRequest("PATCH", `/api/live-spreadsheets/${existing.id}`, values);
       }
       return apiRequest("POST", "/api/live-spreadsheets", values);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/live-spreadsheets"] });
-      toast({ title: isEdit ? "Updated" : "Added", description: isEdit ? "Sheet link updated." : "Sheet link added." });
-      onClose();
+    invalidate: [["/api/live-spreadsheets"]],
+    success: {
+      title: isEdit ? t("live-sheets.updated") : t("live-sheets.added"),
+      description: isEdit ? t("live-sheets.sheetLinkUpdated") : t("live-sheets.sheetLinkAdded"),
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onSaved: () => onClose(),
+    errorTitle: t("live-sheets.saveFailed"),
   });
 
   const onSubmit = (values: FormValues) => mutation.mutate(values);
@@ -86,7 +88,7 @@ function SheetFormDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Sheet Link" : "Add Sheet Link"}</DialogTitle>
+          <DialogTitle>{isEdit ? t("live-sheets.editSheetLink") : t("live-sheets.addSheetLink")}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
@@ -95,9 +97,9 @@ function SheetFormDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>{t("live-sheets.name")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Weekly Sales Tracker" {...field} data-testid="input-sheet-name" />
+                    <Input placeholder={t("live-sheets.eGWeeklySales")} {...field} data-testid="input-sheet-name" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -108,7 +110,7 @@ function SheetFormDialog({
               name="url"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Google Sheet URL</FormLabel>
+                  <FormLabel>{t("live-sheets.googleSheetUrl")}</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="https://docs.google.com/spreadsheets/..."
@@ -126,11 +128,12 @@ function SheetFormDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Description <span className="text-muted-foreground text-xs">(optional)</span>
+                    {t("live-sheets.description")}{" "}
+                    <span className="text-muted-foreground text-xs">{t("live-sheets.optional")}</span>
                   </FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="What is this sheet used for?"
+                      placeholder={t("live-sheets.whatIsThisSheet")}
                       rows={2}
                       {...field}
                       data-testid="input-sheet-description"
@@ -153,19 +156,12 @@ function SheetFormDialog({
                         data-testid="switch-sheet-active"
                       />
                     </FormControl>
-                    <Label>Active (visible to all users)</Label>
+                    <Label>{t("live-sheets.activeVisibleToAll")}</Label>
                   </FormItem>
                 )}
               />
             )}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={mutation.isPending} data-testid="button-save-sheet">
-                {mutation.isPending ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
+            <SheetFormActions onClose={onClose} isSaving={mutation.isPending} />
           </form>
         </Form>
       </DialogContent>
@@ -173,8 +169,22 @@ function SheetFormDialog({
   );
 }
 
+function SheetFormActions({ onClose, isSaving }: { onClose: () => void; isSaving: boolean }) {
+  const { t } = useModuleTranslation(liveSheetsCatalog);
+  return (
+    <DialogFooter>
+      <Button type="button" variant="outline" onClick={onClose}>
+        {t("live-sheets.cancel")}
+      </Button>
+      <Button type="submit" disabled={isSaving} data-testid="button-save-sheet">
+        {isSaving ? t("live-sheets.saving") : t("live-sheets.save")}
+      </Button>
+    </DialogFooter>
+  );
+}
+
 export default function LiveSheets() {
-  const { toast } = useToast();
+  const { t, tNode } = useModuleTranslation(liveSheetsCatalog);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<LiveSpreadsheet | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<LiveSpreadsheet | null>(null);
@@ -191,14 +201,12 @@ export default function LiveSheets() {
     queryKey: ["/api/live-spreadsheets"],
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/live-spreadsheets/${id}`),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/live-spreadsheets"] });
-      toast({ title: "Deleted", description: "Sheet link removed." });
-      setDeleteTarget(null);
-    },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    invalidate: [["/api/live-spreadsheets"]],
+    success: { title: t("live-sheets.deleted"), description: t("live-sheets.sheetLinkRemoved") },
+    onSaved: () => setDeleteTarget(null),
+    errorTitle: t("live-sheets.deleteFailed"),
   });
 
   const openAdd = () => {
@@ -216,11 +224,11 @@ export default function LiveSheets() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Live Sheets" subtitle="Shared Google Sheets — click Open to view or edit the live file">
+      <PageHeader title={t("live-sheets.liveSheets")} subtitle={t("live-sheets.sharedGoogleSheetsClick")}>
         {isAdmin && (
           <Button onClick={openAdd} data-testid="button-add-sheet">
             <Plus className="w-4 h-4 me-2" />
-            Add Sheet
+            {t("live-sheets.addSheet")}
           </Button>
         )}
       </PageHeader>
@@ -232,12 +240,12 @@ export default function LiveSheets() {
           ))}
         </div>
       ) : isError && sheets.length === 0 ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-12" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("live-sheets.tryAgain")} className="py-12" />
       ) : sheets.length === 0 ? (
         <EmptyState
           icon={Sheet}
-          title="No live sheets yet"
-          description={isAdmin ? "Click Add Sheet to add a Google Sheet link" : undefined}
+          title={t("live-sheets.noLiveSheetsYet")}
+          description={isAdmin ? t("live-sheets.clickAddSheetTo") : undefined}
           className="py-12"
         />
       ) : (
@@ -249,20 +257,19 @@ export default function LiveSheets() {
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove sheet link?</AlertDialogTitle>
+            <AlertDialogTitle>{t("live-sheets.removeSheetLink")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will remove <strong>{deleteTarget?.name}</strong> from the system. The actual Google Sheet will not
-              be affected.
+              {tNode("live-sheets.thisWillRemoveFrom", { name: <strong>{deleteTarget?.name}</strong> })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("live-sheets.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-confirm-delete-sheet"
             >
-              {deleteMutation.isPending ? "Removing..." : "Remove"}
+              {deleteMutation.isPending ? t("live-sheets.removing") : t("live-sheets.remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -137,10 +137,7 @@ function CompanyTransferCompanyTransferSection() {
   const { t } = useModuleTranslation(companyTransferCatalog);
   return (
     <div className="shrink-0 border-b px-6 py-4">
-      <PageHeader
-        title={t("company-transfer.companyTransfer")}
-        subtitle="Move a balance from one company to another. The amount is removed from the source and added to the destination."
-      />
+      <PageHeader title={t("company-transfer.companyTransfer")} subtitle={t("company-transfer.moveABalanceFrom")} />
     </div>
   );
 }

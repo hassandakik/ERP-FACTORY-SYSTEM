@@ -56,7 +56,9 @@ export function OfflineAutomaticPreparationCard() {
             if (scoped) setOfflineAutoPreparationEnabled(scoped, !enabled);
           }}
         >
-          {enabled ? "Pause automatic preparation" : "Enable automatic preparation"}
+          {enabled
+            ? t("offline-workspace.pauseAutomaticPreparation")
+            : t("offline-workspace.enableAutomaticPreparation")}
         </Button>
         <Button
           size="sm"
@@ -69,7 +71,9 @@ export function OfflineAutomaticPreparationCard() {
         </Button>
       </div>
       <div className="text-xs text-muted-foreground" aria-live="polite">
-        {!unlocked ? "Prepare and unlock this device first." : (status?.detail ?? "Waiting for automatic preparation.")}
+        {!unlocked
+          ? t("offline-workspace.prepareAndUnlockThis")
+          : (status?.detail ?? t("offline-workspace.waitingForAutomaticPreparation"))}
       </div>
       {status && <AutomaticPreparationProgress status={status} />}
     </section>

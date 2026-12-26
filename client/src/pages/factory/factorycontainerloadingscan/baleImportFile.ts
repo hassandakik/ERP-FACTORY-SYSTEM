@@ -1,3 +1,5 @@
+import { labelSet } from "@/i18n/labelSet";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export type BaleImportPreviewRow = { articleCode: string; qty: number };
 
@@ -5,10 +7,13 @@ export type BaleImportParseResult =
   { mode: "refNumber"; refNumbers: string[] } | { mode: "articleCode"; rows: BaleImportPreviewRow[] };
 
 /** Toast description shown when a sheet parses to no usable rows in the detected mode. */
-export const BALE_IMPORT_EMPTY_HINT: Record<BaleImportParseResult["mode"], string> = {
-  refNumber: "Ensure the Ref / Ref Code column has values",
-  articleCode: "Ensure columns are Article Code and Qty, or use a Ref Number column for individual bale import",
-};
+export const BALE_IMPORT_EMPTY_HINT: Record<BaleImportParseResult["mode"], string> = labelSet(
+  {
+    refNumber: "factory-loading.ensureTheRefRef",
+    articleCode: "factory-loading.ensureColumnsAreArticle",
+  },
+  factoryLoadingText
+);
 
 export function baleImportRowCount(result: BaleImportParseResult): number {
   return result.mode === "refNumber" ? result.refNumbers.length : result.rows.length;

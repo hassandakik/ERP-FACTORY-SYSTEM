@@ -77,6 +77,7 @@ export function fmtSigned(n: number) {
 }
 
 export function CompanyBadge({ company }: { company?: Company }) {
+  const { t } = useModuleTranslation(accountMigrationCatalog);
   if (!company) return null;
   const typeColors: Record<string, string> = {
     erp: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
@@ -88,8 +89,8 @@ export function CompanyBadge({ company }: { company?: Company }) {
     company.companyType === "erp"
       ? "ERP"
       : company.companyType === "factory" || company.companyType === "factory_v2"
-        ? "Factory"
-        : "Properties";
+        ? t("account-migration.factory")
+        : t("account-migration.properties");
   return (
     <span
       className={`text-xs font-medium px-1.5 py-0.5 rounded-sm ${typeColors[company.companyType] ?? typeColors.erp}`}
@@ -124,7 +125,7 @@ export function AccountMultiSelect({ accounts, selectedIds, onChange, disabled }
         selectedValues={selectedIds.map(String)}
         onSelectedValuesChange={(values) => onChange(values.map(Number))}
         placeholder={t("account-migration.searchAccounts")}
-        searchPlaceholder="Search account name..."
+        searchPlaceholder={t("account-migration.searchAccountName")}
         contentClassName="w-[min(560px,calc(100vw-2rem))]"
         testId="select-accounts"
         disabled={disabled}
@@ -143,7 +144,7 @@ export function AccountMultiSelect({ accounts, selectedIds, onChange, disabled }
                   className="ms-0.5 shrink-0 text-muted-foreground hover:text-foreground"
                   data-testid={`remove-account-${id}`}
                   disabled={disabled}
-                  aria-label={t("account-migration.remove", { name: String(account.name) })}
+                  aria-label={t("account-migration.remove", { name: account.name })}
                 >
                   <X className="h-3 w-3" />
                 </button>

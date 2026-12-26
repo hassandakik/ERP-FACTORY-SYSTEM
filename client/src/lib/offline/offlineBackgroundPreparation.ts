@@ -28,6 +28,7 @@ import {
   collectRefreshRecipes,
   downloadPreparedPages,
 } from "./offlineBackgroundStatus";
+import { panelsText } from "@/i18n/catalog/panels";
 export {
   BACKGROUND_STATUS_EVENT,
   BACKGROUND_REFRESH_EVENT,
@@ -105,7 +106,7 @@ export function startOfflineBackgroundPreparation(
     if (!isOfflineAutoPreparationEnabled(actor)) {
       cancel();
       if (timer !== null) clearTimeout(timer);
-      notify("paused", "Automatic preparation paused.");
+      notify("paused", panelsText("panels.automaticPreparationPaused"));
     } else reconnect();
   };
   const onStorage = (event: StorageEvent) => {
@@ -182,11 +183,11 @@ async function runBackgroundPreparation(
   if (scheduler.stopped || scheduler.running) return;
   const canRefresh = () => foreground() && hasScope();
   if (!isOfflineAutoPreparationEnabled(actor)) {
-    notify("paused", "Automatic preparation paused.");
+    notify("paused", panelsText("panels.automaticPreparationPaused"));
     return;
   }
   if (!canRefresh()) {
-    notify("waiting", "Connect and unlock this company's offline vault to refresh data.");
+    notify("waiting", panelsText("panels.connectAndUnlockThis"));
     schedule(FAILURE_DELAY);
     return;
   }
@@ -196,7 +197,7 @@ async function runBackgroundPreparation(
   }
   const transport = getOfflineBackgroundTransport();
   if (!transport) {
-    notify("waiting", "Live transport unavailable.");
+    notify("waiting", panelsText("panels.liveTransportUnavailable"));
     schedule(FAILURE_DELAY);
     return;
   }
@@ -225,7 +226,7 @@ async function runBackgroundPreparation(
   const execute = () =>
     executeBackgroundPreparation({ actor, seeds, company, transport, abort, current, force, notify, progress });
   try {
-    notify("refreshing", "Verifying online access…");
+    notify("refreshing", panelsText("panels.verifyingOnlineAccess"));
     if (navigator.locks?.request) {
       await navigator.locks.request(
         "erp-offline-preparation:" + JSON.stringify([actor.companyId, actor.userId]),
@@ -249,7 +250,7 @@ async function runBackgroundPreparation(
     notify(summary.state, summary.detail, progress.completed, progress.known);
   } catch {
     progress.partial = true;
-    notify("partial", "Refresh interrupted; previous valid copies are retained.", progress.completed, progress.total);
+    notify("partial", panelsText("panels.refreshInterruptedPreviousVali"), progress.completed, progress.total);
   } finally {
     clearTimeout(timeout);
     if (scheduler.controller === abort) scheduler.controller = null;
@@ -282,7 +283,7 @@ async function executeBackgroundPreparation({
     progress.partial = true;
     return;
   }
-  notify("refreshing", "Updating prepared core data…");
+  notify("refreshing", panelsText("panels.updatingPreparedCoreData"));
   const core = await refreshPreparedCore(actor, company, transport, abort.signal, force);
   if (core === "revoked" || !current()) {
     progress.partial = true;

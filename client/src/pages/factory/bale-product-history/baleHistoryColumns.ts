@@ -1,6 +1,8 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { getBaleHistoryStatusLabel } from "./BaleHistoryStatusBadge";
 import type { BaleItem } from "./types";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 /** The calendar day of the Date/Time cell (it shows local time). */
 function localDay(value: string | null | undefined): string | null {
@@ -19,13 +21,16 @@ function localDay(value: string | null | undefined): string | null {
  */
 export const baleHistoryColumns = defineLoadedTableColumns(
   ["code", "reference", "weight", "status", "date"] as const,
-  {
-    code: "Bale Code",
-    reference: "Reference",
-    weight: "Weight (KG)",
-    status: "Status",
-    date: "Date/Time",
-  },
+  labelSet(
+    {
+      code: "factory-production.baleCode2",
+      reference: "factory-production.reference",
+      weight: "factory-production.weightKg",
+      status: "factory-production.status",
+      date: "factory-production.dateTime",
+    },
+    factoryProductionText
+  ),
   { code: "text", reference: "text", weight: "number", status: "text", date: "date" },
   {
     code: (bale: BaleItem) => bale.baleCode?.trim() || null,

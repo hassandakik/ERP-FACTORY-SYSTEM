@@ -1,3 +1,4 @@
+import { unifiedAccountingRolloutText } from "@/i18n/catalog/unified-accounting-rollout";
 // Extracted from ./UnifiedAccountingRollout.tsx to keep that module under the source-size cap.
 
 export type Kind = "TECHNICAL" | "SECURITY" | "FINANCE";
@@ -76,6 +77,9 @@ export const kinds: Kind[] = ["TECHNICAL", "SECURITY", "FINANCE"];
 export async function read<T>(url: string): Promise<T> {
   const response = await fetch(url, { credentials: "include" });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.message ?? "Rollout report unavailable");
+  if (!response.ok)
+    throw new Error(
+      result.message ?? unifiedAccountingRolloutText("unified-accounting-rollout.rolloutReportUnavailable")
+    );
   return result as T;
 }

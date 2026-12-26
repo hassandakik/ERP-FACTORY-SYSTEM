@@ -1,11 +1,10 @@
+import { ProductionTargetCategoryRow } from "./ProductionTargetCategoryRow";
+import { ProductionTargetWorkerRow } from "./ProductionTargetWorkerRow";
 // Extracted from ./FactoryProductionTargets.tsx to keep that module under the source-size cap.
-import { DailyProductionNote } from "./DailyProductionNote";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Fragment, useMemo } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FACTORY_TRACKING_STATUSES } from "@/i18n/factoryStaffTrackingTranslations";
-import { differenceClass, differenceText } from "../factoryProductionTargetsModel";
-import { ChevronDown, LockKeyhole } from "lucide-react";
 import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsState";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { FilteredNote, MobileFilters } from "@/pages/stock-ledger/columnFilterParts";
@@ -13,14 +12,13 @@ import {
   buildProductionTargetFilterRows,
   productionComparisonTarget,
   productionMembers,
-  productionNotes,
-  productionStatus,
   productionTargetFields,
   productionTargetKinds,
   productionTargetValues,
   regroupProductionTargetRows,
   type ProductionTargetField,
 } from "./productionTargetTableFilters";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function FactoryProductionTargetsSection({
   collapsedGroups,
@@ -54,7 +52,7 @@ export function FactoryProductionTargetsSection({
     fields,
     {
       person: tr("person"),
-      notes: "Notes",
+      notes: factoryProductionText("factory-production.notes"),
       category: tr("category"),
       target: tr("target"),
       produced: tr("produced"),
@@ -140,32 +138,13 @@ export function FactoryProductionTargetsSection({
             ) : (
               displayGroups.map((group, groupIndex) => (
                 <Fragment key={group.label.toLocaleLowerCase() || "__blank-group__"}>
-                  <TableRow className={`pt-category-row pt-category-row--${groupIndex % 4}`}>
-                    <TableCell colSpan={daily ? 7 : 6} className="py-2">
-                      <button
-                        type="button"
-                        className="pt-category-toggle"
-                        aria-expanded={!collapsedGroups.has(group.label)}
-                        aria-label={`${collapsedGroups.has(group.label) ? "Expand" : "Collapse"} ${group.label || "Uncategorized"}`}
-                        onClick={() =>
-                          setCollapsedGroups((previous) => {
-                            const next = new Set(previous);
-                            if (next.has(group.label)) next.delete(group.label);
-                            else next.add(group.label);
-                            return next;
-                          })
-                        }
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <ChevronDown
-                            className={`h-4 w-4 transition-transform ${collapsedGroups.has(group.label) ? "-rotate-90" : ""}`}
-                          />
-                          <span className="text-sm font-bold">{group.label || "—"}</span>
-                        </span>
-                        <span className="pt-category-count">{group.rows.length}</span>
-                      </button>
-                    </TableCell>
-                  </TableRow>
+                  <ProductionTargetCategoryRow
+                    groupIndex={groupIndex}
+                    daily={daily}
+                    collapsedGroups={collapsedGroups}
+                    group={group}
+                    setCollapsedGroups={setCollapsedGroups}
+                  />
                   {!collapsedGroups.has(group.label) &&
                     group.rows.map((row) => {
                       const members = productionMembers(row);
@@ -175,80 +154,20 @@ export function FactoryProductionTargetsSection({
                           : members.some((member) => member.status === FACTORY_TRACKING_STATUSES.absent);
                       const comparisonTarget = productionComparisonTarget(row, periodType);
                       return (
-                        <TableRow
+                        <ProductionTargetWorkerRow
                           key={row.linkGroupId != null ? `link-${row.linkGroupId}` : `worker-${row.personId}`}
-                          className={`pt-worker-row border-b ${
-                            isAbsent ? "bg-destructive-soft hover:bg-destructive-soft" : ""
-                          } ${!row.active ? "opacity-60" : ""}`}
-                        >
-                          <TableCell className="border-e border-border/70 py-3">
-                            <div className="space-y-1" dir="auto">
-                              {members.map((member) => (
-                                <div
-                                  key={member.personId}
-                                  className={`text-base font-semibold leading-6 ${!member.active ? "opacity-60" : ""}`}
-                                >
-                                  {member.name}
-                                </div>
-                              ))}
-                            </div>
-                          </TableCell>
-                          {daily && (
-                            <TableCell className="border-e border-border/70">
-                              <DailyProductionNote
-                                key={`${selectedCompany?.id}:${referenceDate}:${members
-                                  .map((member) => member.personId)
-                                  .sort((a, b) => a - b)
-                                  .join(",")}`}
-                                companyId={selectedCompany?.id}
-                                day={referenceDate}
-                                personIds={members.map((member) => member.personId)}
-                                name={members.map((member) => member.name).join(" / ")}
-                                value={productionNotes(row, notes)}
-                                locked={finalized}
-                              />
-                            </TableCell>
-                          )}
-                          <TableCell className="w-[170px] min-w-[170px] max-w-[170px] border-e border-border/70">
-                            <span className="pt-category-pill">{row.category || "—"}</span>
-                          </TableCell>
-                          <TableCell className="border-e border-border/70 text-end text-base font-semibold tabular-nums">
-                            {row.targetBales ?? "—"}
-                          </TableCell>
-                          <TableCell className="border-e border-border/70 text-end text-base font-semibold tabular-nums">
-                            {row.producedBales ?? 0}
-                          </TableCell>
-                          <TableCell
-                            className={`border-e border-border/70 text-end text-base font-semibold tabular-nums ${differenceClass(comparisonTarget, row.producedBales)}`}
-                          >
-                            {differenceText(comparisonTarget, row.producedBales)}
-                          </TableCell>
-                          <TableCell>
-                            <div className="space-y-1.5">
-                              {members.map((member) => {
-                                const memberAbsent =
-                                  periodType !== "daily"
-                                    ? (row.absentDays ?? 0) > 0
-                                    : member.status === FACTORY_TRACKING_STATUSES.absent;
-                                return (
-                                  <div
-                                    key={member.personId}
-                                    className={`pt-status-pill ${memberAbsent ? "pt-status-pill--absent" : ""}`}
-                                    aria-disabled="true"
-                                    title={
-                                      periodType === "daily"
-                                        ? `${member.name}: ${tr("statusControlledFromAttendance")}`
-                                        : `${member.name}: ${row.absentDays ?? 0} absent out of ${row.periodDays ?? 0} roster days`
-                                    }
-                                  >
-                                    <LockKeyhole className="h-3.5 w-3.5 shrink-0" />
-                                    <span>{productionStatus(row, member.status, periodType, tr)}</span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </TableCell>
-                        </TableRow>
+                          row={row}
+                          isAbsent={isAbsent}
+                          members={members}
+                          daily={daily}
+                          selectedCompany={selectedCompany}
+                          referenceDate={referenceDate}
+                          notes={notes}
+                          finalized={finalized}
+                          comparisonTarget={comparisonTarget}
+                          periodType={periodType}
+                          tr={tr}
+                        />
                       );
                     })}
                 </Fragment>

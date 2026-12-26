@@ -22,16 +22,39 @@ import { PosTransferOrdersContent } from "./PosTransferOrdersContent";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { TransferSummary } from "./postransferorders/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
+
+import { type Dispatch, type SetStateAction } from "react";
+
+const transferStatus = (row: TransferSummary) => posText(row.inventoryApplied ? "pos.applied" : "pos.pending");
 
 const transferColumns = defineLoadedTableColumns(
   ["voucher", "date", "status", "from", "to", "items"] as const,
-  { voucher: "Voucher", date: "Date", status: "Status", from: "From", to: "To", items: "Items" },
+  {
+    get voucher() {
+      return posText("pos.voucher");
+    },
+    get date() {
+      return posText("pos.date");
+    },
+    get status() {
+      return posText("pos.status");
+    },
+    get from() {
+      return posText("pos.from");
+    },
+    get to() {
+      return posText("pos.to");
+    },
+    get items() {
+      return posText("pos.items");
+    },
+  },
   { voucher: "text", date: "date", status: "text", from: "text", to: "text", items: "number" },
   {
     voucher: (row: TransferSummary) => row.voucherNumber,
     date: (row: TransferSummary) => row.voucherDate,
-    status: (row: TransferSummary) => (row.inventoryApplied ? "Applied" : "Pending"),
+    status: transferStatus,
     from: (row: TransferSummary) => row.sourceLocationName,
     to: (row: TransferSummary) => row.destinationLocationName,
     items: (row: TransferSummary) => String(row.itemCount),
@@ -85,7 +108,8 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
     );
   }
 
-  const renderPosTransferOrdersContent = () => isLoading ? (
+  const renderPosTransferOrdersContent = () =>
+    isLoading ? (
       <div className="space-y-3">
         {[1, 2, 3].map((item) => (
           <div
@@ -104,14 +128,14 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
         ))}
       </div>
     ) : isError && allTransfers.length === 0 ? (
-      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="rounded-2xl py-14" />
+      <ErrorState onAction={() => void refetch()} actionLabel={t("pos.tryAgain")} className="rounded-2xl py-14" />
     ) : transfers.length === 0 ? (
       <EmptyState
         className="pos-orders-empty rounded-2xl py-14"
         data-testid="text-empty"
         icon={Package2}
         title={t("pos.posTransferOrders.noTransferOrdersFound")}
-        description={hasFilters ? "Try clearing your filters." : undefined}
+        description={hasFilters ? t("pos.tryClearingYourFilters") : undefined}
       />
     ) : displayedTransfers.length === 0 ? (
       <EmptyState
@@ -132,7 +156,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
       <div className="pos-orders-hero">
         <PageHeader
           title={t("pos.posTransferOrders.orders")}
-          subtitle="Review and adjust quantities for your location"
+          subtitle={t("pos.reviewAndAdjustQuantities")}
           icon={<ClipboardList className="h-5 w-5" />}
           showBackButton={false}
         >
@@ -185,24 +209,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
         aria-label={t("pos.posTransferOrders.transferOrderFilters")}
         className="pos-orders-filters grid min-w-0 grid-cols-1 gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-[10rem_9rem_minmax(12rem,1fr)_auto] lg:items-end"
       >
-        <div className="min-w-0 space-y-1">
-          <label htmlFor="pos-transfer-date-filter" className="text-xs font-medium text-muted-foreground">
-            {t("pos.posTransferOrders.date")}
-          </label>
-          <div className="relative min-w-0">
-            <CalendarIcon className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <BrowseDateNavigation value={dateFilter} onChange={setDateFilter} scopeKey="pos-transfer-filter">
-              <input
-                id="pos-transfer-date-filter"
-                type="date"
-                value={dateFilter}
-                onChange={(event) => setDateFilter(event.target.value)}
-                className="pos-orders-control min-h-11 w-full min-w-0 rounded-lg border bg-background ps-10 pe-2 text-base outline-hidden focus:ring-2 focus:ring-ring lg:min-h-10 lg:text-sm"
-                data-testid="input-date-filter"
-              />
-            </BrowseDateNavigation>
-          </div>
-        </div>
+        <TransferDateFilter dateFilter={dateFilter} setDateFilter={setDateFilter} />
 
         <TransferStatusFilter value={statusFilter} onChange={setStatusFilter} />
 
@@ -235,7 +242,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
       <div className="pos-orders-list-heading flex items-center justify-between px-1">
         <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {isLoading
-            ? "Loading…"
+            ? t("pos.loading")
             : `${displayedTransfers.length} ${displayedTransfers.length === 1 ? "order" : "orders"}`}
         </span>
         <RowsExportMenu
@@ -243,12 +250,12 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
           period={{ from: dateFilter, to: dateFilter }}
           rows={displayedTransfers}
           columns={[
-            { header: "Voucher", value: (transfer) => transfer.voucherNumber },
-            { header: "Date", value: (transfer) => formatDate(transfer.voucherDate) },
-            { header: "Status", value: (transfer) => (transfer.inventoryApplied ? "Applied" : "Pending") },
-            { header: "From", value: (transfer) => transfer.sourceLocationName },
-            { header: "To", value: (transfer) => transfer.destinationLocationName },
-            { header: "Items", value: (transfer) => transfer.itemCount, type: "number" },
+            { header: t("pos.voucher"), value: (transfer) => transfer.voucherNumber },
+            { header: t("pos.date"), value: (transfer) => formatDate(transfer.voucherDate) },
+            { header: t("pos.status"), value: transferStatus },
+            { header: t("pos.from"), value: (transfer) => transfer.sourceLocationName },
+            { header: t("pos.to"), value: (transfer) => transfer.destinationLocationName },
+            { header: t("pos.items"), value: (transfer) => transfer.itemCount, type: "number" },
           ]}
           resource="retail.transfers"
           data-testid="button-export-transfer-orders"
@@ -292,5 +299,35 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
 
       <CreateTransferDialog open={createOpen} onClose={() => setCreateOpen(false)} myLocations={myLocations} />
     </section>
+  );
+}
+
+function TransferDateFilter({
+  dateFilter,
+  setDateFilter,
+}: {
+  dateFilter: string;
+  setDateFilter: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <div className="min-w-0 space-y-1">
+      <label htmlFor="pos-transfer-date-filter" className="text-xs font-medium text-muted-foreground">
+        {t("pos.posTransferOrders.date")}
+      </label>
+      <div className="relative min-w-0">
+        <CalendarIcon className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <BrowseDateNavigation value={dateFilter} onChange={setDateFilter} scopeKey="pos-transfer-filter">
+          <input
+            id="pos-transfer-date-filter"
+            type="date"
+            value={dateFilter}
+            onChange={(event) => setDateFilter(event.target.value)}
+            className="pos-orders-control min-h-11 w-full min-w-0 rounded-lg border bg-background ps-10 pe-2 text-base outline-hidden focus:ring-2 focus:ring-ring lg:min-h-10 lg:text-sm"
+            data-testid="input-date-filter"
+          />
+        </BrowseDateNavigation>
+      </div>
+    </div>
   );
 }

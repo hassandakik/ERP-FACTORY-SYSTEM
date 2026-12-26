@@ -7,6 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { ProductionResponse } from "../factoryProductionTargetsModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 type Props = {
   companyId?: number;
@@ -18,6 +20,7 @@ type Props = {
 };
 
 export function DailyProductionNote({ companyId, day, personIds, name, value, locked }: Props) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const [draft, setDraft] = useState<string>();
   const [editing, setEditing] = useState(false);
   const close = () => {
@@ -50,11 +53,11 @@ export function DailyProductionNote({ companyId, day, personIds, name, value, lo
       <div className="flex items-start gap-1">
         <textarea
           autoFocus
-          aria-label={`Notes for ${name} on ${day}`}
+          aria-label={t("factory-production.notesForOn", { name: String(name), day: String(day) })}
           dir="auto"
           rows={2}
           maxLength={4000}
-          placeholder="Add note…"
+          placeholder={t("factory-production.addNote2")}
           className="block min-w-0 flex-1 resize-y rounded-md border border-input bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring"
           value={draft ?? value}
           readOnly={save.isPending || !companyId}
@@ -74,12 +77,12 @@ export function DailyProductionNote({ companyId, day, personIds, name, value, lo
       </div>
       {save.isPending && (
         <span className="text-xs" role="status">
-          Saving…
+          {t("factory-production.saving")}
         </span>
       )}
       {save.isError && (
         <ErrorText as="span" className="text-xs text-destructive" role="alert">
-          Not saved · try again
+          {t("factory-production.notSavedTryAgain")}
         </ErrorText>
       )}
     </div>
@@ -93,6 +96,7 @@ function NoteDisplay({
   value,
   edit,
 }: Pick<Props, "locked" | "companyId" | "name" | "value"> & { edit: () => void }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   if (locked)
     return (
       <div dir="auto" className="whitespace-pre-wrap break-words text-sm">
@@ -110,8 +114,8 @@ function NoteDisplay({
       <button
         type="button"
         disabled={!companyId}
-        aria-label={`Edit notes for ${name}`}
-        title={value ? "Edit note" : "Add note"}
+        aria-label={t("factory-production.editNotesFor", { name: String(name) })}
+        title={value ? t("factory-production.editNote") : t("factory-production.addNote")}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => {
           edit();
@@ -126,6 +130,7 @@ function useSaveDailyNote(
   { companyId, day, personIds, name }: Pick<Props, "companyId" | "day" | "personIds" | "name">,
   close: () => void
 ) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const client = useQueryClient();
   const { toast } = useToast();
   return useMutation({
@@ -153,7 +158,7 @@ function useSaveDailyNote(
       close();
     },
     onError: () => {
-      toast({ title: "Note not saved", description: `${name} · ${day}`, variant: "destructive" });
+      toast({ title: t("factory-production.noteNotSaved"), description: `${name} · ${day}`, variant: "destructive" });
     },
   });
 }
@@ -169,13 +174,14 @@ function NoteActions({
   close: () => void;
   finish: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <>
       {" "}
       <button
         type="button"
-        aria-label="Save note"
-        title="Save note"
+        aria-label={t("factory-production.saveNote")}
+        title={t("factory-production.saveNote")}
         disabled={pending || disabled}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-muted"
         onClick={finish}
@@ -184,8 +190,8 @@ function NoteActions({
       </button>
       <button
         type="button"
-        aria-label="Cancel note edit"
-        title="Cancel"
+        aria-label={t("factory-production.cancelNoteEdit")}
+        title={t("factory-production.cancel")}
         disabled={pending}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-muted"
         onClick={close}

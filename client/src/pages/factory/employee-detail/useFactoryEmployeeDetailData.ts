@@ -31,7 +31,10 @@ import {
 
 import { API } from "@/lib/api/endpoints";
 import { invalidateFactoryEmployee } from "./factoryEmployeeDetailQueries";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 export function useFactoryEmployeeDetailData() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const exportProjection = useUsdReportProjection();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
@@ -93,12 +96,7 @@ export function useFactoryEmployeeDetailData() {
   const hiddenTabs = accessReady && myAccess?.hasFactoryAccess === true ? myAccess.hiddenCostFields : null;
   const showAdvancesTab = hiddenTabs !== null && !hiddenTabs.includes("hide_tab_employees_advances");
   const showAttendanceTab = hiddenTabs !== null && !hiddenTabs.includes("hide_tab_employees_attendance");
-  const visibleDetailTabs: EmployeeDetailTab[] = [
-    "profile",
-    "statement",
-    ...(showAdvancesTab ? (["advances"] as const) : []),
-    ...(showAttendanceTab ? (["attendance"] as const) : []),
-  ];
+  const visibleDetailTabs: EmployeeDetailTab[] = visibleEmployeeTabs(showAdvancesTab, showAttendanceTab);
   const [requestedTab, setRequestedTab] = useHubQueryState<EmployeeDetailTab>({
     key: "tab",
     // Until access loads, keep a deep-linked tab instead of stripping it.
@@ -117,7 +115,11 @@ export function useFactoryEmployeeDetailData() {
     const viewingSpec = projectPeopleReport(spec, exportProjection);
     if (format === "print") {
       if (!printPeopleTable(viewingSpec)) {
-        toast({ title: "Print failed", description: "Allow pop-ups to print.", variant: "destructive" });
+        toast({
+          title: t("factory-staff.printFailed"),
+          description: t("factory-staff.allowPopUpsTo"),
+          variant: "destructive",
+        });
       }
       return;
     }
@@ -127,8 +129,8 @@ export function useFactoryEmployeeDetailData() {
       else await exportPeopleTablePdf(viewingSpec);
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("factory-staff.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-staff.pleaseTryAgain"),
         variant: "destructive",
       });
     } finally {
@@ -145,7 +147,7 @@ export function useFactoryEmployeeDetailData() {
     },
     onSuccess: () => {
       invalidateFactoryEmployee(selectedCompany?.id, employeeId);
-      toast({ title: "Employee updated" });
+      toast({ title: t("factory-staff.employeeUpdated") });
       setEditOpen(false);
     },
     onError: (e: ClientErrorLike) => {
@@ -186,6 +188,18 @@ export function useFactoryEmployeeDetailData() {
   };
 }
 
+function visibleEmployeeTabs(
+  showAdvancesTab: boolean,
+  showAttendanceTab: boolean
+): ("profile" | "statement" | "advances" | "attendance")[] {
+  return [
+    "profile",
+    "statement",
+    ...(showAdvancesTab ? (["advances"] as const) : []),
+    ...(showAttendanceTab ? (["attendance"] as const) : []),
+  ];
+}
+
 function employeeStatementSpec(
   employee: Employee,
   statementRows: StatementRow[],
@@ -193,16 +207,28 @@ function employeeStatementSpec(
 ): PeopleExportSpec<StatementRow> {
   const fullName = `${employee.firstName} ${employee.lastName}`;
   return {
-    title: "Employee Statement",
+    title: factoryStaffText("factory-staff.employeeStatement"),
     fileStem: `${fullName} statement`,
     subtitle: [employee.code, fullName].filter(Boolean).join(" · "),
     columns: [
-      { header: "Date", width: 14, value: (row) => formatDate(row.voucherDate) },
-      { header: "Voucher", width: 16, value: (row) => row.voucherNumber },
-      { header: "Description", width: 40, value: (row) => row.narration || row.description || "" },
-      { header: "Deposit", type: "money", value: (row) => (row.credit > 0 ? row.credit : null) },
-      { header: "Withdrawal", type: "money", value: (row) => (row.debit > 0 ? row.debit : null) },
-      { header: "Balance", type: "money", value: (row) => row.balance },
+      { header: factoryStaffText("factory-staff.date2"), width: 14, value: (row) => formatDate(row.voucherDate) },
+      { header: factoryStaffText("factory-staff.voucher2"), width: 16, value: (row) => row.voucherNumber },
+      {
+        header: factoryStaffText("factory-staff.description"),
+        width: 40,
+        value: (row) => row.narration || row.description || "",
+      },
+      {
+        header: factoryStaffText("factory-staff.deposit"),
+        type: "money",
+        value: (row) => (row.credit > 0 ? row.credit : null),
+      },
+      {
+        header: factoryStaffText("factory-staff.withdrawal"),
+        type: "money",
+        value: (row) => (row.debit > 0 ? row.debit : null),
+      },
+      { header: factoryStaffText("factory-staff.balance"), type: "money", value: (row) => row.balance },
     ],
     rows: statementRows,
     footer: [

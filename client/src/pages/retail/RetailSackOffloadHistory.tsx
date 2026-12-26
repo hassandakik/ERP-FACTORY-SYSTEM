@@ -65,26 +65,27 @@ export function OffloadHistory({
 }
 
 function MovementTable({ rows, name }: { rows: Event[]; name: (id: number) => string }) {
+  const { t } = useModuleTranslation(retailCatalog);
   return (
     <DataTable
       columns={[
-        { id: "event", header: "Date / event", cell: (row) => `${row.offloadDate} · #${row.operationId}` },
+        { id: "event", header: t("retail.dateEvent"), cell: (row) => `${row.offloadDate} · #${row.operationId}` },
         {
           id: "destination",
-          header: "Destination",
+          header: t("retail.destination"),
           cell: (row) => `${name(row.fromLocationId)} → ${name(row.toLocationId)}`,
         },
-        { id: "pieces", header: "Pieces", value: (row) => row.movedQuantity },
-        { id: "value", header: "Exact value", cell: (row) => `USD ${row.movedValue}` },
+        { id: "pieces", header: t("retail.pieces"), value: (row) => row.movedQuantity },
+        { id: "value", header: t("retail.exactValue"), cell: (row) => `USD ${row.movedValue}` },
         {
           id: "journal",
-          header: "Journal",
-          cell: (row) => (row.voucherId ? `#${row.voucherId} · USD ${row.bookedValue}` : "No separate journal"),
+          header: t("retail.journal"),
+          cell: (row) => (row.voucherId ? `#${row.voucherId} · USD ${row.bookedValue}` : t("retail.noSeparateJournal")),
         },
       ]}
       rows={rows}
       rowKey={(row) => row.operationId}
-      emptyMessage="No offload movements recorded."
+      emptyMessage={t("retail.noOffloadMovementsRecorded")}
     />
   );
 }

@@ -1,5 +1,4 @@
 // Extracted from ./ScheduledContainersTable.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -8,8 +7,12 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { SCHEDULED_KEY, type ScheduledRow, type EditingScheduled } from "./ScheduledContainersTableModel";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useScheduledContainersTableState() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
@@ -48,29 +51,22 @@ export function useScheduledContainersTableState() {
   const addMutation = useAddMutation(newRow, setNewRow, setAdding, toast);
 
   const saveMutation = useMutation({
-    mutationFn: (row: EditingScheduled) =>
-      apiRequest("PATCH", `${SCHEDULED_KEY}/${row.id}`, {
-        date: row.date,
-        shippingCompany: row.shippingCompany.trim(),
-        scheduledContainers: parseInt(row.scheduledContainers) || 0,
-        note: row.note.trim() || null,
-        details: row.details.trim() || null,
-      }),
+    mutationFn: saveRequest,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
       setEditing(null);
-      toast({ title: "Row saved" });
+      toast({ title: t("factory-loading.rowSaved") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to save" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.failedToSave") }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `${SCHEDULED_KEY}/${id}`, undefined),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
-      toast({ title: "Row deleted" });
+      toast({ title: t("factory-loading.rowDeleted") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to delete" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.failedToDelete") }),
   });
 
   function startEdit(row: ScheduledRow) {
@@ -134,6 +130,7 @@ function useAddMutation(
   setAdding: React.Dispatch<React.SetStateAction<boolean>>,
   toast: ReturnType<typeof useToast>["toast"]
 ) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return useMutation({
     mutationFn: () =>
       apiRequest("POST", SCHEDULED_KEY, {
@@ -147,8 +144,18 @@ function useAddMutation(
       void queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
       setNewRow({ date: "", shippingCompany: "", scheduledContainers: "", note: "", details: "" });
       setAdding(false);
-      toast({ title: "Row added" });
+      toast({ title: t("factory-loading.rowAdded") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to add" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.failedToAdd") }),
+  });
+}
+
+function saveRequest(row: EditingScheduled) {
+  return apiRequest("PATCH", `${SCHEDULED_KEY}/${row.id}`, {
+    date: row.date,
+    shippingCompany: row.shippingCompany.trim(),
+    scheduledContainers: parseInt(row.scheduledContainers) || 0,
+    note: row.note.trim() || null,
+    details: row.details.trim() || null,
   });
 }

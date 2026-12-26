@@ -3,6 +3,7 @@ import type { ExcelJS } from "@/lib/excelHelper";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 // Extracted from ./itemMarketAnalysisExport.ts
 import type { MarketRow, ProfitDirectionFilter } from "./itemMarketAnalysisParts";
+import { itemMarketAnalysisText } from "@/i18n/catalog/item-market-analysis";
 
 export type MarketStatus = MarketRow["marketStatus"];
 
@@ -210,19 +211,7 @@ function writeMarketOverview(
   overview.getRow(1).height = 27;
   overview.getRow(2).height = 18;
 
-  const metadata: Array<[string, string | number]> = [
-    ["From date", options.startDate || "All time"],
-    ["To date", options.endDate || "All time"],
-    ["Companies", options.companyNames.join(", ")],
-    ["Stock groups", options.stockGroups.length ? options.stockGroups.join(", ") : "All"],
-    ["Search", options.search || "None"],
-    ["Profit filter", options.profitDirection === "all" ? "All" : options.profitDirection],
-    ["Purchase cost view", options.includeOffloadingCost ? "Cost + offloading" : "Cost only"],
-    ["Report generated (UTC)", options.generatedAt || ""],
-    ["Workbook exported (UTC)", new Date().toISOString()],
-    ["Visible item codes", options.summary.itemCount],
-    ["Company-item records", options.rows.length],
-  ];
+  const metadata: Array<[string, string | number]> = overviewFacts(options);
   metadata.forEach(([key, value], i) => {
     const line = i + 4;
     overview.getCell(line, 1).value = key;
@@ -236,12 +225,12 @@ function writeMarketOverview(
   overview.getCell(metricStart, 1).value = "FILTERED TOTALS";
   overview.getCell(metricStart, 1).font = { bold: true, color: { argb: "FF" + navy }, size: 13 };
   const metrics: Array<[string, number]> = [
-    ["Items", options.summary.itemCount],
-    ["Imported Qty", options.summary.importedQty],
-    ["Sold Qty", options.summary.soldQty],
+    [itemMarketAnalysisText("item-market-analysis.items"), options.summary.itemCount],
+    [itemMarketAnalysisText("item-market-analysis.importedQty"), options.summary.importedQty],
+    [itemMarketAnalysisText("item-market-analysis.soldQty"), options.summary.soldQty],
     [`Revenue (${currencyCode})`, options.summary.revenue],
-    [`Historical Profit (${currencyCode})`, options.summary.profit],
-    ["Margin (%)", options.summary.marginPct],
+    [itemMarketAnalysisText("item-market-analysis.historicalProfit", { currencyCode }), options.summary.profit],
+    [itemMarketAnalysisText("item-market-analysis.margin2"), options.summary.marginPct],
   ];
   metrics.forEach(([name, value], i) => {
     overview.getCell(metricStart + 1 + i, 1).value = name;
@@ -255,4 +244,40 @@ function writeMarketOverview(
   overview.mergeCells("A26:D27");
   overview.getCell("A26").alignment = { wrapText: true, vertical: "top" };
   overview.getCell("A26").font = { italic: true, color: { argb: "FF555F6B" }, size: 10 };
+}
+
+function overviewFacts(options: ItemMarketExportOptions): [string, string | number][] {
+  return [
+    [
+      itemMarketAnalysisText("item-market-analysis.fromDate"),
+      options.startDate || itemMarketAnalysisText("item-market-analysis.allTime"),
+    ],
+    [
+      itemMarketAnalysisText("item-market-analysis.toDate"),
+      options.endDate || itemMarketAnalysisText("item-market-analysis.allTime"),
+    ],
+    [itemMarketAnalysisText("item-market-analysis.companies2"), options.companyNames.join(", ")],
+    [
+      itemMarketAnalysisText("item-market-analysis.stockGroups2"),
+      options.stockGroups.length ? options.stockGroups.join(", ") : itemMarketAnalysisText("item-market-analysis.all"),
+    ],
+    [
+      itemMarketAnalysisText("item-market-analysis.search"),
+      options.search || itemMarketAnalysisText("item-market-analysis.none"),
+    ],
+    [
+      itemMarketAnalysisText("item-market-analysis.profitFilter"),
+      options.profitDirection === "all" ? itemMarketAnalysisText("item-market-analysis.all") : options.profitDirection,
+    ],
+    [
+      itemMarketAnalysisText("item-market-analysis.purchaseCostView"),
+      options.includeOffloadingCost
+        ? itemMarketAnalysisText("item-market-analysis.costOffloading2")
+        : itemMarketAnalysisText("item-market-analysis.costOnly2"),
+    ],
+    [itemMarketAnalysisText("item-market-analysis.reportGeneratedUtc"), options.generatedAt || ""],
+    [itemMarketAnalysisText("item-market-analysis.workbookExportedUtc"), new Date().toISOString()],
+    [itemMarketAnalysisText("item-market-analysis.visibleItemCodes"), options.summary.itemCount],
+    [itemMarketAnalysisText("item-market-analysis.companyItemRecords"), options.rows.length],
+  ];
 }

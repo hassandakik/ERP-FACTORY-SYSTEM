@@ -1,3 +1,4 @@
+import type { BalanceEntry } from "@/pages/factory/factorycustomerstatement/statementHelpers";
 import { formatNumber } from "@/lib/format";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { EmptyState } from "@/components/ui/page-state";
@@ -11,6 +12,8 @@ import { fmtMoney } from "./statementHelpers";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { labelled } from "../shared/factoryA11yProps";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type StatementNoteProps = Pick<
   ReturnType<typeof useFactoryCustomerStatementState>,
@@ -25,6 +28,7 @@ function StatementNoteCell({
   savingRowNote,
   setRowNotes,
 }: StatementNoteProps) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <TableCell className="min-w-[160px]" data-mobile-cell="wide" onClick={(e) => e.stopPropagation()}>
       <input
@@ -34,17 +38,18 @@ function StatementNoteCell({
           typeof entry.id === "number" && setRowNotes((prev) => ({ ...prev, [entry.id]: e.target.value }))
         }
         onBlur={voidAsync(() => saveRowNote(entry.id, rowNotes[entry.id] ?? ""))}
-        placeholder={typeof entry.id === "string" ? "—" : "Add note…"}
+        placeholder={typeof entry.id === "string" ? "—" : t("factory-sales.addNote")}
         disabled={!recordChanges.allowed || savingRowNote === entry.id || typeof entry.id === "string"}
         title={recordChanges.reason ?? undefined}
         className="w-full text-xs bg-transparent border border-border rounded-sm px-2 py-1 placeholder:text-muted-foreground/50 focus:outline-hidden focus:ring-1 focus:ring-ring disabled:opacity-50"
-        {...labelled("Note", `input-row-note-${entry.id}`)}
+        {...labelled(t("factory-sales.note2"), `input-row-note-${entry.id}`)}
       />
     </TableCell>
   );
 }
 
 function TransactionHeaders() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <TableHeader className="sticky top-0 z-30">
       <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
@@ -64,7 +69,7 @@ function TransactionHeaders() {
           {uiLabel("bales")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Kg
+          {t("factory-sales.kg13")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           {uiLabel("debit")}
@@ -79,7 +84,7 @@ function TransactionHeaders() {
           {uiLabel("side")}
         </TableHead>
         <TableHead className="min-w-[160px] text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Note
+          {t("factory-sales.note2")}
         </TableHead>
       </TableRow>
     </TableHeader>
@@ -108,6 +113,7 @@ export function FactoryCustomerStatementTransactionsTable({
   | "savingRowNote"
   | "setRowNotes"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="rounded-xl border overflow-hidden table-responsive">
       <Table mobileLayout="cards" data-mobile-card-density="compact">
@@ -120,7 +126,9 @@ export function FactoryCustomerStatementTransactionsTable({
                 className="text-center text-muted-foreground py-8"
                 data-testid="text-no-transactions"
               >
-                <EmptyState title={hasFilters ? "No rows match the current filters" : "No transactions yet"} />
+                <EmptyState
+                  title={hasFilters ? t("factory-sales.noRowsMatchThe") : t("factory-sales.noTransactionsYet")}
+                />
               </TableCell>
             </TableRow>
           </TableBody>
@@ -184,12 +192,7 @@ export function FactoryCustomerStatementTransactionsTable({
                       {fmtMoney(Math.abs(entry.runningBalance))}
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant="outline"
-                        className={`text-xs font-semibold ${drCrClass(entry.runningBalanceSide)}`}
-                      >
-                        {entry.runningBalanceSide}
-                      </Badge>
+                      <BadgeSection entry={entry} />
                     </TableCell>
                     <StatementNoteCell
                       entry={entry}
@@ -207,5 +210,13 @@ export function FactoryCustomerStatementTransactionsTable({
         )}
       </Table>
     </div>
+  );
+}
+
+function BadgeSection({ entry }: { entry: BalanceEntry }) {
+  return (
+    <Badge variant="outline" className={`text-xs font-semibold ${drCrClass(entry.runningBalanceSide)}`}>
+      {entry.runningBalanceSide}
+    </Badge>
   );
 }

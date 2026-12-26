@@ -1,4 +1,4 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
@@ -7,16 +7,24 @@ import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useFactoryProformasUiState } from "./useFactoryProformasUiState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type NewProforma = { customerId: number; name: string; destination: string; isActive: boolean };
 type WarehouseLocation = { id: number; name: string; code: string; active?: boolean; companyId?: number };
 
 function createdLoadingDescription(data: { balesAdded?: number; order: { id: number } }) {
   const balesAdded = data.balesAdded ?? 0;
-  return `Loading #${data.order.id} created — ${balesAdded} bale${balesAdded !== 1 ? "s" : ""} added from stock`;
+  return factorySalesText("factory-sales.loadingCreatedBalesAdded", {
+    count: Number(balesAdded),
+    id: String(data.order.id),
+    balesAdded: String(balesAdded),
+  });
 }
 
 export function useFactoryProformasDataModel() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const factoryProformasUiState = useFactoryProformasUiState();
   const {
     selectedCompany,
@@ -131,32 +139,27 @@ export function useFactoryProformasDataModel() {
   );
 
   const createLoadingMutation = useRecordChangeMutation({
-    mutationFn: async ({ proformaId, locationId }: { proformaId: number; locationId: string }) => {
-      const res = await modeApiRequest("POST", `/api/factory/customer-proformas/${proformaId}/create-loading`, {
-        locationId: parseInt(locationId),
-      });
-      return res.json();
-    },
+    mutationFn: createLoadingRequest({ modeApiRequest }),
     onSuccess: (data) => {
-      toast({ title: "Pending Loading Created", description: createdLoadingDescription(data) });
+      toast({ title: t("factory-sales.pendingLoadingCreated"), description: createdLoadingDescription(data) });
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setCreateLoadingProforma(null);
       setCreateLoadingLocationId("");
       navigate("/factory/sales/loadings");
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
   });
 
   const createProformaMutation = useRecordChangeMutation({
     mutationFn: async (data: NewProforma) => await modeApiRequest("POST", "/api/factory/customer-proformas", data),
     onSuccess: () => {
-      toast({ title: "Created", description: "Proforma created successfully" });
+      toast({ title: t("factory-sales.created"), description: t("factory-sales.proformaCreatedSuccessfully") });
       void invalidateCustomerProformas();
       setIsCreateOpen(false);
       setNewProformaName("");
       setNewDestination("");
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
   });
   return {
     addLineMode,
@@ -243,5 +246,14 @@ export function useFactoryProformasDataModel() {
     toast,
     transferProforma,
     transferTargetCustomerId,
+  };
+}
+
+function createLoadingRequest({ modeApiRequest }: { modeApiRequest: RequestDelegate }) {
+  return async ({ proformaId, locationId }: { proformaId: number; locationId: string }) => {
+    const res = await modeApiRequest("POST", `/api/factory/customer-proformas/${proformaId}/create-loading`, {
+      locationId: parseInt(locationId),
+    });
+    return res.json();
   };
 }

@@ -24,6 +24,8 @@ import {
 import type { AdvanceRecord } from "../types";
 import { ViewUsdText } from "@/components/ViewUsd";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function RepayByMonthDialog({
   advances,
@@ -52,6 +54,7 @@ export function RepayByMonthDialog({
   setRepayByMonthOpen: AdvancesModel["setRepayByMonthOpen"];
   setRepayingMonth: AdvancesModel["setRepayingMonth"];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <Dialog
       open={repayByMonthOpen}
@@ -67,30 +70,11 @@ export function RepayByMonthDialog({
         <RepayByMonthHeader />
 
         {/* Shared repayment fields */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
-          <div className="space-y-2">
-            <Label htmlFor="repay-by-month-date">Repayment Date</Label>
-            <Input
-              id="repay-by-month-date"
-              type="date"
-              value={repayByMonthForm.repaymentDate}
-              onChange={(e) => setRepayByMonthForm((p) => ({ ...p, repaymentDate: e.target.value }))}
-              data-testid="input-rbm-repayment-date"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>
-              Cash Account <span className="text-destructive">*</span>
-            </Label>
-            <UnifiedAccountPicker
-              options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
-              value={repayByMonthForm.cashAccountId}
-              onChange={(v) => setRepayByMonthForm((p) => ({ ...p, cashAccountId: v }))}
-              placeholder={"Select cash account"}
-              testId={"select-rbm-cash-account"}
-            />
-          </div>
-        </div>
+        <RepaymentDateSection
+          repayByMonthForm={repayByMonthForm}
+          setRepayByMonthForm={setRepayByMonthForm}
+          cashAccounts={cashAccounts}
+        />
 
         {/* Month groups derived from advances data */}
         {(() => {
@@ -98,7 +82,9 @@ export function RepayByMonthDialog({
 
           if (allOutstanding.length === 0) {
             return (
-              <div className="py-8 text-center text-muted-foreground text-sm">No outstanding advances to repay.</div>
+              <div className="py-8 text-center text-muted-foreground text-sm">
+                {t("factory-payroll.noOutstandingAdvancesTo")}
+              </div>
             );
           }
 
@@ -152,7 +138,7 @@ export function RepayByMonthDialog({
                         )}
                         <span className="font-semibold">{monthLabel}</span>
                         <Badge variant="outline" className="text-xs">
-                          {items.length} advance{items.length !== 1 ? "s" : ""}
+                          {tNode("factory-payroll.advances2", { count: items.length })}
                         </Badge>
                       </div>
                       <div className="flex items-center gap-3">
@@ -174,13 +160,14 @@ export function RepayByMonthDialog({
                           {isPending ? (
                             <>
                               <Loader2 className="h-3 w-3 me-1 animate-spin" />
-                              Repaying...
+                              {t("factory-payroll.repaying")}
                             </>
                           ) : (
                             <>
-                              Repay All in{" "}
-                              {new Date(parseInt(year), parseInt(mon) - 1, 1).toLocaleString("default", {
-                                month: "long",
+                              {tNode("factory-payroll.repayAllIn", {
+                                value: new Date(parseInt(year), parseInt(mon) - 1, 1).toLocaleString("default", {
+                                  month: "long",
+                                }),
                               })}
                             </>
                           )}
@@ -201,16 +188,16 @@ export function RepayByMonthDialog({
         {(!repayByMonthForm.repaymentDate || !repayByMonthForm.cashAccountId) && (
           <p className="text-xs text-muted-foreground text-center pb-1">
             {!repayByMonthForm.repaymentDate && !repayByMonthForm.cashAccountId
-              ? "Set a repayment date and cash account to enable repayment."
+              ? t("factory-payroll.setARepaymentDate")
               : !repayByMonthForm.repaymentDate
-                ? "Set a repayment date to enable repayment."
-                : "Select a cash account to enable repayment."}
+                ? t("factory-payroll.setARepaymentDate2")
+                : t("factory-payroll.selectACashAccount2")}
           </p>
         )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => setRepayByMonthOpen(false)} data-testid="button-rbm-close">
-            Close
+            {t("factory-payroll.close")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -218,24 +205,62 @@ export function RepayByMonthDialog({
   );
 }
 
+function RepaymentDateSection({
+  repayByMonthForm,
+  setRepayByMonthForm,
+  cashAccounts,
+}: {
+  repayByMonthForm: AdvancesModel["repayByMonthForm"];
+  setRepayByMonthForm: AdvancesModel["setRepayByMonthForm"];
+  cashAccounts: AdvancesModel["cashAccounts"];
+}) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
+      <div className="space-y-2">
+        <Label htmlFor="repay-by-month-date">{t("factory-payroll.repaymentDate")}</Label>
+        <Input
+          id="repay-by-month-date"
+          type="date"
+          value={repayByMonthForm.repaymentDate}
+          onChange={(e) => setRepayByMonthForm((p) => ({ ...p, repaymentDate: e.target.value }))}
+          data-testid="input-rbm-repayment-date"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label>
+          {t("factory-payroll.cashAccount")} <span className="text-destructive">*</span>
+        </Label>
+        <UnifiedAccountPicker
+          options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
+          value={repayByMonthForm.cashAccountId}
+          onChange={(v) => setRepayByMonthForm((p) => ({ ...p, cashAccountId: v }))}
+          placeholder={t("factory-payroll.selectCashAccount2")}
+          testId={"select-rbm-cash-account"}
+        />
+      </div>
+    </div>
+  );
+}
+
 function RepayByMonthHeader() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <DialogHeader>
-      <DialogTitle>Repay by Month</DialogTitle>
-      <DialogDescription>
-        Bulk-repay all outstanding advances (Loans and Salary Deductions) grouped by the month they were given.
-      </DialogDescription>
+      <DialogTitle>{t("factory-payroll.repayByMonth")}</DialogTitle>
+      <DialogDescription>{t("factory-payroll.bulkRepayAllOutstanding")}</DialogDescription>
     </DialogHeader>
   );
 }
 
 function RepayByMonthAdvanceRows({ items, total }: { items: AdvanceRecord[]; total: number }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="divide-y">
       <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-1 text-xs font-medium text-muted-foreground bg-muted/20">
-        <span>Worker</span>
-        <span className="text-end">Original</span>
-        <span className="text-end">Remaining</span>
+        <span>{t("factory-payroll.worker")}</span>
+        <span className="text-end">{t("factory-payroll.original2")}</span>
+        <span className="text-end">{t("factory-payroll.remaining2")}</span>
       </div>
       {items.map((adv) => (
         <div
@@ -252,7 +277,7 @@ function RepayByMonthAdvanceRows({ items, total }: { items: AdvanceRecord[]; tot
         </div>
       ))}
       <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm bg-muted/20">
-        <span className="font-semibold text-muted-foreground">Total</span>
+        <span className="font-semibold text-muted-foreground">{t("factory-payroll.total")}</span>
         <span></span>
         <ViewUsdText className="font-mono text-end font-bold" value={total} />
       </div>

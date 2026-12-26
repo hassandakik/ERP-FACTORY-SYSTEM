@@ -1,5 +1,7 @@
 import { NumericInput } from "@/components/ui/numeric-input";
 import { formatNumber } from "@/lib/formatNumber";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 /** The exchange rate of a non-USD offload charge, with a box to type it in when it could not be loaded. */
 export function ChargeRateNote({
@@ -21,12 +23,17 @@ export function ChargeRateNote({
   label: string;
   posting?: string;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   if (currency === "USD") return null;
-  if (loading) return <p className="text-xs text-muted-foreground">Fetching current exchange rate…</p>;
+  if (loading) return <p className="text-xs text-muted-foreground">{t("factory-raw.fetchingCurrentExchangeRate")}</p>;
   if (!manual) {
     return (
       <p className="text-xs text-muted-foreground">
-        {`1 ${currency} = ${formatNumber(parseFloat(rate) || 0)} USD${posting}`}
+        {t("factory-raw.t1Usd", {
+          currency: String(currency),
+          rate: String(formatNumber(parseFloat(rate) || 0)),
+          posting: String(posting),
+        })}
       </p>
     );
   }
@@ -39,15 +46,13 @@ export function ChargeRateNote({
           min="0"
           value={rate}
           onChange={(event) => onRateChange(event.target.value)}
-          placeholder="Rate"
+          placeholder={t("factory-raw.rate")}
           aria-label={label}
           className="h-8 w-28"
         />
         <span>USD</span>
       </div>
-      <p className="text-xs text-destructive-soft-foreground">
-        The exchange rate could not be loaded. Type it to convert this charge to USD.
-      </p>
+      <p className="text-xs text-destructive-soft-foreground">{t("factory-raw.theExchangeRateCould")}</p>
     </div>
   );
 }

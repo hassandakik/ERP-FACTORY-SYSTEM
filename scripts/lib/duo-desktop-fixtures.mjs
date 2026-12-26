@@ -139,6 +139,32 @@ export async function resolveDesktopSeeds(page, options) {
   }, options);
 }
 
+/**
+ * The owner-intelligence pages exist only while their switches are ON, and a new company starts with
+ * all of them OFF. Turns them on in the disposable company through the real settings API, so the audit
+ * opens the pages themselves instead of the landing page the access guard sends a blocked route to.
+ */
+export async function enableOwnerIntelligence(page, companyCode) {
+  await page.evaluate(async (code) => {
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(location.hostname) || code !== "PHASE9-FACTORY") {
+      throw new Error("Owner intelligence fixture writes require the local Phase 9 Factory company");
+    }
+    const url = "/api/factory/intelligence-suite/settings";
+    const read = async (response) => {
+      if (!response.ok) throw new Error("Owner intelligence settings: HTTP " + response.status + " " + (await response.text()));
+      return response.json();
+    };
+    const { switches, config, revision } = await read(await fetch(url, { credentials: "include", cache: "no-store" }));
+    if (Object.values(switches).every(Boolean)) return;
+    const headers = { "content-type": "application/json" };
+    const token = await fetch("/api/csrf-token", { credentials: "include", cache: "no-store" });
+    if (token.ok) headers["x-csrf-token"] = (await token.json()).csrfToken;
+    const body = JSON.stringify({ expectedRevision: revision, action: "enable_all", config,
+      switches: Object.fromEntries(Object.keys(switches).map((key) => [key, true])) });
+    await read(await fetch(url, { method: "PUT", credentials: "include", headers, body }));
+  }, companyCode);
+}
+
 /** Explicit bindings: a detail pattern must have the corresponding real record. */
 export function desktopSeededRoutes(workspace, patterns, ids) {
   const routes = [];

@@ -1,5 +1,6 @@
 // Extracted from ./CostCenters.tsx
 import type { CostCenter } from "@/api/costCentersApi";
+import { costCentersText } from "@/i18n/catalog/cost-centers";
 
 export type Form = { code: string; name: string; description: string; parentId: string };
 
@@ -15,7 +16,7 @@ export function detailsFrom(center: CostCenter): Form {
 }
 
 export function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Request failed";
+  return error instanceof Error ? error.message : costCentersText("cost-centers.requestFailed");
 }
 
 export function sortCenters(centers: CostCenter[]) {

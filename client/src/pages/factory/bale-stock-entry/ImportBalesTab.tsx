@@ -1,4 +1,4 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef } from "react";
 import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
@@ -6,7 +6,8 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Upload, Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -18,8 +19,68 @@ import { IMPORT_FILE_INPUT, IMPORT_LOCATION_TRIGGER } from "./stockEntryA11y";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { type ImportBaleRow } from "./ImportBaleRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+const IMPORT_BALES_TAB_COLUMNS: DataTableColumn<ImportBaleRow>[] = [
+  {
+    id: "number",
+    header: "#",
+    className: "text-muted-foreground",
+    phone: "hidden",
+    cell: (_row, idx) => idx + 1,
+  },
+  {
+    id: "itemName",
+    header: <FactoryProductionMessage k="factory-production.itemName" />,
+    className: "font-medium",
+    cellProps: (_row, idx) => ({ "data-testid": `text-import-name-${idx}` }),
+    cell: (row) => row.itemName,
+  },
+  {
+    id: "weight",
+    header: <FactoryProductionMessage k="factory-production.weight" />,
+    align: "end",
+    cellProps: (_row, idx) => ({ "data-testid": `text-import-weight-${idx}` }),
+    cell: (row) => row.weight,
+  },
+  {
+    id: "barcode",
+    header: <FactoryProductionMessage k="factory-production.barcode" />,
+    className: "font-mono text-sm",
+    cellProps: (_row, idx) => ({ "data-testid": `text-import-barcode-${idx}` }),
+    cell: (row) => row.barcode,
+  },
+  {
+    id: "refNumber",
+    header: <FactoryProductionMessage k="factory-production.refNumber" />,
+    className: "font-mono text-sm",
+    cellProps: (_row, idx) => ({ "data-testid": `text-import-ref-${idx}` }),
+    cell: (row) =>
+      row.refNumber || (
+        <span className="text-muted-foreground text-xs">
+          <FactoryProductionMessage k="factory-production.auto" />
+        </span>
+      ),
+  },
+  {
+    id: "qty",
+    header: <FactoryProductionMessage k="factory-production.qty" />,
+    align: "center",
+    cellProps: (_row, idx) => ({ "data-testid": `text-import-qty-${idx}` }),
+    cell: (row) => row.quantity,
+  },
+  {
+    id: "productionDate",
+    header: <FactoryProductionMessage k="factory-production.productionDate" />,
+    cellProps: (_row, idx) => ({ "data-testid": `text-import-date-${idx}` }),
+    cell: (row) => row.productionDate,
+  },
+];
 
 export function ImportBalesTab() {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const [fileName, setFileName] = useState("");
   const [importRows, setImportRows] = useState<ImportBaleRow[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
@@ -75,8 +136,8 @@ export function ImportBalesTab() {
 
         if (headerRowIdx === -1) {
           toast({
-            title: "Import failed",
-            description: "Could not find header row with 'ITEM NAME' column",
+            title: t("factory-production.importFailed"),
+            description: t("factory-production.couldNotFindHeader"),
             variant: "destructive",
           });
           return;
@@ -131,16 +192,23 @@ export function ImportBalesTab() {
         }
 
         if (rows.length === 0) {
-          toast({ title: "Warning", description: "No data rows found in the Excel file", variant: "destructive" });
+          toast({
+            title: t("factory-production.warning"),
+            description: t("factory-production.noDataRowsFound"),
+            variant: "destructive",
+          });
           return;
         }
 
         setImportRows(rows);
-        toast({ title: "File Parsed", description: `Found ${rows.length} bale(s) to import` });
+        toast({
+          title: t("factory-production.fileParsed"),
+          description: t("factory-production.foundBaleSTo", { count: String(rows.length) }),
+        });
       } catch (err) {
         toast({
-          title: "Parse Error",
-          description: getErrorDetails(err).message || "Failed to parse Excel file",
+          title: t("factory-production.parseError"),
+          description: getErrorDetails(err).message || t("factory-production.failedToParseExcel"),
           variant: "destructive",
         });
       }
@@ -161,28 +229,30 @@ export function ImportBalesTab() {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({
-        title: "Import Complete",
-        description: `${result.imported || importRows.length} bale(s) imported successfully`,
+        title: t("factory-production.importComplete"),
+        description: t("factory-production.baleSImportedSuccessfully", {
+          imported: String(result.imported || importRows.length),
+        }),
       });
       setImportRows([]);
       setFileName("");
       if (fileInputRef.current) fileInputRef.current.value = "";
     },
-    onError: saveErrorToast(toast, { title: "Import Error" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.importError") }),
   });
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <p className="text-sm text-muted-foreground mb-1.5">Warehouse Location</p>
+          <p className="text-sm text-muted-foreground mb-1.5">{t("factory-production.warehouseLocation")}</p>
           <Select
             value={selectedLocationId}
             onValueChange={setSelectedLocationId}
             disabled={activeLocations.length <= 1}
           >
             <SelectTrigger {...IMPORT_LOCATION_TRIGGER}>
-              <SelectValue placeholder="Select Location..." />
+              <SelectValue placeholder={t("factory-production.selectLocation")} />
             </SelectTrigger>
             <SelectContent>
               {activeLocations?.map((loc) => (
@@ -194,16 +264,16 @@ export function ImportBalesTab() {
           </Select>
         </div>
         <div>
-          <p className="text-sm text-muted-foreground mb-1.5">Upload Excel File</p>
+          <p className="text-sm text-muted-foreground mb-1.5">{t("factory-production.uploadExcelFile")}</p>
           <div className="flex items-center gap-2 flex-wrap">
             <input ref={fileInputRef} onChange={handleFileUpload} {...IMPORT_FILE_INPUT} />
             <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="button-upload-excel">
               <Upload className="h-4 w-4 me-2" />
-              {fileName || "Choose File..."}
+              {fileName || t("factory-production.chooseFile2")}
             </Button>
             <Button variant="outline" onClick={voidAsync(downloadTemplate)} data-testid="button-download-template">
               <Download className="h-4 w-4 me-2" />
-              Download Template
+              {t("factory-production.downloadTemplate")}
             </Button>
             {fileName && (
               <Badge variant="secondary" data-testid="badge-file-name">
@@ -219,54 +289,28 @@ export function ImportBalesTab() {
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <CardTitle className="text-lg">Preview ({importRows.length} rows)</CardTitle>
+              <CardTitle className="text-lg">
+                {tNode("factory-production.previewRows", { count: importRows.length })}
+              </CardTitle>
               <Button
                 onClick={() => importMutation.mutate()}
                 disabled={!selectedLocationId || importMutation.isPending}
                 data-testid="button-import-submit"
               >
-                {importMutation.isPending ? "Importing..." : `Import ${importRows.length} Bales`}
+                {importMutation.isPending
+                  ? t("factory-production.importing")
+                  : t("factory-production.importBales", { count: String(importRows.length) })}
               </Button>
             </div>
           </CardHeader>
           <CardContent>
             <div className="max-h-96 overflow-y-auto">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>#</TableHead>
-                    <TableHead>Item Name</TableHead>
-                    <TableHead className="text-end">Weight</TableHead>
-                    <TableHead>Barcode</TableHead>
-                    <TableHead>Ref Number</TableHead>
-                    <TableHead className="text-center">Qty</TableHead>
-                    <TableHead>Production Date</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {importRows.map((row, idx) => (
-                    <TableRow key={idx} data-testid={`row-import-${idx}`}>
-                      <TableCell className="text-muted-foreground">{idx + 1}</TableCell>
-                      <TableCell className="font-medium" data-testid={`text-import-name-${idx}`}>
-                        {row.itemName}
-                      </TableCell>
-                      <TableCell className="text-end" data-testid={`text-import-weight-${idx}`}>
-                        {row.weight}
-                      </TableCell>
-                      <TableCell className="font-mono text-sm" data-testid={`text-import-barcode-${idx}`}>
-                        {row.barcode}
-                      </TableCell>
-                      <TableCell className="font-mono text-sm" data-testid={`text-import-ref-${idx}`}>
-                        {row.refNumber || <span className="text-muted-foreground text-xs">auto</span>}
-                      </TableCell>
-                      <TableCell className="text-center" data-testid={`text-import-qty-${idx}`}>
-                        {row.quantity}
-                      </TableCell>
-                      <TableCell data-testid={`text-import-date-${idx}`}>{row.productionDate}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                columns={IMPORT_BALES_TAB_COLUMNS}
+                rows={importRows}
+                rowKey={(_row, idx) => idx}
+                rowProps={(_row, idx) => ({ "data-testid": `row-import-${idx}` })}
+              />
             </div>
           </CardContent>
         </Card>
@@ -278,11 +322,9 @@ export function ImportBalesTab() {
             <div className="text-center text-muted-foreground">
               <FileSpreadsheet className="h-10 w-10 mx-auto mb-3 opacity-50" />
               <p className="font-medium" data-testid="text-import-empty">
-                Upload an Excel file to preview bales for import
+                {t("factory-production.uploadAnExcelFile")}
               </p>
-              <p className="text-sm mt-1">
-                Expected columns: ITEM NAME, WEIGHT, ITEM BARCODE, QUANTITY, PRODUCTION DATE, REF NUMBER (optional)
-              </p>
+              <p className="text-sm mt-1">{t("factory-production.expectedColumnsItemName")}</p>
             </div>
           </CardContent>
         </Card>

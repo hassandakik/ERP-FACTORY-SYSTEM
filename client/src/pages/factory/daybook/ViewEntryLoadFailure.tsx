@@ -3,6 +3,8 @@ import { ErrorState } from "@/components/ui/page-state";
 import { DaybookEntryAmount } from "./DaybookEntryAmount";
 import { formatTxType } from "./daybookUtils";
 import type { DaybookEntry } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 /** An entry whose source record could not be read: what the daybook itself knows, and another try. */
 export function ViewEntryLoadFailure({
@@ -14,6 +16,7 @@ export function ViewEntryLoadFailure({
   formatDisplayDate: (d: string) => string;
   onRetry: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <>
       <DialogHeader>
@@ -21,7 +24,7 @@ export function ViewEntryLoadFailure({
         <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
       </DialogHeader>
       <DaybookEntryAmount entry={entry} />
-      <ErrorState onAction={onRetry} actionLabel="Try again" />
+      <ErrorState onAction={onRetry} actionLabel={t("factory-books.tryAgain")} />
     </>
   );
 }

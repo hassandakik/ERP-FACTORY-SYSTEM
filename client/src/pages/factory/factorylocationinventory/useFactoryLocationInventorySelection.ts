@@ -1,9 +1,12 @@
+import type { ProformaSelection } from "@/pages/factory/factorylocationinventory/types";
 // Extracted from ./useFactoryLocationInventoryProformaActions.ts
 import { useCallback } from "react";
 import type { FactoryBaleProduct } from "./types";
 import { toProformaSelection } from "./inventoryModelHelpers";
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { useFactoryLocationInventoryActions } from "./useFactoryLocationInventoryActions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function useFactoryLocationInventorySelection({
   activeInventoryData,
@@ -70,6 +73,7 @@ export function useFactoryLocationInventorySelection({
   | "setShowSelectedOnly"
   | "toast"
 >) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const deselectAllVisible = useCallback(() => {
     setSelections((prev) => {
       const next = new Map(prev);
@@ -194,21 +198,13 @@ export function useFactoryLocationInventorySelection({
     return sum + item.selectedQty * weightPerBale;
   }, 0);
 
-  const getOverloadedItems = () =>
-    selectedItems
-      .filter((i) => i.selectedQty > i.availableBales)
-      .map((i) => ({
-        articleCode: i.articleCode,
-        productName: i.productName,
-        requested: i.selectedQty,
-        available: i.availableBales,
-      }));
+  const getOverloadedItems = createGetOverloadedItems({ selectedItems });
 
   const handleFinalize = () => {
     if (selectedItems.length === 0) {
       toast({
-        title: "No items selected",
-        description: "Select at least one item with quantity > 0",
+        title: t("factory-stock.noItemsSelected"),
+        description: t("factory-stock.selectAtLeastOne"),
         variant: "destructive",
       });
       return;
@@ -267,4 +263,16 @@ export function useFactoryLocationInventorySelection({
     handleFinalize,
     doSaveProforma,
   };
+}
+
+function createGetOverloadedItems({ selectedItems }: { selectedItems: ProformaSelection[] }) {
+  return () =>
+    selectedItems
+      .filter((i) => i.selectedQty > i.availableBales)
+      .map((i) => ({
+        articleCode: i.articleCode,
+        productName: i.productName,
+        requested: i.selectedQty,
+        available: i.availableBales,
+      }));
 }

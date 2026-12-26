@@ -4,6 +4,8 @@ import type { TwoFactorSignInTextKey } from "@/i18n/twoFactorSignInTranslations"
 import { voidAsync } from "@/lib/voidAsync";
 import { BTN_BG, BTN_SHADOW, GOLD_LIGHT } from "./LoginIsPasskeySnoozed";
 import { useQrImage, type EnrollmentDetails } from "./LoginTwoFactorDialogState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { loginCatalog } from "@/i18n/catalog/login";
 
 type Translate = (key: TwoFactorSignInTextKey) => string;
 const MUTED = "rgba(240,230,200,0.75)";
@@ -100,6 +102,7 @@ export interface CodeEntryProps {
 
 /** The code field with submit, recovery-code toggle and cancel. */
 export function CodeEntryForm(props: CodeEntryProps) {
+  const { t: mt } = useModuleTranslation(loginCatalog);
   const { t, code, useRecoveryCode, pending } = props;
   return (
     <form
@@ -116,7 +119,7 @@ export function CodeEntryForm(props: CodeEntryProps) {
         inputMode={useRecoveryCode ? "text" : "numeric"}
         autoComplete="one-time-code"
         aria-label={useRecoveryCode ? t("recoveryLabel") : t("codeLabel")}
-        placeholder={useRecoveryCode ? "XXXX-XXXX-XXXX" : "123 456"}
+        placeholder={useRecoveryCode ? mt("login.xxxxXxxxXxxx") : "123 456"}
         maxLength={useRecoveryCode ? 20 : 7}
         dir="ltr"
         className="w-full h-12 rounded-xl text-center font-mono text-lg tracking-widest"

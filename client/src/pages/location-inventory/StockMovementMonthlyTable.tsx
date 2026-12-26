@@ -6,6 +6,8 @@ import { useStockMovementDialogState } from "./useStockMovementDialogState";
 import { activationProps } from "@/lib/keyboardActivation";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function StockMovementMonthlyTable({
   closingNumberCell,
@@ -35,6 +37,10 @@ export function StockMovementMonthlyTable({
   | "smRowsWithYear"
   | "stockMovementData"
 >) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  const fmtQ = (value: unknown) => fmtN(value, Number.isInteger(Number(value)) ? 0 : 3);
+  const fmtR = (value: unknown) => fmtN(value, 2);
+  const fmtV = (value: unknown) => fmtA(value);
   return (
     <MobileCardsTable
       {...mobileCardsSecondary.tableProps}
@@ -46,10 +52,6 @@ export function StockMovementMonthlyTable({
         {smRowsWithYear.length === 0 && <EmptyMovementRow isAllTime={isAllTime} />}
 
         {smRowsWithYear.map((m) => {
-          const fmtQ = (value: unknown) => fmtN(value, Number.isInteger(Number(value)) ? 0 : 3);
-          const fmtR = (value: unknown) => fmtN(value, 2);
-          const fmtV = (value: unknown) => fmtA(value);
-
           return (
             <tr
               key={`${m.year}-${m.month}`}
@@ -110,7 +112,7 @@ export function StockMovementMonthlyTable({
 
             return (
               <tr className="sticky bottom-0 z-10 bg-card/95 font-semibold shadow-[0_-1px_0_0_hsl(var(--border))] backdrop-blur-sm">
-                <td className="border-e border-border/50 px-5 py-4 text-sm">Total</td>
+                <td className="border-e border-border/50 px-5 py-4 text-sm">{t("location-inventory.total")}</td>
                 <td className={mutedNumberCell}>{fmtQ(smRowsWithYear[0]?.openingQty ?? 0)}</td>
                 <td className={mutedNumberCell}>{fmtR(smRowsWithYear[0]?.openingRate ?? 0)}</td>
                 <td className={cn(mutedNumberCell, "border-e border-border/50")}>
@@ -140,6 +142,7 @@ export function StockMovementMonthlyTable({
 }
 
 function EmptyMovementRow({ isAllTime }: { isAllTime: boolean }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <tr>
       <td colSpan={13} className="px-6 py-20 text-center">
@@ -147,11 +150,9 @@ function EmptyMovementRow({ isAllTime }: { isAllTime: boolean }) {
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
             <Package className="h-4 w-4 text-muted-foreground" />
           </div>
-          <p className="font-medium text-foreground">No stock movement for this period</p>
+          <p className="font-medium text-foreground">{t("location-inventory.noStockMovementFor")}</p>
           <p className="text-xs text-muted-foreground">
-            {isAllTime
-              ? "Months with no stock activity are hidden from All Time view."
-              : "Try another period to see movement history."}
+            {isAllTime ? t("location-inventory.monthsWithNoStock") : t("location-inventory.tryAnotherPeriodTo")}
           </p>
         </div>
       </td>
@@ -160,6 +161,7 @@ function EmptyMovementRow({ isAllTime }: { isAllTime: boolean }) {
 }
 
 function StockMovementMonthlyHeader() {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <thead className="sticky top-0 z-20 shadow-[0_1px_0_0_hsl(var(--border))]">
       <tr className="bg-muted/95 backdrop-blur-sm">
@@ -167,54 +169,65 @@ function StockMovementMonthlyHeader() {
           rowSpan={2}
           className="w-36 border-e border-border/50 px-5 py-3 text-start align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
-          Month
+          {t("location-inventory.month")}
         </th>
         <th
           colSpan={3}
           className="border-e border-border/50 bg-muted/35 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
-          Opening
+          {t("location-inventory.opening")}
         </th>
         <th
           colSpan={3}
           className="border-e border-border/50 bg-success-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-success-soft-foreground"
         >
-          Stock In
+          {t("location-inventory.stockIn")}
         </th>
         <th
           colSpan={3}
           className="border-e border-border/50 bg-destructive-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-destructive-soft-foreground"
         >
-          Stock Out · Sales
+          {t("location-inventory.stockOutSales")}
         </th>
         <th
           colSpan={3}
           className="bg-blue-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-600 dark:text-blue-400"
         >
-          Closing
+          {t("location-inventory.closing")}
         </th>
       </tr>
       <tr className="bg-muted/95 text-[11px] backdrop-blur-sm">
-        {["Qty", "Rate", "Value", "Qty", "Rate", "Value", "Qty", "Rate", "Value", "Qty", "Rate", "Value"].map(
-          (h, i) => (
-            <th
-              key={`${h}-${i}`}
-              className={cn(
-                "min-w-[86px] whitespace-nowrap px-4 py-2.5 text-end font-medium",
-                i < 3
-                  ? "bg-muted/20 text-muted-foreground"
-                  : i < 6
-                    ? "bg-emerald-500/[0.035] text-success-soft-foreground"
-                    : i < 9
-                      ? "bg-rose-500/[0.035] text-destructive-soft-foreground"
-                      : "bg-blue-500/[0.035] text-blue-600 dark:text-blue-400",
-                i === 2 || i === 5 || i === 8 ? "border-e border-border/50" : ""
-              )}
-            >
-              {h}
-            </th>
-          )
-        )}
+        {[
+          t("location-inventory.qty"),
+          t("location-inventory.rate"),
+          t("location-inventory.value"),
+          t("location-inventory.qty"),
+          t("location-inventory.rate"),
+          t("location-inventory.value"),
+          t("location-inventory.qty"),
+          t("location-inventory.rate"),
+          t("location-inventory.value"),
+          t("location-inventory.qty"),
+          t("location-inventory.rate"),
+          t("location-inventory.value"),
+        ].map((h, i) => (
+          <th
+            key={`${h}-${i}`}
+            className={cn(
+              "min-w-[86px] whitespace-nowrap px-4 py-2.5 text-end font-medium",
+              i < 3
+                ? "bg-muted/20 text-muted-foreground"
+                : i < 6
+                  ? "bg-emerald-500/[0.035] text-success-soft-foreground"
+                  : i < 9
+                    ? "bg-rose-500/[0.035] text-destructive-soft-foreground"
+                    : "bg-blue-500/[0.035] text-blue-600 dark:text-blue-400",
+              i === 2 || i === 5 || i === 8 ? "border-e border-border/50" : ""
+            )}
+          >
+            {h}
+          </th>
+        ))}
       </tr>
     </thead>
   );

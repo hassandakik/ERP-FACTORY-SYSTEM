@@ -13,27 +13,32 @@ import { ImportCycleReconciliationCard } from "./ImportCycleReconciliationCard";
 import { ImportCycleDiagnosticsIssuesCard } from "./ImportCycleDiagnosticsIssuesCard";
 import { formatDateTime } from "@/lib/format";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { importCycleDiagnosticsCatalog, ImportCycleDiagnosticsMessage } from "@/i18n/catalog/import-cycle-diagnostics";
 
 /** The admin-only detailed reconciliation audit, loaded on request. */
 function DetailedAuditCard({ m }: { m: ReturnType<typeof useImportCycleDiagnosticsModel> }) {
+  const { t, tNode } = useModuleTranslation(importCycleDiagnosticsCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Detailed reconciliation audit</CardTitle>
-        <CardDescription>
-          Admin-only snapshot; separate from the summary above. Uncategorized account examples may be limited by the
-          server.
-        </CardDescription>
+        <CardTitle className="text-base">{t("import-cycle-diagnostics.detailedReconciliationAudit")}</CardTitle>
+        <CardDescription>{t("import-cycle-diagnostics.adminOnlySnapshotSeparate")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
         <Button variant="outline" disabled={m.auditLoading} onClick={() => void m.loadDetailedAudit()}>
-          {m.auditLoading ? "Loading audit…" : "Load detailed audit"}
+          {m.auditLoading
+            ? t("import-cycle-diagnostics.loadingAudit")
+            : t("import-cycle-diagnostics.loadDetailedAudit")}
         </Button>
-        {m.auditError && <p role="alert">The detailed audit could not be loaded. Retry or check access.</p>}
+        {m.auditError && <p role="alert">{t("import-cycle-diagnostics.theDetailedAuditCould")}</p>}
         {m.auditData && (
           <p className="text-xs text-muted-foreground">
-            Audit loaded {formatDateTime(m.auditUpdatedAt)}.{" "}
-            {m.auditData.containerAudit?.length === 0 ? "No offloaded containers in the audit." : ""}
+            {tNode("import-cycle-diagnostics.auditLoaded", {
+              auditUpdatedAt: formatDateTime(m.auditUpdatedAt),
+              value:
+                m.auditData.containerAudit?.length === 0 ? t("import-cycle-diagnostics.noOffloadedContainersIn") : "",
+            })}
           </p>
         )}
       </CardContent>
@@ -41,7 +46,23 @@ function DetailedAuditCard({ m }: { m: ReturnType<typeof useImportCycleDiagnosti
   );
 }
 
+/** Says why the diagnosis did not load. */
+function DiagnosticsLoadError({ m }: { m: Pick<ReturnType<typeof useImportCycleDiagnosticsModel>, "error"> }) {
+  const { tNode } = useModuleTranslation(importCycleDiagnosticsCatalog);
+  return (
+    <Card className="border-destructive">
+      <CardContent className="pt-6">
+        <div className="flex items-center gap-2 text-destructive">
+          <AlertCircle className="h-5 w-5" />
+          <span>{tNode("import-cycle-diagnostics.failedToLoadData", { message: (m.error as Error).message })}</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function ImportCycleDiagnostics() {
+  const { t } = useModuleTranslation(importCycleDiagnosticsCatalog);
   const m = useImportCycleDiagnosticsModel();
 
   if (m.isLoading) {
@@ -61,14 +82,7 @@ export default function ImportCycleDiagnostics() {
   if (m.error) {
     return (
       <div className="p-6">
-        <Card className="border-destructive">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-5 w-5" />
-              <span>Failed to load data: {(m.error as Error).message}</span>
-            </div>
-          </CardContent>
-        </Card>
+        <DiagnosticsLoadError m={m} />
       </div>
     );
   }
@@ -100,14 +114,14 @@ export default function ImportCycleDiagnostics() {
     <div className="space-y-5 sm:p-4 md:p-6">
       {/* ── Header ── */}
       <PageHeader
-        title="Import Cycle Balance"
-        subtitle="Breakdown of what's driving your import cycle balance"
+        title={t("import-cycle-diagnostics.importCycleBalance")}
+        subtitle={t("import-cycle-diagnostics.breakdownOfWhatS")}
         backTarget="/settings"
         backButtonTestId="button-back-settings"
       >
         <Button onClick={voidAsync(() => m.refetch())} variant="outline" size="default" data-testid="button-refresh">
           <RefreshCw className="h-4 w-4 me-1.5" />
-          Refresh
+          {t("import-cycle-diagnostics.refresh")}
         </Button>
         <Button
           onClick={() => m.recalculateMutation.mutate()}
@@ -116,7 +130,9 @@ export default function ImportCycleDiagnostics() {
           data-testid="button-recalculate-equity"
         >
           <RotateCcw className="h-4 w-4 me-1.5" />
-          {m.recalculateMutation.isPending ? "Recalculating…" : "Recalculate Equity"}
+          {m.recalculateMutation.isPending
+            ? t("import-cycle-diagnostics.recalculating")
+            : t("import-cycle-diagnostics.recalculateEquity")}
         </Button>
       </PageHeader>
 
@@ -140,16 +156,18 @@ export default function ImportCycleDiagnostics() {
         <Card className={isBalanced ? "border-success" : "border-destructive"}>
           <CardContent className="pt-4 pb-4">
             <div className="flex items-center gap-1.5 mb-1">
-              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Net Balance</span>
+              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {t("import-cycle-diagnostics.netBalance")}
+              </span>
               {isBalanced ? (
                 <Badge variant="outline" className="status-success text-[11px] px-1 py-0">
                   <CheckCircle2 className="h-2.5 w-2.5 me-0.5" />
-                  Balanced
+                  {t("import-cycle-diagnostics.balanced")}
                 </Badge>
               ) : (
                 <Badge variant="destructive" className="text-[11px] px-1 py-0">
                   <AlertCircle className="h-2.5 w-2.5 me-0.5" />
-                  Off
+                  {t("import-cycle-diagnostics.off")}
                 </Badge>
               )}
             </div>
@@ -168,8 +186,8 @@ export default function ImportCycleDiagnostics() {
       {/* ── Components breakdown (grouped by category) ── */}
       <Card data-testid="card-components">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Balance Components</CardTitle>
-          <CardDescription>All values included in the import cycle formula, grouped by category</CardDescription>
+          <CardTitle className="text-base">{t("import-cycle-diagnostics.balanceComponents")}</CardTitle>
+          <CardDescription>{t("import-cycle-diagnostics.allValuesIncludedIn")}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {(["asset", "expense", "liability"] as const).map((cat) => {
@@ -222,7 +240,7 @@ export default function ImportCycleDiagnostics() {
           <div
             className={`px-4 py-3 flex items-center justify-between ${isBalanced ? "bg-success-soft" : "bg-destructive/5"}`}
           >
-            <span className="text-sm font-bold">Net Import Cycle Balance</span>
+            <span className="text-sm font-bold">{t("import-cycle-diagnostics.netImportCycleBalance")}</span>
             <span
               className={`font-mono font-bold text-sm ${isBalanced ? "text-success-soft-foreground" : "text-destructive"}`}
             >
@@ -274,12 +292,14 @@ function renderCardHeader() {
   return (
     <CardHeader className="pb-3">
       <CardTitle className="flex items-center gap-2 text-base">
-        Reference Values
+        <ImportCycleDiagnosticsMessage k="import-cycle-diagnostics.referenceValues" />
         <Badge variant="outline" className="text-xs">
-          Not in formula
+          <ImportCycleDiagnosticsMessage k="import-cycle-diagnostics.notInFormula" />
         </Badge>
       </CardTitle>
-      <CardDescription>Tracked but excluded from the balance calculation to avoid double-counting</CardDescription>
+      <CardDescription>
+        <ImportCycleDiagnosticsMessage k="import-cycle-diagnostics.trackedButExcludedFrom" />
+      </CardDescription>
     </CardHeader>
   );
 }

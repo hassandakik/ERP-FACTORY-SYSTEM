@@ -16,9 +16,13 @@ import {
   projectGoldenCoastFreshStartStatement,
   useGoldenCoastFreshStartPresentation,
 } from "../accountslegacy/goldenCoastFreshStartPresentation";
+import { accountsText } from "@/i18n/catalog/accounts";
 
 function isInsuranceMemberLedger(account: Account) {
-  return account.type === "ledger" && (account.classificationName ?? account.name).trim().toLocaleLowerCase().startsWith("insurance - ");
+  return (
+    account.type === "ledger" &&
+    (account.classificationName ?? account.name).trim().toLocaleLowerCase().startsWith("insurance - ")
+  );
 }
 
 function countOverviewAccounts(accounts: Account[], appMode: string) {
@@ -32,6 +36,51 @@ function countOverviewAccounts(accounts: Account[], appMode: string) {
     if (Math.abs(Number(account.balance) || 0) > 0.001) accountsWithBalance++;
   }
   return { totalAccounts, accountsWithBalance };
+}
+
+/** Links from the Accounts page to the unified accounting workspaces. */
+function accountingWorkspaceLinks(modePrefix: string) {
+  return [
+    { testId: "button-open-items", label: accountsText("accounts.openItems"), path: "open-items" },
+    {
+      testId: "button-cash-bank-reconciliation",
+      label: accountsText("accounts.cashBankReconciliation"),
+      path: "cash-bank",
+    },
+    { testId: "button-monetary-fx", label: accountsText("accounts.multiCurrencyAccounting"), path: "monetary-fx" },
+    ...(modePrefix !== "/properties"
+      ? [
+          {
+            testId: "button-factory-production-accounting",
+            label: accountsText("accounts.factoryProductionAccounting"),
+            path: modePrefix === "/factory" ? "production" : "factory-production",
+          },
+        ]
+      : []),
+    { testId: "button-unified-rental-accounting", label: accountsText("accounts.rentalAccounting"), path: "rentals" },
+    {
+      testId: "button-group-consolidation",
+      label: accountsText("accounts.intercompanyConsolidation"),
+      path: "consolidation",
+    },
+    { testId: "button-historical-accounting", label: accountsText("accounts.historicalAccounting"), path: "history" },
+    {
+      testId: "button-professional-financial-statements",
+      label: accountsText("accounts.financialStatements"),
+      path: "statements",
+    },
+    { testId: "button-fiscal-review", label: accountsText("accounts.fiscalClosingAudit"), path: "fiscal-review" },
+    {
+      testId: "button-unified-accounting-dashboard",
+      label: accountsText("accounts.unifiedAccountingDashboard"),
+      path: "dashboard",
+    },
+    {
+      testId: "button-unified-accounting-rollout",
+      label: accountsText("accounts.unifiedAccountingRollout"),
+      path: "rollout",
+    },
+  ];
 }
 
 export function useAccountsState() {
@@ -156,27 +205,7 @@ export function useAccountsState() {
     );
   };
 
-  const unifiedAccountingLinks = [
-    { testId: "button-open-items", label: "Open Items", path: "open-items" },
-    { testId: "button-cash-bank-reconciliation", label: "Cash & Bank Reconciliation", path: "cash-bank" },
-    { testId: "button-monetary-fx", label: "Multi-Currency Accounting", path: "monetary-fx" },
-    ...(model.modePrefix !== "/properties"
-      ? [
-          {
-            testId: "button-factory-production-accounting",
-            label: "Factory Production Accounting",
-            path: model.modePrefix === "/factory" ? "production" : "factory-production",
-          },
-        ]
-      : []),
-    { testId: "button-unified-rental-accounting", label: "Rental Accounting", path: "rentals" },
-    { testId: "button-group-consolidation", label: "Intercompany & Consolidation", path: "consolidation" },
-    { testId: "button-historical-accounting", label: "Historical Accounting", path: "history" },
-    { testId: "button-professional-financial-statements", label: "Financial Statements", path: "statements" },
-    { testId: "button-fiscal-review", label: "Fiscal Closing & Audit", path: "fiscal-review" },
-    { testId: "button-unified-accounting-dashboard", label: "Unified Accounting Dashboard", path: "dashboard" },
-    { testId: "button-unified-accounting-rollout", label: "Unified Accounting Rollout", path: "rollout" },
-  ];
+  const unifiedAccountingLinks = accountingWorkspaceLinks(model.modePrefix);
   return {
     model,
     unresolvedFactoryAccess,

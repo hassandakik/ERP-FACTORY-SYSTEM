@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 import { useState } from "react";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,6 +17,8 @@ import { PageShell, PageActions, financialNumberClassName as financialNumberClas
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
 
 interface StockBale {
   id: number;
@@ -46,7 +49,11 @@ function localDay(val: string | null | undefined): string | null {
 }
 
 const baleStatus = (bale: StockBale) =>
-  bale.lockedInLoading ? "Loading" : bale.blockedByOrder ? "Reserved" : "Available";
+  bale.lockedInLoading
+    ? factorySetupText("factory-setup.loading")
+    : bale.blockedByOrder
+      ? factorySetupText("factory-setup.reserved")
+      : factorySetupText("factory-setup.available");
 
 /*
  * /api/factory/bale-stock-list returns every IN_STOCK bale of the article (and
@@ -55,14 +62,17 @@ const baleStatus = (bale: StockBale) =>
  */
 const stockBaleColumns = defineLoadedTableColumns(
   ["reference", "code", "weight", "date", "worker", "status"] as const,
-  {
-    reference: "Reference No.",
-    code: "Bale Code",
-    weight: "Weight (kg)",
-    date: "Production Date",
-    worker: "Worker",
-    status: "Status",
-  },
+  labelSet(
+    {
+      reference: "factory-setup.referenceNo",
+      code: "factory-setup.baleCode",
+      weight: "factory-setup.weightKg",
+      date: "factory-setup.productionDate",
+      worker: "factory-setup.worker",
+      status: "factory-setup.status",
+    },
+    factorySetupText
+  ),
   { reference: "text", code: "text", weight: "number", date: "date", worker: "text", status: "text" },
   {
     reference: (bale: StockBale) => bale.referenceNumber?.trim() || null,
@@ -79,11 +89,12 @@ const stockBaleColumns = defineLoadedTableColumns(
 
 async function fetchStockBales(queryParams: URLSearchParams): Promise<StockBale[]> {
   const res = await fetch(`/api/factory/bale-stock-list?${queryParams}`, { credentials: "include" });
-  if (!res.ok) throw new Error("Failed to load bales");
+  if (!res.ok) throw new Error(factorySetupText("factory-setup.failedToLoadBales"));
   return res.json();
 }
 
 export default function FactoryStockBaleList() {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const { selectedCompany } = useCompany();
   const mhd = useFactoryMhdView();
   const [, navigate] = useLocation();
@@ -119,7 +130,7 @@ export default function FactoryStockBaleList() {
     stockBaleColumns,
     JSON.stringify(["factory-stock-bales", selectedCompany?.id, articleCode, locationId]),
     "factory-stock-bales",
-    "In-stock bales"
+    t("factory-setup.inStockBales")
   );
   const available = bales.filter((b) => !b.blockedByOrder);
   const locked = bales.filter((b) => b.lockedInLoading);
@@ -128,38 +139,44 @@ export default function FactoryStockBaleList() {
   return (
     <PageShell className="max-w-4xl">
       <PageHeader
-        title={`IN_STOCK Bales — ${mhd.nameFor(articleCode, productName)}`}
+        title={t("factory-setup.inStockBales2", { nameFor: String(mhd.nameFor(articleCode, productName)) })}
         subtitle={articleCode !== productName ? articleCode : undefined}
         showBackButton={false}
       >
         <PageActions>
-          <Badge variant="secondary">{available.length} available</Badge>
+          <Badge variant="secondary">{tNode("factory-setup.available2", { count: available.length })}</Badge>
           {locked.length > 0 && (
             <Badge variant="warning">
               <AlertTriangle className="h-3 w-3 me-1" />
-              {locked.length} locked in loading
+              {tNode("factory-setup.lockedInLoading", { count: locked.length })}
             </Badge>
           )}
-          {reserved.length > 0 && <Badge variant="warning">{reserved.length} reserved for order</Badge>}
+          {reserved.length > 0 && (
+            <Badge variant="warning">{tNode("factory-setup.reservedForOrder", { count: reserved.length })}</Badge>
+          )}
           <RowsExportMenu
-            title={`In Stock Bales ${articleCode}`}
-            sheetName="In Stock Bales"
+            title={t("factory-setup.inStockBales3", { articleCode: String(articleCode) })}
+            sheetName={t("factory-setup.inStockBales4")}
             rows={bales}
             columns={[
-              { header: "Reference No.", value: (bale) => bale.referenceNumber },
-              { header: "Bale Code", value: (bale) => bale.baleCode },
-              { header: "Weight (kg)", value: (bale) => parseFloat(bale.weightKg).toFixed(2), type: "number" },
+              { header: t("factory-setup.referenceNo"), value: (bale) => bale.referenceNumber },
+              { header: t("factory-setup.baleCode"), value: (bale) => bale.baleCode },
               {
-                header: "Production Date",
+                header: t("factory-setup.weightKg"),
+                value: (bale) => parseFloat(bale.weightKg).toFixed(2),
+                type: "number",
+              },
+              {
+                header: t("factory-setup.productionDate"),
                 value: (bale) => fmtDate(bale.productionDate ?? bale.stockEntryDate ?? bale.finalizedAt),
               },
-              { header: "Worker", value: (bale) => bale.workerName || "—" },
+              { header: t("factory-setup.worker"), value: (bale) => bale.workerName || "—" },
               {
-                header: "Status",
-                value: (bale) => (bale.lockedInLoading ? "Loading" : bale.blockedByOrder ? "Reserved" : "Available"),
+                header: t("factory-setup.status"),
+                value: createValue({ t }),
               },
             ]}
-            filters={[{ label: "Product", value: mhd.nameFor(articleCode, productName) }]}
+            filters={[{ label: t("factory-setup.product"), value: mhd.nameFor(articleCode, productName) }]}
             resource="factory.bales"
           />
         </PageActions>
@@ -170,27 +187,18 @@ export default function FactoryStockBaleList() {
       ) : bales.length === 0 ? (
         <EmptyState
           icon={<Package className="h-5 w-5" />}
-          title="No in-stock bales"
-          description={`No IN_STOCK bales found for ${articleCode}.`}
+          title={t("factory-setup.noInStockBales")}
+          description={t("factory-setup.noInStockBales2", { articleCode: String(articleCode) })}
         />
       ) : (
         <div className="space-y-2">
           {baleRules.controls}
           {baleRules.noMatches && (
-            <p className="py-6 text-center text-sm text-muted-foreground">No bales match the column filters.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">{t("factory-setup.noBalesMatchThe")}</p>
           )}
           <div className="rounded-md border overflow-x-auto">
             <MobileCardsTable className="w-full text-sm border-collapse">
-              <thead>
-                <tr className="bg-muted">
-                  <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Reference No.</th>
-                  <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Bale Code</th>
-                  <th className="text-end px-3 py-2.5 font-medium border-b text-xs">Weight (kg)</th>
-                  <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Production Date</th>
-                  <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Worker</th>
-                  <th className="text-center px-3 py-2.5 font-medium border-b text-xs">Status</th>
-                </tr>
-              </thead>
+              <ReferenceNoSection />
               <tbody>
                 {baleRules.filteredRows.map((bale, idx) => (
                   <tr
@@ -215,7 +223,7 @@ export default function FactoryStockBaleList() {
                             weightKg: bale.weightKg,
                           });
                         }}
-                        title="Correct weight"
+                        title={t("factory-setup.correctWeight")}
                       >
                         {parseFloat(bale.weightKg).toFixed(2)}
                         <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 touch:opacity-60 shrink-0" />
@@ -228,15 +236,15 @@ export default function FactoryStockBaleList() {
                     <td className="px-3 py-2 text-center">
                       {bale.lockedInLoading ? (
                         <Badge variant="warning" className="text-[11px] px-1.5 h-5">
-                          Loading
+                          {t("factory-setup.loading")}
                         </Badge>
                       ) : bale.blockedByOrder ? (
                         <Badge variant="warning" className="text-[11px] px-1.5 h-5">
-                          Reserved
+                          {t("factory-setup.reserved")}
                         </Badge>
                       ) : (
                         <Badge variant="success" className="text-[11px] px-1.5 h-5">
-                          Available
+                          {t("factory-setup.available")}
                         </Badge>
                       )}
                     </td>
@@ -258,4 +266,29 @@ export default function FactoryStockBaleList() {
       />
     </PageShell>
   );
+}
+
+function ReferenceNoSection() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <thead>
+      <tr className="bg-muted">
+        <th className="text-start px-3 py-2.5 font-medium border-b text-xs">{t("factory-setup.referenceNo")}</th>
+        <th className="text-start px-3 py-2.5 font-medium border-b text-xs">{t("factory-setup.baleCode")}</th>
+        <th className="text-end px-3 py-2.5 font-medium border-b text-xs">{t("factory-setup.weightKg")}</th>
+        <th className="text-start px-3 py-2.5 font-medium border-b text-xs">{t("factory-setup.productionDate")}</th>
+        <th className="text-start px-3 py-2.5 font-medium border-b text-xs">{t("factory-setup.worker")}</th>
+        <th className="text-center px-3 py-2.5 font-medium border-b text-xs">{t("factory-setup.status")}</th>
+      </tr>
+    </thead>
+  );
+}
+
+function createValue({ t }: { t: typeof factorySetupText }) {
+  return (bale: StockBale) =>
+    bale.lockedInLoading
+      ? t("factory-setup.loading")
+      : bale.blockedByOrder
+        ? t("factory-setup.reserved")
+        : t("factory-setup.available");
 }

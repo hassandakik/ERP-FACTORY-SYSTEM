@@ -37,7 +37,10 @@ import { canUseFactorySurface } from "@/lib/factoryClientAccess";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 export default function BaleStockEntry() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
   const todayStr = toIsoLocalDate(new Date());
   const [summaryDate] = useState<string>(todayStr);
@@ -136,69 +139,71 @@ export default function BaleStockEntry() {
     );
   }
 
-  const renderFactoryProductionTargets = () => <Tabs
-    value={activeTab}
-    onValueChange={(tab) => {
-      setActiveTab(tab);
-      handleTabChange(tab);
-    }}
-    className="min-w-0"
-  >
-    <TabsList aria-label="Bale stock entry sections" className="bale-stock-entry-tabs">
+  const renderFactoryProductionTargets = () => (
+    <Tabs
+      value={activeTab}
+      onValueChange={(tab) => {
+        setActiveTab(tab);
+        handleTabChange(tab);
+      }}
+      className="min-w-0"
+    >
+      <TabsList aria-label={t("factory-production.baleStockEntrySections")} className="bale-stock-entry-tabs">
+        {showEntry && (
+          <TabsTrigger value="entry" data-testid="tab-stock-entry">
+            <ScanLine className="me-1 h-4 w-4" />
+            {t("factory-production.stockEntry")}
+          </TabsTrigger>
+        )}
+        {showGroundScan && (
+          <TabsTrigger value="ground-scan" data-testid="tab-ground-scan">
+            <ScanLine className="me-1 h-4 w-4" />
+            {t("factory-production.groundScan")}
+          </TabsTrigger>
+        )}
+        {showDailyScan && (
+          <TabsTrigger value="daily-scan" data-testid="tab-daily-scan">
+            <CalendarDays className="me-1 h-4 w-4" />
+            {t("factory-production.dailyScan")}
+          </TabsTrigger>
+        )}
+        {showPressingMachines && (
+          <TabsTrigger value="pressing-machines" data-testid="tab-pressing-machines">
+            <Cog className="me-1 h-4 w-4" />
+            {t("factory-production.pressingMachines")}
+          </TabsTrigger>
+        )}
+        {showProductionTargets && (
+          <TabsTrigger value="production-targets" data-testid="tab-production-targets">
+            <Target className="me-1 h-4 w-4" />
+            {tr("productionTargets")}
+          </TabsTrigger>
+        )}
+      </TabsList>
       {showEntry && (
-        <TabsTrigger value="entry" data-testid="tab-stock-entry">
-          <ScanLine className="me-1 h-4 w-4" />
-          Stock Entry
-        </TabsTrigger>
+        <TabsContent value="entry" className="mt-4 min-w-0">
+          <StockEntryTab
+            showHistory={showHistory}
+            onOpenHistory={() => {
+              setActiveTab("history");
+              handleTabChange("history");
+            }}
+          />
+        </TabsContent>
       )}
-      {showGroundScan && (
-        <TabsTrigger value="ground-scan" data-testid="tab-ground-scan">
-          <ScanLine className="me-1 h-4 w-4" />
-          Ground Scan
-        </TabsTrigger>
-      )}
-      {showDailyScan && (
-        <TabsTrigger value="daily-scan" data-testid="tab-daily-scan">
-          <CalendarDays className="me-1 h-4 w-4" />
-          Daily Scan
-        </TabsTrigger>
-      )}
-      {showPressingMachines && (
-        <TabsTrigger value="pressing-machines" data-testid="tab-pressing-machines">
-          <Cog className="me-1 h-4 w-4" />
-          Pressing Machines
-        </TabsTrigger>
-      )}
+      {historyTab(showHistory, mountedTabs)}
+      {groundScanTab(showGroundScan, mountedTabs)}
+      {dailyScanTab(showDailyScan, mountedTabs)}
+      {pressingTab(showPressingMachines, mountedTabs, activeTab)}
       {showProductionTargets && (
-        <TabsTrigger value="production-targets" data-testid="tab-production-targets">
-          <Target className="me-1 h-4 w-4" />
-          {tr("productionTargets")}
-        </TabsTrigger>
+        <TabsContent value="production-targets" className="mt-0 min-w-0 p-0">
+          <div className="factory-tracking-modern factory-tracking-production">
+            <FactoryProductionTargets />
+          </div>
+        </TabsContent>
       )}
-    </TabsList>
-    {showEntry && (
-      <TabsContent value="entry" className="mt-4 min-w-0">
-        <StockEntryTab
-          showHistory={showHistory}
-          onOpenHistory={() => {
-            setActiveTab("history");
-            handleTabChange("history");
-          }}
-        />
-      </TabsContent>
-    )}
-    {historyTab(showHistory, mountedTabs)}
-    {groundScanTab(showGroundScan, mountedTabs)}
-    {dailyScanTab(showDailyScan, mountedTabs)}
-    {pressingTab(showPressingMachines, mountedTabs, activeTab)}
-    {showProductionTargets && (
-      <TabsContent value="production-targets" className="mt-0 min-w-0 p-0">
-        <div className="factory-tracking-modern factory-tracking-production">
-          <FactoryProductionTargets />
-        </div>
-      </TabsContent>
-    )}
-  </Tabs>;
+    </Tabs>
+  );
   return (
     <FactoryMobilePage className="bale-entry-refresh bale-stock-entry-modern">
       <FactoryMobileHeader className="bale-entry-header bale-stock-entry-hero">
@@ -208,20 +213,16 @@ export default function BaleStockEntry() {
           </div>
           <div className="min-w-0">
             <h1 className="wrap-break-word text-lg font-bold leading-tight sm:text-xl">
-              {activeTab === "pressing-machines" ? "Pressing Machines" : "Bale Stock Entry"}
+              {activeTab === "pressing-machines"
+                ? t("factory-production.pressingMachines")
+                : t("factory-production.baleStockEntry")}
             </h1>
             <p className="mt-0.5 wrap-break-word text-sm leading-snug text-muted-foreground">{tabHeading(activeTab)}</p>
           </div>
         </div>
         <FactoryMobileHeaderActions>
           <LabelPrintSettings />
-          <span
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-success-soft-border bg-success-soft px-3 py-2 text-xs font-bold tracking-widest text-success-soft-foreground"
-            data-testid="badge-stock-entry"
-          >
-            <Factory className="h-3.5 w-3.5" />
-            STOCK ENTRY
-          </span>
+          <StockEntry2Section />
         </FactoryMobileHeaderActions>
         <div className="bale-stock-entry-hero-art" aria-hidden="true">
           <Factory />
@@ -231,5 +232,18 @@ export default function BaleStockEntry() {
       <DailyStockSummary date={summaryDate} />
       {renderFactoryProductionTargets()}
     </FactoryMobilePage>
+  );
+}
+
+function StockEntry2Section() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <span
+      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-success-soft-border bg-success-soft px-3 py-2 text-xs font-bold tracking-widest text-success-soft-foreground"
+      data-testid="badge-stock-entry"
+    >
+      <Factory className="h-3.5 w-3.5" />
+      {t("factory-production.stockEntry2")}
+    </span>
   );
 }

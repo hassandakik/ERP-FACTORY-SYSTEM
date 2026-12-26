@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/queryClient";
 import { makeRetailIdempotencyKey } from "@/pages/retail/retailIdempotency";
 import { formatNumber } from "@/lib/format/numbers";
+import { posText } from "@/i18n/catalog/pos";
 
 declare global {
   interface Window {
@@ -193,7 +194,7 @@ export async function lookupRetailBarcode(
   const body = await response.json().catch(() => ({}));
   if (response.status === 404) return { kind: "unknown" };
   if (response.status === 409 && body?.code === "ITEM_INACTIVE") return { kind: "inactive", item: body.item };
-  if (!response.ok) throw new Error(body?.message || `Barcode lookup failed (${response.status})`);
+  if (!response.ok) throw new Error(body?.message || posText("pos.barcodeLookupFailed", { status: response.status }));
   return { kind: "found", item: body as RetailPosItem };
 }
 

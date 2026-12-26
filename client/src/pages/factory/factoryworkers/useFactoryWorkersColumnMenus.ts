@@ -1,7 +1,9 @@
+import { labelSet } from "@/i18n/labelSet";
 import { useMemo } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { FactoryWorkerRecord } from "./useFactoryWorkersModel";
+import { factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 type RosterFilterRow = {
   worker: FactoryWorkerRecord;
@@ -10,14 +12,34 @@ type RosterFilterRow = {
 };
 
 export const workerRosterFields = [
-  "number", "worker", "position", "nationality", "location", "salary", "transport", "advance", "dueToday", "status",
+  "number",
+  "worker",
+  "position",
+  "nationality",
+  "location",
+  "salary",
+  "transport",
+  "advance",
+  "dueToday",
+  "status",
 ] as const;
 export type WorkerRosterField = (typeof workerRosterFields)[number];
 
-export const workerRosterLabels: Record<WorkerRosterField, string> = {
-  number: "#", worker: "Worker", position: "Position", nationality: "Nationality", location: "Location",
-  salary: "Salary", transport: "Transport", advance: "Advance", dueToday: "Due Today", status: "Status",
-};
+export const workerRosterLabels: Record<WorkerRosterField, string> = labelSet(
+  {
+    number: "factory-staff.text",
+    worker: "factory-staff.worker",
+    position: "factory-staff.position",
+    nationality: "factory-staff.nationality",
+    location: "factory-staff.location",
+    salary: "factory-staff.salary",
+    transport: "factory-staff.transport",
+    advance: "factory-staff.advance",
+    dueToday: "factory-staff.dueToday",
+    status: "factory-staff.status",
+  },
+  factoryStaffText
+);
 
 // Match the roster's visible blank cells; retain numeric values for sorting and conditions.
 function numeric(value: string | number | null | undefined, positiveOnly = false): string | null {
@@ -30,12 +52,21 @@ const columns = defineLoadedTableColumns(
   workerRosterFields,
   workerRosterLabels,
   {
-    number: "number", worker: "text", position: "text", nationality: "text", location: "text",
-    salary: "number", transport: "number", advance: "number", dueToday: "number", status: "text",
+    number: "number",
+    worker: "text",
+    position: "text",
+    nationality: "text",
+    location: "text",
+    salary: "number",
+    transport: "number",
+    advance: "number",
+    dueToday: "number",
+    status: "text",
   },
   {
     number: (row: RosterFilterRow) => String(row.rowNumber),
-    worker: (row: RosterFilterRow) => [row.worker.fullName, row.worker.employeeCode].filter(Boolean).join(" — ") || null,
+    worker: (row: RosterFilterRow) =>
+      [row.worker.fullName, row.worker.employeeCode].filter(Boolean).join(" — ") || null,
     position: (row: RosterFilterRow) => row.worker.position || null,
     nationality: (row: RosterFilterRow) => row.worker.nationality || null,
     location: (row: RosterFilterRow) => row.worker.city || row.worker.country || null,
@@ -43,7 +74,8 @@ const columns = defineLoadedTableColumns(
     transport: (row: RosterFilterRow) => numeric(row.worker.transportAllowance, true),
     advance: (row: RosterFilterRow) => numeric(row.worker.pendingAdvanceBalance, true),
     dueToday: (row: RosterFilterRow) => numeric(row.due),
-    status: (row: RosterFilterRow) => row.worker.active ? "Active" : "Inactive",
+    status: (row: RosterFilterRow) =>
+      row.worker.active ? factoryStaffText("factory-staff.active") : factoryStaffText("factory-staff.inactive"),
   }
 );
 
@@ -58,7 +90,10 @@ export function useFactoryWorkersColumnMenus(
     [workers, amountDue]
   );
   const columnMenus = useLoadedTableColumnMenus(
-    rows, columns, JSON.stringify([selectedCompany?.id, rosterScope]), "worker-roster-column"
+    rows,
+    columns,
+    JSON.stringify([selectedCompany?.id, rosterScope]),
+    "worker-roster-column"
   );
   const filteredWorkers = useMemo(() => columnMenus.filteredRows.map((row) => row.worker), [columnMenus.filteredRows]);
   const rosterRowNumbers = useMemo(() => new Map(rows.map((row) => [row.worker.id, row.rowNumber])), [rows]);

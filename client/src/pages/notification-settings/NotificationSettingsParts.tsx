@@ -4,6 +4,8 @@ import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { UserPlus } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { notificationSettingsCatalog } from "@/i18n/catalog/notification-settings";
 
 export interface NotifRule {
   id: number;
@@ -46,6 +48,7 @@ export function UserPicker({
   disabled: boolean;
   eventId: string;
 }) {
+  const { t } = useModuleTranslation(notificationSettingsCatalog);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -92,8 +95,8 @@ export function UserPicker({
                 handleSelect(filtered[0]);
               }
             }}
-            aria-label="Search user to add…"
-            placeholder="Search user to add…"
+            aria-label={t("notification-settings.searchUserToAdd")}
+            placeholder={t("notification-settings.searchUserToAdd")}
             className="h-8 text-sm"
             disabled={disabled}
             data-testid={`input-search-user-${eventId}`}
@@ -110,17 +113,23 @@ export function UserPicker({
           data-testid={`button-add-user-${eventId}`}
         >
           <UserPlus className="h-3.5 w-3.5" />
-          Add
+          {t("notification-settings.add")}
         </Button>
       </div>
 
       {open && filtered.length > 0 && search.trim() !== "" && (
-        <div className="absolute start-0 end-0 top-full mt-1 z-50 rounded-md border bg-popover shadow-md overflow-hidden">
-          {filtered.slice(0, 8).map((u) => (
-            <UserSuggestion key={u.id} u={u} handleSelect={handleSelect} />
-          ))}
-        </div>
+        <UserSuggestions filtered={filtered} handleSelect={handleSelect} />
       )}
+    </div>
+  );
+}
+
+function UserSuggestions({ filtered, handleSelect }: { filtered: UserItem[]; handleSelect: (u: UserItem) => void }) {
+  return (
+    <div className="absolute start-0 end-0 top-full mt-1 z-50 rounded-md border bg-popover shadow-md overflow-hidden">
+      {filtered.slice(0, 8).map((u) => (
+        <UserSuggestion key={u.id} u={u} handleSelect={handleSelect} />
+      ))}
     </div>
   );
 }

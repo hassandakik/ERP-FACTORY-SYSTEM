@@ -12,6 +12,7 @@ import {
   type TradingSetup,
   type WorkbookPreview,
 } from "./PropertiesIntercompanyPOImportTypes";
+import { poimportText } from "@/i18n/catalog/poimport";
 
 interface PostingInputs {
   activeCompanyId: { readonly current: number };
@@ -43,7 +44,7 @@ export async function postPropertiesWorkbook(requestedCompanyId: number, inputs:
       const policy = setup.policies.find(
         (entry) => entry.destinationCompanyId === destinationCompanyId && entry.tradeEnabled
       );
-      if (!policy) throw new Error("An Owner or Developer must enable trading for this destination first.");
+      if (!policy) throw new Error(poimportText("poimport.anOwnerOrDeveloper"));
       relationshipIds.set(destinationCompanyId, policy.id);
       continue;
     }

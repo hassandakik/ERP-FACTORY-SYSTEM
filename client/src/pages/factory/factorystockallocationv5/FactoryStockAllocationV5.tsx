@@ -33,8 +33,11 @@ import { FactoryStockAllocationV5Toolbar } from "./FactoryStockAllocationV5Toolb
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { v5AllocationColumns } from "./v5AllocationColumns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export default function FactoryStockAllocationV5() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const model = useFactoryStockAllocationV5Model();
   const mhd = useFactoryMhdView();
   const recordChanges = useExistingRecordChangeAccess();
@@ -47,7 +50,7 @@ export default function FactoryStockAllocationV5() {
     columns,
     JSON.stringify(["factory-v5-allocation", companyId, mhd.mode, mhd.revision]),
     "factory-v5-allocation",
-    "Stock allocation"
+    t("factory-sales.stockAllocation2")
   );
   const shownModel = useMemo(() => ({ ...model, rows: columnRules.filteredRows }), [model, columnRules.filteredRows]);
   const mhdRows = useMemo(
@@ -64,41 +67,26 @@ export default function FactoryStockAllocationV5() {
             <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-violet-500 sm:flex">
               <Package className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground">Total Products</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">
-                {(model.query.data?.rows.length ?? 0).toLocaleString()}
-              </p>
-            </div>
+            <TotalProductsSection model={model} />
           </div>
           <div className="flex min-w-0 items-center gap-3 rounded-xl border border-success-soft-border bg-emerald-500/[0.07] p-3.5 shadow-sm">
             <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground sm:flex">
               <Boxes className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground">Stock Available</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-success-soft-foreground">
-                {(model.totals?.stockAvailable ?? 0).toLocaleString()}
-              </p>
-            </div>
+            <StockAvailableSection model={model} />
           </div>
           <div className="flex min-w-0 items-center gap-3 rounded-xl border border-warning-soft-border bg-amber-500/[0.07] p-3.5 shadow-sm">
             <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground sm:flex">
               <Container className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground">Expected to Load</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-warning-soft-foreground">
-                {(model.totals?.expectedToLoad ?? 0).toLocaleString()}
-              </p>
-            </div>
+            <ExpectedToLoadSection model={model} />
           </div>
           <div className="flex min-w-0 items-center gap-3 rounded-xl border border-sky-500/25 bg-sky-500/[0.07] p-3.5 shadow-sm">
             <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-500 sm:flex">
               <Truck className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground">Total Loaded</p>
+              <p className="text-xs font-medium text-muted-foreground">{t("factory-sales.totalLoaded")}</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-sky-500">
                 {(model.totals?.totalLoaded ?? 0).toLocaleString()}
               </p>
@@ -109,7 +97,7 @@ export default function FactoryStockAllocationV5() {
               <Scale className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground">Net Available Balance</p>
+              <p className="text-xs font-medium text-muted-foreground">{t("factory-sales.netAvailableBalance")}</p>
               <p
                 className={cn(
                   "mt-1 text-2xl font-bold tabular-nums",
@@ -132,7 +120,7 @@ export default function FactoryStockAllocationV5() {
       {columnRules.controls && <div className="px-3 pb-2 sm:px-5">{columnRules.controls}</div>}
       {columnRules.noMatches ? (
         <p className="p-6 text-center text-sm text-muted-foreground" data-testid="factory-v5-allocation-no-matches">
-          No products match the column filters.
+          {t("factory-sales.noProductsMatchThe")}
         </p>
       ) : (
         <FactoryStockAllocationV5Table
@@ -172,6 +160,40 @@ export default function FactoryStockAllocationV5() {
   );
 }
 
+function ExpectedToLoadSection({ model }: { model: ReturnType<typeof useFactoryStockAllocationV5Model> }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-muted-foreground">{t("factory-sales.expectedToLoad")}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums text-warning-soft-foreground">
+        {(model.totals?.expectedToLoad ?? 0).toLocaleString()}
+      </p>
+    </div>
+  );
+}
+
+function StockAvailableSection({ model }: { model: ReturnType<typeof useFactoryStockAllocationV5Model> }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-muted-foreground">{t("factory-sales.stockAvailable")}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums text-success-soft-foreground">
+        {(model.totals?.stockAvailable ?? 0).toLocaleString()}
+      </p>
+    </div>
+  );
+}
+
+function TotalProductsSection({ model }: { model: ReturnType<typeof useFactoryStockAllocationV5Model> }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-muted-foreground">{t("factory-sales.totalProducts")}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums">{(model.query.data?.rows.length ?? 0).toLocaleString()}</p>
+    </div>
+  );
+}
+
 function AllocationHeader({
   model,
   recordChanges,
@@ -181,16 +203,17 @@ function AllocationHeader({
   recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
   setLocation: ReturnType<typeof useLocation>[1];
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <PageHeader
-      title="Stock Allocation"
+      title={t("factory-sales.stockAllocation")}
       icon={<Package className="h-5 w-5" />}
-      subtitle="Monitor product stock, expected loading and available balances."
+      subtitle={t("factory-sales.monitorProductStockExpected")}
       meta={
         model.totals && model.totals.shortageCount > 0 ? (
           <Badge variant="destructive" className="gap-1 text-xs">
             <AlertTriangle className="h-3 w-3" />
-            {model.totals.shortageCount} shortages
+            {tNode("factory-sales.shortages2", { shortageCount: model.totals.shortageCount })}
           </Badge>
         ) : undefined
       }
@@ -201,7 +224,7 @@ function AllocationHeader({
         className="h-9 w-9 rounded-lg"
         onClick={model.handleRefresh}
         disabled={model.query.isFetching}
-        aria-label="Refresh stock allocation"
+        aria-label={t("factory-sales.refreshStockAllocation")}
         data-testid="button-v5-refresh"
       >
         {model.refreshFlash ? (
@@ -219,7 +242,7 @@ function AllocationHeader({
         data-testid="button-v5-export-excel"
       >
         <FileDown className="h-4 w-4" />
-        Export
+        {t("factory-sales.export")}
       </Button>
       {recordChanges.allowed && (
         <Button
@@ -230,20 +253,25 @@ function AllocationHeader({
           data-testid="button-v5-restore-cancelled"
         >
           <RotateCcw className="h-4 w-4" />
-          Restore Cancelled
+          {t("factory-sales.restoreCancelled")}
         </Button>
       )}
-      {!recordChanges.isCreateOnly && (
-        <Button
-          size="sm"
-          className="h-9 gap-1.5 rounded-lg bg-violet-600 text-white shadow-md shadow-violet-500/20 hover:bg-violet-700"
-          onClick={() => setLocation("/factory/stock-allocation-v5/proformas/new")}
-          data-testid="button-v5-open-create-proforma"
-        >
-          <Plus className="h-4 w-4" />
-          Create Proforma
-        </Button>
-      )}
+      {!recordChanges.isCreateOnly && <CreateProformaButton setLocation={setLocation} />}
     </PageHeader>
+  );
+}
+
+function CreateProformaButton({ setLocation }: { setLocation: ReturnType<typeof useLocation>[1] }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button
+      size="sm"
+      className="h-9 gap-1.5 rounded-lg bg-violet-600 text-white shadow-md shadow-violet-500/20 hover:bg-violet-700"
+      onClick={() => setLocation("/factory/stock-allocation-v5/proformas/new")}
+      data-testid="button-v5-open-create-proforma"
+    >
+      <Plus className="h-4 w-4" />
+      {t("factory-sales.createProforma")}
+    </Button>
   );
 }

@@ -1,9 +1,8 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useMemo } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,14 +22,37 @@ import { RoleSummaryRow } from "./RoleSummaryRow";
 import { InlineRoleEditor } from "./InlineRoleEditor";
 import { RoleAccessToggles } from "./RoleAccessToggles";
 import type { Company, Location, UserCompanyRole } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 interface UserRolesCardProps {
   userId: string;
   companies: Company[];
 }
 
+/** Names the role and company about to be removed. */
+function RemoveRoleHeader({ roleToDelete, companies }: { roleToDelete: UserCompanyRole | null; companies: Company[] }) {
+  const { t, tNode } = useModuleTranslation(settingsUsersCatalog);
+  return (
+    <AlertDialogHeader>
+      <AlertDialogTitle>{t("settings-users.removeThisRole")}</AlertDialogTitle>
+      <AlertDialogDescription>
+        {tNode("settings-users.removeTheRoleFrom", {
+          role: <strong>{roleToDelete?.role}</strong>,
+          name: (
+            <strong>
+              {companies.find((c) => c.id === roleToDelete?.companyId)?.name ||
+                t("settings-users.companyNumber", { id: String(roleToDelete?.companyId) })}
+            </strong>
+          ),
+        })}
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+  );
+}
+
 export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const { selectedCompany } = useCompany();
   const [activeEditorRoleId, setActiveEditorRoleId] = useState<number | "new" | null>(null);
   const [roleToDelete, setRoleToDelete] = useState<UserCompanyRole | null>(null);
@@ -97,16 +119,16 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
     enabled: posRoleKeys.length > 0,
   });
 
-  const deleteRoleMutation = useMutation({
+  const deleteRoleMutation = useSaveAction({
     mutationFn: async (roleId: number) => {
       await apiRequest("DELETE", `/api/user-company-roles/${roleId}`, {});
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/users/${userId}/company-roles`] });
-      toast({ title: "Role removed" });
+    invalidate: [[`/api/users/${userId}/company-roles`]],
+    success: t("settings-users.roleRemoved"),
+    onSaved: () => {
       setRoleToDelete(null);
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    errorTitle: t("settings-users.deleteFailed"),
   });
 
   const activeEditingRole =
@@ -135,7 +157,7 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Building2 className="h-4 w-4" />
-              Company Roles
+              {t("settings-users.companyRoles")}
             </CardTitle>
             {!showEditor && (
               <Button
@@ -146,19 +168,24 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
                 data-testid={`button-add-role-${userId}`}
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add Role
+                {t("settings-users.addRole")}
               </Button>
             )}
           </div>
         </CardHeader>
         <CardContent className="space-y-2">
-          {companyRoles.length === 0 && !showEditor && <EmptyState title="No company roles assigned yet." />}
+          {companyRoles.length === 0 && !showEditor && (
+            <EmptyState title={t("settings-users.noCompanyRolesAssigned")} />
+          )}
 
           {companyRoles.map((role) => (
             <div key={role.id}>
               <RoleSummaryRow
                 role={role}
-                companyName={companies.find((c) => c.id === role.companyId)?.name || `Company ${role.companyId}`}
+                companyName={
+                  companies.find((c) => c.id === role.companyId)?.name ||
+                  t("settings-users.companyNumber", { id: role.companyId })
+                }
                 locationNames={getLocationNames(role)}
                 isEditing={activeEditorRoleId === role.id}
                 onEdit={() => setActiveEditorRoleId((prev) => (prev === role.id ? null : role.id))}
@@ -200,25 +227,16 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this role?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Remove the <strong>{roleToDelete?.role}</strong> role from{" "}
-              <strong>
-                {companies.find((c) => c.id === roleToDelete?.companyId)?.name || `Company ${roleToDelete?.companyId}`}
-              </strong>
-              ?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+          <RemoveRoleHeader roleToDelete={roleToDelete} companies={companies} />
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteRoleMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteRoleMutation.isPending}>{t("settings-users.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => roleToDelete && deleteRoleMutation.mutate(roleToDelete.id)}
               disabled={deleteRoleMutation.isPending}
               className="bg-destructive text-destructive-foreground"
               data-testid="button-confirm-delete-role"
             >
-              {deleteRoleMutation.isPending ? "Removing…" : "Remove Role"}
+              {deleteRoleMutation.isPending ? t("settings-users.removing2") : t("settings-users.removeRole")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

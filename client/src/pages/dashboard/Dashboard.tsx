@@ -72,9 +72,9 @@ export default function Dashboard() {
             ? "Loading..."
             : incomeStatus === "ready" && profitData
               ? formatAmount(profitData.totalIncome)
-              : "Unavailable"
+              : t("dashboard.unavailable")
         }
-        change="All income accounts combined"
+        change={t("dashboard.allIncomeAccountsCombined")}
         changeType={incomeStatus === "ready" ? "positive" : "neutral"}
         icon={DollarSign}
         stripeClass=" bg-chart-2  "
@@ -85,7 +85,11 @@ export default function Dashboard() {
       />
     );
   const resolveValue = () =>
-    isLoading ? "Loading..." : isError || !profitData ? "Unavailable" : formatAmount(profitData.netPosition);
+    isLoading
+      ? "Loading..."
+      : isError || !profitData
+        ? t("dashboard.unavailable")
+        : formatAmount(profitData.netPosition);
   const renderDropdownMenuSeparator = () =>
     !isFactoryMode ? (
       <>
@@ -146,7 +150,7 @@ export default function Dashboard() {
         <ErrorState
           title={t("dashboard.someFinancialData")}
           description={t("dashboard.figuresMayIncomplete")}
-          actionLabel="Retry financial data"
+          actionLabel={t("dashboard.retryFinancialData")}
           onAction={() => void refetchProfit()}
           className="border-destructive/30"
         />
@@ -158,14 +162,7 @@ export default function Dashboard() {
           <span className="font-semibold text-foreground">{getGreeting()}</span>
           {selectedCompany?.name ? ` · ${selectedCompany.name}` : ""}
         </p>
-        <p className="text-xs text-muted-foreground tabular-nums">
-          {new Date().toLocaleDateString("en-US", {
-            weekday: "long",
-            month: "long",
-            day: "numeric",
-            year: "numeric",
-          })}
-        </p>
+        <TodayLine />
       </div>
       {/* ── Quick Actions dropdown ── */}
       {!isViewer && (
@@ -189,7 +186,9 @@ export default function Dashboard() {
           title={t("dashboard.netPosition")}
           value={resolveValue()}
           change={
-            isError ? "Financial summary incomplete" : profitData?.netPositionLabel || "What we have minus what we owe"
+            isError
+              ? t("dashboard.financialSummaryIncomplete")
+              : profitData?.netPositionLabel || "What we have minus what we owe"
           }
           changeType={renderDashboardState()}
           icon={TrendingUp}
@@ -234,6 +233,19 @@ export default function Dashboard() {
   );
 }
 
+function TodayLine() {
+  return (
+    <p className="text-xs text-muted-foreground tabular-nums">
+      {new Date().toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })}
+    </p>
+  );
+}
+
 function renderImportCycleBalance(
   importCycleIsError: boolean,
   importCycleIsLoading: boolean,
@@ -246,13 +258,19 @@ function renderImportCycleBalance(
   return (
     <DashboardKPICard
       title={dashboardText("dashboard.importCycleBalance")}
-      value={importCycleIsError ? "Unavailable" : importCycleIsLoading ? "Loading..." : formatAmount(0)}
+      value={
+        importCycleIsError
+          ? dashboardText("dashboard.unavailable")
+          : importCycleIsLoading
+            ? "Loading..."
+            : formatAmount(0)
+      }
       change={
         importCycleIsError
-          ? "Could not load cycle data"
+          ? dashboardText("dashboard.couldNotLoadCycle")
           : importCycleIsLoading
             ? ""
-            : "Balanced (temporary display — click to see actual balance)"
+            : dashboardText("dashboard.balancedTemporaryDisplayClick")
       }
       changeType={importCycleIsError ? "neutral" : "positive"}
       icon={importCycleIsError ? Truck : CheckCircle2}
@@ -269,7 +287,11 @@ function renderPageHeader(isFactoryMode: boolean) {
   return (
     <PageHeader
       title={isFactoryMode ? dashboardText("dashboard.factoryDashboard") : dashboardText("dashboard.dashboard")}
-      subtitle={isFactoryMode ? "Today's factory floor overview" : "Business performance at a glance"}
+      subtitle={
+        isFactoryMode
+          ? dashboardText("dashboard.todaySFactoryFloor")
+          : dashboardText("dashboard.businessPerformanceAtA")
+      }
       showHomeButton={false}
     />
   );

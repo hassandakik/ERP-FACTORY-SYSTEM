@@ -1,5 +1,6 @@
 // Extracted from ./useFactoryPosProductEntry.ts
 import type { CartRow, InventoryItem } from "./types";
+import { factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export function buildAddOrIncrementProduct(
   setRows: React.Dispatch<React.SetStateAction<CartRow[]>>,
@@ -11,7 +12,11 @@ export function buildAddOrIncrementProduct(
       if (existingIdx !== -1) {
         const existing = prev[existingIdx];
         if (existing.quantity >= item.quantity) {
-          toast({ title: "Not enough stock", description: `Only ${item.quantity} available`, variant: "destructive" });
+          toast({
+            title: factorySalesText("factory-sales.notEnoughStock"),
+            description: factorySalesText("factory-sales.onlyAvailable", { quantity: String(item.quantity) }),
+            variant: "destructive",
+          });
           return prev;
         }
         return prev.map((r, i) => (i === existingIdx ? { ...r, quantity: r.quantity + 1 } : r));

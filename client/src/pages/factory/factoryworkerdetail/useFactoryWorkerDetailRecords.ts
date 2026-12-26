@@ -6,6 +6,8 @@ import type { CashAccount } from "./types";
 import type { useFactoryWorkerDetailContext } from "./useFactoryWorkerDetailContext";
 import { API } from "@/lib/api/endpoints";
 import { apiGet } from "@/lib/api/request";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function useFactoryWorkerDetailRecords(
   { selectedCompany, workerId }: Pick<ReturnType<typeof useFactoryWorkerDetailContext>, "selectedCompany" | "workerId">,
@@ -13,6 +15,7 @@ export function useFactoryWorkerDetailRecords(
   endDate: string,
   baleQueryString: string
 ) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { data: bales, isLoading: balesLoading } = useQuery<FactoryBale[]>({
     queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "bales", startDate, endDate),
     // The detail screen needs only the summary columns of each bale.
@@ -27,7 +30,7 @@ export function useFactoryWorkerDetailRecords(
     queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "documents"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}/documents`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch documents");
+      if (!res.ok) throw new Error(t("factory-staff.failedToFetchDocuments"));
       return res.json();
     },
     enabled: !!workerId && Boolean(selectedCompany?.id),
@@ -37,7 +40,7 @@ export function useFactoryWorkerDetailRecords(
     queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "advances"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}/advances`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch advances");
+      if (!res.ok) throw new Error(t("factory-staff.failedToFetchAdvances"));
       return res.json();
     },
     enabled: !!workerId && Boolean(selectedCompany?.id),

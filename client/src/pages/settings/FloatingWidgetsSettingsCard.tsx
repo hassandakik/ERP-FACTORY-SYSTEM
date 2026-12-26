@@ -4,20 +4,30 @@ import { SectionSaveBar } from "@/components/SectionSaveBar";
 import { useSectionSave } from "@/hooks/use-section-save";
 import { useUserPreferences, type UserPrefs } from "@/hooks/use-user-preferences";
 import { LayoutPanelLeft } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog, settingsPreferencesText } from "@/i18n/catalog/settings-preferences";
 
 type FloatingWidgetPrefs = { showChatWidget: boolean; showNotesPanel: boolean };
 
 const WIDGETS: { key: keyof FloatingWidgetPrefs; label: string; description: string; testId: string }[] = [
   {
     key: "showChatWidget",
-    label: "AI Agent Chatbot",
-    description: "Show the floating AI chat bubble.",
+    get label() {
+      return settingsPreferencesText("settings-preferences.aiAgentChatbot");
+    },
+    get description() {
+      return settingsPreferencesText("settings-preferences.showTheFloatingAi");
+    },
     testId: "switch-show-chat-widget",
   },
   {
     key: "showNotesPanel",
-    label: "My Notes",
-    description: "Show the floating My Notes button.",
+    get label() {
+      return settingsPreferencesText("settings-preferences.myNotes");
+    },
+    get description() {
+      return settingsPreferencesText("settings-preferences.showTheFloatingMy");
+    },
     testId: "switch-show-notes-panel",
   },
 ];
@@ -27,6 +37,7 @@ const WIDGETS: { key: keyof FloatingWidgetPrefs; label: string; description: str
  * My Settings so the same preference has one control, one wording and one Save.
  */
 export function FloatingWidgetsSettingsCard({ testIdPrefix = "" }: { testIdPrefix?: string }) {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const { prefs, isLoading, savePrefs } = useUserPreferences();
   const saved: FloatingWidgetPrefs = {
     showChatWidget: prefs?.showChatWidget !== false,
@@ -40,7 +51,7 @@ export function FloatingWidgetsSettingsCard({ testIdPrefix = "" }: { testIdPrefi
       for (const { key } of WIDGETS) if (draft[key] !== saved[key]) patch[key] = draft[key];
       return savePrefs(patch);
     },
-    successTitle: "Floating widgets saved",
+    successTitle: t("settings-preferences.floatingWidgetsSaved"),
   });
 
   return (
@@ -48,9 +59,9 @@ export function FloatingWidgetsSettingsCard({ testIdPrefix = "" }: { testIdPrefi
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <LayoutPanelLeft className="h-4 w-4" />
-          Floating Widgets
+          {t("settings-preferences.floatingWidgets")}
         </CardTitle>
-        <CardDescription>Show or hide the floating tools that appear on every page of your account.</CardDescription>
+        <CardDescription>{t("settings-preferences.showOrHideThe")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {WIDGETS.map((widget) => (

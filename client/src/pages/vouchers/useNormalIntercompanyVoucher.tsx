@@ -18,6 +18,8 @@ import {
   renderLocalSupplierChoice,
   shouldCheckVoucherMatch,
 } from "./intercompanyVoucherPreview";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 export { type IntercompanyVoucherMirror } from "./intercompanyVoucherPreview";
 
 const PREVIEW = "/api/intercompany-container-trading/payments/voucher-preview";
@@ -35,6 +37,7 @@ export function useNormalIntercompanyVoucher(options: {
   paymentAccountId: number;
   entries: VoucherFormData["entries"];
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const { companyId, voucherType, paymentAccountType, paymentAccountId, entries, enabled } = options;
   const copy = intercompanyVoucherText(useApplicationLanguageCode());
   const [counterpart, setCounterpart] = useState("");
@@ -111,19 +114,16 @@ export function useNormalIntercompanyVoucher(options: {
     if (!enabled || localSupplierVoucher) return undefined;
     assertPreviewReady(shouldCheck, previewQuery, copy);
     if (!match) {
-      if (localSupplierEligible && pairSupplierTransfer)
-        throw new Error("No paired relationship was found. Use local supplier voucher instead.");
+      if (localSupplierEligible && pairSupplierTransfer) throw new Error(t("vouchers.noPairedRelationshipWas"));
       return undefined;
     }
     if (!selectedCash || !reference.trim() || !evidence.trim() || !confirmed) {
-      throw new Error(
-        "Choose the linked company's bank/cash account, add actual transfer proof and confirm both movements."
-      );
+      throw new Error(t("vouchers.chooseTheLinkedCompany"));
     }
     if (reference.trim().length < 5 || evidence.trim().length < 8) {
-      throw new Error("The transfer reference must have 5+ characters and the proof must have 8+ characters.");
+      throw new Error(t("vouchers.theTransferReferenceMust"));
     }
-    if (reason.trim().length < 3) throw new Error("Enter a short transfer reason.");
+    if (reason.trim().length < 3) throw new Error(t("vouchers.enterAShortTransfer"));
     return {
       counterpartCashAccount: { type: selectedCash.type, id: selectedCash.id },
       transferReference: reference.trim(),
@@ -190,7 +190,7 @@ export function useNormalIntercompanyVoucher(options: {
                     {po.containerNumber} ({copy.linkedDue} {po.unpaid})
                   </span>
                   <Input
-                    aria-label={`Allocate to PO ${po.containerNumber}`}
+                    aria-label={t("vouchers.allocateToPo", { containerNumber: po.containerNumber })}
                     className="max-w-32"
                     value={allocations[po.tradeId] ?? ""}
                     onChange={(event) =>
@@ -237,10 +237,10 @@ export function useNormalIntercompanyVoucher(options: {
         {localSupplierChoice}
         {options.propertiesReceipt && (localReceiptId || paired) && (
           <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="properties-receipt-scope">
-            {paired ? "Paired transfer" : "Properties only. No payment will be posted in the other company."}
+            {paired ? t("vouchers.pairedTransfer") : t("vouchers.propertiesOnlyNoPayment")}
             {options.allowPairedReceipt && (
               <Button type="button" variant="outline" size="sm" onClick={() => setPairedKey(paired ? "" : receiptKey)}>
-                {paired ? "Use Properties only" : "Record paired transfer instead"}
+                {paired ? t("vouchers.usePropertiesOnly") : t("vouchers.recordPairedTransferInstead")}
               </Button>
             )}
           </div>

@@ -1,8 +1,8 @@
 // Extracted from ./MixBatches.tsx to keep that module under the source-size cap.
+import { DataTable } from "@/components/ui/data-table";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -153,39 +153,7 @@ export function MixBatchesDialogSection({
                     {t("mixbatches.noUnlinkedBalesFound")}
                   </div>
                 ) : (
-                  <Table mobileLayout="cards">
-                    <SelectTableHeader />
-                    <TableBody>
-                      {unlinkedBales.map((bale) => (
-                        <TableRow
-                          key={bale.id}
-                          className="cursor-pointer"
-                          onClick={() => setSelectedBaleIds((prev) => toggled(prev, bale.id))}
-                          data-testid={`row-unlinked-bale-${bale.id}`}
-                        >
-                          <TableCell>
-                            <input
-                              type="checkbox"
-                              checked={selectedBaleIds.has(bale.id)}
-                              readOnly
-                              aria-label={bale.baleCode}
-                              className="cursor-pointer"
-                            />
-                          </TableCell>
-                          <TableCell className="font-mono text-sm">{bale.baleCode}</TableCell>
-                          <TableCell className="text-sm">{bale.productName || "—"}</TableCell>
-                          <TableCell className="text-end font-mono text-sm">
-                            {formatNumber(parseFloat(bale.weightKg || "0"))}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className="text-xs">
-                              {bale.status}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <UnlinkedBalesTable {...{ selectedBaleIds, setSelectedBaleIds }} bales={unlinkedBales} />
                 )}
               </div>
 
@@ -209,23 +177,6 @@ export function MixBatchesDialogSection({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function SelectTableHeader() {
-  const { t } = useModuleTranslation(mixbatchesCatalog);
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead className="w-10">
-          <span className="sr-only">{t("mixbatches.select")}</span>
-        </TableHead>
-        <TableHead>{t("mixbatches.baleCode")}</TableHead>
-        <TableHead>{t("mixbatches.product")}</TableHead>
-        <TableHead className="text-end">{t("mixbatches.weightKg")}</TableHead>
-        <TableHead>{t("mixbatches.status")}</TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }
 
@@ -255,5 +206,71 @@ function AssignButton({
             value: String(selectedBaleIds.size > 0 ? selectedBaleIds.size : ""),
           })}
     </Button>
+  );
+}
+
+function UnlinkedBalesTable({
+  bales,
+  selectedBaleIds,
+  setSelectedBaleIds,
+}: Pick<ReturnType<typeof useMixBatchesState>, "selectedBaleIds" | "setSelectedBaleIds"> & {
+  bales: NonNullable<ReturnType<typeof useMixBatchesState>["unlinkedBales"]>;
+}) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
+  return (
+    <DataTable
+      rows={bales}
+      rowKey={(bale) => bale.id}
+      rowProps={(bale) => ({
+        className: "cursor-pointer",
+        "data-testid": `row-unlinked-bale-${bale.id}`,
+      })}
+      onRowClick={(bale) => setSelectedBaleIds((prev) => toggled(prev, bale.id))}
+      columns={[
+        {
+          id: "select",
+          header: <span className="sr-only">{t("mixbatches.select")}</span>,
+          headerClassName: "w-10",
+          cell: (bale) => (
+            <input
+              type="checkbox"
+              checked={selectedBaleIds.has(bale.id)}
+              readOnly
+              aria-label={bale.baleCode}
+              className="cursor-pointer"
+            />
+          ),
+          phone: "actions",
+        },
+        {
+          id: "baleCode",
+          header: t("mixbatches.baleCode"),
+          className: "font-mono text-sm",
+          cell: (bale) => bale.baleCode,
+        },
+        {
+          id: "product",
+          header: t("mixbatches.product"),
+          className: "text-sm",
+          cell: (bale) => bale.productName || "—",
+        },
+        {
+          id: "weightKg",
+          header: t("mixbatches.weightKg"),
+          align: "end",
+          className: "font-mono text-sm",
+          cell: (bale) => formatNumber(parseFloat(bale.weightKg || "0")),
+        },
+        {
+          id: "status",
+          header: t("mixbatches.status"),
+          cell: (bale) => (
+            <Badge variant="outline" className="text-xs">
+              {bale.status}
+            </Badge>
+          ),
+        },
+      ]}
+    />
   );
 }

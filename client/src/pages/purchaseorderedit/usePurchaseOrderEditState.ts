@@ -5,8 +5,32 @@ import { focusScopedTestId } from "@/lib/scopedFocus";
 import type { LineItem, StockItem } from "./types";
 import { usePurchaseOrderEditData } from "./usePurchaseOrderEditData";
 import { useOrderEscape, useOrderTotals } from "./useOrderTotals";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { purchaseordereditCatalog, purchaseordereditText } from "@/i18n/catalog/purchaseorderedit";
+
+/** The freight payment needs an account. */
+const freightAccountMissing = () => ({
+  title: purchaseordereditText("purchaseorderedit.accountRequired"),
+  description: purchaseordereditText("purchaseorderedit.selectAnAccountFor"),
+  variant: "destructive" as const,
+});
+
+/** The order needs a line. */
+const linesMissing = () => ({
+  title: purchaseordereditText("purchaseorderedit.validationError"),
+  description: purchaseordereditText("purchaseorderedit.atLeastOneLine"),
+  variant: "destructive" as const,
+});
+
+/** The order needs a number. */
+const poNumberMissing = () => ({
+  title: purchaseordereditText("purchaseorderedit.validationError"),
+  description: purchaseordereditText("purchaseorderedit.poNumberIsRequired"),
+  variant: "destructive" as const,
+});
 
 export function usePurchaseOrderEditState() {
+  const { t } = useModuleTranslation(purchaseordereditCatalog);
   const purchaseOrderEditData = usePurchaseOrderEditData();
   useOrderEscape(purchaseOrderEditData);
   const {
@@ -139,26 +163,22 @@ export function usePurchaseOrderEditState() {
 
   const handleSave = () => {
     if (!poNumber.trim()) {
-      toast({ title: "Validation Error", description: "PO Number is required", variant: "destructive" });
+      toast(poNumberMissing());
       return;
     }
     if (items.length === 0) {
-      toast({ title: "Validation Error", description: "At least one line item is required", variant: "destructive" });
+      toast(linesMissing());
       return;
     }
     if (isFactory && freightPaidBy === "own" && parseFloat(freight) > 0 && !freightOwnAccountId) {
-      toast({
-        title: "Account Required",
-        description: "Select an account for the freight payment.",
-        variant: "destructive",
-      });
+      toast(freightAccountMissing());
       return;
     }
     if (freightPaidBy === "parent" && parseFloat(freight) > 0 && !freightParentAccountId) {
       toast({
-        title: "Account Required",
-        description: "Select a parent company account for the freight.",
-        variant: "destructive",
+        title: t("purchaseorderedit.accountRequired"),
+        description: t("purchaseorderedit.selectAParentCompany"),
+        variant: "destructive" as const,
       });
       return;
     }

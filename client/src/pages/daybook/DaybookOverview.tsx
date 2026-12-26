@@ -18,13 +18,13 @@ interface DaybookOverviewProps {
 }
 
 export function DaybookOverview({ stats, hideAmounts, formatAmount }: DaybookOverviewProps) {
-  const { tNode } = useModuleTranslation(daybookCatalog);
+  const { tNode, t } = useModuleTranslation(daybookCatalog);
   const items: DaybookKpi[] = [
     {
       id: "count",
-      label: "Matching vouchers",
+      label: t("daybook.matchingVouchers"),
       value: stats.vouchers.toLocaleString(),
-      caption: "Selected period",
+      caption: t("daybook.selectedPeriod"),
       icon: ReceiptText,
       tone: "count",
       testId: "daybook-kpi-count",
@@ -34,7 +34,7 @@ export function DaybookOverview({ stats, hideAmounts, formatAmount }: DaybookOve
       : [
           {
             id: "value",
-            label: "Voucher value",
+            label: t("daybook.voucherValue"),
             value: formatAmount(stats.value),
             caption: <>{tNode("daybook.notAccountBalance", { scope: stats.scope })}</>,
             icon: Wallet,
@@ -44,7 +44,7 @@ export function DaybookOverview({ stats, hideAmounts, formatAmount }: DaybookOve
         ]),
     {
       id: "active",
-      label: "Active vouchers",
+      label: t("daybook.activeVouchers"),
       value: stats.active.toLocaleString(),
       caption: stats.scope,
       icon: CheckCircle2,
@@ -53,7 +53,7 @@ export function DaybookOverview({ stats, hideAmounts, formatAmount }: DaybookOve
     },
     {
       id: "optional",
-      label: "Optional vouchers",
+      label: t("daybook.optionalVouchers"),
       value: stats.optional.toLocaleString(),
       caption: stats.scope,
       icon: Clock3,

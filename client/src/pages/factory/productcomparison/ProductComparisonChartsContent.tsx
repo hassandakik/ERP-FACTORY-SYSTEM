@@ -1,3 +1,8 @@
+import type { ProductRow } from "@/pages/factory/productioncomparison/types";
+import type {
+  Metric,
+  BaleProductCatalogRow,
+} from "@/pages/factory/productcomparison/ProductComparisonChartsStatHelpers";
 // Extracted from ./ProductComparisonCharts.tsx
 import { ArrowLeftRight, Package, Scale } from "lucide-react";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
@@ -6,6 +11,36 @@ import { type ProductComparisonPeriod } from "./utils";
 import { localizedProductName, metricValue, productKey } from "./ProductComparisonChartsStat";
 import { useProductComparisonChartsState } from "./useProductComparisonChartsState";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+
+type ProductComparisonChartsContentProps = Pick<
+  ReturnType<typeof useProductComparisonChartsState>,
+  | "comparisonLabel"
+  | "comparisonRows"
+  | "copy"
+  | "direction"
+  | "language"
+  | "metric"
+  | "period"
+  | "ranges"
+  | "selectedCatalogRows"
+  | "selectedLabel"
+  | "selectedRows"
+  | "setDirection"
+  | "setMetric"
+  | "setPeriod"
+  | "totals"
+>;
+
+function periodChoices(copy: ProductComparisonChartsContentProps["copy"]): [ProductComparisonPeriod, string][] {
+  return [
+    ["day", copy.daily],
+    ["month", copy.monthly],
+    ["year", copy.yearly],
+    ["custom", copy.custom],
+  ];
+}
 
 export function ProductComparisonChartsContent({
   comparisonLabel,
@@ -23,48 +58,38 @@ export function ProductComparisonChartsContent({
   setMetric,
   setPeriod,
   totals,
-}: Pick<
-  ReturnType<typeof useProductComparisonChartsState>,
-  | "comparisonLabel"
-  | "comparisonRows"
-  | "copy"
-  | "direction"
-  | "language"
-  | "metric"
-  | "period"
-  | "ranges"
-  | "selectedCatalogRows"
-  | "selectedLabel"
-  | "selectedRows"
-  | "setDirection"
-  | "setMetric"
-  | "setPeriod"
-  | "totals"
->) {
+}: ProductComparisonChartsContentProps) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="pc-toolbar flex flex-wrap items-center gap-2">
-      <ToggleGroup aria-label="Comparison period">
-      {(
-        [
-          ["day", copy.daily],
-          ["month", copy.monthly],
-          ["year", copy.yearly],
-          ["custom", copy.custom],
-        ] as [ProductComparisonPeriod, string][]
-      ).map(([value, label]) => (
-        <ToggleGroupItem pressed={period === value} key={value} onClick={() => setPeriod(value)} data-testid={`product-comparison-period-${value}`}>
-          {label}
-        </ToggleGroupItem>
-      ))}
+      <ToggleGroup aria-label={t("factory-production.comparisonPeriod")}>
+        {periodChoices(copy).map(([value, label]) => (
+          <ToggleGroupItem
+            pressed={period === value}
+            key={value}
+            onClick={() => setPeriod(value)}
+            data-testid={`product-comparison-period-${value}`}
+          >
+            {label}
+          </ToggleGroupItem>
+        ))}
       </ToggleGroup>
 
       {period !== "custom" ? (
-        <ToggleGroup className="sm:ms-2" aria-label="Comparison direction">
-          <ToggleGroupItem pressed={direction === "previous"} onClick={() => setDirection("previous")} data-testid="product-comparison-direction-previous">
+        <ToggleGroup className="sm:ms-2" aria-label={t("factory-production.comparisonDirection")}>
+          <ToggleGroupItem
+            pressed={direction === "previous"}
+            onClick={() => setDirection("previous")}
+            data-testid="product-comparison-direction-previous"
+          >
             {copy.previous}
           </ToggleGroupItem>
           <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
-          <ToggleGroupItem pressed={direction === "next"} onClick={() => setDirection("next")} data-testid="product-comparison-direction-next">
+          <ToggleGroupItem
+            pressed={direction === "next"}
+            onClick={() => setDirection("next")}
+            data-testid="product-comparison-direction-next"
+          >
             {copy.next}
           </ToggleGroupItem>
         </ToggleGroup>
@@ -95,11 +120,7 @@ export function ProductComparisonChartsContent({
           },
           {
             header: `${copy.change} %`,
-            value: (product) =>
-              pctChange(
-                metricValue(selectedRows.get(productKey(product)), metric),
-                metricValue(comparisonRows.get(productKey(product)), metric)
-              ),
+            value: createValue({ selectedRows, metric, comparisonRows }),
             type: "number",
           },
         ]}
@@ -109,16 +130,40 @@ export function ProductComparisonChartsContent({
         className="pc-control-button"
       />
 
-      <ToggleGroup className="sm:ms-auto" aria-label="Comparison metric">
-        <ToggleGroupItem pressed={metric === "bales"} onClick={() => setMetric("bales")} data-testid="product-comparison-metric-bales">
+      <ToggleGroup className="sm:ms-auto" aria-label={t("factory-production.comparisonMetric")}>
+        <ToggleGroupItem
+          pressed={metric === "bales"}
+          onClick={() => setMetric("bales")}
+          data-testid="product-comparison-metric-bales"
+        >
           <Package className="me-1.5 h-4 w-4" />
           {copy.bales}
         </ToggleGroupItem>
-        <ToggleGroupItem pressed={metric === "weight"} onClick={() => setMetric("weight")} data-testid="product-comparison-metric-weight">
+        <ToggleGroupItem
+          pressed={metric === "weight"}
+          onClick={() => setMetric("weight")}
+          data-testid="product-comparison-metric-weight"
+        >
           <Scale className="me-1.5 h-4 w-4" />
           {copy.weight}
         </ToggleGroupItem>
       </ToggleGroup>
     </div>
   );
+}
+
+function createValue({
+  selectedRows,
+  metric,
+  comparisonRows,
+}: {
+  selectedRows: Map<string, ProductRow>;
+  metric: Metric;
+  comparisonRows: Map<string, ProductRow>;
+}) {
+  return (product: BaleProductCatalogRow) =>
+    pctChange(
+      metricValue(selectedRows.get(productKey(product)), metric),
+      metricValue(comparisonRows.get(productKey(product)), metric)
+    );
 }

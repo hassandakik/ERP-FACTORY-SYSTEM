@@ -6,6 +6,8 @@ import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryS
 import { useFactoryLocationInventoryActions } from "./useFactoryLocationInventoryActions";
 import { useFactoryLocationInventorySelection } from "./useFactoryLocationInventorySelection";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export function useFactoryLocationInventoryProformaActions({
   activeInventoryData,
@@ -60,6 +62,7 @@ export function useFactoryLocationInventoryProformaActions({
   | "setShowSelectedOnly"
   | "toast"
 >) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const {
     deselectAllVisible,
     toggleSelection,
@@ -99,15 +102,15 @@ export function useFactoryLocationInventoryProformaActions({
 
   const handleSaveProforma = () => {
     if (!selectedCustomerId) {
-      toast({ title: "Select a customer", variant: "destructive" });
+      toast({ title: t("factory-stock.selectACustomer"), variant: "destructive" });
       return;
     }
     if (!proformaName.trim()) {
-      toast({ title: "Enter a proforma name", variant: "destructive" });
+      toast({ title: t("factory-stock.enterAProformaName"), variant: "destructive" });
       return;
     }
     if (!editingProformaId && !proformaDestination.trim()) {
-      toast({ title: "Enter a destination", variant: "destructive" });
+      toast({ title: t("factory-stock.enterADestination"), variant: "destructive" });
       return;
     }
     const overloaded = getOverloadedItems();
@@ -150,17 +153,7 @@ export function useFactoryLocationInventoryProformaActions({
 
   const handleExportExcel = async () => {
     if (!savedProformaId) return;
-    try {
-      await downloadFromUrl(`/api/factory/customer-proformas/${savedProformaId}/export/excel`, {
-        fileName: exportFileName(`proforma ${proformaName || savedProformaId}`, "xlsx"),
-      });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    }
+    await downloadProformaExcel(savedProformaId, proformaName, toast);
   };
 
   const handleExportPdf = async () => {
@@ -233,7 +226,26 @@ export function useFactoryLocationInventoryFinalizeDialog({
 
   const fmt = (n: number | null | undefined) => {
     if (n == null || isNaN(n)) return "0";
-    return formatNumber(n, { minimumFractionDigits: n % 1 === 0 ? 0 : 2,maximumFractionDigits: 2 });
+    return formatNumber(n, { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
   };
   return { filteredCustomers, fmt, handleCloseFinalizeDialog };
+}
+
+/** Downloads the saved proforma as Excel; a failure is shown to the user. */
+async function downloadProformaExcel(
+  savedProformaId: number,
+  proformaName: string,
+  toast: Awaited<ReturnType<typeof useFactoryLocationInventoryState>>["toast"]
+) {
+  try {
+    await downloadFromUrl(`/api/factory/customer-proformas/${savedProformaId}/export/excel`, {
+      fileName: exportFileName(`proforma ${proformaName || savedProformaId}`, "xlsx"),
+    });
+  } catch (error) {
+    toast({
+      title: factoryStockText("factory-stock.exportFailed"),
+      description: error instanceof Error ? error.message : factoryStockText("factory-stock.pleaseTryAgain"),
+      variant: "destructive",
+    });
+  }
 }

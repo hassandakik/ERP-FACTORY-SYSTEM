@@ -18,6 +18,23 @@ import type { useSupplierProformasState } from "./useSupplierProformasState";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useProformaLineFilters } from "./useProformaLineFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierProformasCatalog } from "@/i18n/catalog/supplier-proformas";
+
+/** Shown until a proforma is chosen. */
+function NoProformaChosen() {
+  const { t } = useModuleTranslation(supplierProformasCatalog);
+  return (
+    <Card>
+      <CardContent className="flex items-center justify-center py-16">
+        <div className="text-center text-muted-foreground">
+          <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
+          <p className="text-sm">{t("supplier-proformas.selectAProformaFrom")}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export function SupplierProformaDetailCard({
   selectedProformaId,
@@ -70,6 +87,7 @@ export function SupplierProformaDetailCard({
   totalQty: number;
   totalAmount: number;
 }) {
+  const { t, tNode } = useModuleTranslation(supplierProformasCatalog);
   const filters = useProformaLineFilters(lines, selectedProforma, addingLine, editingLineId);
   return (
     <div className="lg:col-span-2">
@@ -81,7 +99,7 @@ export function SupplierProformaDetailCard({
               {selectedProforma.notes && <p className="text-xs text-muted-foreground mt-1">{selectedProforma.notes}</p>}
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="secondary">{lines.length} items</Badge>
+              <Badge variant="secondary">{tNode("supplier-proformas.items", { count: lines.length })}</Badge>
               {recordChanges.allowed && (
                 <Button
                   variant="outline"
@@ -93,14 +111,14 @@ export function SupplierProformaDetailCard({
                   data-testid="button-import-lines"
                 >
                   <Upload className="me-1 h-3 w-3" />
-                  Import Excel
+                  {t("supplier-proformas.importExcel")}
                 </Button>
               )}
               <ExportButton size="sm" onClick={() => void exportProformaExcel()} data-testid="button-export-excel" />
               {recordChanges.allowed && (
                 <Button size="sm" onClick={() => setAddingLine(true)} data-testid="button-add-line">
                   <Plus className="me-1 h-3 w-3" />
-                  Add Line
+                  {t("supplier-proformas.addLine")}
                 </Button>
               )}
             </div>
@@ -115,7 +133,7 @@ export function SupplierProformaDetailCard({
                   <TableHead className="text-end">{filters.head("qty")}</TableHead>
                   <TableHead className="text-end">{filters.head("price")}</TableHead>
                   <TableHead className="text-end">{filters.head("total")}</TableHead>
-                  <TableHead className="text-end">Actions</TableHead>
+                  <TableHead className="text-end">{t("supplier-proformas.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -149,7 +167,7 @@ export function SupplierProformaDetailCard({
                           {recordChanges.allowed && (
                             <div className="flex items-center justify-end gap-1">
                               <Button
-                                aria-label="Edit"
+                                aria-label={t("supplier-proformas.edit")}
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => startEdit(line)}
@@ -158,7 +176,7 @@ export function SupplierProformaDetailCard({
                                 <Pencil className="h-3 w-3" />
                               </Button>
                               <Button
-                                aria-label="Delete"
+                                aria-label={t("supplier-proformas.delete")}
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => setPendingDelete(() => () => deleteLineMutation.mutate(line.id))}
@@ -183,7 +201,7 @@ export function SupplierProformaDetailCard({
                 <TableFooter>
                   <TableRow data-testid="row-proforma-totals">
                     <TableCell colSpan={2} className="font-semibold">
-                      Total
+                      {t("supplier-proformas.total")}
                     </TableCell>
                     <TableCell className="text-end font-mono font-semibold" data-testid="total-proforma-qty">
                       {totalQty}
@@ -200,14 +218,7 @@ export function SupplierProformaDetailCard({
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <CardContent className="flex items-center justify-center py-16">
-            <div className="text-center text-muted-foreground">
-              <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
-              <p className="text-sm">Select a proforma from the list or create a new one</p>
-            </div>
-          </CardContent>
-        </Card>
+        <NoProformaChosen />
       )}
     </div>
   );
@@ -220,16 +231,19 @@ function ProformaLineFilterControls({
   menus: ReturnType<typeof useStockReportColumnMenus<ProformaLine>>;
   editing: boolean;
 }) {
-  if (editing) return <p className="pb-2 text-xs text-muted-foreground">All lines are visible while editing.</p>;
+  const { t } = useModuleTranslation(supplierProformasCatalog);
+  if (editing)
+    return <p className="pb-2 text-xs text-muted-foreground">{t("supplier-proformas.allLinesAreVisible")}</p>;
   return <StockReportColumnControls menus={menus} />;
 }
 
 function ProformaLinesEmptyRow({ show, filtered }: { show: boolean; filtered: boolean }) {
+  const { t } = useModuleTranslation(supplierProformasCatalog);
   if (!show) return null;
   return (
     <TableRow>
       <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-8">
-        {filtered ? "No lines match the column filters." : "No lines yet. Add lines manually or import from Excel."}
+        {filtered ? t("supplier-proformas.noLinesMatchThe") : t("supplier-proformas.noLinesYetAdd")}
       </TableCell>
     </TableRow>
   );
@@ -246,11 +260,12 @@ function LineEditCells({
   onSave: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useModuleTranslation(supplierProformasCatalog);
   return (
     <>
       <TableCell>
         <Input
-          aria-label="Barcode"
+          aria-label={t("supplier-proformas.barcode")}
           value={editLineData.barcode}
           onChange={(e) => setEditLineData({ ...editLineData, barcode: e.target.value })}
           className="h-8 text-xs"
@@ -258,7 +273,7 @@ function LineEditCells({
       </TableCell>
       <TableCell>
         <Input
-          aria-label="Item Name"
+          aria-label={t("supplier-proformas.itemName")}
           value={editLineData.itemName}
           onChange={(e) => setEditLineData({ ...editLineData, itemName: e.target.value })}
           className="h-8 text-xs"
@@ -266,7 +281,7 @@ function LineEditCells({
       </TableCell>
       <TableCell>
         <NumericInput
-          aria-label="Qty"
+          aria-label={t("supplier-proformas.qty")}
           value={editLineData.qty}
           onChange={(e) => setEditLineData({ ...editLineData, qty: e.target.value })}
           className="h-8 text-xs w-16 text-end"
@@ -286,10 +301,16 @@ function LineEditCells({
       </TableCell>
       <TableCell className="text-end">
         <div className="flex items-center justify-end gap-1">
-          <Button aria-label="Save" size="icon" variant="ghost" onClick={onSave} disabled={saving}>
+          <Button
+            aria-label={t("supplier-proformas.save")}
+            size="icon"
+            variant="ghost"
+            onClick={onSave}
+            disabled={saving}
+          >
             <Save className="h-3 w-3" />
           </Button>
-          <Button aria-label="Cancel" size="icon" variant="ghost" onClick={onCancel}>
+          <Button aria-label={t("supplier-proformas.cancel")} size="icon" variant="ghost" onClick={onCancel}>
             <X className="h-3 w-3" />
           </Button>
         </div>

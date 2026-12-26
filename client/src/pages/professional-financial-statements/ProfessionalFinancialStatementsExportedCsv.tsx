@@ -3,6 +3,11 @@ import { exportErpReportCsv } from "@/erp-core";
 import { exportFileName } from "@/lib/exportFile";
 import { formatNumber } from "@/lib/format/numbers";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  professionalFinancialStatementsCatalog,
+  professionalFinancialStatementsText as text,
+} from "@/i18n/catalog/professional-financial-statements";
 
 interface Line {
   kind: string;
@@ -114,72 +119,16 @@ export interface Package {
 export async function get(url: string): Promise<Package> {
   const response = await fetch(url, { credentials: "include" });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.message ?? "Unable to retrieve financial statements");
+  if (!response.ok)
+    throw new Error(body.message ?? text("professional-financial-statements.unableToRetrieveFinancial"));
   return body as Package;
 }
 
 export const number = (v: string) => formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function exportedCsv(record: Package) {
-  const rows: string[][] = [
-    ["PROVISIONAL FINANCIAL STATEMENTS — NOT CERTIFIED"],
-    ["Company", String(record.companyId)],
-    ["From", record.fromDate],
-    ["As of", record.asOfDate],
-    ["Currency", "USD"],
-    ["Statement", "Account", "Current USD", "Prior USD"],
-  ];
-  const current = record.current,
-    prior = record.comparison;
-  function detail(name: string, section: Section, prev?: Section) {
-    const prevMap = new Map((prev?.lines ?? []).map((l) => [`${l.kind}:${l.id}`, l.amountUsd]));
-    const included = new Set(section.lines.map((line) => `${line.kind}:${line.id}`));
-    for (const line of section.lines) {
-      rows.push([
-        name,
-        line.code ? line.code + " — " + line.name : line.name,
-        line.amountUsd,
-        prevMap.get(`${line.kind}:${line.id}`) ?? "",
-      ]);
-    }
-    for (const line of prev?.lines ?? []) {
-      if (included.has(`${line.kind}:${line.id}`)) continue;
-      rows.push([name, line.code ? line.code + " — " + line.name : line.name, "0.00", line.amountUsd]);
-    }
-    rows.push([name, "TOTAL", section.totalUsd, prev?.totalUsd ?? ""]);
-  }
-  detail("Revenue", current.profitAndLoss.revenue, prior?.profitAndLoss.revenue);
-  detail("Other income", current.profitAndLoss.otherIncome, prior?.profitAndLoss.otherIncome);
-  detail("Cost of sales", current.profitAndLoss.costOfSales, prior?.profitAndLoss.costOfSales);
-  detail("Operating expenses", current.profitAndLoss.operatingExpenses, prior?.profitAndLoss.operatingExpenses);
-  rows.push([
-    "Profit and loss",
-    "NET RESULT",
-    current.profitAndLoss.periodNetResultUsd,
-    prior?.profitAndLoss.periodNetResultUsd ?? "",
-  ]);
-  detail("Assets", current.financialPosition.assets, prior?.financialPosition.assets);
-  detail("Liabilities", current.financialPosition.liabilities, prior?.financialPosition.liabilities);
-  detail("Equity", current.financialPosition.equity, prior?.financialPosition.equity);
-  detail("Unclassified", current.financialPosition.unclassified, prior?.financialPosition.unclassified);
-  rows.push([
-    "Financial position",
-    "Unclosed current earnings",
-    current.financialPosition.unclosedEarningsUsd,
-    prior?.financialPosition.unclosedEarningsUsd ?? "",
-  ]);
-  rows.push([
-    "Financial position",
-    "ASSETS MINUS LIABILITIES AND EQUITY",
-    current.financialPosition.reportedBalanceSheetDifferenceUsd,
-    prior?.financialPosition.reportedBalanceSheetDifferenceUsd ?? "",
-  ]);
-  rows.push([
-    "Financial position",
-    "RESIDUAL AFTER UNCLASSIFIED",
-    current.financialPosition.assetsMinusLiabilitiesAndEquityUsd,
-    prior?.financialPosition.assetsMinusLiabilitiesAndEquityUsd ?? "",
-  ]);
+/** Equity and cash movements, one row per stored figure. */
+function movementRows(current: Single, prior: Package["comparison"]): string[][] {
+  const rows: string[][] = [];
   for (const key of [
     "openingTotalEquityUsd",
     "periodResultUsd",
@@ -187,7 +136,12 @@ export function exportedCsv(record: Package) {
     "closingTotalEquityUsd",
     "differenceUsd",
   ] as const) {
-    rows.push(["Changes in equity", key, current.changesInEquity[key], prior?.changesInEquity[key] ?? ""]);
+    rows.push([
+      text("professional-financial-statements.changesInEquity"),
+      key,
+      current.changesInEquity[key],
+      prior?.changesInEquity[key] ?? "",
+    ]);
   }
   for (const key of [
     "operatingUsd",
@@ -199,9 +153,96 @@ export function exportedCsv(record: Package) {
     "openingCashUsd",
     "closingCashUsd",
   ] as const) {
-    rows.push(["Cash flow", key, current.cashFlow[key], prior?.cashFlow[key] ?? ""]);
+    rows.push([
+      text("professional-financial-statements.cashFlow"),
+      key,
+      current.cashFlow[key],
+      prior?.cashFlow[key] ?? "",
+    ]);
   }
-  rows.push(["", "DISCLAIMER", "All statements provisional; no ledger adjustment applied", ""]);
+  return rows;
+}
+
+export function exportedCsv(record: Package) {
+  const rows: string[][] = [
+    ["PROVISIONAL FINANCIAL STATEMENTS — NOT CERTIFIED"],
+    [text("professional-financial-statements.company"), String(record.companyId)],
+    [text("professional-financial-statements.from"), record.fromDate],
+    [text("professional-financial-statements.asOf"), record.asOfDate],
+    [text("professional-financial-statements.currency"), "USD"],
+    csvHeader(),
+  ];
+  const current = record.current,
+    prior = record.comparison;
+  function detail(name: string, section: Section, prev?: Section) {
+    addDetailRows(prev, section, rows, name);
+  }
+  detail(
+    text("professional-financial-statements.revenue"),
+    current.profitAndLoss.revenue,
+    prior?.profitAndLoss.revenue
+  );
+  detail(
+    text("professional-financial-statements.otherIncome"),
+    current.profitAndLoss.otherIncome,
+    prior?.profitAndLoss.otherIncome
+  );
+  detail(
+    text("professional-financial-statements.costOfSales"),
+    current.profitAndLoss.costOfSales,
+    prior?.profitAndLoss.costOfSales
+  );
+  detail(
+    text("professional-financial-statements.operatingExpenses"),
+    current.profitAndLoss.operatingExpenses,
+    prior?.profitAndLoss.operatingExpenses
+  );
+  rows.push([
+    text("professional-financial-statements.profitAndLoss"),
+    "NET RESULT",
+    current.profitAndLoss.periodNetResultUsd,
+    prior?.profitAndLoss.periodNetResultUsd ?? "",
+  ]);
+  detail(
+    text("professional-financial-statements.assets"),
+    current.financialPosition.assets,
+    prior?.financialPosition.assets
+  );
+  detail(
+    text("professional-financial-statements.liabilities"),
+    current.financialPosition.liabilities,
+    prior?.financialPosition.liabilities
+  );
+  detail(
+    text("professional-financial-statements.equity"),
+    current.financialPosition.equity,
+    prior?.financialPosition.equity
+  );
+  detail(
+    text("professional-financial-statements.unclassified"),
+    current.financialPosition.unclassified,
+    prior?.financialPosition.unclassified
+  );
+  rows.push([
+    text("professional-financial-statements.financialPosition"),
+    text("professional-financial-statements.unclosedCurrentEarnings"),
+    current.financialPosition.unclosedEarningsUsd,
+    prior?.financialPosition.unclosedEarningsUsd ?? "",
+  ]);
+  rows.push([
+    text("professional-financial-statements.financialPosition"),
+    "ASSETS MINUS LIABILITIES AND EQUITY",
+    current.financialPosition.reportedBalanceSheetDifferenceUsd,
+    prior?.financialPosition.reportedBalanceSheetDifferenceUsd ?? "",
+  ]);
+  rows.push([
+    text("professional-financial-statements.financialPosition"),
+    "RESIDUAL AFTER UNCLASSIFIED",
+    current.financialPosition.assetsMinusLiabilitiesAndEquityUsd,
+    prior?.financialPosition.assetsMinusLiabilitiesAndEquityUsd ?? "",
+  ]);
+  rows.push(...movementRows(current, prior));
+  rows.push(["", "DISCLAIMER", text("professional-financial-statements.allStatementsProvisionalNo"), ""]);
   exportErpReportCsv({
     headers: [],
     rows,
@@ -209,7 +250,35 @@ export function exportedCsv(record: Package) {
   });
 }
 
+function csvHeader(): string[] {
+  return [
+    text("professional-financial-statements.statement"),
+    text("professional-financial-statements.account"),
+    text("professional-financial-statements.currentUsd"),
+    text("professional-financial-statements.priorUsd"),
+  ];
+}
+
+function addDetailRows(prev: Section | undefined, section: Section, rows: string[][], name: string) {
+  const prevMap = new Map((prev?.lines ?? []).map((l) => [`${l.kind}:${l.id}`, l.amountUsd]));
+  const included = new Set(section.lines.map((line) => `${line.kind}:${line.id}`));
+  for (const line of section.lines) {
+    rows.push([
+      name,
+      line.code ? line.code + " — " + line.name : line.name,
+      line.amountUsd,
+      prevMap.get(`${line.kind}:${line.id}`) ?? "",
+    ]);
+  }
+  for (const line of prev?.lines ?? []) {
+    if (included.has(`${line.kind}:${line.id}`)) continue;
+    rows.push([name, line.code ? line.code + " — " + line.name : line.name, "0.00", line.amountUsd]);
+  }
+  rows.push([name, "TOTAL", section.totalUsd, prev?.totalUsd ?? ""]);
+}
+
 export function SectionTable({ title, current, previous }: { title: string; current: Section; previous?: Section }) {
+  const { t } = useModuleTranslation(professionalFinancialStatementsCatalog);
   const previousMap = new Map((previous?.lines ?? []).map((l) => [`${l.kind}:${l.id}`, l.amountUsd]));
   const existing = new Set(current.lines.map((l) => `${l.kind}:${l.id}`));
   const lines = [
@@ -225,9 +294,9 @@ export function SectionTable({ title, current, previous }: { title: string; curr
         <MobileCardsTable className="w-full text-sm">
           <thead>
             <tr className="border-b text-start">
-              <th className="p-2">Account / party</th>
-              <th className="p-2 text-end">Current USD</th>
-              {previous && <th className="p-2 text-end">Comparison USD</th>}
+              <th className="p-2">{t("professional-financial-statements.accountParty")}</th>
+              <th className="p-2 text-end">{t("professional-financial-statements.currentUsd")}</th>
+              {previous && <th className="p-2 text-end">{t("professional-financial-statements.comparisonUsd")}</th>}
             </tr>
           </thead>
           <tbody>
@@ -237,7 +306,10 @@ export function SectionTable({ title, current, previous }: { title: string; curr
                   {line.code ? line.code + " · " : ""}
                   {line.name}
                   {line.openingSideAssumed && (
-                    <span className="text-xs text-muted-foreground"> (opening side assumed)</span>
+                    <span className="text-xs text-muted-foreground">
+                      {" "}
+                      {t("professional-financial-statements.openingSideAssumed")}
+                    </span>
                   )}
                 </td>
                 <td className="p-2 text-end tabular-nums">{number(line.amountUsd)}</td>

@@ -14,6 +14,8 @@ import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { rawStockColumns } from "./rawStockColumns";
 import { renderTableHeader } from "./rawStockTableHeadings";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 export type { RawStockRow } from "./RawStockTableHeader";
 
 interface RawStockTableProps {
@@ -24,6 +26,7 @@ interface RawStockTableProps {
 }
 
 export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: RawStockTableProps) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const displayAmount = useDisplayUsdFormatter();
   // View Only / Create Only roles see raw stock without adjust, deduct or batch actions.
   const recordChanges = useExistingRecordChangeAccess();
@@ -46,14 +49,14 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
     rawStockColumns,
     `factory-raw-stock:${companyId ?? "none"}`,
     "factory-raw-stock",
-    "Raw stock"
+    t("factory-raw.rawStock2")
   );
   const shownStock = columnRules.filteredRows;
 
   const groupedStock = useMemo(() => {
     const groups: Record<string, RawStockRow[]> = {};
     shownStock.forEach((r) => {
-      const cat = r.categoryName || "Uncategorized";
+      const cat = r.categoryName || factoryRawText("factory-raw.uncategorized");
       if (!groups[cat]) groups[cat] = [];
       groups[cat].push(r);
     });
@@ -86,10 +89,10 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
           {categories.length === 0 ? (
             <div className="rounded-2xl border border-border/70 bg-card px-4 py-8 text-center text-sm text-muted-foreground shadow-sm">
               {columnRules.noMatches
-                ? "No sources match the column filters."
+                ? t("factory-raw.noSourcesMatchThe")
                 : zeroBalanceCount > 0
-                  ? "All sources currently have a zero free balance."
-                  : "No raw stock available"}
+                  ? t("factory-raw.allSourcesCurrentlyHave")
+                  : t("factory-raw.noRawStockAvailable")}
             </div>
           ) : (
             categories.map((cat) => {
@@ -124,25 +127,33 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
 
                           <div className="grid grid-cols-2 gap-2 text-xs">
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
-                              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Received</div>
+                              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                                {t("factory-raw.received")}
+                              </div>
                               <div className="mt-0.5 font-mono font-medium">
-                                {formatNumber(parseFloat(row.receivedKg))} kg
+                                {tNode("factory-raw.kg15", { receivedKg: formatNumber(parseFloat(row.receivedKg)) })}
                               </div>
                             </div>
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
-                              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Used</div>
+                              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                                {t("factory-raw.used")}
+                              </div>
                               <div className="mt-0.5 font-mono font-medium">
-                                {formatNumber(parseFloat(row.usedKg))} kg
+                                {tNode("factory-raw.kg16", { usedKg: formatNumber(parseFloat(row.usedKg)) })}
                               </div>
                             </div>
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
-                              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Value</div>
+                              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                                {t("factory-raw.value")}
+                              </div>
                               <div className="mt-0.5 font-mono font-medium">
                                 {displayAmount(row.valueRemainingUsd, 0, 2)}
                               </div>
                             </div>
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
-                              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Cost / kg</div>
+                              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                                {t("factory-raw.costKg")}
+                              </div>
                               <div className="mt-0.5 font-mono font-medium">
                                 {displayAmount(row.costPerKgUsd || "0", 6)}
                               </div>
@@ -175,10 +186,10 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                 <TableRow>
                   <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
                     {columnRules.noMatches
-                      ? "No sources match the column filters."
+                      ? t("factory-raw.noSourcesMatchThe")
                       : zeroBalanceCount > 0
-                        ? "All sources currently have a zero free balance."
-                        : "No raw stock available"}
+                        ? t("factory-raw.allSourcesCurrentlyHave")
+                        : t("factory-raw.noRawStockAvailable")}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -212,26 +223,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                             data-testid={`row-raw-stock-${row.supplierId}`}
                           >
                             <TableCell className="ps-12 py-3">
-                              <div className="flex flex-col">
-                                <button
-                                  className="w-fit cursor-pointer text-start text-sm font-semibold text-foreground hover:text-blue-600 hover:underline dark:hover:text-blue-400"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openHistory(row);
-                                  }}
-                                  data-testid={`link-supplier-name-${row.supplierId}`}
-                                >
-                                  {row.supplierName}
-                                </button>
-                                <span className="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
-                                  Last offload: {new Date(row.lastOffloaded).toLocaleDateString()}
-                                  {row.sourceType === "OPENING_BALANCE" && (
-                                    <span className="inline-flex items-center px-1.5 rounded-sm bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800 font-medium">
-                                      OB
-                                    </span>
-                                  )}
-                                </span>
-                              </div>
+                              <LastOffloadSection openHistory={openHistory} row={row} />
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs text-muted-foreground py-3">
                               {formatNumber(parseFloat(row.receivedKg))}
@@ -283,5 +275,33 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
         />
       )}
     </>
+  );
+}
+
+function LastOffloadSection({ openHistory, row }: { openHistory: (row: RawStockRow) => void; row: RawStockRow }) {
+  const { tNode } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <div className="flex flex-col">
+      <button
+        className="w-fit cursor-pointer text-start text-sm font-semibold text-foreground hover:text-blue-600 hover:underline dark:hover:text-blue-400"
+        onClick={(e) => {
+          e.stopPropagation();
+          openHistory(row);
+        }}
+        data-testid={`link-supplier-name-${row.supplierId}`}
+      >
+        {row.supplierName}
+      </button>
+      <span className="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
+        {tNode("factory-raw.lastOffload", {
+          toLocaleDateString: new Date(row.lastOffloaded).toLocaleDateString(),
+        })}
+        {row.sourceType === "OPENING_BALANCE" && (
+          <span className="inline-flex items-center px-1.5 rounded-sm bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-800 font-medium">
+            OB
+          </span>
+        )}
+      </span>
+    </div>
   );
 }

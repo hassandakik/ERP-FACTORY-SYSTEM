@@ -1,13 +1,22 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { MarketRow } from "./itemMarketAnalysisParts";
+import { itemMarketAnalysisText } from "@/i18n/catalog/item-market-analysis";
 
 type MarketField = "item" | "code" | "group" | "company" | "imports" | "importedQty" | "soldQty" | "status";
 const num = (value: number) => (Number.isFinite(value) ? String(value) : null);
 const STATUS: Record<MarketRow["marketStatus"], string> = {
-  strong: "Strong",
-  watch: "Watch",
-  losing: "Losing",
-  no_sales: "No sales",
+  get strong() {
+    return itemMarketAnalysisText("item-market-analysis.strong");
+  },
+  get watch() {
+    return itemMarketAnalysisText("item-market-analysis.watch");
+  },
+  get losing() {
+    return itemMarketAnalysisText("item-market-analysis.losing");
+  },
+  get no_sales() {
+    return itemMarketAnalysisText("item-market-analysis.noSales");
+  },
 };
 
 /*
@@ -26,14 +35,14 @@ export function itemMarketColumns(multiCompany: boolean) {
   return defineLoadedTableColumns<MarketRow, MarketField>(
     fields,
     {
-      item: "Item",
-      code: "Code",
-      group: "Group",
-      company: "Company",
-      imports: "Imports",
-      importedQty: "Imported Qty",
-      soldQty: "Sold Qty",
-      status: "Status",
+      item: itemMarketAnalysisText("item-market-analysis.item"),
+      code: itemMarketAnalysisText("item-market-analysis.code"),
+      group: itemMarketAnalysisText("item-market-analysis.group"),
+      company: itemMarketAnalysisText("item-market-analysis.company"),
+      imports: itemMarketAnalysisText("item-market-analysis.imports"),
+      importedQty: itemMarketAnalysisText("item-market-analysis.importedQty"),
+      soldQty: itemMarketAnalysisText("item-market-analysis.soldQty"),
+      status: itemMarketAnalysisText("item-market-analysis.status"),
     },
     {
       item: "text",

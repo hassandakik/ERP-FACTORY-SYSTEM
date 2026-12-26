@@ -3,6 +3,8 @@ import { ArrowUpDown, ArrowRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { InventoryLocation as Location } from "./locationInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 interface LocationInventoryMovementFilterProps {
   selectedLocationLocal: Location | null;
@@ -21,6 +23,7 @@ export function LocationInventoryMovementFilter({
   asOfDate,
   setAsOfDate,
 }: LocationInventoryMovementFilterProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   if (!selectedLocationLocal || viewAllItems) return null;
 
   return (
@@ -30,9 +33,11 @@ export function LocationInventoryMovementFilter({
         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-500/10 text-violet-700 dark:text-violet-300">
           <ArrowUpDown className="h-4 w-4" />
         </span>
-        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">MOVEMENT</span>
+        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          {t("location-inventory.movement2")}
+        </span>
       </div>
-      <span className="text-xs text-muted-foreground max-sm:hidden">From</span>
+      <span className="text-xs text-muted-foreground max-sm:hidden">{t("location-inventory.from")}</span>
       <BrowseRangeNavigation
         from={fromDate}
         to={asOfDate}
@@ -49,19 +54,19 @@ export function LocationInventoryMovementFilter({
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
               className="h-9 w-full rounded-xl border-violet-200/80 bg-background/90 text-sm shadow-sm dark:border-violet-500/20 dark:bg-slate-950/40 sm:w-40"
-              aria-label="Movement from"
+              aria-label={t("location-inventory.movementFrom")}
               data-testid="input-from-date"
             />
           </div>
           <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 max-sm:hidden rtl:-scale-x-100" />
-          <span className="text-xs text-muted-foreground max-sm:hidden">To</span>
+          <span className="text-xs text-muted-foreground max-sm:hidden">{t("location-inventory.to")}</span>
           <div className="relative">
             <Input
               type="date"
               value={asOfDate}
               onChange={(e) => setAsOfDate(e.target.value)}
               className="h-9 w-full rounded-xl border-violet-200/80 bg-background/90 text-sm shadow-sm dark:border-violet-500/20 dark:bg-slate-950/40 sm:w-40"
-              aria-label="Movement to"
+              aria-label={t("location-inventory.movementTo")}
               data-testid="input-to-date"
             />
           </div>
@@ -77,7 +82,7 @@ export function LocationInventoryMovementFilter({
             setAsOfDate("");
           }}
         >
-          <X className="h-3 w-3" /> Clear
+          <X className="h-3 w-3" /> {t("location-inventory.clear")}
         </Button>
       )}
     </div>

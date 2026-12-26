@@ -5,6 +5,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { A4_DESIGN_OPTIONS, setBannerTimestamps } from "@/lib/labelHtml";
 import { labelBannerCompanyScope } from "@/lib/labelBannerCompanyState";
 import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export interface DesignColorOption {
   value: string;
@@ -66,7 +67,7 @@ export function useLabelDesignColors(warmPrinting = false) {
         .then((r) => r.json() as Promise<unknown>)
         .then((rows) => {
           if (scope !== labelBannerCompanyScope() || scope.transitioning)
-            throw new Error("Company changed while loading label banners");
+            throw new Error(panelsText("panels.companyChangedWhileLoading"));
           const colors = Array.isArray(rows)
             ? (rows as LabelDesignColorRow[]).map((row) => rowToOption(row, selectedCompany?.id))
             : STATIC_FALLBACK;
@@ -92,13 +93,17 @@ export function useLabelDesignColors(warmPrinting = false) {
     const scope = labelBannerCompanyScope();
     if (scope.transitioning || scope.companyId !== selectedCompany.id) return;
     let active = true;
-    void import("@/lib/baleLabelWarmup").then(({ warmFactoryLabelPrinting }) => {
-      if (!active || scope !== labelBannerCompanyScope()) return;
-      // The helper checks QZ_DUAL and current versioned assets again. Browser
-      // mode and unrelated screens don't incur QZ SDK/network warm-up.
-      warmFactoryLabelPrinting();
-    }).catch(() => undefined);
-    return () => { active = false; };
+    void import("@/lib/baleLabelWarmup")
+      .then(({ warmFactoryLabelPrinting }) => {
+        if (!active || scope !== labelBannerCompanyScope()) return;
+        // The helper checks QZ_DUAL and current versioned assets again. Browser
+        // mode and unrelated screens don't incur QZ SDK/network warm-up.
+        warmFactoryLabelPrinting();
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, [warmPrinting, selectedCompany?.id, query.data]);
 
   return {

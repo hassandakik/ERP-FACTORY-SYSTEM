@@ -20,13 +20,29 @@ import {
 import type { GreenChat } from "./ContainersWhatsAppSectionTypes";
 import { useContainersWhatsAppSectionState } from "./useContainersWhatsAppSectionState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog, SettingsWhatsappMessage } from "@/i18n/catalog/settings-whatsapp";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => ({
   value: String(i),
   label: `${String(i).padStart(2, "0")}:00`,
 }));
 
+/** Hours at which the message can be sent. */
+function SendHourOptions() {
+  return (
+    <SelectContent>
+      {HOURS.map((h) => (
+        <SelectItem key={h.value} value={h.value}>
+          {h.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
+}
+
 export function ContainersWhatsAppSection() {
+  const { t, tNode } = useModuleTranslation(settingsWhatsappCatalog);
   const {
     toast,
     setExpanded,
@@ -57,7 +73,11 @@ export function ContainersWhatsAppSection() {
       setChats(data.filter((c) => c.type === "group" || String(c.id).endsWith("@g.us")));
       setShowGroupPicker(true);
     } catch (e) {
-      toast({ title: "Could not load chats", description: getErrorDetails(e).message, variant: "destructive" });
+      toast({
+        title: t("settings-whatsapp.couldNotLoadChats"),
+        description: getErrorDetails(e).message,
+        variant: "destructive",
+      });
     } finally {
       setChatsLoading(false);
     }
@@ -69,27 +89,23 @@ export function ContainersWhatsAppSection() {
     settings?.hasCredentials && settings?.waEnabled ? (
       <>
         <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
-        <span className="text-muted-foreground">WhatsApp connected and enabled.</span>
+        <span className="text-muted-foreground">{t("settings-whatsapp.whatsappConnectedAndEnabled")}</span>
       </>
     ) : settings?.hasCredentials ? (
       <>
         <XCircle className="h-4 w-4 text-warning-soft-foreground" />
-        <span className="text-muted-foreground">
-          Credentials set but WhatsApp sending is disabled. Enable it in WhatsApp settings.
-        </span>
+        <span className="text-muted-foreground">{t("settings-whatsapp.credentialsSetButWhatsapp2")}</span>
       </>
     ) : (
       <>
         <XCircle className="h-4 w-4 text-destructive-soft-foreground" />
-        <span className="text-muted-foreground">
-          WhatsApp not configured. Set credentials in WhatsApp &amp; Notifications → Main Instance.
-        </span>
+        <span className="text-muted-foreground">{t("settings-whatsapp.whatsappNotConfiguredSet")}</span>
       </>
     );
   const renderLoader2 = () => (
     <div className="space-y-2">
       <Label className="text-sm font-medium flex items-center gap-1.5">
-        <Users className="h-3.5 w-3.5" /> Target Group
+        <Users className="h-3.5 w-3.5" /> {t("settings-whatsapp.targetGroup")}
       </Label>
 
       {groupChatId ? (
@@ -107,11 +123,11 @@ export function ContainersWhatsAppSection() {
             }}
             data-testid="button-clear-containers-wa-group"
           >
-            Change
+            {t("settings-whatsapp.change")}
           </Button>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">No group selected.</p>
+        <p className="text-xs text-muted-foreground">{t("settings-whatsapp.noGroupSelected")}</p>
       )}
 
       {!showGroupPicker && (
@@ -125,12 +141,12 @@ export function ContainersWhatsAppSection() {
           {chatsLoading ? (
             <>
               <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
-              Loading groups…
+              {t("settings-whatsapp.loadingGroups")}
             </>
           ) : (
             <>
               <Users className="h-3.5 w-3.5 me-1.5" />
-              Fetch WhatsApp Groups
+              {t("settings-whatsapp.fetchWhatsappGroups")}
             </>
           )}
         </Button>
@@ -171,11 +187,11 @@ export function ContainersWhatsAppSection() {
         <div className="flex items-center gap-2 shrink-0">
           {settings?.groupChatId ? (
             <Badge variant="secondary" className="text-xs">
-              Configured
+              {t("settings-whatsapp.configured2")}
             </Badge>
           ) : (
             <Badge variant="outline" className="text-xs">
-              Not set
+              {t("settings-whatsapp.notSet")}
             </Badge>
           )}
           {expanded ? (
@@ -191,7 +207,7 @@ export function ContainersWhatsAppSection() {
           {isLoading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading settings…
+              {t("settings-whatsapp.loadingSettings")}
             </div>
           ) : (
             <>
@@ -207,43 +223,41 @@ export function ContainersWhatsAppSection() {
               {/* Schedule */}
               <div className="space-y-3">
                 <Label className="text-sm font-medium flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" /> Daily Schedule
+                  <Clock className="h-3.5 w-3.5" /> {t("settings-whatsapp.dailySchedule")}
                 </Label>
 
                 <div className="flex items-center gap-3">
                   <Switch
-                    aria-label="Daily Schedule"
+                    aria-label={t("settings-whatsapp.dailySchedule")}
                     checked={scheduleEnabled}
                     onCheckedChange={setScheduleEnabled}
                     data-testid="switch-containers-wa-schedule"
                   />
-                  <span className="text-sm">{scheduleEnabled ? "Enabled" : "Disabled"}</span>
+                  <span className="text-sm">
+                    {scheduleEnabled ? t("settings-whatsapp.enabled") : t("settings-whatsapp.disabled")}
+                  </span>
                 </div>
 
                 {scheduleEnabled && (
                   <div className="flex items-center gap-3 flex-wrap">
                     <Label htmlFor="containers-wa-hour" className="text-xs text-muted-foreground">
-                      Send at
+                      {t("settings-whatsapp.sendAt")}
                     </Label>
                     <Select value={String(scheduleHour)} onValueChange={(v) => setScheduleHour(Number(v))}>
                       <SelectTrigger className="w-28" id="containers-wa-hour" data-testid="select-containers-wa-hour">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
-                        {HOURS.map((h) => (
-                          <SelectItem key={h.value} value={h.value}>
-                            {h.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
+                      <SendHourOptions />
                     </Select>
-                    <span className="text-xs text-muted-foreground">(server local time, checked every hour)</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t("settings-whatsapp.serverLocalTimeChecked")}
+                    </span>
                   </div>
                 )}
 
                 {settings?.lastSentAt && (
                   <p className="text-xs text-muted-foreground">
-                    Last sent: {new Date(settings.lastSentAt).toLocaleString()}
+                    {tNode("settings-whatsapp.lastSent", { value: new Date(settings.lastSentAt).toLocaleString() })}
                   </p>
                 )}
               </div>
@@ -259,7 +273,7 @@ export function ContainersWhatsAppSection() {
                   data-testid="button-save-containers-wa"
                 >
                   {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" /> : null}
-                  Save Settings
+                  {t("settings-whatsapp.saveSettings")}
                 </Button>
                 <Button
                   size="sm"
@@ -275,7 +289,7 @@ export function ContainersWhatsAppSection() {
                   ) : (
                     <Send className="h-3.5 w-3.5 me-1.5" />
                   )}
-                  Test Send PDF
+                  {t("settings-whatsapp.testSendPdf")}
                 </Button>
               </div>
             </>
@@ -290,20 +304,21 @@ function renderChatPicker(showGroupPicker: boolean, chats: GreenChat[]) {
   return (
     showGroupPicker &&
     chats.length === 0 && (
-      <p className="text-xs text-muted-foreground">No groups found. Make sure your WhatsApp instance is connected.</p>
+      <p className="text-xs text-muted-foreground">
+        <SettingsWhatsappMessage k="settings-whatsapp.noGroupsFoundMake" />
+      </p>
     )
   );
 }
 
 function WhatsAppHeading() {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <div className="flex items-center gap-3">
       <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
       <div className="text-start">
-        <p className="text-sm font-medium">Containers OTW — WhatsApp</p>
-        <p className="text-xs text-muted-foreground">
-          Send the containers table as an image to a WhatsApp group, manually or on a schedule.
-        </p>
+        <p className="text-sm font-medium">{t("settings-whatsapp.containersOtwWhatsapp")}</p>
+        <p className="text-xs text-muted-foreground">{t("settings-whatsapp.sendTheContainersTable")}</p>
       </div>
     </div>
   );

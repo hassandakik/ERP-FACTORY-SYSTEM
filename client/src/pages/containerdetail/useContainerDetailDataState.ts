@@ -1,5 +1,4 @@
 // Extracted from ./useContainerDetailModel.tsx: container queries, price import and dialog state.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -19,6 +18,8 @@ import { exportNoCostPdf } from "@/lib/containerNoCostPdf";
 import { getErrorDetails } from "@shared/errorUtils";
 import type { ContainerPriceImportPreviewRow } from "./useContainerDetailModel";
 import { API } from "@/lib/api/endpoints";
+import { containersText } from "@/i18n/catalog/containers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useContainerDetailDataState(
   idProp: {
@@ -53,16 +54,14 @@ export function useContainerDetailDataState(
       return;
     }
     if (!containerId) {
-      toast({ title: "PDF export failed", description: "Container ID is missing.", variant: "destructive" });
+      toast({
+        title: containersText("containers.pdfExportFailed"),
+        description: containersText("containers.containerIdIsMissing"),
+        variant: "destructive",
+      });
       return;
     }
-    try {
-      // Use the route's actual ID rather than relying on a global print hook
-      // or the layout's print CSS (the Properties layout hides its app shell).
-      await exportNoCostPdf(containerId);
-    } catch (error) {
-      toast({ title: "PDF export failed", description: getErrorDetails(error).message, variant: "destructive" });
-    }
+    await printNoCostPdf(containerId, toast);
   }, [containerId, isSupplierPartner, toast]);
 
   useEffect(() => {
@@ -134,10 +133,8 @@ export function useContainerDetailDataState(
       const res = await apiRequest("POST", `/api/containers/${containerId}/price-import/preview`, { rows });
       return res.json();
     },
-    onSuccess: (data) => {
-      setPriceImportPreview(data.preview || []);
-    },
-    onError: saveErrorToast(toast, { title: "Preview failed" }),
+    onSuccess: (data) => setPriceImportPreview(data.preview || []),
+    onError: saveErrorToast(toast, { title: containersText("containers.previewFailed") }),
   });
 
   const priceApplyMutation = useMutation({
@@ -147,13 +144,16 @@ export function useContainerDetailDataState(
       return res.json();
     },
     onSuccess: (data) => {
-      toast({ title: "Prices updated", description: `${data.updated} line item(s) updated successfully.` });
+      toast({
+        title: containersText("containers.pricesUpdated"),
+        description: containersText("containers.lineItemSUpdated", { updated: data.updated }),
+      });
       setShowPriceImportDialog(false);
       setPriceImportPreview(null);
       setPriceImportError(null);
       void queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
     },
-    onError: saveErrorToast(toast, { title: "Apply failed" }),
+    onError: saveErrorToast(toast, { title: containersText("containers.applyFailed") }),
   });
 
   const handlePriceImportFile = async (file: File) => {
@@ -207,4 +207,18 @@ export function useContainerDetailDataState(
     priceApplyMutation,
     handlePriceImportFile,
   };
+}
+
+async function printNoCostPdf(containerId: string, toast: ReturnType<typeof useToast>["toast"]) {
+  try {
+    // Use the route's actual ID rather than relying on a global print hook
+    // or the layout's print CSS (the Properties layout hides its app shell).
+    await exportNoCostPdf(containerId);
+  } catch (error) {
+    toast({
+      title: containersText("containers.pdfExportFailed"),
+      description: getErrorDetails(error).message,
+      variant: "destructive",
+    });
+  }
 }

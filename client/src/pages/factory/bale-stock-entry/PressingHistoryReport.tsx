@@ -16,6 +16,12 @@ import {
 import { PressingHistoryReportSection } from "./PressingHistoryReportSection";
 import { PressingHistoryReportPressingReportFilters } from "./PressingHistoryReportPressingReportFilters";
 import { PressingHistoryReportContent } from "./PressingHistoryReportContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  factoryProductionCatalog,
+  factoryProductionText,
+  FactoryProductionMessage,
+} from "@/i18n/catalog/factory-production";
 const SUMMARY_COLUMNS: PressingReportColumn[] = [
   "productionDate",
   "operatorName",
@@ -32,6 +38,7 @@ export default function PressingHistoryReport(props: {
   userId: string;
   simpleMode?: boolean;
 }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
   const model = usePressingHistoryReportState(props);
   async function excel() {
     if (model.exporting || model.invalidDates || !model.fullReport || model.report.isFetching) return;
@@ -43,9 +50,16 @@ export default function PressingHistoryReport(props: {
         undefined,
         model.fullReport
       );
-      model.toast({ title: "Pressing scans exported", description: "Excel includes every matching page." });
+      model.toast({
+        title: mt("factory-production.pressingScansExported"),
+        description: mt("factory-production.excelIncludesEveryMatching"),
+      });
     } catch (error) {
-      model.toast({ title: "Export failed", description: formatError(error), variant: "destructive" });
+      model.toast({
+        title: mt("factory-production.exportFailed"),
+        description: formatError(error),
+        variant: "destructive",
+      });
     } finally {
       model.setExporting(false);
     }
@@ -53,25 +67,7 @@ export default function PressingHistoryReport(props: {
 
   const renderLayoutList = () => (
     <div className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
-      <button
-        type="button"
-        className="flex min-w-0 flex-1 items-center gap-3 text-start"
-        aria-expanded={model.historyExpanded}
-        aria-controls="pressing-history-content"
-        onClick={() => model.setHistoryExpanded((value) => !value)}
-      >
-        <span className="rounded-lg bg-muted p-2">
-          <LayoutList className="h-4 w-4 text-muted-foreground" />
-        </span>
-        <span className="min-w-0">
-          <span className="block font-semibold">Scanned Items</span>
-          <span className="block text-xs text-muted-foreground">
-            {countText(model.report.data?.total)} {model.filters.mode === "condensed" ? "groups" : "scans"} ·{" "}
-            {model.historyExpanded ? "Collapse history" : "Open history to view scans"}
-          </span>
-        </span>
-        {renderHistoryChevron(model)}
-      </button>
+      <ScannedItemsButton model={model} />
       {model.historyExpanded && !model.simpleMode && (
         <Button
           size="sm"
@@ -80,7 +76,7 @@ export default function PressingHistoryReport(props: {
           onClick={() => void excel()}
         >
           <Download className="me-1.5 h-4 w-4" />
-          {model.exporting ? "Exporting…" : "Export Excel"}
+          {model.exporting ? mt("factory-production.exporting") : mt("factory-production.exportExcel")}
         </Button>
       )}
     </div>
@@ -93,12 +89,15 @@ export default function PressingHistoryReport(props: {
             <PackageCheck className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-lg font-bold tracking-tight">Pressing Overview</h3>
+            <h3 className="text-lg font-bold tracking-tight">{mt("factory-production.pressingOverview")}</h3>
             <p className="mt-1 text-xs text-muted-foreground">
               {model.simpleMode
-                ? "Confirmed items and KG · totals cover the complete selected period"
-                : "Confirmed scans · 07:00–17:00 Beirut time · " +
-                  (model.hourlyDay || model.options.data?.serverToday || "Today")}
+                ? mt("factory-production.confirmedItemsAndKg")
+                : mt("factory-production.confirmedScans0700", {
+                    hourlyDay: String(
+                      model.hourlyDay || model.options.data?.serverToday || mt("factory-production.today")
+                    ),
+                  })}
               {hourlyDaySeparator(model)}
             </p>
           </div>
@@ -130,20 +129,22 @@ export default function PressingHistoryReport(props: {
           data-testid="pressing-all-confirmed-scans"
         >
           <div>
-            <div className="font-semibold">All confirmed scans (including admin)</div>
-            <div className="text-xs text-muted-foreground">07:00–17:00 Beirut · worker targets remain separate</div>
+            <div className="font-semibold">{mt("factory-production.allConfirmedScansIncluding")}</div>
+            <div className="text-xs text-muted-foreground">{mt("factory-production.t07001700")}</div>
           </div>
           {model.allConfirmed.isError ? (
             <ErrorText role="alert" className="text-sm text-destructive">
-              Unable to load scan totals
+              {mt("factory-production.unableToLoadScan")}
             </ErrorText>
           ) : model.allConfirmed.data ? (
             <strong className="text-lg tabular-nums">
-              {countText(model.allConfirmed.data.summary.totalBales)} items ·{" "}
-              {kgText(model.allConfirmed.data.summary.totalKg)} KG
+              {mtNode("factory-production.itemsKg", {
+                countText: countText(model.allConfirmed.data.summary.totalBales),
+                kgText: kgText(model.allConfirmed.data.summary.totalKg),
+              })}
             </strong>
           ) : (
-            <span className="text-sm text-muted-foreground">Updating totals…</span>
+            <span className="text-sm text-muted-foreground">{mt("factory-production.updatingTotals")}</span>
           )}
         </div>
       )}
@@ -234,7 +235,7 @@ function buildSimpleMode({
         }}
       >
         <RefreshCw className={"me-1.5 h-4 w-4 " + (report.isFetching ? "animate-spin" : "")} />
-        Refresh
+        <FactoryProductionMessage k="factory-production.refresh" />
       </Button>
     )
   );
@@ -249,5 +250,33 @@ function renderHistoryChevron(model: { historyExpanded: boolean }) {
 }
 
 function hourlyDaySeparator(model: { simpleMode: boolean; sameHourlyDay: boolean }) {
-  return !model.simpleMode && !model.sameHourlyDay && " · Updating totals…";
+  return !model.simpleMode && !model.sameHourlyDay && ` ${factoryProductionText("factory-production.updatingTotals2")}`;
+}
+
+function ScannedItemsButton({ model }: { model: ReturnType<typeof usePressingHistoryReportState> }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <button
+      type="button"
+      className="flex min-w-0 flex-1 items-center gap-3 text-start"
+      aria-expanded={model.historyExpanded}
+      aria-controls="pressing-history-content"
+      onClick={() => model.setHistoryExpanded((value) => !value)}
+    >
+      <span className="rounded-lg bg-muted p-2">
+        <LayoutList className="h-4 w-4 text-muted-foreground" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-semibold">{mt("factory-production.scannedItems")}</span>
+        <span className="block text-xs text-muted-foreground">
+          {countText(model.report.data?.total)}{" "}
+          {model.filters.mode === "condensed" ? mt("factory-production.groups") : mt("factory-production.scans")} ·{" "}
+          {model.historyExpanded
+            ? mt("factory-production.collapseHistory")
+            : mt("factory-production.openHistoryToView")}
+        </span>
+      </span>
+      {renderHistoryChevron(model)}
+    </button>
+  );
 }

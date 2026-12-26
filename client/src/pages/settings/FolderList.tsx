@@ -2,6 +2,8 @@ import { FolderOpen, Folder, FolderPlus, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog } from "@/i18n/catalog/settings-exports";
 
 interface FileFolder {
   id: number;
@@ -20,6 +22,30 @@ interface StoredFile {
   description: string | null;
   uploadedBy: string | null;
   uploadedAt: string;
+}
+
+/** Opens the folder's name for editing. */
+function RenameFolderButton({
+  onRename,
+  folder,
+}: {
+  onRename: (id: number, name: string) => void;
+  folder: FileFolder;
+}) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      className="h-6 w-6"
+      onClick={() => onRename(folder.id, folder.name)}
+      data-testid={`button-rename-folder-${folder.id}`}
+      title={t("settings-exports.renameFolder2")}
+      aria-label={t("settings-exports.renameFolder3", { name: String(folder.name) })}
+    >
+      <Pencil className="h-3 w-3" />
+    </Button>
+  );
 }
 
 export function FolderList({
@@ -41,12 +67,15 @@ export function FolderList({
   onDelete: (id: number, name: string, hasFiles: boolean) => void;
   onNewFolder: () => void;
 }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const fileCountForFolder = (id: number | null) =>
     allFiles.filter((f) => (id === null ? f.folderId == null : f.folderId === id)).length;
 
   return (
     <div className="w-full sm:w-52 shrink-0 flex flex-col gap-1">
-      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide px-1 mb-1">Folders</p>
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide px-1 mb-1">
+        {t("settings-exports.folders")}
+      </p>
 
       {/* Unfiled */}
       <button
@@ -55,7 +84,7 @@ export function FolderList({
         data-testid="button-folder-unfiled"
       >
         <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <span className="flex-1 truncate">Unfiled</span>
+        <span className="flex-1 truncate">{t("settings-exports.unfiled")}</span>
         <Badge variant="secondary" className="text-xs px-1.5 py-0 shrink-0">
           {fileCountForFolder(null)}
         </Badge>
@@ -79,25 +108,15 @@ export function FolderList({
               </Badge>
             </button>
             <div className="invisible group-hover:visible touch:visible [@media(hover:none)]:visible flex items-center gap-0.5 shrink-0">
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-6 w-6"
-                onClick={() => onRename(folder.id, folder.name)}
-                data-testid={`button-rename-folder-${folder.id}`}
-                title="Rename folder"
-                aria-label={`Rename folder ${folder.name}`}
-              >
-                <Pencil className="h-3 w-3" />
-              </Button>
+              <RenameFolderButton onRename={onRename} folder={folder} />
               <Button
                 size="icon"
                 variant="ghost"
                 className="h-6 w-6"
                 onClick={() => onDelete(folder.id, folder.name, fileCountForFolder(folder.id) > 0)}
                 data-testid={`button-delete-folder-${folder.id}`}
-                title="Delete folder"
-                aria-label={`Delete folder ${folder.name}`}
+                title={t("settings-exports.deleteFolder2")}
+                aria-label={t("settings-exports.deleteFolder3", { name: String(folder.name) })}
               >
                 <Trash2 className="h-3 w-3 text-destructive" />
               </Button>
@@ -108,7 +127,7 @@ export function FolderList({
 
       <Button variant="outline" size="sm" className="mt-2 w-full" onClick={onNewFolder} data-testid="button-new-folder">
         <FolderPlus className="h-4 w-4 me-2" />
-        New Folder
+        {t("settings-exports.newFolder")}
       </Button>
     </div>
   );

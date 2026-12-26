@@ -1,5 +1,7 @@
+import type { UniversalExcelColumn } from "@shared/universal-excel/engineAsCell";
 import type { UniversalExcelWorkbookSpec } from "@shared/universal-excel/engine";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export type DispatchClosureTarget = {
   companyId: number;
@@ -34,7 +36,7 @@ export function buildDispatchCloseManifestSpec(
   target: DispatchClosureTarget
 ): UniversalExcelWorkbookSpec {
   if (getReportSource(report, target)) {
-    throw new Error("The exact closed dispatch manifest is unavailable.");
+    throw new Error(factoryLoadingText("factory-loading.theExactClosedDispatch"));
   }
 
   const uniqueBales = new Map<number, (typeof report.scans)[number]>();
@@ -50,7 +52,7 @@ export function buildDispatchCloseManifestSpec(
       !Number.isFinite(scan.weightKg) ||
       scan.weightKg < 0
     ) {
-      throw new Error("The saved manifest contains an incomplete bale record.");
+      throw new Error(factoryLoadingText("factory-loading.theSavedManifestContains"));
     }
     // The closure comparison counts a bale once, taking the last active scan
     // if a historical anomaly produced repeated scans for the same bale.
@@ -60,7 +62,7 @@ export function buildDispatchCloseManifestSpec(
   const references = new Set<string>();
   const rows = [...uniqueBales.values()].map((scan) => {
     const barcode = scan.baleReference.trim();
-    if (references.has(barcode)) throw new Error("The saved manifest contains a repeated barcode.");
+    if (references.has(barcode)) throw new Error(factoryLoadingText("factory-loading.theSavedManifestContains2"));
     references.add(barcode);
     // Explicit allowlist: never forward the report, audit entries or scan objects.
     return { barcode, item: scan.productName, qty: 1, kg: scan.weightKg };
@@ -68,21 +70,27 @@ export function buildDispatchCloseManifestSpec(
   const totalKg = Math.round(rows.reduce((sum, row) => sum + row.kg, 0) * 1000) / 1000;
   const summary = report.comparison?.summary;
   if (summary?.verifiedBales !== rows.length || summary.verifiedWeightKg !== totalKg) {
-    throw new Error("The saved manifest does not match the closure totals.");
+    throw new Error(factoryLoadingText("factory-loading.theSavedManifestDoes"));
   }
 
   return {
     schemaVersion: 1,
-    title: "Dispatch bale manifest",
+    title: factoryLoadingText("factory-loading.dispatchBaleManifest"),
     mode: "report",
     sheets: [
       {
         kind: "table",
         name: "Dispatch",
         columns: [
-          { key: "barcode", header: "Barcode", type: "text", width: 24, required: true },
-          { key: "item", header: "Item Name", type: "text", width: 36, required: true },
-          { key: "qty", header: "Qty", type: "integer", required: true },
+          barcodeColumn(),
+          {
+            key: "item",
+            header: factoryLoadingText("factory-loading.itemName"),
+            type: "text",
+            width: 36,
+            required: true,
+          },
+          { key: "qty", header: factoryLoadingText("factory-loading.qty"), type: "integer", required: true },
           { key: "kg", header: "KG", type: "decimal", numFmt: "#,##0.###", required: true },
         ],
         rows,
@@ -107,4 +115,14 @@ function getReportSource(report: Report, target: DispatchClosureTarget) {
     !Array.isArray(report.scans) ||
     report.scans.length === 0
   );
+}
+
+function barcodeColumn(): UniversalExcelColumn {
+  return {
+    key: "barcode",
+    header: factoryLoadingText("factory-loading.barcode"),
+    type: "text",
+    width: 24,
+    required: true,
+  };
 }

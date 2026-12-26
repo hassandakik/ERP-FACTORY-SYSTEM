@@ -3,6 +3,8 @@ import type { Dispatch, SetStateAction } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 import { useFactoryDispatchBatchDetailState } from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function FactoryDispatchReopenRideDialog({
   reopenRideId,
@@ -13,14 +15,15 @@ export function FactoryDispatchReopenRideDialog({
   setReopenRideId: Dispatch<SetStateAction<number | null>>;
   reopenRideMutation: ReturnType<typeof useFactoryDispatchBatchDetailState>["reopenRideMutation"];
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <ConfirmDialog
       open={!!reopenRideId}
       onOpenChange={(open) => {
         if (!open && !reopenRideMutation.isPending) setReopenRideId(null);
       }}
-      title="Reopen Truck Ride"
-      description="Admin action. The dispatched ride will reopen for editing."
+      title={t("factory-loading.reopenTruckRide")}
+      description={t("factory-loading.adminActionTheDispatched")}
       onConfirm={async () => {
         if (reopenRideId)
           await reopenRideMutation.mutateAsync({
@@ -30,7 +33,7 @@ export function FactoryDispatchReopenRideDialog({
       }}
       loading={reopenRideMutation.isPending}
       confirmDisabled={!reopenRideId}
-      confirmText="Reopen Ride"
+      confirmText={t("factory-loading.reopenRide")}
       confirmButtonTestId="button-confirm-reopen-ride"
     />
   );

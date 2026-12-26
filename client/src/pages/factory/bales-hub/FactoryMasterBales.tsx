@@ -11,10 +11,13 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import FactoryRefSacPanel from "./FactoryRefSacPanel";
 import { MasterBaleColumnFilters, useMasterBaleListQuery } from "./MasterBaleColumnFilters";
 import { type MasterBaleOptions, type MasterBalePage, type MasterBaleRow } from "@shared/factoryMasterBaleContracts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 const endpoint = "/api/factory/master-bales";
 const PAGE_SIZE = 50; // The Master Bale endpoint returns up to 50 rows per page.
 export default function FactoryMasterBales({ companyId }: { companyId: number }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const [selectedMaster, setSelectedMaster] = useState<MasterBaleRow | null>(null);
   const [page, setPage] = useState(1);
 
@@ -54,7 +57,10 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
       />
     );
   }
-  const renderMasterBaleColumnFilters = () => !invalidDates && list.data && (list.isSuccess || list.data.rows.length > 0) && (
+  const renderMasterBaleColumnFilters = () =>
+    !invalidDates &&
+    list.data &&
+    (list.isSuccess || list.data.rows.length > 0) && (
       <>
         <MasterBaleColumnFilters rules={rules} page={list.data} />
         <MasterBaleInventory
@@ -70,31 +76,19 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
           pageItemCount={list.data.rows.length}
           hasMore={list.data.hasMore}
           isPending={list.isFetching}
-          noun="master bales"
+          noun={t("factory-stock.masterBales")}
           onPageChange={setPage}
         />
       </>
     );
   return (
     <section className="space-y-4 p-4 sm:p-6" data-testid="factory-master-bales">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Master Bales &amp; REF SACs</h2>
-          <p className="text-sm text-muted-foreground">
-            Independent stock. Creating a master bale does not deduct raw materials.
-          </p>
-        </div>
-        {canManage && (
-          <Button className="min-h-11" onClick={startCreate} disabled={pending}>
-            Add Master Bale
-          </Button>
-        )}
-      </div>
+      <MasterBalesRefSacsSection canManage={canManage} startCreate={startCreate} pending={pending} />
       {options.isError && (
         <ErrorState
-          title="Could not load factory products and locations"
-          description={options.data ? "Showing the last loaded filter options." : options.error?.message}
-          actionLabel="Retry"
+          title={t("factory-stock.couldNotLoadFactory")}
+          description={options.data ? t("factory-stock.showingTheLastLoaded") : options.error?.message}
+          actionLabel={t("factory-stock.retry")}
           onAction={() => void options.refetch()}
           actionPending={options.isFetching}
         />
@@ -107,18 +101,43 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
 
       {canManage && <MasterBaleEditor fields={fields} options={options.data} />}
       <MasterBaleFilters model={model} options={options.data} />
-      {invalidDates && <p role="alert">From date must be before or equal to To date.</p>}
-      {!invalidDates && list.isPending && <LoadingState title="Loading master bales…" />}
+      {invalidDates && <p role="alert">{t("factory-stock.fromDateMustBe")}</p>}
+      {!invalidDates && list.isPending && <LoadingState title={t("factory-stock.loadingMasterBales")} />}
       {!invalidDates && list.isError && (
         <ErrorState
-          title="Could not load master bales"
-          description={list.data ? "Showing the last loaded master bales." : list.error?.message}
-          actionLabel="Retry"
+          title={t("factory-stock.couldNotLoadMaster")}
+          description={list.data ? t("factory-stock.showingTheLastLoaded2") : list.error?.message}
+          actionLabel={t("factory-stock.retry")}
           onAction={() => void list.refetch()}
           actionPending={list.isFetching}
         />
       )}
       {renderMasterBaleColumnFilters()}
     </section>
+  );
+}
+
+function MasterBalesRefSacsSection({
+  canManage,
+  startCreate,
+  pending,
+}: {
+  canManage: boolean;
+  startCreate: ReturnType<typeof useMasterBaleEditor>["startCreate"];
+  pending: ReturnType<typeof useMasterBaleEditor>["pending"];
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="text-lg font-semibold">{t("factory-stock.masterBalesRefSacs")}</h2>
+        <p className="text-sm text-muted-foreground">{t("factory-stock.independentStockCreatingA")}</p>
+      </div>
+      {canManage && (
+        <Button className="min-h-11" onClick={startCreate} disabled={pending}>
+          {t("factory-stock.addMasterBale")}
+        </Button>
+      )}
+    </div>
   );
 }

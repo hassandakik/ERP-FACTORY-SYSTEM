@@ -1,3 +1,4 @@
+import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useRawStockRecalculate.ts to keep that module under the source-size cap.
 import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -11,6 +12,8 @@ import type {
 import { getRawStockErrorMessage, useRawStockRecalculateData } from "./getRawStockErrorMessage";
 import { useRawStockRecalculateApply } from "./useRawStockRecalculateApply";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function useRawStockRecalculateRepairs({
   applyMutation,
@@ -50,34 +53,13 @@ export function useRawStockRecalculateRepairs({
   | "toast"
   | "wrapAdminAction"
 >) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   // ── Apply All Safe (full-scan batch repair) ───────────────────────────────
   const applyAllSafeMutation = useMutation({
-    mutationFn: async ({
-      includeHistoricalContainers,
-      includeCompletedBatches,
-    }: {
-      includeHistoricalContainers: boolean;
-      includeCompletedBatches: boolean;
-    }) => {
-      const dryRun = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/apply-all-safe", {
-        includeHistoricalContainers,
-        includeCompletedBatches,
-      });
-      const dryRunData = (await dryRun.json()) as RecalcApplyResponse & { confirmationToken?: string };
-      if (!dryRunData.confirmationToken) {
-        return dryRunData; // 0 safe containers — nothing to do
-      }
-      const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/apply-all-safe", {
-        includeHistoricalContainers,
-        includeCompletedBatches,
-        confirm: true,
-        confirmationToken: dryRunData.confirmationToken,
-      });
-      return res.json() as Promise<RecalcApplyResponse>;
-    },
+    mutationFn: createApplyAllSafeRequest({ modeApiRequest }),
     onSuccess: (data) => {
       if (!data.results) {
-        toast({ title: "Nothing to repair", description: "All containers are already correct." });
+        toast({ title: t("factory-raw.nothingToRepair"), description: t("factory-raw.allContainersAreAlready") });
         return;
       }
       const results = data.results || [];
@@ -89,20 +71,31 @@ export function useRawStockRecalculateRepairs({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       toast({
-        title: "All safe repairs applied",
-        description: `Fixed ${applied.length} container(s). Updated ${totalBatches} mix batch(es) and ${totalBales} bale(s).`,
+        title: t("factory-raw.allSafeRepairsApplied"),
+        description: t("factory-raw.fixedContainerSUpdated", {
+          count: String(applied.length),
+          totalBatches: String(totalBatches),
+          totalBales: String(totalBales),
+        }),
       });
     },
     onError: (err: unknown) => {
-      toast({ title: "Repair failed", description: getRawStockErrorMessage(err), variant: "destructive" });
+      toast({
+        title: t("factory-raw.repairFailed"),
+        description: getRawStockErrorMessage(err),
+        variant: "destructive",
+      });
     },
   });
 
   const handleApplyAllSafe = () => {
     const count = fullAudit?.summary.safeRepairsAvailable ?? "all";
-    wrapAdminAction(() => {
-      applyAllSafeMutation.mutate({ includeHistoricalContainers, includeCompletedBatches });
-    }, `Apply all safe raw-material cost repairs (${count} container(s))`);
+    wrapAdminAction(
+      () => {
+        applyAllSafeMutation.mutate({ includeHistoricalContainers, includeCompletedBatches });
+      },
+      t("factory-raw.applyAllSafeRaw", { count: String(count) })
+    );
   };
 
   // ── Fix All Partial Offloads ───────────────────────────────────────────────
@@ -122,13 +115,16 @@ export function useRawStockRecalculateRepairs({
   const handleFixPartialOffloads = () => {
     if (partialOffloadCandidates.length === 0) return;
     const ids = partialOffloadCandidates.map((r) => r.containerId);
-    wrapAdminAction(() => {
-      applyMutation.mutate({
-        containerIds: ids,
-        includeHistoricalContainers: true,
-        includeCompletedBatches: true,
-      });
-    }, `Fix cost on ${ids.length} PARTIALLY_RECEIVED container(s) — includes historical and completed batches`);
+    wrapAdminAction(
+      () => {
+        applyMutation.mutate({
+          containerIds: ids,
+          includeHistoricalContainers: true,
+          includeCompletedBatches: true,
+        });
+      },
+      t("factory-raw.fixCostOnPartially", { count: String(ids.length) })
+    );
   };
 
   // ── Recompute supplier rates — dry-run first, then confirm ────────────────
@@ -142,8 +138,8 @@ export function useRawStockRecalculateRepairs({
       const changedRows = data.results.filter((r) => !r.skipped);
       if (changedRows.length === 0) {
         toast({
-          title: "No changes needed",
-          description: "All supplier rates already match the all-time stable average.",
+          title: t("factory-raw.noChangesNeeded"),
+          description: t("factory-raw.allSupplierRatesAlready"),
         });
         return;
       }
@@ -151,7 +147,11 @@ export function useRawStockRecalculateRepairs({
       setShowRecomputeDialog(true);
     },
     onError: (err: unknown) => {
-      toast({ title: "Preview failed", description: getRawStockErrorMessage(err), variant: "destructive" });
+      toast({
+        title: t("factory-raw.previewFailed"),
+        description: getRawStockErrorMessage(err),
+        variant: "destructive",
+      });
     },
   });
 
@@ -165,12 +165,7 @@ export function useRawStockRecalculateRepairs({
 
   // ── Restore supplier rates from audit log ─────────────────────────────────
   const restoreRatesMutation = useMutation({
-    mutationFn: async (restorations: Array<{ supplierId: number; rate: number }>) => {
-      const res = await modeApiRequest("POST", "/api/factory/raw-stock/supplier-rate/restore-from-audit", {
-        restorations,
-      });
-      return res.json() as Promise<RestoreRatesResponse>;
-    },
+    mutationFn: createRestoreRatesRequest({ modeApiRequest }),
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
@@ -178,12 +173,16 @@ export function useRawStockRecalculateRepairs({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/source-cost-mismatches"] });
       setSelectedRestoreIds(new Set());
       toast({
-        title: "Rates restored",
-        description: `Restored ${data.restored} supplier rate(s). Refresh "Source Cost Mismatches" to see and fix affected batches.`,
+        title: t("factory-raw.ratesRestored"),
+        description: t("factory-raw.restoredSupplierRateS", { restored: String(data.restored) }),
       });
     },
     onError: (err: unknown) => {
-      toast({ title: "Restore failed", description: getRawStockErrorMessage(err), variant: "destructive" });
+      toast({
+        title: t("factory-raw.restoreFailed"),
+        description: getRawStockErrorMessage(err),
+        variant: "destructive",
+      });
     },
   });
 
@@ -192,7 +191,7 @@ export function useRawStockRecalculateRepairs({
     if (rows.length === 0) return;
     wrapAdminAction(
       () => restoreRatesMutation.mutate(rows.map((r) => ({ supplierId: r.supplierId, rate: r.oldRate }))),
-      `Restore ${rows.length} supplier rate(s) to their pre-recompute moving-average values`
+      t("factory-raw.restoreSupplierRateS", { count: String(rows.length) })
     );
   };
 
@@ -201,7 +200,7 @@ export function useRawStockRecalculateRepairs({
     if (rows.length === 0) return;
     wrapAdminAction(
       () => restoreRatesMutation.mutate(rows.map((r) => ({ supplierId: r.supplierId, rate: r.oldRate }))),
-      `Restore ${rows.length} supplier rate(s) to their pre-recompute moving-average values`
+      t("factory-raw.restoreSupplierRateS", { count: String(rows.length) })
     );
   };
 
@@ -214,26 +213,13 @@ export function useRawStockRecalculateRepairs({
     const sourceIds = fixable.map((r) => r.sourceId);
     wrapAdminAction(
       () => sourceMismatchFixMutation.mutate({ sourceIds, rates: {} }),
-      `Fix all ${fixable.length} fixable source cost mismatch(es)`
+      t("factory-raw.fixAllFixableSource", { count: String(fixable.length) })
     );
   };
 
   // ── Fix source mismatches ─────────────────────────────────────────────────
   const sourceMismatchFixMutation = useMutation({
-    mutationFn: async ({ sourceIds, rates }: { sourceIds: number[]; rates: Record<number, number> }) => {
-      const dryRun = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/zero-cost-sources/apply", {
-        sourceIds,
-        manualRates: rates,
-      });
-      const dryRunData = await dryRun.json();
-      const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/zero-cost-sources/apply", {
-        sourceIds,
-        manualRates: rates,
-        confirm: true,
-        confirmationToken: dryRunData.confirmationToken,
-      });
-      return res.json() as Promise<SourceMismatchApplyResponse>;
-    },
+    mutationFn: createSourceMismatchFixRequest({ modeApiRequest }),
     onSuccess: (data) => {
       const results = data.results || [];
       const applied = results.filter((r) => r.applied);
@@ -243,12 +229,19 @@ export function useRawStockRecalculateRepairs({
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       setSelectedZeroCostSources(new Set());
       toast({
-        title: "Source cost repairs applied",
-        description: `Repaired ${applied.length} source(s). Updated ${totalBales} bale(s).`,
+        title: t("factory-raw.sourceCostRepairsApplied"),
+        description: t("factory-raw.repairedSourceSUpdated", {
+          count: String(applied.length),
+          totalBales: String(totalBales),
+        }),
       });
     },
     onError: (err: unknown) => {
-      toast({ title: "Repair failed", description: getRawStockErrorMessage(err), variant: "destructive" });
+      toast({
+        title: t("factory-raw.repairFailed"),
+        description: getRawStockErrorMessage(err),
+        variant: "destructive",
+      });
     },
   });
 
@@ -262,9 +255,12 @@ export function useRawStockRecalculateRepairs({
         if (!isNaN(parsed) && parsed > 0) rates[id] = parsed;
       }
     }
-    wrapAdminAction(() => {
-      sourceMismatchFixMutation.mutate({ sourceIds: Array.from(selectedZeroCostSources), rates });
-    }, `Repair source cost for ${selectedZeroCostSources.size} mix-batch source(s)`);
+    wrapAdminAction(
+      () => {
+        sourceMismatchFixMutation.mutate({ sourceIds: Array.from(selectedZeroCostSources), rates });
+      },
+      t("factory-raw.repairSourceCostFor", { size: String(selectedZeroCostSources.size) })
+    );
   };
   return {
     applyAllSafeMutation,
@@ -280,5 +276,57 @@ export function useRawStockRecalculateRepairs({
     recomputeDryRunMutation,
     restoreRatesMutation,
     sourceMismatchFixMutation,
+  };
+}
+
+function createApplyAllSafeRequest({ modeApiRequest }: { modeApiRequest: RequestDelegate }) {
+  return async ({
+    includeHistoricalContainers,
+    includeCompletedBatches,
+  }: {
+    includeHistoricalContainers: boolean;
+    includeCompletedBatches: boolean;
+  }) => {
+    const dryRun = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/apply-all-safe", {
+      includeHistoricalContainers,
+      includeCompletedBatches,
+    });
+    const dryRunData = (await dryRun.json()) as RecalcApplyResponse & { confirmationToken?: string };
+    if (!dryRunData.confirmationToken) {
+      return dryRunData; // 0 safe containers — nothing to do
+    }
+    const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/apply-all-safe", {
+      includeHistoricalContainers,
+      includeCompletedBatches,
+      confirm: true,
+      confirmationToken: dryRunData.confirmationToken,
+    });
+    return res.json() as Promise<RecalcApplyResponse>;
+  };
+}
+
+function createRestoreRatesRequest({ modeApiRequest }: { modeApiRequest: RequestDelegate }) {
+  return async (restorations: Array<{ supplierId: number; rate: number }>) => {
+    const res = await modeApiRequest("POST", "/api/factory/raw-stock/supplier-rate/restore-from-audit", {
+      restorations,
+    });
+    return res.json() as Promise<RestoreRatesResponse>;
+  };
+}
+
+function createSourceMismatchFixRequest({ modeApiRequest }: { modeApiRequest: RequestDelegate }) {
+  return async ({ sourceIds, rates }: { sourceIds: number[]; rates: Record<number, number> }) => {
+    const dryRun = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/zero-cost-sources/apply", {
+      sourceIds,
+      manualRates: rates,
+    });
+    const dryRunData = await dryRun.json();
+    const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/zero-cost-sources/apply", {
+      sourceIds,
+      manualRates: rates,
+      confirm: true,
+      confirmationToken: dryRunData.confirmationToken,
+    });
+    return res.json() as Promise<SourceMismatchApplyResponse>;
   };
 }

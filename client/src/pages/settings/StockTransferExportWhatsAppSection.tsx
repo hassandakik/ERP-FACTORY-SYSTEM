@@ -1,10 +1,9 @@
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { MessageCircle, Plus, Trash2, RefreshCw, Loader2 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
-import { getErrorDetails } from "@shared/errorUtils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { StockTransferOrderApprovalSettings } from "./StockTransferOrderApprovalSettings";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
 
 type WaGroup = { id: number; name: string; chatId: string };
 type GroupSettings = { groups: WaGroup[]; connected: boolean };
@@ -21,6 +22,7 @@ type WhatsAppChat = { id: string; name: string; type: string };
 const endpoint = "/api/stock-transfer-order/whatsapp-groups";
 
 function SavedGroupRow({ group, removing, onRemove }: { group: WaGroup; removing: boolean; onRemove: () => void }) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <div
       className="flex items-center justify-between gap-3 rounded-md border p-2.5"
@@ -33,10 +35,10 @@ function SavedGroupRow({ group, removing, onRemove }: { group: WaGroup; removing
       <Button
         size="icon"
         variant="ghost"
-        title={"Remove " + group.name}
+        title={t("settings-whatsapp.removeGroup", { name: group.name })}
         disabled={removing}
         onClick={voidAsync(async () => {
-          if (await confirmDestructive("Remove")) onRemove();
+          if (await confirmDestructive(t("settings-whatsapp.remove"))) onRemove();
         })}
       >
         <Trash2 className="h-4 w-4" />
@@ -46,8 +48,8 @@ function SavedGroupRow({ group, removing, onRemove }: { group: WaGroup; removing
 }
 
 export function StockTransferExportWhatsAppSection() {
+  const { t, tNode } = useModuleTranslation(settingsWhatsappCatalog);
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const [chatId, setChatId] = useState("");
   const [groupName, setGroupName] = useState("");
 
@@ -65,28 +67,26 @@ export function StockTransferExportWhatsAppSection() {
   const chats = (chatQuery.data ?? []).filter((c) => c.type === "group" || c.id.endsWith("@g.us"));
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: [endpoint] });
-  const saveGroup = useMutation({
+  const saveGroup = useSaveAction({
     mutationFn: async () => {
       const r = await apiRequest("POST", endpoint, { chatId, name: groupName.trim() });
       return r.json();
     },
-    onSuccess: () => {
+    success: t("settings-whatsapp.whatsappGroupSaved"),
+    onSaved: () => {
       void invalidate();
       setChatId("");
       setGroupName("");
-      toast({ title: "WhatsApp group saved" });
     },
-    onError: (error) =>
-      toast({ title: "Could not save group", description: getErrorDetails(error).message, variant: "destructive" }),
+    errorTitle: t("settings-whatsapp.couldNotSaveGroup"),
   });
-  const removeGroup = useMutation({
+  const removeGroup = useSaveAction({
     mutationFn: (groupId: number) => apiRequest("DELETE", endpoint + "/" + groupId),
-    onSuccess: () => {
+    success: t("settings-whatsapp.whatsappGroupRemoved"),
+    onSaved: () => {
       void invalidate();
-      toast({ title: "WhatsApp group removed" });
     },
-    onError: (error) =>
-      toast({ title: "Could not remove group", description: getErrorDetails(error).message, variant: "destructive" }),
+    errorTitle: t("settings-whatsapp.couldNotRemoveGroup"),
   });
 
   function chooseChat(nextId: string) {
@@ -96,13 +96,17 @@ export function StockTransferExportWhatsAppSection() {
   }
   const renderSavedGroupRow = () => (
     <div className="space-y-2">
-      <Label>Saved WhatsApp groups for {selectedCompany?.name || "current company"}</Label>
+      <Label>
+        {tNode("settings-whatsapp.savedWhatsappGroupsFor", {
+          name: selectedCompany?.name || t("settings-whatsapp.currentCompany"),
+        })}
+      </Label>
       {groupQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading groups…</p>
+        <p className="text-sm text-muted-foreground">{t("settings-whatsapp.loadingGroups")}</p>
       ) : groupQuery.isError ? (
-        <p className="text-sm text-destructive">Unable to load groups. Check the connection.</p>
+        <p className="text-sm text-destructive">{t("settings-whatsapp.unableToLoadGroups")}</p>
       ) : (groupQuery.data?.groups.length ?? 0) === 0 ? (
-        <p className="text-sm text-muted-foreground">No groups linked yet.</p>
+        <p className="text-sm text-muted-foreground">{t("settings-whatsapp.noGroupsLinkedYet")}</p>
       ) : (
         <div className="space-y-2">
           {groupQuery.data?.groups.map((group) => (
@@ -124,16 +128,16 @@ export function StockTransferExportWhatsAppSection() {
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2 text-sm">
             <Badge variant={groupQuery.data?.connected ? "secondary" : "outline"}>
-              {groupQuery.data?.connected ? "WhatsApp connected" : "WhatsApp not enabled"}
+              {groupQuery.data?.connected
+                ? t("settings-whatsapp.whatsappConnected")
+                : t("settings-whatsapp.whatsappNotEnabled")}
             </Badge>
-            <span className="text-muted-foreground">
-              Uses the main Green API instance from Settings → Export Center.
-            </span>
+            <span className="text-muted-foreground">{t("settings-whatsapp.usesTheMainGreen")}</span>
           </div>
           {renderSavedGroupRow()}
           <div className="space-y-3 rounded-md border p-3">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="transfer-export-group">Add a WhatsApp group</Label>
+              <Label htmlFor="transfer-export-group">{t("settings-whatsapp.addAWhatsappGroup")}</Label>
               <Button
                 variant="outline"
                 size="sm"
@@ -146,12 +150,12 @@ export function StockTransferExportWhatsAppSection() {
                 ) : (
                   <RefreshCw className="h-4 w-4 me-1" />
                 )}
-                Load groups
+                {t("settings-whatsapp.loadGroups")}
               </Button>
             </div>
             <Select value={chatId} onValueChange={chooseChat}>
               <SelectTrigger id="transfer-export-group" data-testid="transfer-export-select-wa-group">
-                <SelectValue placeholder="Choose a WhatsApp group" />
+                <SelectValue placeholder={t("settings-whatsapp.chooseAWhatsappGroup")} />
               </SelectTrigger>
               <SelectContent>
                 {chats.map((chat) => (
@@ -162,12 +166,10 @@ export function StockTransferExportWhatsAppSection() {
               </SelectContent>
             </Select>
             {chatQuery.isError && (
-              <p className="text-xs text-destructive">
-                Could not load WhatsApp groups. Check your Green API connection.
-              </p>
+              <p className="text-xs text-destructive">{t("settings-whatsapp.couldNotLoadWhatsapp2")}</p>
             )}
             <Input
-              placeholder="Group label (editable)"
+              placeholder={t("settings-whatsapp.groupLabelEditable")}
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
               maxLength={100}
@@ -183,12 +185,9 @@ export function StockTransferExportWhatsAppSection() {
               ) : (
                 <Plus className="h-4 w-4 me-2" />
               )}
-              Add group
+              {t("settings-whatsapp.addAnyGroup")}
             </Button>
-            <p className="text-xs text-muted-foreground">
-              You can save several groups here; each send lets you select a maximum of two. No costs or pricing are
-              sent.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("settings-whatsapp.youCanSaveSeveral")}</p>
           </div>
         </CardContent>
       </Card>
@@ -198,16 +197,14 @@ export function StockTransferExportWhatsAppSection() {
 }
 
 function TransferExportHeader() {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <CardHeader className="space-y-1">
       <CardTitle className="flex items-center gap-2 text-base">
         <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
-        Stock Transfer Order — Export to WhatsApp
+        {t("settings-whatsapp.stockTransferOrderExport")}
       </CardTitle>
-      <CardDescription>
-        Connect groups for this company. When exporting a transfer without cost, choose one or two groups to receive the
-        Excel file. This is separate from automatic transfer notifications.
-      </CardDescription>
+      <CardDescription>{t("settings-whatsapp.connectGroupsForThis")}</CardDescription>
     </CardHeader>
   );
 }

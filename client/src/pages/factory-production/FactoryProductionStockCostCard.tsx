@@ -1,6 +1,7 @@
 // Extracted from ./FactoryProductionAccounting.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { factoryBooksText } from "@/i18n/catalog/factory-books";
 
 export type Severity = "clear" | "review" | "critical" | "expected";
 
@@ -104,20 +105,23 @@ export function FactoryProductionStockCostCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Current stock at booked material cost (USD)</CardTitle>
+        <CardTitle>{factoryBooksText("factory-books.currentStockAtBookedMaterial")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {(
             [
-              ["Raw material", report.valuation.rawUsd],
-              ["Work in progress", report.valuation.wipUsd],
-              ["Finished bales", report.valuation.finishedUsd],
-              ["Total Factory stock", report.valuation.totalUsd],
-              ["Held Goods in Transit", report.valuation.goodsInTransitUsd],
-              ["Reserved in unfinalized orders", report.valuation.reservedForOpenOrders.cost],
-              ["Sold but not invoiced", report.valuation.soldNotInvoiced.cost],
-              ["Unvalued stock records", String(report.valuation.unvalued.length)],
+              [factoryBooksText("factory-books.rawMaterial"), report.valuation.rawUsd],
+              [factoryBooksText("factory-books.workInProgress"), report.valuation.wipUsd],
+              [factoryBooksText("factory-books.finishedBales"), report.valuation.finishedUsd],
+              [factoryBooksText("factory-books.totalFactoryStock"), report.valuation.totalUsd],
+              [factoryBooksText("factory-books.heldGoodsInTransit"), report.valuation.goodsInTransitUsd],
+              [
+                factoryBooksText("factory-books.reservedInUnfinalizedOrders"),
+                report.valuation.reservedForOpenOrders.cost,
+              ],
+              [factoryBooksText("factory-books.soldButNotInvoiced"), report.valuation.soldNotInvoiced.cost],
+              [factoryBooksText("factory-books.unvaluedStockRecords"), String(report.valuation.unvalued.length)],
             ] as Array<[string, string]>
           ).map(([label, amount]) => (
             <div key={label}>
@@ -127,50 +131,58 @@ export function FactoryProductionStockCostCard({
           ))}
         </div>
         <p className="text-xs text-muted-foreground">
-          These are the existing Factory costing values as of
-          {" " + report.valuation.asOfDate}. They are never recalculated from selling prices.
+          {factoryBooksText("factory-books.theseAreTheExistingFactory", { date: report.valuation.asOfDate })}
         </p>
         {report.valuation.basis === "CURRENT_COSTING_NOT_HISTORICAL" && (
-          <p className="text-sm text-destructive">
-            Historical raw, mixed, and bale costs are not replayable from current rows. The valuation above is current
-            costing, not the selected historic date.
-          </p>
+          <p className="text-sm text-destructive">{factoryBooksText("factory-books.historicalRawMixedAndBale")}</p>
         )}
         <div className="overflow-x-auto">
-          <MobileCardsTable className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-start">
-                <th className="p-2">Control account</th>
-                <th className="p-2 text-end">Posted GL (USD)</th>
-                <th className="p-2 text-end">GL − cost difference</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(report.valuation.ledger).map(([code, item]) => (
-                <tr key={code} className="border-b">
-                  <td className="p-2">{code.replaceAll("_", " ")}</td>
-                  <td className="p-2 text-end tabular-nums">{item.amount}</td>
-                  <td className="p-2 text-end tabular-nums">{item.difference ?? "Not comparable"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </MobileCardsTable>
+          <MobileCardsTableTable report={report} />
         </div>
         <p className="text-xs text-muted-foreground">
-          Daily stock journal:{" "}
+          {factoryBooksText("factory-books.dailyStockJournal")}{" "}
           {report.valuation.journal.id ? (
             <a className="underline" href={voucher(report.valuation.journal.id)}>
               {report.valuation.journal.number}
             </a>
           ) : (
-            report.valuation.journal.number + " (not posted)"
+            factoryBooksText("factory-books.notPosted", { number: report.valuation.journal.number })
           )}
         </p>
         <p className="text-sm text-muted-foreground">
-          Perpetual inventory cutover: {report.cutover?.effectiveFrom ?? "not applied"} · Posting gate:{" "}
-          {report.postingReady ? "enabled" : "disabled"}. This page does not activate it.
+          {factoryBooksText("factory-books.perpetualInventoryCutoverPostingGate", {
+            date: report.cutover?.effectiveFrom ?? factoryBooksText("factory-books.notApplied"),
+            gate: report.postingReady
+              ? factoryBooksText("factory-books.enabled")
+              : factoryBooksText("factory-books.disabled"),
+          })}
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+function MobileCardsTableTable({ report }: { report: Audit }) {
+  return (
+    <MobileCardsTable className="w-full text-sm">
+      <thead>
+        <tr className="border-b text-start">
+          <th className="p-2">{factoryBooksText("factory-books.controlAccount")}</th>
+          <th className="p-2 text-end">{factoryBooksText("factory-books.postedGlUsd")}</th>
+          <th className="p-2 text-end">{factoryBooksText("factory-books.glCostDifference")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Object.entries(report.valuation.ledger).map(([code, item]) => (
+          <tr key={code} className="border-b">
+            <td className="p-2">{code.replaceAll("_", " ")}</td>
+            <td className="p-2 text-end tabular-nums">{item.amount}</td>
+            <td className="p-2 text-end tabular-nums">
+              {item.difference ?? factoryBooksText("factory-books.notComparable")}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </MobileCardsTable>
   );
 }

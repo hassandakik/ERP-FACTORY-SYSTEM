@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 // Extracted from ./FactoryLoadingDispatchReport.tsx
 import { kg, qty } from "./useFactoryLoadingDispatchReportState";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -9,14 +10,45 @@ import {
 } from "./FactoryDispatchReportTableFilters";
 import type { Report } from "@/pages/factory/loading-dispatch/useFactoryLoadingDispatchReportStateTypes";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+
+interface FactoryLoadingDispatchArticleComparisonProps {
+  report: Report;
+  routeScope: string;
+}
+
+type ArticleColumn = "article" | "expected" | "verified" | "missing" | "extra" | "kg" | "result";
+
+function ArticleHeadings({ headers }: { headers: { render: (id: ArticleColumn, surface: "desktop") => ReactNode } }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  const columns: { id: ArticleColumn; label: string; numeric: boolean }[] = [
+    { id: "article", label: t("factory-loading.articleProduct"), numeric: false },
+    { id: "expected", label: t("factory-loading.expected2"), numeric: true },
+    { id: "verified", label: t("factory-loading.verified"), numeric: true },
+    { id: "missing", label: t("factory-loading.missing"), numeric: true },
+    { id: "extra", label: t("factory-loading.extra"), numeric: true },
+    { id: "kg", label: "KG", numeric: true },
+    { id: "result", label: t("factory-loading.result"), numeric: false },
+  ];
+  return (
+    <thead className="bg-muted">
+      <tr>
+        {columns.map(({ id, label, numeric }) => (
+          <th key={id} className={numeric ? "px-2 py-2 text-end" : "px-2 py-2"}>
+            <FactoryDispatchReportColumnLabel control={headers.render(id, "desktop")} label={label} />
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
 
 export function FactoryLoadingDispatchArticleComparison({
   report,
   routeScope,
-}: {
-  report: Report;
-  routeScope: string;
-}) {
+}: FactoryLoadingDispatchArticleComparisonProps) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const rows = report.comparison.articles;
   const headers = useLoadedTableColumnMenus(
     rows,
@@ -28,7 +60,7 @@ export function FactoryLoadingDispatchArticleComparison({
   const separatePrintRows = headers.active && rows.length > 0;
   return (
     <section className="dispatch-print-section space-y-2">
-      <h2 className="text-sm font-bold">Article comparison</h2>
+      <h2 className="text-sm font-bold">{t("factory-loading.articleComparison")}</h2>
       {headers.active && (
         <FactoryDispatchReportFilterStatus
           shown={headers.filteredRows.length}
@@ -38,34 +70,7 @@ export function FactoryLoadingDispatchArticleComparison({
       )}
       <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
         <MobileCardsTable className="w-full min-w-[750px] text-start text-xs">
-          <thead className="bg-muted">
-            <tr>
-              <th className="px-2 py-2">
-                <FactoryDispatchReportColumnLabel
-                  control={headers.render("article", "desktop")}
-                  label="Article / Product"
-                />
-              </th>
-              <th className="px-2 py-2 text-end">
-                <FactoryDispatchReportColumnLabel control={headers.render("expected", "desktop")} label="Expected" />
-              </th>
-              <th className="px-2 py-2 text-end">
-                <FactoryDispatchReportColumnLabel control={headers.render("verified", "desktop")} label="Verified" />
-              </th>
-              <th className="px-2 py-2 text-end">
-                <FactoryDispatchReportColumnLabel control={headers.render("missing", "desktop")} label="Missing" />
-              </th>
-              <th className="px-2 py-2 text-end">
-                <FactoryDispatchReportColumnLabel control={headers.render("extra", "desktop")} label="Extra" />
-              </th>
-              <th className="px-2 py-2 text-end">
-                <FactoryDispatchReportColumnLabel control={headers.render("kg", "desktop")} label="KG" />
-              </th>
-              <th className="px-2 py-2">
-                <FactoryDispatchReportColumnLabel control={headers.render("result", "desktop")} label="Result" />
-              </th>
-            </tr>
-          </thead>
+          <ArticleHeadings headers={headers} />
           <tbody className={separatePrintRows ? "dispatch-print-hide" : undefined}>
             {headers.filteredRows.map((row) => (
               <ArticleRow key={row.articleCode} row={row} />
@@ -73,7 +78,7 @@ export function FactoryLoadingDispatchArticleComparison({
             {headers.filteredRows.length === 0 && (
               <tr>
                 <td colSpan={7} className="p-4 text-center text-muted-foreground">
-                  {rows.length ? "No articles match the column filters" : "No articles recorded"}
+                  {rows.length ? t("factory-loading.noArticlesMatchThe") : t("factory-loading.noArticlesRecorded")}
                 </td>
               </tr>
             )}

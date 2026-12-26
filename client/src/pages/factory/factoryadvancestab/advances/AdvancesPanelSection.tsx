@@ -10,6 +10,8 @@ import type { AdvanceRecord } from "../types";
 import { ViewUsd } from "@/components/ViewUsd";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useAdvancesPanelState } from "./useAdvancesPanelState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function AdvancesPanelSection({
   canChangeExistingRecords,
@@ -40,6 +42,7 @@ export function AdvancesPanelSection({
   | "setReverseTarget"
   | "setSelectedIds"
 > & { onRepay: (advance: AdvanceRecord) => void }) {
+  const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="border rounded-xl overflow-x-auto">
       <Table mobileLayout="cards">
@@ -79,7 +82,7 @@ export function AdvancesPanelSection({
             <TableRow>
               <TableCell colSpan={9}>
                 {advancesFailed ? (
-                  <ErrorState onAction={() => void refetchAdvances()} actionLabel="Try again" />
+                  <ErrorState onAction={() => void refetchAdvances()} actionLabel={mt("factory-payroll.tryAgain")} />
                 ) : (
                   <NoAdvances isFiltered={filterWorker !== "all" || filterStatus !== "all"} />
                 )}
@@ -104,7 +107,7 @@ export function AdvancesPanelSection({
                       });
                     }}
                     data-testid={`checkbox-advance-${adv.id}`}
-                    aria-label={`Select advance for ${adv.workerName}`}
+                    aria-label={mt("factory-payroll.selectAdvanceFor", { workerName: String(adv.workerName) })}
                   />
                 </TableCell>
                 <TableCell className="font-medium py-3" data-testid={`text-advance-worker-${adv.id}`}>
@@ -129,21 +132,13 @@ export function AdvancesPanelSection({
                     }`}
                     data-testid={`badge-advance-type-${adv.id}`}
                   >
-                    {adv.repaymentType === "manual_repayment" ? "Loan" : "Salary Ded."}
+                    {adv.repaymentType === "manual_repayment"
+                      ? mt("factory-payroll.loan")
+                      : mt("factory-payroll.salaryDed")}
                   </Badge>
                 </TableCell>
                 <TableCell className="py-3">
-                  <Badge
-                    variant="secondary"
-                    className={`text-xs no-default-active-elevate ${
-                      adv.fullyPaid
-                        ? "bg-success-soft text-success-soft-foreground"
-                        : "bg-warning-soft text-warning-soft-foreground"
-                    }`}
-                    data-testid={`badge-advance-status-${adv.id}`}
-                  >
-                    {adv.fullyPaid ? "Paid" : "Outstanding"}
-                  </Badge>
+                  <PaidSection adv={adv} />
                 </TableCell>
                 <TableCell className="py-3 text-sm text-muted-foreground max-w-[200px] truncate">
                   {adv.notes || "\u2014"}
@@ -158,7 +153,7 @@ export function AdvancesPanelSection({
                           onClick={() => onRepay(adv)}
                           data-testid={`button-receive-repayment-${adv.id}`}
                         >
-                          Receive Repayment
+                          {mt("factory-payroll.receiveRepayment")}
                         </Button>
                       )}
                       {adv.fullyPaid ? (
@@ -166,14 +161,14 @@ export function AdvancesPanelSection({
                           variant="ghost"
                           size="icon"
                           onClick={() => setReverseTarget(adv)}
-                          title="Reverse this advance"
+                          title={mt("factory-payroll.reverseThisAdvance")}
                           data-testid={`button-reverse-advance-${adv.id}`}
                         >
                           <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
                         </Button>
                       ) : (
                         <Button
-                          aria-label="Delete"
+                          aria-label={mt("factory-payroll.delete")}
                           variant="ghost"
                           size="icon"
                           onClick={() => setDeleteTarget(adv)}
@@ -199,6 +194,7 @@ function AdvancesTableHeader({
   selectedIds,
   setSelectedIds,
 }: Pick<ReturnType<typeof useAdvancesPanelState>, "filtered" | "selectedIds" | "setSelectedIds">) {
+  const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
   const { t } = useApplicationLanguage();
   return (
     <TableHeader>
@@ -214,16 +210,16 @@ function AdvancesTableHeader({
               }
             }}
             data-testid="checkbox-select-all"
-            aria-label="Select all"
+            aria-label={mt("factory-payroll.selectAll2")}
           />
         </TableHead>
-        <TableHead className="text-xs h-9 font-semibold">Worker</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">Amount</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">Remaining</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">Type</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">{mt("factory-payroll.worker")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">{mt("factory-payroll.date")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">{mt("factory-payroll.amount")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">{mt("factory-payroll.remaining2")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">{mt("factory-payroll.type")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">{mt("factory-payroll.status")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">{mt("factory-payroll.notes")}</TableHead>
         <TableHead className="text-xs h-9 w-12">
           <span className="sr-only">{t("common.actions")}</span>
         </TableHead>
@@ -233,15 +229,31 @@ function AdvancesTableHeader({
 }
 
 function NoAdvances({ isFiltered }: { isFiltered: boolean }) {
+  const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="flex flex-col items-center gap-2 py-10 text-center">
       <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
         <Banknote className="h-5 w-5 text-muted-foreground" />
       </div>
-      <p className="text-sm font-medium">No advances found</p>
+      <p className="text-sm font-medium">{mt("factory-payroll.noAdvancesFound")}</p>
       <p className="text-xs text-muted-foreground">
-        {isFiltered ? "Try adjusting your filters" : "Record an advance to get started"}
+        {isFiltered ? mt("factory-payroll.tryAdjustingYourFilters") : mt("factory-payroll.recordAnAdvanceTo")}
       </p>
     </div>
+  );
+}
+
+function PaidSection({ adv }: { adv: AdvanceRecord }) {
+  const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <Badge
+      variant="secondary"
+      className={`text-xs no-default-active-elevate ${
+        adv.fullyPaid ? "bg-success-soft text-success-soft-foreground" : "bg-warning-soft text-warning-soft-foreground"
+      }`}
+      data-testid={`badge-advance-status-${adv.id}`}
+    >
+      {adv.fullyPaid ? mt("factory-payroll.paid2") : mt("factory-payroll.outstanding")}
+    </Badge>
   );
 }

@@ -2,6 +2,7 @@ import { fitBaleLabelText } from "./baleLabelTextFit";
 import { trimBaleLabelArtwork } from "./baleLabelArtwork";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
 import { ensureLabelDesignSlotsForPrint } from "./labelHtmlHelpers";
+import { panelsText } from "@/i18n/catalog/panels";
 
 const IMAGE_WAIT_MS = 20_000;
 
@@ -15,9 +16,14 @@ function waitForImage(img: HTMLImageElement): Promise<void> {
       img.removeEventListener("load", loaded);
       img.removeEventListener("error", failed);
       if (success) resolve();
-      else reject(new Error(img.hasAttribute("data-print-barcode")
-        ? "A barcode image could not be loaded. Printing cancelled; please retry."
-        : "A label logo could not be loaded. Printing cancelled; please retry."));
+      else
+        reject(
+          new Error(
+            img.hasAttribute("data-print-barcode")
+              ? panelsText("panels.aBarcodeImageCould")
+              : panelsText("panels.aLabelLogoCould")
+          )
+        );
     };
     const loaded = () => finish(img.naturalWidth > 0);
     const failed = () => finish(false);
@@ -49,7 +55,11 @@ export async function prepareBaleLabelAssets(doc: Document): Promise<void> {
   const originalSources = new Map(Array.from(doc.images ?? [], (image) => [image, image.src] as const));
   if (typeof doc.querySelectorAll === "function") trimBaleLabelArtwork(doc);
   // Replaced image sources must also be decoded before printing.
-  await Promise.all(Array.from(doc.images ?? []).filter((image) => image.src !== originalSources.get(image)).map(waitForImage));
+  await Promise.all(
+    Array.from(doc.images ?? [])
+      .filter((image) => image.src !== originalSources.get(image))
+      .map(waitForImage)
+  );
   await fontsReady(doc);
   fitBaleLabelText(doc);
 }
@@ -64,15 +74,12 @@ type PrintWindowOptions = {
   afterPrint?: () => void;
 };
 
-function addPrintControls(
-  doc: Document,
-  print: () => void,
-  alternate?: { label: string; action: () => void }
-): void {
+function addPrintControls(doc: Document, print: () => void, alternate?: { label: string; action: () => void }): void {
   // The toolbar is deliberately screen-only. No button appears on any sheet.
   if (!doc.body || !doc.head) return;
   const style = doc.createElement("style");
-  style.textContent = ".bale-print-controls{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:#f3f4f6;border-bottom:1px solid #ddd;font:600 14px Arial,sans-serif}.bale-print-controls button{appearance:none;border:0;border-radius:6px;padding:10px 16px;background:#111827;color:#fff;cursor:pointer;font:inherit}@media print{.bale-print-controls{display:none!important}}";
+  style.textContent =
+    ".bale-print-controls{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:#f3f4f6;border-bottom:1px solid #ddd;font:600 14px Arial,sans-serif}.bale-print-controls button{appearance:none;border:0;border-radius:6px;padding:10px 16px;background:#111827;color:#fff;cursor:pointer;font:inherit}@media print{.bale-print-controls{display:none!important}}";
   doc.head.append(style);
   const toolbar = doc.createElement("nav");
   toolbar.className = "bale-print-controls";
@@ -83,7 +90,7 @@ function addPrintControls(
     control.addEventListener("click", action);
     toolbar.append(control);
   };
-  button("Print this label", print);
+  button(panelsText("panels.printThisLabel"), print);
   if (alternate) button(alternate.label, alternate.action);
   doc.body.prepend(toolbar);
 }
@@ -101,13 +108,19 @@ function prepareBaleLabelWindow(
   const generation = Symbol("label print");
   activePrintWindows.set(target, generation);
   const assertCurrent = (doc?: Document) => {
-    if (scope !== labelBannerCompanyScope() || scope.transitioning || target.closed || activePrintWindows.get(target) !== generation || (doc && doc !== target.document)) {
+    if (
+      scope !== labelBannerCompanyScope() ||
+      scope.transitioning ||
+      target.closed ||
+      activePrintWindows.get(target) !== generation ||
+      (doc && doc !== target.document)
+    ) {
       throw new Error("Company or print window changed. Please retry printing.");
     }
   };
   const reportError = (error: unknown) => {
     if (activePrintWindows.get(target) !== generation) return;
-    const message = error instanceof Error ? error.message : "Label printing failed. Please retry.";
+    const message = error instanceof Error ? error.message : panelsText("panels.labelPrintingFailedPlease");
     onError?.(message);
     try {
       if (!target.closed && target.document?.body) target.document.body.textContent = message;
@@ -115,57 +128,79 @@ function prepareBaleLabelWindow(
       // The window is no longer accessible.
     }
   };
-  const run = async () => {
-    await ensureLabelDesignSlotsForPrint();
-    assertCurrent();
-    const doc = target.document;
-    const html = render();
-    if (doc.querySelector?.(".bale-print-controls")) doc.open();
-    doc.write(html);
-    doc.close();
-    await prepareBaleLabelAssets(doc);
-    assertCurrent(doc);
-    let afterPrintPending = Boolean(options.afterPrint);
-    const afterPrintHandler = () => options.afterPrint?.();
-    const print = () => {
-      try {
-        assertCurrent(doc);
-        target.focus();
-        // Use one dialog at a time; a desktop browser can print the separate
-        // sticker after the paper dialog closes.
-        if (afterPrintPending && typeof target.addEventListener === "function") {
-          afterPrintPending = false;
-          target.addEventListener("afterprint", afterPrintHandler, { once: true });
-        }
-        target.print();
-      } catch (error) {
-        reportError(error);
-      }
-    };
-    const alternate = options.alternate;
-    addPrintControls(doc, print, alternate ? {
-      label: alternate.label,
-      action: () => {
-        try {
-          assertCurrent(doc);
-          // document.write reuses this very tab instead of relying on a second popup.
-          target.removeEventListener?.("afterprint", afterPrintHandler);
-          void prepareBaleLabelWindow(target, alternate.render, onError, {
-            current: alternate,
-            alternate: options.current ?? { label: "Print paper label", render },
-          });
-        } catch (error) {
-          reportError(error);
-        }
-      },
-    } : undefined);
-    if (options.autoPrint !== false) print();
-    return print;
-  };
+  const run = async () => printLabelBatch({ assertCurrent, target, render, options, reportError, onError });
   return run().catch((error: unknown) => {
     reportError(error);
     return null;
   });
+}
+
+async function printLabelBatch({
+  assertCurrent,
+  target,
+  render,
+  options,
+  reportError,
+  onError,
+}: {
+  assertCurrent: (doc?: Document) => void;
+  target: Window;
+  render: LabelRender;
+  options: PrintWindowOptions;
+  reportError: (error: unknown) => void;
+  onError: ((message: string) => void) | undefined;
+}) {
+  await ensureLabelDesignSlotsForPrint();
+  assertCurrent();
+  const doc = target.document;
+  const html = render();
+  if (doc.querySelector?.(".bale-print-controls")) doc.open();
+  doc.write(html);
+  doc.close();
+  await prepareBaleLabelAssets(doc);
+  assertCurrent(doc);
+  let afterPrintPending = Boolean(options.afterPrint);
+  const afterPrintHandler = () => options.afterPrint?.();
+  const print = () => {
+    try {
+      assertCurrent(doc);
+      target.focus();
+      // Use one dialog at a time; a desktop browser can print the separate
+      // sticker after the paper dialog closes.
+      if (afterPrintPending && typeof target.addEventListener === "function") {
+        afterPrintPending = false;
+        target.addEventListener("afterprint", afterPrintHandler, { once: true });
+      }
+      target.print();
+    } catch (error) {
+      reportError(error);
+    }
+  };
+  const alternate = options.alternate;
+  addPrintControls(
+    doc,
+    print,
+    alternate
+      ? {
+          label: alternate.label,
+          action: () => {
+            try {
+              assertCurrent(doc);
+              // document.write reuses this very tab instead of relying on a second popup.
+              target.removeEventListener?.("afterprint", afterPrintHandler);
+              void prepareBaleLabelWindow(target, alternate.render, onError, {
+                current: alternate,
+                alternate: options.current ?? { label: panelsText("panels.printPaperLabel"), render },
+              });
+            } catch (error) {
+              reportError(error);
+            }
+          },
+        }
+      : undefined
+  );
+  if (options.autoPrint !== false) print();
+  return print;
 }
 
 export function writeBaleLabelWindow(
@@ -186,8 +221,8 @@ export function writeBaleLabelPair(
   renderSticker: LabelRender,
   onError?: (message: string) => void
 ): boolean {
-  const paper = { label: "Print paper label", render: renderPaper };
-  const sticker = { label: "Print separate sticker", render: renderSticker };
+  const paper = { label: panelsText("panels.printPaperLabel"), render: renderPaper };
+  const sticker = { label: panelsText("panels.printSeparateSticker"), render: renderSticker };
   if (!paperWindow && !stickerWindow) return false;
   // Some browsers may return the same underlying window for two opens.
   if (paperWindow === stickerWindow) stickerWindow = null;
@@ -196,14 +231,18 @@ export function writeBaleLabelPair(
     void prepareBaleLabelWindow(paperWindow, renderPaper, onError, {
       current: paper,
       alternate: sticker,
-      afterPrint: stickerWindow ? () => {
-        if (stickerReady) void stickerReady.then((print) => print?.());
-      } : undefined,
+      afterPrint: stickerWindow
+        ? () => {
+            if (stickerReady) void stickerReady.then((print) => print?.());
+          }
+        : undefined,
     });
   }
   if (stickerWindow) {
     stickerReady = prepareBaleLabelWindow(stickerWindow, renderSticker, onError, {
-      current: sticker, alternate: paper, autoPrint: !paperWindow,
+      current: sticker,
+      alternate: paper,
+      autoPrint: !paperWindow,
     });
   }
   return true;

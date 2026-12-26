@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { inventoryRepairCatalog } from "@/i18n/catalog/inventory-repair";
+import { inventoryRepairCatalog, inventoryRepairText } from "@/i18n/catalog/inventory-repair";
 
 interface SupplierImpact {
   supplierId: number;
@@ -32,7 +32,7 @@ interface GateDetails {
   scanCoverageError: boolean;
 }
 
-interface FinancialImpact {
+export interface FinancialImpact {
   currentRawMaterialAsset: number;
   projectedRawMaterialAsset: number;
   rawMaterialDifference: number;
@@ -85,7 +85,8 @@ export function useHistoricalReplayPreview() {
     queryFn: async () => {
       const response = await fetch(PREVIEW_KEY[0], { credentials: "same-origin" });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Failed to load Historical Replay preview");
+      if (!response.ok)
+        throw new Error(payload.message || inventoryRepairText("inventory-repair.failedToLoadHistorical"));
       return payload;
     },
     retry: false,
@@ -111,7 +112,8 @@ export function useHistoricalReplayPreview() {
         }
       );
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Failed to classify adjustment");
+      if (!response.ok)
+        throw new Error(payload.message || inventoryRepairText("inventory-repair.failedToClassifyAdjustment"));
       return payload;
     },
     onSuccess: (_response, variables) => {

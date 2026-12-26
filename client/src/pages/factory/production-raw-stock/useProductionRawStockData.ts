@@ -1,6 +1,5 @@
 // Extracted from ./ProductionRawStock.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import type { ClientErrorLike } from "@/lib/clientError";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState, useRef } from "react";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -28,6 +27,9 @@ import { type DeductStockPayload } from "./DeductStockDialog";
 import { type AddToBatchSource } from "./AddToBatchDialog";
 import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface AddToBatchPayload {
   batchId: number;
@@ -36,6 +38,7 @@ interface AddToBatchPayload {
 }
 
 export function useProductionRawStockData() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
@@ -128,25 +131,16 @@ export function useProductionRawStockData() {
     suppliersError ||
     fixedProductionPlanError;
 
-  const offloadMutation = useMutation({
+  const offloadMutation = useSaveAction({
     mutationFn: async (data: OffloadPayload) => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/offload", data);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/available-containers"] });
-      setOffloadDialogOpen(false);
-      toast({ title: "Offloaded", description: "Container offloaded successfully." });
-    },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({
-        title: "Offload Failed",
-        description: error?.message || "Could not offload container. Please check your inputs and try again.",
-        variant: "destructive",
-      });
-    },
+    invalidate: [[API.factory.rawStock.path], ["/api/factory/raw-stock/available-containers"]],
+    success: { title: t("factory-raw.offloaded"), description: t("factory-raw.containerOffloadedSuccessfully") },
+    onSaved: () => setOffloadDialogOpen(false),
+    errorTitle: t("factory-raw.offloadFailed"),
+    errorFallback: factoryRawText("factory-raw.couldNotOffloadContainerPlease"),
   });
 
   const createAdjustmentMutation = useMutation({
@@ -157,7 +151,7 @@ export function useProductionRawStockData() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       setAdjustDialogOpen(false);
-      toast({ title: "Saved", description: "Stock adjustment recorded." });
+      toast({ title: t("factory-raw.saved"), description: t("factory-raw.stockAdjustmentRecorded") });
     },
   });
 
@@ -169,7 +163,7 @@ export function useProductionRawStockData() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       setDeductDialogOpen(false);
-      toast({ title: "Deducted", description: "Stock deducted successfully." });
+      toast({ title: t("factory-raw.deducted"), description: t("factory-raw.stockDeductedSuccessfully") });
     },
   });
 
@@ -184,7 +178,7 @@ export function useProductionRawStockData() {
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       setAddToBatchOpen(false);
-      toast({ title: "Added", description: "Added to batch successfully." });
+      toast({ title: t("factory-raw.added"), description: t("factory-raw.addedToBatchSuccessfully") });
     },
   });
 
@@ -196,9 +190,9 @@ export function useProductionRawStockData() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      toast({ title: "Deleted", description: "Mix batch deleted." });
+      toast({ title: t("factory-raw.deleted"), description: t("factory-raw.mixBatchDeleted") });
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-raw.deleteFailed") }),
   });
   return {
     wrapAdminAction,

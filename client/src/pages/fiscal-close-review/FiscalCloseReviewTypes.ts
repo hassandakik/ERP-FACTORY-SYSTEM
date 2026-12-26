@@ -1,4 +1,5 @@
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { fiscalCloseReviewText } from "@/i18n/catalog/fiscal-close-review";
 // Extracted from ./FiscalCloseReview.tsx to keep that module under the source-size cap.
 
 export type ReviewKind = "ACCOUNTING" | "OWNER";
@@ -104,7 +105,8 @@ export const root = "/api/accounting/fiscal-review";
 export async function read<T>(url: string): Promise<T> {
   const response = await fetch(url, { credentials: "include" });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.message ?? "Fiscal review unavailable");
+  if (!response.ok)
+    throw new Error(body.message ?? fiscalCloseReviewText("fiscal-close-review.fiscalReviewUnavailable"));
   return body as T;
 }
 

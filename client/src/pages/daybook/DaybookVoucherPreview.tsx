@@ -16,6 +16,8 @@ import { useDaybookVoucherDetails } from "./useDaybookVoucherDetails";
 import { VoucherDetailsDialog } from "./VoucherDetailsDialog";
 import type { BankAccount, DaybookPurchaseOrderData, DaybookUser, Employee, LedgerAccount, Voucher } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export type DaybookVoucherTarget = { id: number; companyId: number };
 type VoucherHeader = Voucher & { companyId: number };
@@ -107,15 +109,6 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [viewOpen, selectedVoucher]);
-  const renderDialogDescription = () => <DialogContent>
-    <DialogHeader>
-      <DialogTitle>Voucher Details</DialogTitle>
-      <DialogDescription>
-        {isLoading ? "Loading voucher details…" : "Could not load voucher details."}
-      </DialogDescription>
-    </DialogHeader>
-    {!isLoading && <Button onClick={() => void refetch()}>Retry</Button>}
-  </DialogContent>;
   if (!selectedVoucher)
     return (
       <Dialog
@@ -124,7 +117,7 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
           if (!open) onClose();
         }}
       >
-        {renderDialogDescription()}
+        <VoucherLoadNotice isLoading={isLoading} onRetry={() => void refetch()} />
       </Dialog>
     );
 
@@ -189,4 +182,19 @@ export function DaybookLinkedVoucherPreview() {
     navigate(query ? `${path}?${query}` : path, { replace: true });
   };
   return <DaybookVoucherPreview target={{ id, companyId }} onClose={onClose} />;
+}
+
+function VoucherLoadNotice({ isLoading, onRetry }: { isLoading: boolean; onRetry: () => void }) {
+  const { t } = useModuleTranslation(daybookCatalog);
+  return (
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{t("daybook.voucherDetails")}</DialogTitle>
+        <DialogDescription>
+          {isLoading ? t("daybook.loadingVoucherDetails") : t("daybook.couldNotLoadVoucher")}
+        </DialogDescription>
+      </DialogHeader>
+      {!isLoading && <Button onClick={onRetry}>{t("daybook.retry")}</Button>}
+    </DialogContent>
+  );
 }

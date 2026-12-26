@@ -3,8 +3,11 @@ import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import type { ReportContainer } from "../types";
 import type { SupplierGroup } from "./ContainerReportCostSummary";
+import { type analyticsText, analyticsCatalog } from "@/i18n/catalog/analytics";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
 type CostField = "container" | "supplier" | "company" | "status" | "date";
+type Translate = typeof analyticsText;
 type DateLabel = "Import Date" | "Offload Date";
 
 const importDate = (c: ReportContainer) => c.importDate || null;
@@ -15,13 +18,19 @@ const offloadDate = (c: ReportContainer) => c.offloadDate || null;
  * Container Cost are amounts and are never filter options; Company is offered
  * only when the report lists every accessible company.
  */
-function costColumns(dateLabel: DateLabel, withCompany: boolean) {
+function costColumns(t: Translate, dateLabel: DateLabel, withCompany: boolean) {
   const fields: readonly CostField[] = withCompany
     ? ["container", "supplier", "company", "status", "date"]
     : ["container", "supplier", "status", "date"];
   return defineLoadedTableColumns<ReportContainer, CostField>(
     fields,
-    { container: "Container #", supplier: "Supplier", company: "Company", status: "Status", date: dateLabel },
+    {
+      container: t("analytics.container"),
+      supplier: t("analytics.supplier"),
+      company: t("analytics.company"),
+      status: t("analytics.status"),
+      date: dateLabel === "Offload Date" ? t("analytics.offloadDate") : t("analytics.importDate"),
+    },
     { container: "text", supplier: "text", company: "text", status: "text", date: "date" },
     {
       container: (c) => c.containerNumber || null,
@@ -32,11 +41,6 @@ function costColumns(dateLabel: DateLabel, withCompany: boolean) {
     }
   );
 }
-
-const COST_COLUMNS = {
-  "Import Date": { all: costColumns("Import Date", true), one: costColumns("Import Date", false) },
-  "Offload Date": { all: costColumns("Offload Date", true), one: costColumns("Offload Date", false) },
-} as const;
 
 const money = (value: string | null | undefined) => parseFloat(value || "0");
 
@@ -81,18 +85,21 @@ export function useContainerCostReportRows({
   allCompanies: string;
   scope: string;
 }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const dateCol: DateLabel = status === "Offloaded" ? "Offload Date" : "Import Date";
   const isAllCompanies = allCompanies === "all";
+  // Rebuilt with the language, so headers follow a language switch.
+  const columns = useMemo(() => costColumns(t, dateCol, isAllCompanies), [t, dateCol, isAllCompanies]);
   const toolbarRows = useMemo(
     () => (supplierIds.length === 0 ? containers : containers.filter((c) => supplierIds.includes(c.supplierId))),
     [containers, supplierIds]
   );
   const rules = useToolbarColumnRules(
     toolbarRows,
-    COST_COLUMNS[dateCol][isAllCompanies ? "all" : "one"],
+    columns,
     scope,
     "container-cost-report",
-    "Container cost column filters"
+    t("analytics.containerCostColumnFilters")
   );
   const visible = rules.filteredRows;
   const supplierGroups = useMemo(() => {

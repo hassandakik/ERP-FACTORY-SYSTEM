@@ -1,3 +1,4 @@
+import type { CustomerGroupTotals } from "@/pages/factory/factoryinvoices/invoiceCalculations";
 /**
  * Customer group row for the Factory Invoices table: the bold summary row
  * for a customer with multiple loadings plus the indented child rows when
@@ -21,6 +22,8 @@ import {
 } from "./invoiceCalculations";
 import { fmtKg, InvoiceOrderRow, type InvoiceOrderRowContext } from "./InvoiceOrderRow";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, FactorySalesMessage, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 interface InvoiceGroupRowProps extends InvoiceOrderRowContext {
   group: CustomerOrderGroup;
@@ -50,18 +53,14 @@ export function InvoiceGroupRow({
   onMoveDown,
   ...orderRowContext
 }: InvoiceGroupRowProps) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const extras = invoiceExtrasTotal(group.orders);
   const totals = computeGroupTotals(group.orders);
-  const resolveTotalsTotalRemainingClass = () => totals.totalRemaining > 0 ? (
-      <span className="text-destructive-soft-foreground">{totals.totalRemaining}</span>
-    ) : totals.totalOverloaded > 0 ? (
-      <span className="text-warning-soft-foreground">+{totals.totalOverloaded}</span>
-    ) : (
-      <span className="text-success-soft-foreground">Done</span>
-    );
-  const resolveClassName = () => `cursor-pointer bg-blue-500/[0.055] font-medium hover:bg-blue-500/[0.09] dark:bg-blue-500/[0.08] ${
-          isDropTarget ? "border-t-2 border-primary" : ""
-        } ${isDragging ? "opacity-40" : ""}`;
+  const resolveTotalsTotalRemainingClass = createResolveTotalsTotalRemainingClass({ totals, t });
+  const resolveClassName = () =>
+    `cursor-pointer bg-blue-500/[0.055] font-medium hover:bg-blue-500/[0.09] dark:bg-blue-500/[0.08] ${
+      isDropTarget ? "border-t-2 border-primary" : ""
+    } ${isDragging ? "opacity-40" : ""}`;
   return (
     <>
       {/* Group summary row */}
@@ -102,9 +101,7 @@ export function InvoiceGroupRow({
           <TableCell className="text-end font-mono text-sm">{fmtKg(totals.totalWeightKg)}</TableCell>
         )}
         {orderRowContext.isColumnVisible("remaining") && (
-          <TableCell className="text-end font-mono">
-            {resolveTotalsTotalRemainingClass()}
-          </TableCell>
+          <TableCell className="text-end font-mono">{resolveTotalsTotalRemainingClass()}</TableCell>
         )}
         {orderRowContext.isColumnVisible("extras") && (
           <TableCell className="text-end font-mono">{formatExtras(extras)}</TableCell>
@@ -146,7 +143,7 @@ function renderTableCell(group: InvoiceGroupRowProps["group"], isExpanded: boole
         )}
         <span>{group.customerName}</span>
         <Badge variant="outline" className="text-xs font-normal">
-          {group.orders.length} loadings
+          <FactorySalesMessage k="factory-sales.loadings" params={{ count: group.orders.length }} />
         </Badge>
       </div>
     </TableCell>
@@ -155,4 +152,21 @@ function renderTableCell(group: InvoiceGroupRowProps["group"], isExpanded: boole
 
 function formatExtras(extras: number) {
   return extras ? `${formatNumber(extras, { maximumFractionDigits: 2 })}` : "—";
+}
+
+function createResolveTotalsTotalRemainingClass({
+  totals,
+  t,
+}: {
+  totals: CustomerGroupTotals;
+  t: typeof factorySalesText;
+}) {
+  return () =>
+    totals.totalRemaining > 0 ? (
+      <span className="text-destructive-soft-foreground">{totals.totalRemaining}</span>
+    ) : totals.totalOverloaded > 0 ? (
+      <span className="text-warning-soft-foreground">+{totals.totalOverloaded}</span>
+    ) : (
+      <span className="text-success-soft-foreground">{t("factory-sales.done")}</span>
+    );
 }

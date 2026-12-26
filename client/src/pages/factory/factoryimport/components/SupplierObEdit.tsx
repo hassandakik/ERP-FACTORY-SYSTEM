@@ -1,23 +1,24 @@
+import type { Dispatch, SetStateAction } from "react";
 /**
  * SupplierObEdit — extracted sub-component.
  *
  * Extracted from FactoryImport.tsx during the Phase 4 god-file split.
  */
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { labelled } from "../../shared/factoryA11yProps";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 export function SupplierObEdit() {
-  const { toast } = useToast();
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const [selectedSupplierId, setSelectedSupplierId] = useState("");
   const [obValue, setObValue] = useState("");
 
@@ -36,34 +37,37 @@ export function SupplierObEdit() {
 
   const selectedSupplier = suppliers?.find((s) => s.id.toString() === selectedSupplierId);
 
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async () => {
       const res = await factoryApiRequest("PATCH", `/api/factory/suppliers/${selectedSupplierId}/opening-balance`, {
         openingBalance: obValue,
       });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-      toast({ title: "Saved", description: `Opening balance for ${selectedSupplier?.name} updated to ${obValue}` });
+    invalidate: [["/api/factory/suppliers/with-balances"]],
+    success: {
+      title: t("factory-containers.saved"),
+      description: t("factory-containers.openingBalanceForUpdated", {
+        name: String(selectedSupplier?.name),
+        obValue: String(obValue),
+      }),
+    },
+    onSaved: () => {
       setSelectedSupplierId("");
       setObValue("");
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("factory-containers.saveFailed"),
   });
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Edit Supplier Opening Balance</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Directly overwrite the opening balance for any factory supplier or sub-supplier. This does not import new
-          records — it only updates the opening balance value.
-        </p>
+        <CardTitle className="text-lg">{t("factory-containers.editSupplierOpeningBalance")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t("factory-containers.directlyOverwriteTheOpening")}</p>
       </CardHeader>
       <CardContent className="space-y-4 max-w-md">
         <div className="space-y-2">
-          <Label>Supplier</Label>
+          <Label>{t("factory-containers.supplier")}</Label>
           <Select
             value={selectedSupplierId}
             onValueChange={(val) => {
@@ -72,8 +76,8 @@ export function SupplierObEdit() {
               if (sup) setObValue(sup.openingBalance);
             }}
           >
-            <SelectTrigger {...labelled("Supplier", "select-ob-supplier")}>
-              <SelectValue placeholder="Select supplier..." />
+            <SelectTrigger {...labelled(t("factory-containers.supplier"), "select-ob-supplier")}>
+              <SelectValue placeholder={t("factory-containers.selectSupplier")} />
             </SelectTrigger>
             <SelectContent>
               {suppliers?.map((s) => (
@@ -89,27 +93,42 @@ export function SupplierObEdit() {
         {selectedSupplier && (
           <>
             <div className="p-3 rounded-md bg-muted text-sm">
-              Current opening balance: <span className="font-mono font-medium">{selectedSupplier.openingBalance}</span>
+              {tNode("factory-containers.currentOpeningBalance", {
+                openingBalance: <span className="font-mono font-medium">{selectedSupplier.openingBalance}</span>,
+              })}
             </div>
             <div className="space-y-2">
-              <Label>New Opening Balance (USD)</Label>
-              <NumericInput
-                step="0.01"
-                value={obValue}
-                onChange={(e) => setObValue(e.target.value)}
-                {...labelled("New Opening Balance (USD)", "input-ob-new-value")}
-              />
+              <Label>{t("factory-containers.newOpeningBalanceUsd")}</Label>
+              <NewOpeningBalanceUsdSection obValue={obValue} setObValue={setObValue} />
             </div>
             <Button
               onClick={() => updateMutation.mutate()}
               disabled={updateMutation.isPending || !obValue}
               data-testid="button-ob-save"
             >
-              {updateMutation.isPending ? "Saving..." : "Save Opening Balance"}
+              {updateMutation.isPending ? t("factory-containers.saving2") : t("factory-containers.saveOpeningBalance")}
             </Button>
           </>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function NewOpeningBalanceUsdSection({
+  obValue,
+  setObValue,
+}: {
+  obValue: string;
+  setObValue: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <NumericInput
+      step="0.01"
+      value={obValue}
+      onChange={(e) => setObValue(e.target.value)}
+      {...labelled(t("factory-containers.newOpeningBalanceUsd"), "input-ob-new-value")}
+    />
   );
 }

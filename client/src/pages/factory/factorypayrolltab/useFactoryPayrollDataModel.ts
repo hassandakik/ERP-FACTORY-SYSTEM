@@ -1,11 +1,13 @@
 // Extracted from ./useFactoryPayroll.tsx: state, queries and mutations for useFactoryPayroll.
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useMemo } from "react";
+import { useMemo, type Dispatch, type SetStateAction } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { PayrollGroup, PreviewWorkerRow } from "./types";
 import { useFactoryPayrollState } from "./useFactoryPayrollState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type PayrollRecord = PayrollGroup["records"][number];
 
@@ -32,6 +34,7 @@ function toNumericOverrides(overrides: Record<number, string>): Record<string, n
 }
 
 export function useFactoryPayrollDataModel() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const factoryPayrollState = useFactoryPayrollState();
   const {
     formatDisplayDate,
@@ -115,14 +118,7 @@ export function useFactoryPayrollDataModel() {
   // Group payrolls by period
   const payrollGroups = useMemo((): PayrollGroup[] => groupPayrollsByPeriod(payrolls), [payrolls]);
 
-  const toggleGroup = (key: string) => {
-    setExpandedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
+  const toggleGroup = createToggleGroup({ setExpandedGroups });
 
   const previewMutation = useMutation({
     mutationFn: async () => {
@@ -159,7 +155,7 @@ export function useFactoryPayrollDataModel() {
       setExpandedAdvanceWorkers(new Set());
       setPreviewOpen(true);
     },
-    onError: saveErrorToast(toast, { title: "Preview failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.previewFailed") }),
   });
 
   const generateMutation = useMutation({
@@ -182,7 +178,7 @@ export function useFactoryPayrollDataModel() {
       const machineRows = previewRows.filter((row) => row.machineAttendanceFingerprint);
       if (runForm.useApprovedMachineHours || machineRows.length) {
         if (!runForm.useApprovedMachineHours || machineRows.length !== previewRows.length || !machineRows.length) {
-          throw new Error("Preview the machine payroll again before generating");
+          throw new Error(t("factory-payroll.previewTheMachinePayroll"));
         }
         body.useApprovedMachineHours = true;
         body.workerIds = machineRows.map((row) => row.id);
@@ -199,14 +195,17 @@ export function useFactoryPayrollDataModel() {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({ title: "Payroll generated", description: `${data.created} records created` });
+      toast({
+        title: t("factory-payroll.payrollGenerated"),
+        description: t("factory-payroll.recordsCreated", { created: String(data.created) }),
+      });
       setRunOpen(false);
       setPreviewOpen(false);
       // Auto-expand the new group
       const key = `${runForm.periodStart}|${runForm.periodEnd}`;
       setExpandedGroups((prev) => new Set([...prev, key]));
     },
-    onError: saveErrorToast(toast, { title: "Generation failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.generationFailed") }),
   });
 
   return {
@@ -290,5 +289,16 @@ export function useFactoryPayrollDataModel() {
     toggleGroup,
     previewMutation,
     generateMutation,
+  };
+}
+
+function createToggleGroup({ setExpandedGroups }: { setExpandedGroups: Dispatch<SetStateAction<Set<string>>> }) {
+  return (key: string) => {
+    setExpandedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   };
 }

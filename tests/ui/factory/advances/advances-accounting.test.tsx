@@ -113,6 +113,7 @@ describe("cash adjustment", () => {
     fireEvent.change(screen.getByTestId("input-cadj-date"), { target: { value: "2026-06-15" } });
     fireEvent.change(screen.getByTestId("input-cadj-narration"), { target: { value: "Count" } });
     expect(confirm).toHaveTextContent("Post Debit — $15.00");
+    await waitFor(() => expect(confirm).toBeEnabled());
     await page.user.click(confirm);
     expect(await screen.findByText("Period is closed")).toBeInTheDocument();
     page.api.post(path, { message: "Cash adjustment posted" });

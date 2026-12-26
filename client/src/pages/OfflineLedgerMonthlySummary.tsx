@@ -3,6 +3,8 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Month = { month: number; monthName: string; debit: number; credit: number; closingBalance: number };
 type SavedSummary = {
@@ -95,18 +97,19 @@ function parseSaved(read: SavedStockQueryRead, accountId: number, now: number): 
 
 /** The saved months and grand total for one ledger account. */
 function MonthlyTable({ companyId, saved }: { companyId: number; saved: SavedSummary }) {
+  const { t } = useModuleTranslation(offlineWorkspaceCatalog);
   return (
     <ErpListTable
       companyId={companyId}
       pageKey="offline-ledger-monthly-summary"
-      scrollLabel="Saved monthly ledger summary"
+      scrollLabel={t("offline-workspace.savedMonthlyLedgerSummary")}
     >
       <TableHeader>
         <TableRow>
-          <TableHead>Month</TableHead>
-          <TableHead>Debit</TableHead>
-          <TableHead>Credit</TableHead>
-          <TableHead>Closing</TableHead>
+          <TableHead>{t("offline-workspace.month")}</TableHead>
+          <TableHead>{t("offline-workspace.debit")}</TableHead>
+          <TableHead>{t("offline-workspace.credit")}</TableHead>
+          <TableHead>{t("offline-workspace.closing")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -121,7 +124,7 @@ function MonthlyTable({ companyId, saved }: { companyId: number; saved: SavedSum
           </TableRow>
         ))}
         <TableRow>
-          <TableCell>Grand Total</TableCell>
+          <TableCell>{t("offline-workspace.grandTotal")}</TableCell>
           <TableCell>{amount(saved.grandTotal.debit)}</TableCell>
           <TableCell>{amount(saved.grandTotal.credit)}</TableCell>
           <TableCell>
@@ -144,6 +147,7 @@ export function OfflineLedgerMonthlySummary({
   now: number;
   accountId: number;
 }) {
+  const { t, tNode } = useModuleTranslation(offlineWorkspaceCatalog);
   const saved = reads
     .map((read) => parseSaved(read, accountId, now))
     .filter((read) => read !== null)
@@ -151,26 +155,31 @@ export function OfflineLedgerMonthlySummary({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-ledger-monthly-heading">
       <h2 id="offline-ledger-monthly-heading" className="text-xl font-semibold">
-        Ledger Monthly Summary
+        {t("offline-workspace.ledgerMonthlySummary")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved posted ledger aggregates for one exact account and full calendar year in company base currency. Voucher
-        lines, narrations, contacts, special previews, exports, drilldowns, filters, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("offline-workspace.savedPostedLedgerAggregates")}</p>
       {!saved ? (
-        <p role="status">A complete full-year summary for this exact ledger account wasn’t saved for offline use.</p>
+        <p role="status">{t("offline-workspace.aCompleteFullYear")}</p>
       ) : (
         <>
           <p>
-            {saved.account.name} ({saved.account.code}) · {saved.startDate} to {saved.endDate}
+            {tNode("offline-workspace.to", {
+              name: saved.account.name,
+              code: saved.account.code,
+              startDate: saved.startDate,
+              endDate: saved.endDate,
+            })}
           </p>
           <p className="text-sm text-muted-foreground">
-            Saved at {formatDateTime(saved.cachedAt)}. This is one authoritative response; no months or other snapshots
-            are combined.
+            {tNode("offline-workspace.savedAtThisIs", { cachedAt: formatDateTime(saved.cachedAt) })}
           </p>
           <p>
-            Opening balance: {amount(saved.openingBalance)} {side(saved.openingBalance)} · Closing balance:{" "}
-            {amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}
+            {tNode("offline-workspace.openingBalanceClosingBalance", {
+              amount: amount(saved.openingBalance),
+              side: side(saved.openingBalance),
+              amount2: amount(saved.grandTotal.closingBalance),
+              side2: side(saved.grandTotal.closingBalance),
+            })}
           </p>
           <MonthlyTable companyId={companyId} saved={saved} />
         </>

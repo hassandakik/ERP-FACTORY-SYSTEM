@@ -5,6 +5,8 @@ import { EmptyState, LoadingRows } from "@/components/ui/display-state";
 import { ErrorState } from "@/components/ui/page-state";
 import { financialNumberClassName } from "@/components/ui/page-shell";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockSummaryCatalog } from "@/i18n/catalog/stock-summary";
 
 export interface StockGroupSummary {
   id: number;
@@ -35,14 +37,15 @@ export function ClosingStockGroupRows({
   onOpenGroup: (groupId: number, groupName: string) => void;
   filteredOut: boolean;
 }) {
+  const { t } = useModuleTranslation(stockSummaryCatalog);
   return (
     <div className="divide-y">
       {isLoading ? (
         <LoadingRows />
       ) : isError && !groups ? (
-        <ErrorState onAction={onRetry} actionLabel="Try again" className="m-4" />
+        <ErrorState onAction={onRetry} actionLabel={t("stock-summary.tryAgain")} className="m-4" />
       ) : filteredOut ? (
-        <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
+        <p className="p-6 text-center text-sm text-muted-foreground">{t("stock-summary.noRowsMatchThe")}</p>
       ) : groups?.length ? (
         groups.map((group) => (
           <button
@@ -69,8 +72,8 @@ export function ClosingStockGroupRows({
         ))
       ) : (
         <EmptyState
-          title="No closing stock data"
-          description="Closing stock balances will appear here for the selected period once inventory values are available."
+          title={t("stock-summary.noClosingStockData")}
+          description={t("stock-summary.closingStockBalancesWill")}
           icon={<Package className="h-5 w-5" />}
         />
       )}

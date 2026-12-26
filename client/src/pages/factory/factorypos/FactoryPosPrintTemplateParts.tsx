@@ -1,6 +1,8 @@
 // Extracted from ./FactoryPosPrintTemplate.tsx
 import type { RefObject } from "react";
 import type { CartRow } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 const CELL_BORDER = "1px solid #c8c8c8";
 
@@ -63,6 +65,7 @@ export interface PrintProps {
 }
 
 export function ItemsSection({ savedSale, fmtPrint, fmtPrintAmt }: Omit<PrintProps, "printRef" | "printUserName">) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const printRows: CartRow[] = savedSale?.cartRows ?? [];
   const hasPrintWeight = printRows.some((r: CartRow) => r.weightPerBale > 0);
   const printTotalQty = printRows.reduce((s: number, r: CartRow) => s + r.quantity, 0);
@@ -82,15 +85,7 @@ export function ItemsSection({ savedSale, fmtPrint, fmtPrintAmt }: Omit<PrintPro
           border: HEAD_BORDER,
         }}
       >
-        <thead>
-          <tr>
-            <th style={headCell(undefined, "left")}>Description</th>
-            <th style={headCell("8%")}>Qty</th>
-            {hasPrintWeight && <th style={headCell("12%")}>Wt (kg)</th>}
-            <th style={headCell("14%")}>Rate</th>
-            <th style={headCell("16%")}>Amt</th>
-          </tr>
-        </thead>
+        <DescriptionSection hasPrintWeight={hasPrintWeight} />
         <tbody>
           {printRows.map((row: CartRow, idx: number) => {
             const rowBg = idx % 2 === 0 ? "#ffffff" : "#f5f5f5";
@@ -137,7 +132,7 @@ export function ItemsSection({ savedSale, fmtPrint, fmtPrintAmt }: Omit<PrintPro
             {printExpenses.map((exp, idx: number) => (
               <tr key={idx}>
                 <td style={{ padding: "2px 5px", fontSize: "7pt", fontWeight: "600", color: "#333" }}>
-                  {exp.description || exp.accountName || "Deduction"}
+                  {exp.description || exp.accountName || t("factory-sales.deduction")}
                 </td>
                 <td
                   style={{ textAlign: "right", padding: "2px 5px", fontSize: "7pt", fontWeight: "700", color: "#c00" }}
@@ -165,11 +160,11 @@ export function ItemsSection({ savedSale, fmtPrint, fmtPrintAmt }: Omit<PrintPro
               color: "#a00",
             }}
           >
-            <span>BALANCE DUE:</span>
+            <span>{t("factory-sales.balanceDue")}</span>
             <span>{fmtPrintAmt(savedSale?.total ?? 0)}</span>
           </div>
           <div style={{ textAlign: "center", fontSize: "7.5pt", fontWeight: "700", marginTop: "3px", color: "#a00" }}>
-            *** CREDIT SALE ***
+            {t("factory-sales.creditSale")}
           </div>
         </>
       ) : printExpenses.length > 0 ? (
@@ -186,7 +181,7 @@ export function ItemsSection({ savedSale, fmtPrint, fmtPrintAmt }: Omit<PrintPro
               color: "#555",
             }}
           >
-            <span>SALES TOTAL:</span>
+            <span>{t("factory-sales.salesTotal")}</span>
             <span>{fmtPrintAmt(savedSale?.total ?? 0)}</span>
           </div>
           <div
@@ -200,7 +195,7 @@ export function ItemsSection({ savedSale, fmtPrint, fmtPrintAmt }: Omit<PrintPro
               justifyContent: "space-between",
             }}
           >
-            <span>NET CASH RECEIVED:</span>
+            <span>{t("factory-sales.netCashReceived")}</span>
             <span>{fmtPrintAmt(printNetTotal)}</span>
           </div>
         </>
@@ -216,10 +211,25 @@ export function ItemsSection({ savedSale, fmtPrint, fmtPrintAmt }: Omit<PrintPro
             justifyContent: "space-between",
           }}
         >
-          <span>TOTAL PAID:</span>
+          <span>{t("factory-sales.totalPaid")}</span>
           <span>{fmtPrintAmt(savedSale?.total ?? 0)}</span>
         </div>
       )}
     </>
+  );
+}
+
+function DescriptionSection({ hasPrintWeight }: { hasPrintWeight: boolean }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <thead>
+      <tr>
+        <th style={headCell(undefined, "left")}>{t("factory-sales.description")}</th>
+        <th style={headCell("8%")}>{t("factory-sales.qty")}</th>
+        {hasPrintWeight && <th style={headCell("12%")}>{t("factory-sales.wtKg")}</th>}
+        <th style={headCell("14%")}>{t("factory-sales.rate")}</th>
+        <th style={headCell("16%")}>{t("factory-sales.amt")}</th>
+      </tr>
+    </thead>
   );
 }

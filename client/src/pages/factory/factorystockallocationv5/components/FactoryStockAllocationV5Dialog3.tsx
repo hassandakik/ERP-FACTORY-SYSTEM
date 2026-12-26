@@ -2,9 +2,12 @@ import { Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
 export function FactoryStockAllocationV5Dialog3({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { closeDialog, setCloseDialog, closeProformaMut } = model;
   return (
     <Dialog
@@ -17,24 +20,24 @@ export function FactoryStockAllocationV5Dialog3({ model }: { model: Model }) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Lock className="h-4 w-4 text-muted-foreground" />
-            Close Proforma
+            {t("factory-sales.closeProforma")}
           </DialogTitle>
         </DialogHeader>
 
         {closeDialog && (
           <div className="flex flex-col gap-3 py-1">
             <p className="text-sm text-muted-foreground">
-              Close <span className="font-semibold text-foreground">{closeDialog.proformaName}</span>?
+              {tNode("factory-sales.close", {
+                proformaName: <span className="font-semibold text-foreground">{closeDialog.proformaName}</span>,
+              })}
             </p>
-            <p className="text-sm text-muted-foreground">
-              It will stop counting in Expected to Load. Existing containers and history will remain.
-            </p>
+            <p className="text-sm text-muted-foreground">{t("factory-sales.itWillStopCounting")}</p>
           </div>
         )}
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => setCloseDialog(null)} data-testid="button-v5-close-pf-cancel">
-            Cancel
+            {t("factory-sales.cancel")}
           </Button>
           <Button
             variant="default"
@@ -45,7 +48,7 @@ export function FactoryStockAllocationV5Dialog3({ model }: { model: Model }) {
             {closeProformaMut.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                Closing…
+                {t("factory-sales.closing")}
               </>
             ) : (
               "Close Proforma"

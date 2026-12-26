@@ -1,6 +1,7 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { readQzCredential, signQzMessage } from "./qzWorkstationCredentials";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
+import { panelsText } from "@/i18n/catalog/panels";
 import { isNativeStickerZpl } from "./nativeStickerZpl";
 import { loadQzTray, type PrintData, type QzTray } from "./qzTrayLibrary";
 import { setHybridA4Printer, setNativeStickerPrinter } from "./baleLabelFastPrintSettings";
@@ -182,13 +183,11 @@ async function getConnection(signed: boolean): Promise<QzTray> {
   }
   if (!qz.websocket.isActive()) {
     try {
-      await qzDeadline(qz.websocket.connect(), 20_000, "QZ Tray connection timed out.");
+      await qzDeadline(qz.websocket.connect(), 20_000, panelsText("panels.qzTrayConnectionTimed"));
     } catch (error) {
-      throw new Error(
-        "Cannot connect to QZ Tray. Check that QZ Tray is installed, running and trusted on this PC. " +
-          getErrorDetails(error).message,
-        { cause: error }
-      );
+      throw new Error(panelsText("panels.cannotConnectToQzTray", { message: getErrorDetails(error).message }), {
+        cause: error,
+      });
     }
   }
   connectionIdentity = identity;
@@ -210,7 +209,7 @@ async function discoverPrinters(qz: QzTray): Promise<string[]> {
   discoveryAuthorization = auth;
   printerDiscovery = undefined;
   try {
-    const names = await qzDeadline(qz.printers.find(), 15_000, "Printer discovery timed out.");
+    const names = await qzDeadline(qz.printers.find(), 15_000, panelsText("panels.printerDiscoveryTimedOut"));
     printerDiscovery = { names: [...names], expires: Date.now() + PRINTER_DISCOVERY_TTL };
     return names;
   } finally {
@@ -267,7 +266,9 @@ function validateConnectionPrinters(names: string[], useRecentDiscovery: boolean
       guard?.();
       for (const name of names)
         if (!name || !printers.includes(name))
-          throw new Error("Assigned printer is missing: " + (name || "not configured"));
+          throw new Error(
+            panelsText("panels.assignedPrinterIsMissingConfigured", { configured: name || "not configured" })
+          );
     },
     guard
   );
@@ -364,11 +365,7 @@ async function sendAuthorizedLabel(qz: QzTray, config: unknown, data: PrintData,
   const auth: Authorization = { job, claimed: false };
   activePrints.add(auth);
   try {
-    await qzDeadline(
-      qz.print(config, [data]),
-      60_000,
-      "QZ Tray did not confirm job submission. Check the printer queue."
-    );
+    await qzDeadline(qz.print(config, [data]), 60_000, panelsText("panels.qzTrayDidNot"));
   } catch (error) {
     printerDiscovery = undefined;
     throw error;

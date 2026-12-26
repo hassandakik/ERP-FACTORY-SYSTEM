@@ -10,9 +10,12 @@ import { FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
 import { useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { ChevronDown, ChevronRight, Tag } from "lucide-react";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 type CategoryRow = { categoryName: string; qty: number; totalWeightKg: number; totalValue: number };
 type ProductRow = {
@@ -28,7 +31,12 @@ type ProductRow = {
 const categoryColumns = (hideCosts: boolean) =>
   defineLoadedTableColumns(
     ["category", "quantity", "weight", "value"] as const,
-    { category: "Category", quantity: "Qty", weight: "Weight", value: "Value" },
+    {
+      category: factoryProductionText("factory-production.category"),
+      quantity: factoryProductionText("factory-production.qty"),
+      weight: factoryProductionText("factory-production.weight"),
+      value: factoryProductionText("factory-production.value"),
+    },
     { category: "text", quantity: "number", weight: "number", value: "number" },
     {
       value: (r: CategoryRow) => (hideCosts ? null : String(r.totalValue)),
@@ -41,12 +49,15 @@ const productColumns = (hideCosts: boolean, valuationMode: "cost" | "selling") =
   defineLoadedTableColumns(
     ["article", "product", "quantity", "weight", "rate", "value"] as const,
     {
-      article: "Article Code",
-      product: "Product",
-      quantity: "Qty",
-      weight: "Weight",
-      rate: valuationMode === "selling" ? "Selling / Bale" : "Cost / Bale",
-      value: "Value",
+      article: factoryProductionText("factory-production.articleCode"),
+      product: factoryProductionText("factory-production.product"),
+      quantity: factoryProductionText("factory-production.qty"),
+      weight: factoryProductionText("factory-production.weight"),
+      rate:
+        valuationMode === "selling"
+          ? factoryProductionText("factory-production.sellingBale")
+          : factoryProductionText("factory-production.costBale"),
+      value: factoryProductionText("factory-production.value"),
     },
     { article: "text", product: "text", quantity: "number", weight: "number", rate: "number", value: "number" },
     {
@@ -102,6 +113,7 @@ export function CategoryProductBreakdown({
   hideCosts?: boolean;
   valuationMode?: "cost" | "selling";
 }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useCompactDisplayUsdFormatter();
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
   const { selectedCompany } = useCompany();
@@ -143,7 +155,7 @@ export function CategoryProductBreakdown({
       )}
 
       {categoryRules.active && !categoryRules.filteredRows.length && (
-        <p className="text-sm text-muted-foreground">No categories match the column filters.</p>
+        <p className="text-sm text-muted-foreground">{t("factory-production.noCategoriesMatchThe")}</p>
       )}
 
       <div className="space-y-1 min-w-[420px]">
@@ -158,15 +170,7 @@ export function CategoryProductBreakdown({
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             {categoryRules.render("category", "desktop")}
           </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={toggleAll}
-            data-testid="button-toggle-all-categories"
-            className="h-6 text-xs px-2"
-          >
-            {allOpen ? "Collapse All" : "Show All"}
-          </Button>
+          <CollapseAllButton toggleAll={toggleAll} allOpen={allOpen} />
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide text-end w-16">
             {categoryRules.render("quantity", "desktop")}
           </span>
@@ -206,7 +210,7 @@ export function CategoryProductBreakdown({
                   <Tag className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   {cat.categoryName}
                   <Badge variant="secondary" className="text-xs ms-1 no-default-active-elevate">
-                    {catProducts.length} products
+                    {tNode("factory-production.products", { count: catProducts.length })}
                   </Badge>
                 </span>
                 <span className="text-sm font-mono text-end w-16">{cat.qty.toLocaleString()}</span>
@@ -232,7 +236,7 @@ export function CategoryProductBreakdown({
               : "grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-2 pt-2 border-t"
           }
         >
-          <span className="text-sm font-semibold text-muted-foreground">Totals</span>
+          <span className="text-sm font-semibold text-muted-foreground">{t("factory-production.totals")}</span>
           <span className="text-sm font-mono font-bold text-end w-16">
             {(categoryRules.active
               ? categoryRules.filteredRows.reduce((sum, row) => sum + Number(row.qty), 0)
@@ -285,36 +289,69 @@ function CategoryProductsTable({
           testId="production-category-products-filtered"
         />
       )}
-      <Table mobileLayout="scroll">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="text-xs">{rules.render("article", "desktop")}</TableHead>
-            <TableHead className="text-xs">{rules.render("product", "desktop")}</TableHead>
-            <TableHead className="text-xs text-end">{rules.render("quantity", "desktop")}</TableHead>
-            <TableHead className="text-xs text-end">{rules.render("weight", "desktop")}</TableHead>
-            {!hideCosts && <TableHead className="text-xs text-end">{rules.render("rate", "desktop")}</TableHead>}
-            {!hideCosts && <TableHead className="text-xs text-end">{rules.render("value", "desktop")}</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rules.filteredRows.map((p) => (
-            <TableRow key={p.articleCode} data-testid={`row-product-${p.articleCode}`}>
-              <TableCell className="text-xs font-mono py-1.5">{p.articleCode}</TableCell>
-              <TableCell className="text-xs py-1.5">{p.productName}</TableCell>
-              <TableCell className="text-xs text-end font-mono py-1.5">{p.qty.toLocaleString()}</TableCell>
-              <TableCell className="text-xs text-end font-mono py-1.5">{formatKg(p.totalWeightKg)}</TableCell>
-              {!hideCosts && (
-                <TableCell className="text-xs text-end font-mono py-1.5">{fmtMoney(p.pricePerBale)}</TableCell>
-              )}
-              {!hideCosts && (
-                <TableCell className="text-xs text-end font-mono font-semibold py-1.5">
-                  {fmtMoney(p.totalValue)}
-                </TableCell>
-              )}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <DataTable
+        columns={[
+          {
+            id: "article",
+            header: rules.render("article", "desktop"),
+            className: "text-xs font-mono py-1.5",
+            cell: (p) => p.articleCode,
+          },
+          {
+            id: "product",
+            header: rules.render("product", "desktop"),
+            className: "text-xs py-1.5",
+            cell: (p) => p.productName,
+          },
+          {
+            id: "quantity",
+            header: rules.render("quantity", "desktop"),
+            numeric: true,
+            className: "text-xs font-mono py-1.5",
+            cell: (p) => p.qty.toLocaleString(),
+          },
+          {
+            id: "weight",
+            header: rules.render("weight", "desktop"),
+            numeric: true,
+            className: "text-xs font-mono py-1.5",
+            cell: (p) => formatKg(p.totalWeightKg),
+          },
+          !hideCosts && {
+            id: "rate",
+            header: rules.render("rate", "desktop"),
+            numeric: true,
+            className: "text-xs font-mono py-1.5",
+            cell: (p) => fmtMoney(p.pricePerBale),
+          },
+          !hideCosts && {
+            id: "value",
+            header: rules.render("value", "desktop"),
+            numeric: true,
+            className: "text-xs font-mono font-semibold py-1.5",
+            cell: (p) => fmtMoney(p.totalValue),
+          },
+        ]}
+        rows={rules.filteredRows}
+        rowKey={(p) => p.articleCode}
+        rowProps={(p) => ({ "data-testid": `row-product-${p.articleCode}` })}
+        mobileLayout="scroll"
+      />
     </div>
+  );
+}
+
+function CollapseAllButton({ toggleAll, allOpen }: { toggleAll: () => void; allOpen: boolean }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={toggleAll}
+      data-testid="button-toggle-all-categories"
+      className="h-6 text-xs px-2"
+    >
+      {allOpen ? t("factory-production.collapseAll") : t("factory-production.showAll")}
+    </Button>
   );
 }

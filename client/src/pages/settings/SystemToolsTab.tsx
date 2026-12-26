@@ -1,5 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import {
   Building2,
   Eraser,
@@ -27,8 +27,41 @@ import { useLocation } from "wouter";
 import { SectionHeading, SystemToolCard, type SystemToolsTabProps, type ToolCard } from "./SystemToolsTabParts";
 import { SectionHeading as SharedSectionHeading } from "@/components/ui/section-heading";
 import { renderRecoveryDiagnostics } from "./renderRecoveryDiagnostics";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
+
+/** Entry to the company data reset. */
+function ResetCompanyDataCard({
+  setIsResetDataDialogOpen,
+}: {
+  setIsResetDataDialogOpen: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
+  return (
+    <Card className="group overflow-hidden border-destructive/20 bg-card/80 shadow-xs transition-all hover:-translate-y-0.5 hover:border-destructive/40 hover:shadow-md">
+      <CardContent className="flex h-full flex-col p-5 sm:p-6">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+          <Trash2 className="h-5 w-5" />
+        </div>
+        <div className="mt-4 flex-1">
+          <h4 className="text-base font-semibold tracking-tight">{t("settings-system.resetCompanyData2")}</h4>
+          <p className="mt-1 text-sm leading-5 text-muted-foreground">{t("settings-system.clearVouchersAndEntries")}</p>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          className="mt-5 h-10 w-full border-destructive/30 hover:bg-destructive/5"
+          onClick={() => setIsResetDataDialogOpen(true)}
+        >
+          {t("settings-system.resetData")}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
 
 export function SystemToolsTab({ appMode, currentUser, selectedCompany, companies }: SystemToolsTabProps) {
+  const { t, tNode } = useModuleTranslation(settingsSystemCatalog);
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const isDev = hasRolePermission(currentUser?.role, "system.developer");
@@ -49,10 +82,14 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
       apiRequest("POST", "/api/system/parent-company", { parentCompanyId }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/system/parent-company"] });
-      toast({ title: "Saved", description: "Parent company updated." });
+      toast({ title: t("settings-system.saved"), description: t("settings-system.parentCompanyUpdated") });
     },
     onError: () => {
-      toast({ title: "Update failed", description: "Failed to update parent company.", variant: "destructive" });
+      toast({
+        title: t("settings-system.updateFailed"),
+        description: t("settings-system.failedToUpdateParent"),
+        variant: "destructive",
+      });
     },
   });
 
@@ -68,50 +105,49 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
 
   const cards: ToolCard[] = [
     {
-      category: "Recovery",
+      category: t("settings-system.recovery"),
       categoryColor: "bg-destructive-soft text-destructive-soft-foreground",
       icon: <Trash2 className="h-6 w-6 text-destructive-soft-foreground" />,
       iconBg: "bg-destructive-soft",
-      title: "Deleted Items",
-      description: "Restore deleted records or permanently remove archived data.",
-      actionLabel: "Open",
+      title: t("settings-system.deletedItems"),
+      description: t("settings-system.restoreDeletedRecordsOr"),
+      actionLabel: t("settings-system.open"),
       onAction: () =>
         navigate(isFactory ? "/factory/deleted-items" : isProperties ? "/properties/deleted-items" : "/deleted-items"),
       testId: "card-deleted-items",
     },
     {
-      category: "Diagnostics",
+      category: t("settings-system.diagnostics"),
       categoryColor: "bg-warning-soft text-warning-soft-foreground",
       icon: <ScanSearch className="h-6 w-6 text-warning-soft-foreground" />,
       iconBg: "bg-warning-soft",
-      title: "Import Cycle Diagnostics",
-      description: "Detect imbalance issues and troubleshoot import cycle problems.",
-      actionLabel: "Run Check",
+      title: t("settings-system.importCycleDiagnostics"),
+      description: t("settings-system.detectImbalanceIssuesAnd"),
+      actionLabel: t("settings-system.runCheck"),
       onAction: () => navigate("/import-cycle-diagnostics"),
       testId: "card-import-cycle",
     },
     {
-      category: "Financials",
+      category: t("settings-system.financials"),
       categoryColor: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
       icon: <PieChart className="h-6 w-6 text-violet-500" />,
       iconBg: "bg-violet-500/10",
-      title: "Net Position Details",
-      description: "View income, expenses, and net position breakdowns by period.",
-      actionLabel: "View Details",
+      title: t("settings-system.netPositionDetails"),
+      description: t("settings-system.viewIncomeExpensesAnd"),
+      actionLabel: t("settings-system.viewDetails"),
       onAction: () => navigate(netPositionPath),
       testId: "card-net-position",
     },
     ...(!isFactory && !isProperties
       ? [
           {
-            category: "Financials",
+            category: t("settings-system.financials"),
             categoryColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
             icon: <Layers3 className="h-6 w-6 text-blue-500" />,
             iconBg: "bg-blue-500/10",
-            title: "Group Net Position",
-            description:
-              "Combine What We Have, What We Owe, and Net Position across active ERP and Properties companies. Factory and Supplier Partner companies are excluded.",
-            actionLabel: "View Group",
+            title: t("settings-system.groupNetPosition"),
+            description: t("settings-system.combineWhatWeHave"),
+            actionLabel: t("settings-system.viewGroup"),
             onAction: () => setGroupNetPositionOpen(true),
             testId: "card-group-net-position",
           } satisfies ToolCard,
@@ -124,29 +160,38 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
       <div className="space-y-4">
         <MaintenanceHeading />
         <div>
-          <SharedSectionHeading>System Tools</SharedSectionHeading>
+          <SharedSectionHeading>{t("settings-system.systemTools")}</SharedSectionHeading>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Recovery, diagnostics, and financial insights for{" "}
-            <span className="font-medium text-foreground">{selectedCompany?.name || "the current company"}</span>.
+            {tNode("settings-system.recoveryDiagnosticsAndFinancia", {
+              name: (
+                <span className="font-medium text-foreground">
+                  {selectedCompany?.name || t("settings-system.theCurrentCompany")}
+                </span>
+              ),
+            })}
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
-          Access and actions are filtered by your role.
+          {t("settings-system.accessAndActionsAre")}
         </div>
       </div>
       <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">
         <div className="rounded-xl border border-border/60 bg-background/70 p-3">
           <p className="text-2xl font-semibold tabular-nums">{visibleCards.length}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Tools</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("settings-system.tools")}</p>
         </div>
         <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-          <p className="text-2xl font-semibold">{isDev ? "Developer" : "Admin"}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Access</p>
+          <p className="text-2xl font-semibold">
+            {isDev ? t("settings-system.developer") : t("settings-system.admin")}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("settings-system.access")}</p>
         </div>
         <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-          <p className="text-2xl font-semibold">{isFactory ? "Factory" : isProperties ? "Properties" : "ERP"}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Workspace</p>
+          <p className="text-2xl font-semibold">
+            {isFactory ? t("settings-system.factory") : isProperties ? t("settings-system.properties") : "ERP"}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("settings-system.workspace")}</p>
         </div>
       </div>
     </div>
@@ -160,9 +205,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
 
       <div className="flex items-start gap-3 rounded-xl border border-warning-soft-border bg-warning-soft px-4 py-3 text-sm text-muted-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning-soft-foreground" />
-        <span>
-          These tools can affect company records or financial views. Review the impact before confirming changes.
-        </span>
+        <span>{t("settings-system.theseToolsCanAffect")}</span>
       </div>
 
       <OwnerSystemDiagnosticsPanel role={currentUser?.role} companyId={selectedCompany?.id} />
@@ -179,9 +222,9 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
         <section className="space-y-4">
           <SectionHeading
             icon={Building2}
-            eyebrow="Configuration"
-            title="Global settings"
-            description="Keep cross-company reporting preferences in one place."
+            eyebrow={t("settings-system.configuration")}
+            title={t("settings-system.globalSettings")}
+            description={t("settings-system.keepCrossCompanyReporting")}
           />
           <Card className="overflow-hidden border-border/70 bg-card/80 shadow-xs">
             <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
@@ -190,9 +233,9 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
                   <Building2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold tracking-tight">Master parent company</h4>
+                  <h4 className="text-sm font-semibold tracking-tight">{t("settings-system.masterParentCompany")}</h4>
                   <p className="mt-1 max-w-xl text-sm leading-5 text-muted-foreground">
-                    The primary company used for net position reporting.
+                    {t("settings-system.thePrimaryCompanyUsed")}
                   </p>
                 </div>
               </div>
@@ -202,14 +245,14 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
                   onValueChange={(val) => setParentCompanyMutation.mutate(val === "none" ? null : parseInt(val))}
                 >
                   <SelectTrigger
-                    aria-label="Master parent company"
+                    aria-label={t("settings-system.masterParentCompany")}
                     className="w-full"
                     data-testid="select-parent-company"
                   >
-                    <SelectValue placeholder="No parent company set" />
+                    <SelectValue placeholder={t("settings-system.noParentCompanySet")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">None (Disabled)</SelectItem>
+                    <SelectItem value="none">{t("settings-system.noneDisabled")}</SelectItem>
                     {companies.map((c) => (
                       <SelectItem key={c.id} value={c.id.toString()}>
                         {c.name}
@@ -228,32 +271,12 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
         <section className="space-y-4">
           <SectionHeading
             icon={Wrench}
-            eyebrow="Developer only"
-            title="Advanced maintenance"
-            description="High-impact maintenance actions are kept separate from everyday diagnostics."
+            eyebrow={t("settings-system.developerOnly")}
+            title={t("settings-system.advancedMaintenance")}
+            description={t("settings-system.highImpactMaintenanceActions")}
           />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Card className="group overflow-hidden border-destructive/20 bg-card/80 shadow-xs transition-all hover:-translate-y-0.5 hover:border-destructive/40 hover:shadow-md">
-              <CardContent className="flex h-full flex-col p-5 sm:p-6">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
-                  <Trash2 className="h-5 w-5" />
-                </div>
-                <div className="mt-4 flex-1">
-                  <h4 className="text-base font-semibold tracking-tight">Reset company data</h4>
-                  <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                    Clear vouchers and entries for a company while preserving master data.
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="mt-5 h-10 w-full border-destructive/30 hover:bg-destructive/5"
-                  onClick={() => setIsResetDataDialogOpen(true)}
-                >
-                  Reset Data
-                </Button>
-              </CardContent>
-            </Card>
+            <ResetCompanyDataCard setIsResetDataDialogOpen={setIsResetDataDialogOpen} />
 
             <Card className="group overflow-hidden border-border/70 bg-card/80 shadow-xs transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
               <CardContent className="flex h-full flex-col p-5 sm:p-6">
@@ -261,9 +284,9 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
                   <Eraser className="h-5 w-5" />
                 </div>
                 <div className="mt-4 flex-1">
-                  <h4 className="text-base font-semibold tracking-tight">Clean empty accounts</h4>
+                  <h4 className="text-base font-semibold tracking-tight">{t("settings-system.cleanEmptyAccounts2")}</h4>
                   <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                    Review and remove ledger accounts that have no transactions.
+                    {t("settings-system.reviewAndRemoveLedger")}
                   </p>
                 </div>
                 <Button
@@ -272,7 +295,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
                   className="mt-5 h-10 w-full"
                   onClick={() => setEmptyAccountsOpen(true)}
                 >
-                  Clean Accounts
+                  {t("settings-system.cleanAccounts")}
                 </Button>
               </CardContent>
             </Card>
@@ -295,13 +318,14 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
 }
 
 function MaintenanceHeading() {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
         <Wrench className="h-5 w-5" />
       </div>
       <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs">
-        Admin tools
+        {t("settings-system.adminTools")}
       </Badge>
     </div>
   );

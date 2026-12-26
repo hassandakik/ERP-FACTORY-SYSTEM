@@ -5,6 +5,8 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { avatarStyles } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
 import type { BonusSheetWorker } from "@/pages/factory/productiontargets/ProductionBonusWeeklySheetLinkedDailyProgressHelpers";
 import type { useProductionBonusWeeklySheetState } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function ProductionBonusWeeklySheetTeamCell({
   members,
@@ -27,6 +29,7 @@ export function ProductionBonusWeeklySheetTeamCell({
   manualAmounts: Record<number, string>;
   onAmountChange: ((workerId: number, amount: string) => void) | undefined;
 }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <th
       scope="row"
@@ -42,7 +45,7 @@ export function ProductionBonusWeeklySheetTeamCell({
         {members.length > 1 && (
           <div className="flex items-center gap-1.5 border-b border-violet-500/25 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-700 dark:text-violet-300">
             <UsersRound className="h-3.5 w-3.5" aria-hidden="true" />
-            Linked team · {members.length} workers
+            {mtNode("factory-production.linkedTeamWorkers", { count: members.length })}
           </div>
         )}
         {members.map((member, memberIndex) => {
@@ -51,9 +54,9 @@ export function ProductionBonusWeeklySheetTeamCell({
           const memberState = () => {
             if (eligible) return t("ready");
             if (member.paidDays) return t("paidStatus");
-            if (member.weeklyProjected) return "Bonus projected";
-            if (member.weeklyApproved) return "Bonus approved";
-            if (member.weeklyDays) return "Weekly bonus";
+            if (member.weeklyProjected) return mt("factory-production.bonusProjected");
+            if (member.weeklyApproved) return mt("factory-production.bonusApproved");
+            if (member.weeklyDays) return mt("factory-production.weeklyBonus");
             if (member.needsSetup) return t("needsSetup");
             if (member.blockedDays) return t("needsReview");
             return t("sheetNoExtra");
@@ -87,7 +90,7 @@ export function ProductionBonusWeeklySheetTeamCell({
                   type="button"
                   dir="auto"
                   disabled={!eligible}
-                  aria-label={"Select " + member.workerName}
+                  aria-label={mt("factory-production.select", { workerName: String(member.workerName) })}
                   onClick={() => onToggle(member.workerId, !selected.includes(member.workerId))}
                   className="block max-w-[15rem] break-words text-start text-sm font-semibold hover:underline disabled:cursor-not-allowed disabled:no-underline"
                 >
@@ -95,7 +98,7 @@ export function ProductionBonusWeeklySheetTeamCell({
                 </button>
                 {memberIndex > 0 && (
                   <span className="block text-xs font-semibold text-violet-700 dark:text-violet-300" dir="auto">
-                    Linked to {members[0].workerName}
+                    {mtNode("factory-production.linkedTo", { workerName: members[0].workerName })}
                   </span>
                 )}
                 <span
@@ -104,21 +107,19 @@ export function ProductionBonusWeeklySheetTeamCell({
                     weeklyActivityClass(member)
                   }
                 >
-                  {alreadyPaidManually ? "Manual paid" : manualMode ? "Enter manual payment" : memberState()}
+                  {alreadyPaidManually
+                    ? mt("factory-production.manualPaid")
+                    : manualMode
+                      ? mt("factory-production.enterManualPayment")
+                      : memberState()}
                 </span>
                 {manualMode && selected.includes(member.workerId) && !alreadyPaidManually && (
                   <label className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-foreground">
-                    <span className="shrink-0">Pay $</span>
-                    <NumericInput
-                      min="0.01"
-                      max="1000000"
-                      step="0.01"
-                      inputMode="decimal"
-                      aria-label={"Manual bonus USD for " + member.workerName}
-                      placeholder="0.00"
-                      className="h-10 w-[112px] text-sm tabular-nums"
-                      value={manualAmounts[member.workerId] ?? ""}
-                      onChange={(event) => onAmountChange?.(member.workerId, event.target.value)}
+                    <span className="shrink-0">{mt("factory-production.pay")}</span>
+                    <ManualBonusUsdForSection
+                      member={member}
+                      manualAmounts={manualAmounts}
+                      onAmountChange={onAmountChange}
                     />
                   </label>
                 )}
@@ -139,10 +140,35 @@ function weeklyActivityClass(member: BonusSheetWorker) {
 
 function bonusStatusLabel(alreadyPaidManually: boolean, eligible: boolean, member: BonusSheetWorker) {
   return alreadyPaidManually
-    ? "Manual bonus already paid for this week"
+    ? factoryProductionText("factory-production.manualBonusAlreadyPaid")
     : !eligible && (member.weeklyProjected || member.weeklyApproved || member.weeklyDays)
-      ? "Weekly flat bonuses are handled in the Weekly Bonus Review & Pay section below"
+      ? factoryProductionText("factory-production.weeklyFlatBonusesAre")
       : !eligible
-        ? "No approved or payable daily bonus for this worker"
+        ? factoryProductionText("factory-production.noApprovedOrPayable")
         : undefined;
+}
+
+function ManualBonusUsdForSection({
+  member,
+  manualAmounts,
+  onAmountChange,
+}: {
+  member: BonusSheetWorker;
+  manualAmounts: Record<number, string>;
+  onAmountChange: ((workerId: number, amount: string) => void) | undefined;
+}) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <NumericInput
+      min="0.01"
+      max="1000000"
+      step="0.01"
+      inputMode="decimal"
+      aria-label={mt("factory-production.manualBonusUsdFor", { workerName: String(member.workerName) })}
+      placeholder="0.00"
+      className="h-10 w-[112px] text-sm tabular-nums"
+      value={manualAmounts[member.workerId] ?? ""}
+      onChange={(event) => onAmountChange?.(member.workerId, event.target.value)}
+    />
+  );
 }

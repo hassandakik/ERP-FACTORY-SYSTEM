@@ -1,22 +1,25 @@
 // Statement and book balances grid of the cash/bank reconciliation page.
 import { fmt } from "./CashBankReconciliationTypes";
 import type { useCashBankReconciliationState } from "./useCashBankReconciliationState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { cashBankReconciliationCatalog } from "@/i18n/catalog/cash-bank-reconciliation";
 
 type ReconciliationDetail = NonNullable<ReturnType<typeof useCashBankReconciliationState>["detail"]["data"]>;
 
 export function CashBankReconciliationBalanceGrid({ balances }: { balances: ReconciliationDetail["balances"] }) {
+  const { t } = useModuleTranslation(cashBankReconciliationCatalog);
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
       {(
         [
-          ["Statement opening", balances.statementOpening],
-          ["Statement closing", balances.statementClosing],
-          ["Ledger opening at period start", balances.bookOpening],
-          ["Ledger closing at period end", balances.bookClosing],
-          ["Outstanding book movements", balances.unclearedBook],
-          ["Unmatched statement movements", balances.unmatchedStatement],
-          ["Adjusted book balance", balances.adjustedBook],
-          ["Unexplained residual", balances.residual],
+          [t("cash-bank-reconciliation.statementOpening"), balances.statementOpening],
+          [t("cash-bank-reconciliation.statementClosing"), balances.statementClosing],
+          [t("cash-bank-reconciliation.ledgerOpeningAtPeriod"), balances.bookOpening],
+          [t("cash-bank-reconciliation.ledgerClosingAtPeriod"), balances.bookClosing],
+          [t("cash-bank-reconciliation.outstandingBookMovements"), balances.unclearedBook],
+          [t("cash-bank-reconciliation.unmatchedStatementMovements"), balances.unmatchedStatement],
+          [t("cash-bank-reconciliation.adjustedBookBalance"), balances.adjustedBook],
+          [t("cash-bank-reconciliation.unexplainedResidual"), balances.residual],
         ] as Array<[string, string | null]>
       ).map(([label, value]) => (
         <div key={label}>

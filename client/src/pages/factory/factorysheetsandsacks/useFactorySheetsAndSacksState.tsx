@@ -1,8 +1,8 @@
 // Extracted from ./FactorySheetsAndSacks.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { TYPE_LABELS } from "./utils";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -21,19 +21,62 @@ const SHEETS_TABS = ["stock", "movements"] as const;
 type SheetsTab = (typeof SHEETS_TABS)[number];
 import type { RouteComponentProps } from "wouter";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 /** Routed standalone (receives route props) or embedded as a hub tab panel. */
 export type EmbeddablePageProps = { embedded?: boolean } & Partial<RouteComponentProps>;
 
 // Presentation preferences only. The data model, financial calculations, and stock APIs are unchanged.
 export const OPTIONAL_COLUMNS = [
-  { key: "type", label: "Type" },
-  { key: "size", label: "Size / Weight" },
-  { key: "packs", label: "Qty (packs)" },
-  { key: "perPack", label: "# / Pack" },
-  { key: "pieces", label: "Total Pcs" },
-  { key: "price", label: "Price / Pc" },
-  { key: "value", label: "Total Value" },
-  { key: "notes", label: "Notes" },
+  {
+    key: "type",
+    get label() {
+      return factoryStockText("factory-stock.type");
+    },
+  },
+  {
+    key: "size",
+    get label() {
+      return factoryStockText("factory-stock.sizeWeight");
+    },
+  },
+  {
+    key: "packs",
+    get label() {
+      return factoryStockText("factory-stock.qtyPacks");
+    },
+  },
+  {
+    key: "perPack",
+    get label() {
+      return factoryStockText("factory-stock.pack");
+    },
+  },
+  {
+    key: "pieces",
+    get label() {
+      return factoryStockText("factory-stock.totalPcs");
+    },
+  },
+  {
+    key: "price",
+    get label() {
+      return factoryStockText("factory-stock.pricePc");
+    },
+  },
+  {
+    key: "value",
+    get label() {
+      return factoryStockText("factory-stock.totalValue");
+    },
+  },
+  {
+    key: "notes",
+    get label() {
+      return factoryStockText("factory-stock.notes");
+    },
+  },
 ] as const;
 
 type OptionalColumn = (typeof OPTIONAL_COLUMNS)[number]["key"];
@@ -49,6 +92,7 @@ function csvCell(value: string | number | null | undefined) {
 }
 
 export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePageProps) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
@@ -128,10 +172,10 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
     mutationFn: (id: number) => apiRequest("DELETE", `/api/factory/sheets-sacks/${id}`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] });
-      toast({ title: "Item deleted" });
+      toast({ title: t("factory-stock.itemDeleted") });
       setDeleteItem(null);
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.deleteFailed") }),
   });
 
   const filtered = useMemo(() => {
@@ -187,19 +231,19 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
     const rows = selected.length ? selected : filtered;
     const columns: Array<{ key: string; label: string; value: (item: SheetsAndSacksItem) => string | number | null }> =
       [
-        { key: "name", label: "Name", value: (item) => item.name },
-        { key: "type", label: "Type", value: (item) => item.type },
-        { key: "size", label: "Size / Weight", value: (item) => item.size },
-        { key: "packs", label: "Qty (packs)", value: (item) => item.packQty },
-        { key: "perPack", label: "# / Pack", value: (item) => item.pcsPerPack },
-        { key: "pieces", label: "Total Pcs", value: (item) => item.quantity },
-        { key: "price", label: "Price / Pc", value: (item) => item.unitPrice },
+        { key: "name", label: t("factory-stock.name"), value: (item) => item.name },
+        { key: "type", label: t("factory-stock.type"), value: (item) => TYPE_LABELS[item.type] ?? item.type },
+        { key: "size", label: t("factory-stock.sizeWeight"), value: (item) => item.size },
+        { key: "packs", label: t("factory-stock.qtyPacks"), value: (item) => item.packQty },
+        { key: "perPack", label: t("factory-stock.pack"), value: (item) => item.pcsPerPack },
+        { key: "pieces", label: t("factory-stock.totalPcs"), value: (item) => item.quantity },
+        { key: "price", label: t("factory-stock.pricePc"), value: (item) => item.unitPrice },
         {
           key: "value",
-          label: "Total Value",
+          label: t("factory-stock.totalValue"),
           value: (item) => Number(item.quantity || 0) * Number(item.unitPrice || 0),
         },
-        { key: "notes", label: "Notes", value: (item) => item.notes },
+        { key: "notes", label: t("factory-stock.notes"), value: (item) => item.notes },
       ];
     const shown = columns.filter((column) => column.key === "name" || columnVisible(column.key as OptionalColumn));
     const csv = [
@@ -223,19 +267,11 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
             : "bg-muted text-muted-foreground"
       }
     >
-      {type}
+      {TYPE_LABELS[type] ?? type}
     </Badge>
   );
 
-  const addItemButton = (
-    <Button
-      onClick={() => setShowAddDialog(true)}
-      data-testid="button-add-item"
-      className="h-10 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-blue-700 "
-    >
-      <Plus className="me-2 h-4 w-4" /> Add Item
-    </Button>
-  );
+  const addItemButton = <AddItemButton setShowAddDialog={setShowAddDialog} />;
   return {
     addItemButton,
     allVisibleSelected,
@@ -278,4 +314,17 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
     typeBadge,
     typeFilter,
   };
+}
+
+function AddItemButton({ setShowAddDialog }: { setShowAddDialog: Dispatch<SetStateAction<boolean>> }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <Button
+      onClick={() => setShowAddDialog(true)}
+      data-testid="button-add-item"
+      className="h-10 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-blue-700 "
+    >
+      <Plus className="me-2 h-4 w-4" /> {t("factory-stock.addItem")}
+    </Button>
+  );
 }

@@ -1,10 +1,8 @@
 // Extracted from ./InlineRoleEditorView.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { Company, LedgerAccount, Location } from "@shared/schema";
 import {
@@ -16,6 +14,8 @@ import {
 } from "./InlineRoleEditorROLE_PRESETS";
 import { applyEditingRole, resetRoleForm, saveRoleAssignment, type RoleSaveInput } from "./inlineRoleEditorForm";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
 
 function useRoleFormState(activeCompanyId: number, companies: Company[]) {
   const [companyId, setCompanyId] = useState<number>(activeCompanyId || companies[0]?.id || 0);
@@ -76,7 +76,7 @@ function useRolePosLookups(companyId: number, isPOS: boolean) {
     queryFn: async () => {
       if (!companyId) return [];
       const res = await fetch(`/api/locations?companyId=${companyId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch locations");
+      if (!res.ok) throw new Error(settingsUsersText("settings-users.failedToFetchLocations"));
       return res.json();
     },
     enabled: !!companyId && isPOS,
@@ -87,7 +87,7 @@ function useRolePosLookups(companyId: number, isPOS: boolean) {
     queryFn: async () => {
       if (!companyId) return [];
       const res = await fetch(`/api/ledger-accounts?companyId=${companyId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch ledger accounts");
+      if (!res.ok) throw new Error(settingsUsersText("settings-users.failedToFetchLedger"));
       return res.json();
     },
     enabled: !!companyId && isPOS,
@@ -156,21 +156,17 @@ function useRoleFormSync(
   ]);
 }
 
-function useSaveRoleMutation(
-  input: RoleSaveInput,
-  { onSaved, toast }: { onSaved: () => void; toast: ReturnType<typeof useToast>["toast"] }
-) {
+function useSaveRoleMutation(input: RoleSaveInput, { onSaved }: { onSaved: () => void }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const { userId, isEditing } = input;
-  return useMutation({
+  return useSaveAction({
     mutationFn: () => saveRoleAssignment(input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/users/${userId}/company-roles`] });
-      void queryClient.invalidateQueries({ queryKey: [API.user.locationsBulk.path, userId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/my-locations"] });
-      toast({ title: isEditing ? "Role updated" : "Role assigned" });
+    invalidate: [[`/api/users/${userId}/company-roles`], [API.user.locationsBulk.path, userId], ["/api/my-locations"]],
+    success: isEditing ? t("settings-users.roleUpdated") : t("settings-users.roleAssigned"),
+    onSaved: () => {
       onSaved();
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("settings-users.saveFailed"),
   });
 }
 
@@ -180,7 +176,6 @@ export function useInlineRoleEditorState({
   editingRole,
   onSaved,
 }: Pick<InlineRoleEditorProps, "userId" | "companies" | "editingRole" | "onSaved">) {
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string }>({
     queryKey: [API.auth.me.path],
@@ -224,7 +219,7 @@ export function useInlineRoleEditorState({
   const { assignedLocationId, ...formFields } = form;
   const saveMutation = useSaveRoleMutation(
     { ...formFields, assignedLocationId, userId, editingRole, isEditing, isPOS, isTester, isCreateOnly, locations },
-    { onSaved, toast }
+    { onSaved }
   );
   return {
     ...formFields,

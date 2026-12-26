@@ -42,7 +42,7 @@ export function RetailPOSMobileCartBar({
           disabled={!canCompleteSale}
           onClick={onComplete}
           pending={pending}
-          pendingLabel="Completing sale…"
+          pendingLabel={t("pos.completingSale")}
           label={t("pos.retailPOSMobileCartBar.completeSale")}
           showIcon={false}
         />

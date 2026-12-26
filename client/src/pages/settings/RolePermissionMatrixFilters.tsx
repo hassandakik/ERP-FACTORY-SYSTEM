@@ -4,6 +4,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 export type Catalog = { companyId: number; editableRoles: string[]; mode: string; enforced: boolean };
 
@@ -30,12 +32,13 @@ export function RolePermissionMatrixFilters({
   search: string;
   setSearch: Dispatch<SetStateAction<string>>;
 }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   return (
     <div className="grid min-w-0 gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3">
       <label className="grid min-w-0 gap-1.5 text-sm font-medium">
-        Role template
+        {t("settings-users.roleTemplate")}
         <Select value={role} onValueChange={setRole} disabled={!catalog.data}>
-          <SelectTrigger className="h-11" aria-label="Role template">
+          <SelectTrigger className="h-11" aria-label={t("settings-users.roleTemplate")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -48,13 +51,13 @@ export function RolePermissionMatrixFilters({
         </Select>
       </label>
       <label className="grid min-w-0 gap-1.5 text-sm font-medium">
-        Module
+        {t("settings-users.module")}
         <Select value={group} onValueChange={setGroup}>
-          <SelectTrigger className="h-11" aria-label="Module">
+          <SelectTrigger className="h-11" aria-label={t("settings-users.module")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All modules</SelectItem>
+            <SelectItem value="all">{t("settings-users.allModules")}</SelectItem>
             {groups.map((value) => (
               <SelectItem key={value} value={value}>
                 {describeAction(value)}
@@ -64,12 +67,12 @@ export function RolePermissionMatrixFilters({
         </Select>
       </label>
       <label className="grid min-w-0 gap-1.5 text-sm font-medium">
-        Search resources
+        {t("settings-users.searchResources")}
         <SearchField
           value={search}
           onValueChange={setSearch}
-          placeholder="Search module, page, action"
-          aria-label="Search resources"
+          placeholder={t("settings-users.searchModulePageAction")}
+          aria-label={t("settings-users.searchResources")}
         />
       </label>
     </div>

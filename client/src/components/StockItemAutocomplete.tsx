@@ -1,8 +1,10 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, type RefObject } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { searchAny } from "@shared/searchNormalization";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsText, stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 interface StockItem {
   id: number;
@@ -68,10 +70,12 @@ export function StockItemAutocomplete({
   onTab,
   onEnter,
   onSearchChange,
-  placeholder = "Type item name...",
+  placeholder = stockItemsText("stock-items.typeItemName"),
   testId,
   hideDropdown = false,
 }: StockItemAutocompleteProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(stockItemsCatalog);
   const [searchTerm, setSearchTerm] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -120,7 +124,7 @@ export function StockItemAutocomplete({
     }
     const matchesKeyArrowLeftRight = () => e.key === "ArrowLeft" || e.key === "ArrowRight";
     if (matchesKeyArrowLeftRight()) {
-      const resolveNavigate = () => e.key === "ArrowLeft" ? onArrowLeft : onArrowRight;
+      const resolveNavigate = () => (e.key === "ArrowLeft" ? onArrowLeft : onArrowRight);
       const navigate = resolveNavigate();
       if (isOpen || !navigate) return;
       e.preventDefault();
@@ -129,7 +133,7 @@ export function StockItemAutocomplete({
     }
     const isCommitKey = () => e.key === "Enter" || e.key === "Tab";
     if (isCommitKey()) {
-      const resolveFallback = () => e.key === "Enter" ? onEnter : onTab;
+      const resolveFallback = () => (e.key === "Enter" ? onEnter : onTab);
       const fallback = resolveFallback();
       const canSelect = e.key === "Enter" || !!searchTerm;
       const matchesOpenFilteredItemsCan = () => isOpen && filteredItems.length > 0 && canSelect;
@@ -184,27 +188,48 @@ export function StockItemAutocomplete({
       />
 
       {isOpen && filteredItems.length > 0 && !hideDropdown && (
-        <div
-          ref={dropdownRef}
-          role="listbox"
-          className="absolute z-50 w-full mt-1 max-h-60 overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md"
-        >
-          {filteredItems.map((item, index) => (
-            <div
-              key={item.id}
-              className={cn(
-                "px-3 py-2 cursor-pointer hover-elevate",
-                index === selectedIndex && "bg-accent text-accent-foreground"
-              )}
-              onMouseDown={(e) => e.preventDefault()}
-              {...activationProps(() => handleSelect(item), { role: "option" })}
-              aria-selected={index === selectedIndex}
-            >
-              {item.name}
-            </div>
-          ))}
-        </div>
+        <StockItemOptions
+          dropdownRef={dropdownRef}
+          filteredItems={filteredItems}
+          selectedIndex={selectedIndex}
+          handleSelect={handleSelect}
+        />
       )}
+    </div>
+  );
+}
+
+function StockItemOptions({
+  dropdownRef,
+  filteredItems,
+  selectedIndex,
+  handleSelect,
+}: {
+  dropdownRef: RefObject<HTMLDivElement | null>;
+  filteredItems: StockItem[];
+  selectedIndex: number;
+  handleSelect: (item: StockItem) => void;
+}) {
+  return (
+    <div
+      ref={dropdownRef}
+      role="listbox"
+      className="absolute z-50 w-full mt-1 max-h-60 overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md"
+    >
+      {filteredItems.map((item, index) => (
+        <div
+          key={item.id}
+          className={cn(
+            "px-3 py-2 cursor-pointer hover-elevate",
+            index === selectedIndex && "bg-accent text-accent-foreground"
+          )}
+          onMouseDown={(e) => e.preventDefault()}
+          {...activationProps(() => handleSelect(item), { role: "option" })}
+          aria-selected={index === selectedIndex}
+        >
+          {item.name}
+        </div>
+      ))}
     </div>
   );
 }

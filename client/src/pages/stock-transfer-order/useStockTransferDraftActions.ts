@@ -4,6 +4,7 @@ import type { OrderItem } from "../stocktransferorder/types";
 import { DRAFT_KEY } from "../stocktransferorder/utils";
 import type { StockTransferCharge } from "./stockTransferCharges";
 import type { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
+import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 type DraftActionsInput = Pick<
   Awaited<ReturnType<typeof useStockTransferOrderQueries>>,
@@ -58,9 +59,9 @@ export function useStockTransferDraftActions(input: DraftActionsInput) {
         localStorage.removeItem(DRAFT_KEY);
       }
       setHasDraft(false);
-      toast({ title: "Draft restored" });
+      toast({ title: stockTransferOrderText("stock-transfer-order.draftRestored") });
     } catch {
-      toast({ title: "Could not restore draft", variant: "destructive" });
+      toast({ title: stockTransferOrderText("stock-transfer-order.couldNotRestoreDraft"), variant: "destructive" });
     }
   };
 

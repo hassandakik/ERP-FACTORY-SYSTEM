@@ -10,8 +10,16 @@ import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/queryClient";
 import { kinds, read, root, type Kind, type Mode, type Policy, type Readiness } from "./UnifiedAccountingRolloutTypes";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  unifiedAccountingRolloutCatalog,
+  type UnifiedAccountingRolloutMessageKey,
+} from "@/i18n/catalog/unified-accounting-rollout";
+import { doneToast } from "@/lib/errorToast";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useUnifiedAccountingRolloutState() {
+  const { t } = useModuleTranslation(unifiedAccountingRolloutCatalog);
   const [path, go] = useLocation();
   const prefix = path.startsWith("/factory/") ? "/factory" : path.startsWith("/properties/") ? "/properties" : "";
   const { selectedCompany } = useCompany(),
@@ -42,8 +50,9 @@ export function useUnifiedAccountingRolloutState() {
     enabled: !!companyId,
     retry: false,
   });
-  const onError = (error: Error) =>
-    toast({ title: "Release action refused", description: error.message, variant: "destructive" });
+  const onError = saveErrorToast(toast, { title: t("unified-accounting-rollout.releaseActionRefused") });
+  const announce = (...[title, description]: UnifiedAccountingRolloutMessageKey[]) =>
+    toast(doneToast(t(title), t(description)));
   const refresh = async () =>
     Promise.all([
       cache.invalidateQueries({ queryKey: [root + "/readiness"] }),
@@ -51,7 +60,7 @@ export function useUnifiedAccountingRolloutState() {
     ]);
   const addReview = useMutation({
     mutationFn: async () => {
-      if (!readiness.data?.deployedSha) throw new Error("No deployed SHA: full source revision must be available");
+      if (!readiness.data?.deployedSha) throw new Error(t("unified-accounting-rollout.noDeployedShaFull"));
       const response = await apiRequest("POST", root + "/reviews", {
         kind: reviewKind,
         releaseSha: readiness.data.deployedSha,
@@ -61,10 +70,10 @@ export function useUnifiedAccountingRolloutState() {
       return response.json();
     },
     onSuccess: async () => {
-      toast({
-        title: "External evidence record saved",
-        description: "This records human review; it does not independently verify CI or financial amounts",
-      });
+      announce(
+        "unified-accounting-rollout.externalEvidenceRecordSaved",
+        "unified-accounting-rollout.thisRecordsHumanReview"
+      );
       setEvidenceReference("");
       setReviewNotes("");
       await refresh();
@@ -73,13 +82,10 @@ export function useUnifiedAccountingRolloutState() {
   });
   const revoke = useMutation({
     mutationFn: async (id: number) => {
-      const response = await apiRequest("POST", root + "/reviews/" + id + "/revoke", {
-        reason: revokeReason,
-      });
-      return response.json();
+      return (await apiRequest("POST", root + "/reviews/" + id + "/revoke", { reason: revokeReason })).json();
     },
     onSuccess: async () => {
-      toast({ title: "Release review revoked; pilot authorization re-evaluated" });
+      toast({ title: t("unified-accounting-rollout.releaseReviewRevokedPilot") });
       setRevokeReason("");
       await refresh();
     },
@@ -95,10 +101,10 @@ export function useUnifiedAccountingRolloutState() {
       return response.json();
     },
     onSuccess: async () => {
-      toast({
-        title: "Accounting release policy updated",
-        description: "No voucher postings, currency changes or inventory cutover were activated",
-      });
+      announce(
+        "unified-accounting-rollout.accountingReleasePolicyUpdated",
+        "unified-accounting-rollout.noVoucherPostingsCurrency"
+      );
       setPolicyReason("");
       setConfirmation("");
       await refresh();
@@ -170,12 +176,13 @@ export function UnifiedAccountingRolloutSection({
   ReturnType<typeof useUnifiedAccountingRolloutState>,
   "evidenceReference" | "reviewKind" | "reviewNotes" | "setEvidenceReference" | "setReviewKind" | "setReviewNotes"
 >) {
+  const { t } = useModuleTranslation(unifiedAccountingRolloutCatalog);
   return (
     <div className="grid sm:grid-cols-3 gap-3">
       <div>
-        <Label>Review capacity</Label>
+        <Label>{t("unified-accounting-rollout.reviewCapacity")}</Label>
         <Select value={reviewKind} onValueChange={(value) => setReviewKind(value as Kind)}>
-          <SelectTrigger className="h-10 w-full" aria-label="Review capacity">
+          <SelectTrigger className="h-10 w-full" aria-label={t("unified-accounting-rollout.reviewCapacity")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -189,17 +196,17 @@ export function UnifiedAccountingRolloutSection({
       </div>
       <LabelledInput
         wrapperClassName="sm:col-span-2"
-        label="Evidence reference (CI run, audit or PR)"
+        label={t("unified-accounting-rollout.evidenceReferenceCiRun")}
         value={evidenceReference}
         onChange={(e) => setEvidenceReference(e.target.value)}
-        placeholder="Link or full traceable release evidence identifier"
+        placeholder={t("unified-accounting-rollout.linkOrFullTraceable")}
       />
       <LabelledInput
         wrapperClassName="sm:col-span-3"
-        label="What was independently reviewed?"
+        label={t("unified-accounting-rollout.whatWasIndependentlyReviewed")}
         value={reviewNotes}
         onChange={(e) => setReviewNotes(e.target.value)}
-        placeholder="Summarize actual checks and unresolved exceptions"
+        placeholder={t("unified-accounting-rollout.summarizeActualChecksAnd")}
       />
     </div>
   );

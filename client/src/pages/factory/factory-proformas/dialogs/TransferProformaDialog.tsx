@@ -10,6 +10,8 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
 import { requiredChoice } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type FactoryProformasModel = ReturnType<typeof useFactoryProformasModel>;
 
@@ -28,6 +30,7 @@ export function TransferProformaDialog({
   transferProforma: FactoryProformasModel["transferProforma"];
   transferProformaMutation: FactoryProformasModel["transferProformaMutation"];
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const form = useFormDialogForm(transferSchema, { targetCustomerId: "" });
   return (
     <FormDialog
@@ -39,13 +42,8 @@ export function TransferProformaDialog({
         }
       }}
       form={form}
-      title="Transfer Proforma"
-      description={
-        <>
-          Move <strong>{transferProforma?.name}</strong> to a different customer. All lines and reservations will be
-          moved with it.
-        </>
-      }
+      title={t("factory-sales.transferProforma")}
+      description={<>{tNode("factory-sales.moveToADifferent", { name: <strong>{transferProforma?.name}</strong> })}</>}
       onSubmit={async (values) => {
         if (!transferProforma) return;
         await transferProformaMutation.mutateAsync({
@@ -54,15 +52,15 @@ export function TransferProformaDialog({
         });
       }}
       pending={transferProformaMutation.isPending}
-      pendingLabel="Transferring..."
-      submitLabel="Transfer"
+      pendingLabel={t("factory-sales.transferring")}
+      submitLabel={t("factory-sales.transfer")}
       otherErrors="caller"
       contentClassName="max-w-md"
       submitTestId="button-confirm-transfer"
       cancelTestId="button-cancel-transfer"
     >
       <div>
-        <p className="text-sm font-medium mb-1">Current Customer</p>
+        <p className="text-sm font-medium mb-1">{t("factory-sales.currentCustomer")}</p>
         <p className="text-sm text-muted-foreground">
           {customers.find((c: Customer) => c.id === transferProforma?.customerId)?.legalName ?? "—"}
         </p>
@@ -70,10 +68,10 @@ export function TransferProformaDialog({
       <FormSelectField
         control={form.control}
         name="targetCustomerId"
-        label="Transfer To"
+        label={t("factory-sales.transferTo")}
         required
         testId="select-transfer-customer"
-        placeholder="Select customer..."
+        placeholder={t("factory-sales.selectCustomer")}
         options={customers
           .filter((c: Customer) => c.id !== transferProforma?.customerId)
           .map((c: Customer) => ({ value: String(c.id), label: c.legalName }))}

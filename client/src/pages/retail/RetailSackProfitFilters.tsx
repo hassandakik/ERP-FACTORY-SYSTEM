@@ -229,16 +229,16 @@ function AdditionalFields({ draft, change }: FilterProps) {
         {t("retail.retailSackProfitFilters.itemDateQuantityAndPriceFilters")}
       </summary>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {field("articleCode", "Article code")}
-        {field("category", "Item category")}
-        {field("importFrom", "Import from", "date")}
-        {field("importTo", "Import through", "date")}
-        {field("offloadFrom", "First offload from", "date")}
-        {field("offloadTo", "First offload through", "date")}
-        {field("minQuantity", "Min. remaining quantity", "number", "1")}
-        {field("maxQuantity", "Max. remaining quantity", "number", "1")}
-        {field("minPrice", "Min. intake selling price (USD)", "number", "any")}
-        {field("maxPrice", "Max. intake selling price (USD)", "number", "any")}
+        {field("articleCode", t("retail.articleCode"))}
+        {field("category", t("retail.itemCategory"))}
+        {field("importFrom", t("retail.importFrom"), "date")}
+        {field("importTo", t("retail.importThrough"), "date")}
+        {field("offloadFrom", t("retail.firstOffloadFrom"), "date")}
+        {field("offloadTo", t("retail.firstOffloadThrough"), "date")}
+        {field("minQuantity", t("retail.minRemainingQuantity"), "number", "1")}
+        {field("maxQuantity", t("retail.maxRemainingQuantity"), "number", "1")}
+        {field("minPrice", t("retail.minIntakeSellingPrice"), "number", "any")}
+        {field("maxPrice", t("retail.maxIntakeSellingPrice"), "number", "any")}
       </div>
     </details>
   );

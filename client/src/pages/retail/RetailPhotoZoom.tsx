@@ -135,57 +135,14 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground" aria-live="polite">
-          {position}
-        </span>
-        <div
-          className="flex items-center gap-1.5"
-          role="group"
-          data-date-navigation-ignore=""
-          aria-label={t("retail.retailPhotoZoom.photoZoomControls")}
-        >
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            className="h-10 w-10"
-            onClick={() => stepZoom(-0.5)}
-            disabled={!ready || !zoomed}
-            aria-label={t("retail.retailPhotoZoom.zoomOutPhoto")}
-          >
-            <ZoomOut className="h-4 w-4" />
-          </Button>
-          <span
-            className="min-w-12 text-center text-xs tabular-nums"
-            aria-label={t("retail.retailPhotoZoom.zoomLevel")}
-            aria-live="polite"
-          >
-            {Math.round(bounded.scale * 100)}%
-          </span>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            className="h-10 w-10"
-            onClick={() => stepZoom(0.5)}
-            disabled={!ready || bounded.scale >= MAX_PHOTO_ZOOM}
-            aria-label={t("retail.retailPhotoZoom.zoomInPhoto")}
-          >
-            <ZoomIn className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-10"
-            onClick={() => setView(FIT_PHOTO)}
-            disabled={!ready || !zoomed}
-          >
-            {t("retail.retailPhotoZoom.fitPhoto")}
-          </Button>
-        </div>
-      </div>
+      <PhotoZoomToolbar
+        bounded={bounded}
+        position={position}
+        ready={ready}
+        setView={setView}
+        stepZoom={stepZoom}
+        zoomed={zoomed}
+      />
       <div className="relative h-[min(62dvh,700px)] min-h-0 w-full flex-auto overflow-hidden rounded-xl border border-border/70 bg-muted/20">
         <div
           ref={viewportRef}
@@ -237,7 +194,7 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
         {children}
       </div>
       <p className="shrink-0 text-center text-xs text-muted-foreground">
-        {zoomed ? "Drag to move the photo · Fit photo to reset" : "Scroll or pinch to zoom · Double-click to enlarge"}
+        {zoomed ? t("retail.dragToMoveThe") : t("retail.scrollOrPinchTo")}
       </p>
     </>
   );
@@ -249,3 +206,74 @@ const panSteps = new Map<string, [number, number]>([
   ["ArrowUp", [0, 64]],
   ["ArrowDown", [0, -64]],
 ]);
+
+function PhotoZoomToolbar({
+  bounded,
+  position,
+  ready,
+  setView,
+  stepZoom,
+  zoomed,
+}: {
+  bounded: { scale: number };
+  position: string;
+  ready: boolean;
+  setView: (view: typeof FIT_PHOTO) => void;
+  stepZoom: (amount: number) => void;
+  zoomed: boolean;
+}) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+      <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground" aria-live="polite">
+        {position}
+      </span>
+      <div
+        className="flex items-center gap-1.5"
+        role="group"
+        data-date-navigation-ignore=""
+        aria-label={t("retail.retailPhotoZoom.photoZoomControls")}
+      >
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          className="h-10 w-10"
+          onClick={() => stepZoom(-0.5)}
+          disabled={!ready || !zoomed}
+          aria-label={t("retail.retailPhotoZoom.zoomOutPhoto")}
+        >
+          <ZoomOut className="h-4 w-4" />
+        </Button>
+        <span
+          className="min-w-12 text-center text-xs tabular-nums"
+          aria-label={t("retail.retailPhotoZoom.zoomLevel")}
+          aria-live="polite"
+        >
+          {Math.round(bounded.scale * 100)}%
+        </span>
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          className="h-10 w-10"
+          onClick={() => stepZoom(0.5)}
+          disabled={!ready || bounded.scale >= MAX_PHOTO_ZOOM}
+          aria-label={t("retail.retailPhotoZoom.zoomInPhoto")}
+        >
+          <ZoomIn className="h-4 w-4" />
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-10"
+          onClick={() => setView(FIT_PHOTO)}
+          disabled={!ready || !zoomed}
+        >
+          {t("retail.retailPhotoZoom.fitPhoto")}
+        </Button>
+      </div>
+    </div>
+  );
+}

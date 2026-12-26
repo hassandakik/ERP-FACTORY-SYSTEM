@@ -24,6 +24,8 @@ import {
   type AdvancesModel,
   type AmountDueRecord,
 } from "./BulkAdvanceWorkerAmountsTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function BulkAdvanceDialog({
   bulkAmounts,
@@ -52,6 +54,7 @@ export function BulkAdvanceDialog({
   workers: AdvancesModel["workers"];
   keyOf: AdvancesModel["keyOf"];
 }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { data: amountDue = {} } = useQuery<AmountDueRecord>({
     queryKey: keyOf("/api/factory/workers/amount-due"),
     queryFn: async () => {
@@ -82,49 +85,43 @@ export function BulkAdvanceDialog({
     >
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Bulk Advance</DialogTitle>
-          <DialogDescription>Record advances for multiple workers at once</DialogDescription>
+          <DialogTitle>{t("factory-payroll.bulkAdvance")}</DialogTitle>
+          <DialogDescription>{t("factory-payroll.recordAdvancesForMultiple")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           {/* Shared fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <BulkAdvanceDateField bulkForm={bulkForm} setBulkForm={setBulkForm} />
             <div className="space-y-2">
-              <Label>Cash Account</Label>
+              <Label>{t("factory-payroll.cashAccount")}</Label>
               <UnifiedAccountPicker
                 options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
                 value={bulkForm.cashAccountId}
                 onChange={(v) => setBulkForm((p) => ({ ...p, cashAccountId: v }))}
-                placeholder={"Optional"}
+                placeholder={t("factory-payroll.optional2")}
                 testId={"select-bulk-cash-account"}
               />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Repayment Type</Label>
+              <Label>{t("factory-payroll.repaymentType")}</Label>
               <Select
                 value={bulkForm.repaymentType}
                 onValueChange={(v) => setBulkForm((p) => ({ ...p, repaymentType: v }))}
               >
-                <SelectTrigger aria-label="Repayment Type" data-testid="select-bulk-repayment-type">
+                <SelectTrigger aria-label={t("factory-payroll.repaymentType")} data-testid="select-bulk-repayment-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="salary_deduction">Deduct from Salary</SelectItem>
-                  <SelectItem value="manual_repayment">Manual Repayment (Loan)</SelectItem>
+                  <SelectItem value="salary_deduction">{t("factory-payroll.deductFromSalary")}</SelectItem>
+                  <SelectItem value="manual_repayment">{t("factory-payroll.manualRepaymentLoan")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="bulk-advance-notes">Notes</Label>
-              <Input
-                id="bulk-advance-notes"
-                placeholder="Optional notes for all"
-                value={bulkForm.notes}
-                onChange={(e) => setBulkForm((p) => ({ ...p, notes: e.target.value }))}
-                data-testid="input-bulk-notes"
-              />
+              <Label htmlFor="bulk-advance-notes">{t("factory-payroll.notes")}</Label>
+              <OptionalNotesForAll2Section bulkForm={bulkForm} setBulkForm={setBulkForm} />
             </div>
           </div>
 
@@ -141,7 +138,7 @@ export function BulkAdvanceDialog({
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={close} data-testid="button-cancel-bulk-advance">
-            Cancel
+            {t("factory-payroll.cancel")}
           </Button>
           <Button
             onClick={() => bulkMutation.mutate()}
@@ -161,13 +158,33 @@ export function BulkAdvanceDialog({
   );
 }
 
+function OptionalNotesForAll2Section({
+  bulkForm,
+  setBulkForm,
+}: {
+  bulkForm: AdvancesModel["bulkForm"];
+  setBulkForm: AdvancesModel["setBulkForm"];
+}) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <Input
+      id="bulk-advance-notes"
+      placeholder={t("factory-payroll.optionalNotesForAll2")}
+      value={bulkForm.notes}
+      onChange={(e) => setBulkForm((p) => ({ ...p, notes: e.target.value }))}
+      data-testid="input-bulk-notes"
+    />
+  );
+}
+
 function BulkAdvanceDateField({
   bulkForm,
   setBulkForm,
 }: Pick<Parameters<typeof BulkAdvanceDialog>[0], "bulkForm" | "setBulkForm">) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="space-y-2">
-      <Label htmlFor="bulk-advance-date">Date</Label>
+      <Label htmlFor="bulk-advance-date">{t("factory-payroll.date")}</Label>
       <Input
         id="bulk-advance-date"
         type="date"

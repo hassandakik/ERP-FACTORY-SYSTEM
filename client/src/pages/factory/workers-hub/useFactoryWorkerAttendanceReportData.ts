@@ -13,6 +13,8 @@ import type { AttendanceFilter, AttendanceReportData, DateMode } from "../factor
 import { isoMonthEnd, isoMonthStart, isoToday, isoYesterday } from "../factoryworkerattendancereport/utils";
 import { type AttendanceAdminCredentials, canSkipAttendanceApproval } from "../factoryattendance/attendanceEditPolicy";
 import { useToast } from "@/hooks/use-toast";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 type AttendanceReportRecord = { workerId: number; attendanceDate: string; status: string };
 
@@ -22,6 +24,7 @@ type AttendanceReportSavePayload = {
 };
 
 export function useFactoryWorkerAttendanceReportData() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const qc = useQueryClient();
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
@@ -63,14 +66,7 @@ export function useFactoryWorkerAttendanceReportData() {
 
   const { data, isLoading, isError, error, refetch } = useQuery<AttendanceReportData>({
     queryKey,
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/workers/attendance-report?startDate=${startDate}&endDate=${endDate}`, {
-        credentials: "include",
-        cache: "no-store",
-        headers: { Accept: "application/json" },
-      });
-      return readAttendanceReportResponse(res);
-    },
+    queryFn: createQueryFn({ startDate, endDate }),
     enabled: dateRangeError === null,
     // A proxy 502/503 can be transient. Do not retry denied, missing or malformed responses.
     retry: (failureCount, requestError) =>
@@ -142,8 +138,8 @@ export function useFactoryWorkerAttendanceReportData() {
         });
       }
       toast({
-        title: "Attendance was not saved",
-        description: error.message || "The attendance change was rejected. Please try again.",
+        title: t("factory-staff.attendanceWasNotSaved"),
+        description: error.message || t("factory-staff.theAttendanceChangeWas"),
         variant: "destructive",
       });
       void qc.invalidateQueries({ queryKey: ["/api/factory/workers/attendance-report"] });
@@ -181,5 +177,16 @@ export function useFactoryWorkerAttendanceReportData() {
     error,
     refetch,
     saveMutation,
+  };
+}
+
+function createQueryFn({ startDate, endDate }: { startDate: string; endDate: string }) {
+  return async () => {
+    const res = await fetch(`/api/factory/workers/attendance-report?startDate=${startDate}&endDate=${endDate}`, {
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+    return readAttendanceReportResponse(res);
   };
 }

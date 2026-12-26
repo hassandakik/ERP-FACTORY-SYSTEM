@@ -1,11 +1,10 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { germanGoodsBaleBannerForCompany } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -176,45 +175,42 @@ export function useBaleProductsState(catalogView?: CatalogView) {
   const selectedActiveIds = Array.from(selectedIds).filter((id) => activeProducts?.some((p) => p.id === id));
   const selectedHiddenIds = Array.from(selectedIds).filter((id) => hiddenProducts?.some((p) => p.id === id));
 
-  const createCategoryMutation = useMutation({
+  const createCategoryMutation = useSaveAction({
     mutationFn: async (name: string) => {
       const response = await modeApiRequest("POST", API.factory.categories.path, { name });
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
+    invalidate: [[API.factory.categories.path]],
+    success: t("baleproducts.categoryCreated"),
+    onSaved: () => {
       setNewCategoryName("");
-      toast({ title: t("baleproducts.categoryCreated") });
     },
-    onError: saveErrorToast(toast, { title: t("baleproducts.saveFailed") }),
+    errorTitle: t("baleproducts.saveFailed"),
   });
 
-  const updateCategoryMutation = useMutation({
+  const updateCategoryMutation = useSaveAction({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("PATCH", `/api/factory/categories/${id}`, { name });
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+    invalidate: [[API.factory.categories.path], [API.factory.baleProducts.path]],
+    success: t("baleproducts.categoryUpdated"),
+    onSaved: () => {
       setEditingCategory(null);
-      toast({ title: t("baleproducts.categoryUpdated") });
     },
-    onError: saveErrorToast(toast, { title: t("baleproducts.updateFailed") }),
+    errorTitle: t("baleproducts.updateFailed"),
   });
 
-  const deleteCategoryMutation = useMutation({
+  const deleteCategoryMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("DELETE", `/api/factory/categories/${id}`);
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
-      toast({ title: t("baleproducts.categoryDeleted") });
-    },
-    onError: saveErrorToast(toast, { title: t("baleproducts.deleteFailed") }),
+    invalidate: [[API.factory.categories.path]],
+    success: t("baleproducts.categoryDeleted"),
+    errorTitle: t("baleproducts.deleteFailed"),
   });
   return {
     activeProducts,

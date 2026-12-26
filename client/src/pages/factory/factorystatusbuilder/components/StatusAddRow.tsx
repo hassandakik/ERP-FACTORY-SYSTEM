@@ -1,4 +1,6 @@
 import { Plus } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 /** The sheet's "Add row" table row, aligned with the visible columns. */
 export function StatusAddRow({
@@ -10,6 +12,7 @@ export function StatusAddRow({
   hiddenColumnIds: string[];
   onAddRow: () => void;
 }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <tr>
       <td className="border-b border-e border-border/50 bg-muted/10 px-2 py-2">
@@ -19,7 +22,7 @@ export function StatusAddRow({
           className="flex w-full items-center gap-1 rounded px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-blue-600 dark:hover:text-blue-400"
         >
           <Plus className="h-3 w-3" />
-          Add row
+          {t("factory-setup.addRow")}
         </button>
       </td>
       {columnIds.map((id) => (

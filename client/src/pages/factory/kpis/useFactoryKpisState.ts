@@ -1,10 +1,10 @@
+import { activeTabSheet } from "./kpiExportSheet";
 import type { UseQueryResult } from "@tanstack/react-query";
 // Extracted from ./FactoryKpis.tsx
 import { useState } from "react";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { type RowsExportSheet } from "@/components/export/RowsExportMenu";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -13,8 +13,10 @@ import { isFactoryHubAccessReady } from "../FactoryHubAccessState";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 const KPI_TABS = ["daily", "workers", "mixes"] as const;
-type KpiTab = (typeof KPI_TABS)[number];
+export type KpiTab = (typeof KPI_TABS)[number];
 
 interface KpiSettings {
   companyId: number;
@@ -22,20 +24,20 @@ interface KpiSettings {
   kpisTabMixEfficiencyEnabled?: boolean;
 }
 
-interface DailyProduction {
+export interface DailyProduction {
   date: string;
   balesProduced: number;
   kgPressed: number;
   wasteKg: number;
 }
 
-interface WorkerPerformance {
+export interface WorkerPerformance {
   workerName: string;
   balesCount: number;
   totalKg: number;
 }
 
-interface MixEfficiency {
+export interface MixEfficiency {
   mixBatchId: number | string;
   totalInputKg: number;
   totalOutputKg: number;
@@ -55,6 +57,7 @@ function getDefaultDateRange(): PeriodFilterValue {
 }
 
 export function useFactoryKpisState() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
   const { formatDisplayDate } = useDateFormat();
   const [period, setPeriod] = useState(getDefaultDateRange);
@@ -65,7 +68,7 @@ export function useFactoryKpisState() {
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const response = await fetch(API.factory.settings.path);
-      if (!response.ok) throw new Error("Failed to load Factory settings");
+      if (!response.ok) throw new Error(t("factory-production.failedToLoadFactory"));
       return response.json();
     },
     staleTime: 60000,
@@ -114,7 +117,7 @@ export function useFactoryKpisState() {
     queryKey: companyQueryKey("/api/factory/kpis/daily", selectedCompany?.id, from, to),
     queryFn: async () => {
       const res = await fetch(`/api/factory/kpis/daily?from=${from}&to=${to}`);
-      if (!res.ok) throw new Error("Failed to load daily production");
+      if (!res.ok) throw new Error(t("factory-production.failedToLoadDaily3"));
       return res.json();
     },
     enabled: showDaily && Boolean(selectedCompany?.id),
@@ -124,7 +127,7 @@ export function useFactoryKpisState() {
     queryKey: companyQueryKey("/api/factory/kpis/workers", selectedCompany?.id, from, to),
     queryFn: async () => {
       const res = await fetch(`/api/factory/kpis/workers?from=${from}&to=${to}`);
-      if (!res.ok) throw new Error("Failed to load worker performance");
+      if (!res.ok) throw new Error(t("factory-production.failedToLoadWorker2"));
       return res.json();
     },
     enabled: showWorkers && Boolean(selectedCompany?.id),
@@ -134,50 +137,18 @@ export function useFactoryKpisState() {
     queryKey: companyQueryKey("/api/factory/kpis/mixes", selectedCompany?.id, from, to),
     queryFn: async () => {
       const res = await fetch(`/api/factory/kpis/mixes?from=${from}&to=${to}`);
-      if (!res.ok) throw new Error("Failed to load mix efficiency");
+      if (!res.ok) throw new Error(t("factory-production.failedToLoadMix"));
       return res.json();
     },
     enabled: showMixes && Boolean(selectedCompany?.id),
   });
-  // The open tab's table, exactly as shown, for the Export menu.
-  const buildPerformanceSheet = (): RowsExportSheet<unknown> | null =>
-    activeTab === "workers"
-      ? {
-          name: "Worker Performance",
-          rows: (workersQuery.data ?? []).map((worker, idx) => ({ ...worker, rank: idx + 1 })),
-          columns: [
-            { header: "#", value: (row: WorkerPerformance & { rank: number }) => row.rank, type: "number" },
-            { header: "Worker Name", value: (row: WorkerPerformance) => row.workerName },
-            { header: "Bales Count", value: (row: WorkerPerformance) => row.balesCount, type: "number" },
-            { header: "Total KG", value: (row: WorkerPerformance) => row.totalKg, type: "number" },
-          ],
-        }
-      : activeTab === "mixes"
-        ? {
-            name: "Mix Efficiency",
-            rows: mixesQuery.data ?? [],
-            columns: [
-              { header: "Mix Batch ID", value: (mix: MixEfficiency) => mix.mixBatchId },
-              { header: "Total Input KG", value: (mix: MixEfficiency) => mix.totalInputKg, type: "number" },
-              { header: "Total Output KG", value: (mix: MixEfficiency) => mix.totalOutputKg, type: "number" },
-              { header: "Waste KG", value: (mix: MixEfficiency) => mix.wasteKg, type: "number" },
-              { header: "Waste %", value: (mix: MixEfficiency) => `${(mix.wastePct ?? 0).toFixed(1)}%` },
-            ],
-          }
-        : null;
-  const exportSheet: RowsExportSheet<unknown> | null =
-    activeTab === "daily"
-      ? {
-          name: "Daily Production",
-          rows: dailyQuery.data ?? [],
-          columns: [
-            { header: "Date", value: (row: DailyProduction) => (row.date ? formatDisplayDate(row.date) : "—") },
-            { header: "Bales Produced", value: (row: DailyProduction) => row.balesProduced, type: "number" },
-            { header: "KG Pressed", value: (row: DailyProduction) => row.kgPressed, type: "number" },
-            { header: "Waste KG", value: (row: DailyProduction) => row.wasteKg, type: "number" },
-          ],
-        }
-      : buildPerformanceSheet();
+  const exportSheet = activeTabSheet({
+    activeTab,
+    daily: dailyQuery.data,
+    workers: workersQuery.data,
+    mixes: mixesQuery.data,
+    formatDisplayDate,
+  });
   return {
     formatDisplayDate,
     from,

@@ -11,40 +11,55 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { sourceLabel, type Kind, type Status } from "./ErpInventoryAccountingHelpers";
+import { type Audit, sourceLabel, type Kind, type Status } from "./ErpInventoryAccountingHelpers";
 import { useErpInventoryAccountingState } from "./useErpInventoryAccountingState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { erpInventoryAccountingCatalog, ErpInventoryAccountingMessage } from "@/i18n/catalog/erp-inventory-accounting";
+
+import { type Dispatch, type SetStateAction } from "react";
 
 export default function ErpInventoryAccounting() {
+  const { t } = useModuleTranslation(erpInventoryAccountingCatalog);
   const { asOf, setAsOf, kind, setKind, status, setStatus, audit, readiness, current, rows } =
     useErpInventoryAccountingState();
   return (
     <div className="space-y-5 p-3 sm:p-5" data-testid="erp-inventory-accounting">
       <PageHeader
-        title="ERP Inventory & COGS Accounting"
-        subtitle="Trace purchases, offloads, sales and stock adjustments to their financial journals. Read-only until the existing perpetual inventory cutover is certified."
+        title={t("erp-inventory-accounting.erpInventoryCogsAccounting")}
+        subtitle={t("erp-inventory-accounting.tracePurchasesOffloadsSales")}
       >
         {current && (
           <RowsExportMenu
-            title="ERP Inventory Accounting"
+            title={t("erp-inventory-accounting.erpInventoryAccounting")}
             period={{ to: asOf }}
             filters={[
-              { label: "Source", value: kind === "all" ? "All" : sourceLabel(kind) },
-              { label: "Status", value: status === "all" ? "All" : status.replaceAll("_", " ") },
+              {
+                label: t("erp-inventory-accounting.source"),
+                value: kind === "all" ? t("erp-inventory-accounting.all") : sourceLabel(kind),
+              },
+              {
+                label: t("erp-inventory-accounting.status"),
+                value: status === "all" ? t("erp-inventory-accounting.all") : status.replaceAll("_", " "),
+              },
             ]}
             rows={rows}
             columns={[
-              { header: "Source", value: (row) => sourceLabel(row.kind) },
-              { header: "Document", value: (row) => row.documentNumber },
-              { header: "Date", value: (row) => row.documentDate },
-              { header: "Linked journal", value: (row) => row.linkedJournalNumber },
+              { header: t("erp-inventory-accounting.source"), value: (row) => sourceLabel(row.kind) },
+              { header: t("erp-inventory-accounting.document"), value: (row) => row.documentNumber },
+              { header: t("erp-inventory-accounting.date"), value: (row) => row.documentDate },
+              { header: t("erp-inventory-accounting.linkedJournal"), value: (row) => row.linkedJournalNumber },
               {
-                header: "Recorded cost delta",
-                value: (row) => row.expectedStockMovement ?? "Not reconstructable",
+                header: t("erp-inventory-accounting.recordedCostDelta"),
+                value: (row) => row.expectedStockMovement ?? t("erp-inventory-accounting.notReconstructable"),
               },
-              { header: "Posted stock delta", value: (row) => row.postedStockMovement, type: "number" },
-              { header: "Audit status", value: (row) => row.status.replaceAll("_", " ") },
-              { header: "Note", value: (row) => row.note },
+              {
+                header: t("erp-inventory-accounting.postedStockDelta"),
+                value: (row) => row.postedStockMovement,
+                type: "number",
+              },
+              { header: t("erp-inventory-accounting.auditStatus"), value: (row) => row.status.replaceAll("_", " ") },
+              { header: t("erp-inventory-accounting.note"), value: (row) => row.note },
             ]}
             resource="erp.accounts"
             data-testid="button-export-erp-inventory-accounting"
@@ -54,12 +69,12 @@ export default function ErpInventoryAccounting() {
       {renderPolicyAndCutover({ current, readiness })}
       <Card>
         <CardHeader>
-          <CardTitle>Inventory at cost vs. ledger</CardTitle>
+          <CardTitle>{t("erp-inventory-accounting.inventoryAtCostVs")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <Label htmlFor="inventory-accounting-date">As-of date</Label>
+              <Label htmlFor="inventory-accounting-date">{t("erp-inventory-accounting.asOfDate")}</Label>
               <BrowseDateNavigation value={asOf} onChange={setAsOf} scopeKey="inventory-as-of">
                 <Input
                   id="inventory-accounting-date"
@@ -77,7 +92,7 @@ export default function ErpInventoryAccounting() {
                 void readiness.refetch();
               }}
             >
-              Refresh audit
+              {t("erp-inventory-accounting.refreshAudit")}
             </Button>
           </div>
           {audit.isError && (
@@ -90,22 +105,21 @@ export default function ErpInventoryAccounting() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {(
                   [
-                    ["ERP stock at recorded cost", current.valuation.subLedgerAtCost],
-                    ["Inventory ledger (perpetual only)", current.valuation.ledgerInventory],
-                    ["GL - inventory difference", current.valuation.difference],
+                    [t("erp-inventory-accounting.erpStockAtRecorded"), current.valuation.subLedgerAtCost],
+                    [t("erp-inventory-accounting.inventoryLedgerPerpetualOnly"), current.valuation.ledgerInventory],
+                    [t("erp-inventory-accounting.glInventoryDifference"), current.valuation.difference],
                   ] as Array<[string, string | null]>
                 ).map(([label, value]) => (
                   <div key={label}>
                     <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="font-semibold tabular-nums">{value ?? "Not applicable"}</p>
+                    <p className="font-semibold tabular-nums">{value ?? t("erp-inventory-accounting.notApplicable")}</p>
                   </div>
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">{current.valuation.basis}</p>
               {!current.valuation.historicalReliable && (
                 <p className="text-xs text-muted-foreground">
-                  Historical stock values rely on the existing inventory movement replay. This report does not certify
-                  missing legacy records.
+                  {t("erp-inventory-accounting.historicalStockValuesRely")}
                 </p>
               )}
             </>
@@ -115,7 +129,7 @@ export default function ErpInventoryAccounting() {
       {current && (
         <Card>
           <CardHeader>
-            <CardTitle>Source-linked accounting journals</CardTitle>
+            <CardTitle>{t("erp-inventory-accounting.sourceLinkedAccountingJournals")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
@@ -129,39 +143,15 @@ export default function ErpInventoryAccounting() {
                 ))}
             </div>
             <div className="flex flex-wrap items-end gap-2">
+              <DocumentKindFilter kind={kind} setKind={setKind} />
               <div>
-                <Label>Document kind</Label>
-                <Select value={kind} onValueChange={(value) => setKind(value as Kind | "all")}>
-                  <SelectTrigger className="h-9 w-auto text-sm" aria-label="Document kind">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All kinds</SelectItem>
-                    {(
-                      [
-                        "sale",
-                        "purchase_order",
-                        "offload",
-                        "inventory_movement",
-                        "credit_debit_note",
-                        "transfer",
-                      ] as Kind[]
-                    ).map((k) => (
-                      <SelectItem key={k} value={k}>
-                        {sourceLabel(k)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Status</Label>
+                <Label>{t("erp-inventory-accounting.status")}</Label>
                 <Select value={status} onValueChange={(value) => setStatus(value as Status | "all")}>
-                  <SelectTrigger className="h-9 w-auto text-sm" aria-label="Status">
+                  <SelectTrigger className="h-9 w-auto text-sm" aria-label={t("erp-inventory-accounting.status")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All statuses</SelectItem>
+                    <SelectItem value="all">{t("erp-inventory-accounting.allStatuses")}</SelectItem>
                     {(
                       ["posted", "review", "missing", "cost_mismatch", "date_mismatch", "expected_periodic"] as Status[]
                     ).map((k) => (
@@ -174,21 +164,18 @@ export default function ErpInventoryAccounting() {
               </div>
             </div>
             {current.summary.truncated && (
-              <p className="text-sm text-warning-soft-foreground">
-                The source audit is limited to the latest 250 documents per source kind, including credit/debit notes
-                and transfers. Older documents are not certified by this preview.
-              </p>
+              <p className="text-sm text-warning-soft-foreground">{t("erp-inventory-accounting.theSourceAuditIs")}</p>
             )}
             <div className="max-h-[650px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
               <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-start">
-                    <th className="p-2">Source</th>
-                    <th className="p-2">Date</th>
-                    <th className="p-2">Linked journal</th>
-                    <th className="p-2 text-end">Recorded cost delta</th>
-                    <th className="p-2 text-end">Posted stock delta</th>
-                    <th className="p-2">Audit status</th>
+                    <th className="p-2">{t("erp-inventory-accounting.source")}</th>
+                    <th className="p-2">{t("erp-inventory-accounting.date")}</th>
+                    <th className="p-2">{t("erp-inventory-accounting.linkedJournal")}</th>
+                    <th className="p-2 text-end">{t("erp-inventory-accounting.recordedCostDelta")}</th>
+                    <th className="p-2 text-end">{t("erp-inventory-accounting.postedStockDelta")}</th>
+                    <th className="p-2">{t("erp-inventory-accounting.auditStatus")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -209,7 +196,7 @@ export default function ErpInventoryAccounting() {
                         )}
                       </td>
                       <td className="p-2 text-end tabular-nums">
-                        {row.expectedStockMovement ?? "Not reconstructable"}
+                        {row.expectedStockMovement ?? t("erp-inventory-accounting.notReconstructable")}
                       </td>
                       <td className="p-2 text-end tabular-nums">{row.postedStockMovement ?? "—"}</td>
                       <td className="p-2">
@@ -221,16 +208,39 @@ export default function ErpInventoryAccounting() {
                 </tbody>
               </MobileCardsTable>
               {rows.length === 0 && (
-                <p className="p-3 text-sm text-muted-foreground">No source documents match this filter.</p>
+                <p className="p-3 text-sm text-muted-foreground">
+                  {t("erp-inventory-accounting.noSourceDocumentsMatch")}
+                </p>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              No actions on this page alter historical vouchers, stock quantities, landed costs, returns, or COGS.
-              Resolve any discrepancies through existing controlled accounting and inventory workflows after review.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("erp-inventory-accounting.noActionsOnThis")}</p>
           </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+function DocumentKindFilter({ kind, setKind }: { kind: string; setKind: Dispatch<SetStateAction<Kind | "all">> }) {
+  const { t } = useModuleTranslation(erpInventoryAccountingCatalog);
+  return (
+    <div>
+      <Label>{t("erp-inventory-accounting.documentKind")}</Label>
+      <Select value={kind} onValueChange={(value) => setKind(value as Kind | "all")}>
+        <SelectTrigger className="h-9 w-auto text-sm" aria-label={t("erp-inventory-accounting.documentKind")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{t("erp-inventory-accounting.allKinds")}</SelectItem>
+          {(["sale", "purchase_order", "offload", "inventory_movement", "credit_debit_note", "transfer"] as Kind[]).map(
+            (k) => (
+              <SelectItem key={k} value={k}>
+                {sourceLabel(k)}
+              </SelectItem>
+            )
+          )}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -242,42 +252,38 @@ function renderPolicyAndCutover({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Accounting policy & cutover</CardTitle>
+        <CardTitle>
+          <ErpInventoryAccountingMessage k="erp-inventory-accounting.accountingPolicyCutover" />
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        {current && (
-          <div className="grid gap-2 sm:grid-cols-3">
-            <div>
-              <p className="text-muted-foreground">Bookkeeping mode</p>
-              <p className="font-semibold">{current.accountingMode}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Cutover effective from</p>
-              <p className="font-semibold">{current.cutover?.effectiveFrom ?? "Not applied"}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Posting gate</p>
-              <p className="font-semibold">{current.postingReady ? "Available" : "Disabled — no activation"}</p>
-            </div>
-          </div>
-        )}
+        {current && <AuditFacts current={current} />}
         {!current?.postingReady && (
           <p className="text-sm text-warning-soft-foreground">
-            The existing perpetual inventory activation gate remains disabled. Missing COGS and Goods in Transit
-            journals before cutover are expected, not a reason to create historical vouchers.
+            <ErpInventoryAccountingMessage k="erp-inventory-accounting.theExistingPerpetualInventory" />
           </p>
         )}
         <p>
-          Inventory is valued at recorded cost, not selling price. Inter-location stock transfers do not create
-          consolidated income or COGS.
+          <ErpInventoryAccountingMessage k="erp-inventory-accounting.inventoryIsValuedAt" />
         </p>
         {readiness.isError && <ErrorText className="text-destructive">{(readiness.error as Error).message}</ErrorText>}
         {readiness.data && (
           <>
             <p>
-              <strong>Existing cutover readiness:</strong>{" "}
-              {readiness.data.ready ? "Ready for further certification" : "Not ready"}
-              {" · "}Target date {readiness.data.effectiveFrom}
+              <strong>
+                <ErpInventoryAccountingMessage k="erp-inventory-accounting.existingCutoverReadiness" />
+              </strong>{" "}
+              <ErpInventoryAccountingMessage
+                k="erp-inventory-accounting.targetDate"
+                params={{
+                  value: readiness.data.ready ? (
+                    <ErpInventoryAccountingMessage k="erp-inventory-accounting.readyForFurtherCertification" />
+                  ) : (
+                    <ErpInventoryAccountingMessage k="erp-inventory-accounting.notReady" />
+                  ),
+                  effectiveFrom: readiness.data.effectiveFrom,
+                }}
+              />
             </p>
             {(readiness.data.blockers ?? []).length > 0 && (
               <div className="space-y-1">
@@ -289,11 +295,44 @@ function renderPolicyAndCutover({
               </div>
             )}
             <p className="text-xs text-muted-foreground">
-              Readiness is diagnostic only. This screen cannot activate perpetual inventory or post opening inventory.
+              <ErpInventoryAccountingMessage k="erp-inventory-accounting.readinessIsDiagnosticOnly" />
             </p>
           </>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function AuditFacts({ current }: { current: Audit }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-3">
+      <div>
+        <p className="text-muted-foreground">
+          <ErpInventoryAccountingMessage k="erp-inventory-accounting.bookkeepingMode" />
+        </p>
+        <p className="font-semibold">{current.accountingMode}</p>
+      </div>
+      <div>
+        <p className="text-muted-foreground">
+          <ErpInventoryAccountingMessage k="erp-inventory-accounting.cutoverEffectiveFrom" />
+        </p>
+        <p className="font-semibold">
+          {current.cutover?.effectiveFrom ?? <ErpInventoryAccountingMessage k="erp-inventory-accounting.notApplied" />}
+        </p>
+      </div>
+      <div>
+        <p className="text-muted-foreground">
+          <ErpInventoryAccountingMessage k="erp-inventory-accounting.postingGate" />
+        </p>
+        <p className="font-semibold">
+          {current.postingReady ? (
+            <ErpInventoryAccountingMessage k="erp-inventory-accounting.available" />
+          ) : (
+            <ErpInventoryAccountingMessage k="erp-inventory-accounting.disabledNoActivation" />
+          )}
+        </p>
+      </div>
+    </div>
   );
 }

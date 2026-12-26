@@ -1,13 +1,51 @@
 // Extracted from ./FactoryInvoiceCreate.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useCallback, useEffect } from "react";
 import type { OrderBale } from "./FactoryInvoiceCreateTypes";
 import { useFactoryInvoiceCreateData } from "./useFactoryInvoiceCreateData";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+function useRelinkVouchers({
+  orderId,
+  toast,
+  modeApiRequest,
+}: Pick<ReturnType<typeof useFactoryInvoiceCreateData>, "orderId" | "toast" | "modeApiRequest">) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return useMutation({
+    mutationFn: async () => {
+      const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/charges/relink-vouchers`, {});
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      toast({
+        title: data.linked > 0 ? t("factory-sales.ledgerEntriesCreated") : t("factory-sales.nothingToRelink"),
+        description: data.message,
+      });
+    },
+    onError: saveErrorToast(toast, { title: t("factory-sales.linkingFailed") }),
+  });
+}
+
+type ChargeFields = Record<"chargeType" | "chargeName" | "chargeAmount" | "chargeLedgerAccountId", string>;
+
+function newCharge({ chargeType, chargeName, chargeAmount, chargeLedgerAccountId }: ChargeFields) {
+  const name = chargeType === "FREIGHT" ? "Freight" : chargeName.trim();
+  if (!name) return null;
+  return {
+    name,
+    amount: parseFloat(chargeAmount),
+    chargeType,
+    ...(chargeLedgerAccountId ? { ledgerAccountId: parseInt(chargeLedgerAccountId) } : {}),
+  };
+}
 
 export function useFactoryInvoiceCreateState() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const factoryInvoiceCreateData = useFactoryInvoiceCreateData();
   const {
     toast,
@@ -50,17 +88,7 @@ export function useFactoryInvoiceCreateState() {
     removeChargeMutation,
   } = factoryInvoiceCreateData;
 
-  const relinkVouchersMutation = useMutation({
-    mutationFn: async () => {
-      const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/charges/relink-vouchers`, {});
-      return await res.json();
-    },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      toast({ title: data.linked > 0 ? "Ledger entries created" : "Nothing to relink", description: data.message });
-    },
-    onError: saveErrorToast(toast, { title: "Linking failed" }),
-  });
+  const relinkVouchersMutation = useRelinkVouchers({ orderId, toast, modeApiRequest });
 
   const finalizeMutation = useMutation({
     mutationFn: async () => {
@@ -69,7 +97,7 @@ export function useFactoryInvoiceCreateState() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances(customerId ?? undefined);
-      toast({ title: "Invoice finalized", description: "Invoice has been created successfully" });
+      toast({ title: t("factory-sales.invoiceFinalized"), description: t("factory-sales.invoiceHasBeenCreated") });
       setShowFinalizeDialog(false);
       navigate(`/factory/sales/invoices/${orderId}`);
     },
@@ -77,7 +105,7 @@ export function useFactoryInvoiceCreateState() {
       if (error?._handledGlobally) return;
       setShowFinalizeDialog(false);
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Finalize failed", description: error.message, variant: "destructive" });
+      toast({ title: t("factory-sales.finalizeFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -87,7 +115,7 @@ export function useFactoryInvoiceCreateState() {
       const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/date`, { orderDate: newDate });
       return res.json();
     },
-    onError: saveErrorToast(toast, { title: "Error updating date" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.errorUpdatingDate") }),
   });
 
   const handleDateChange = useCallback(
@@ -107,9 +135,12 @@ export function useFactoryInvoiceCreateState() {
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      toast({ title: "Prices updated", description: `Applied current prices to ${data.repriced} bale(s)` });
+      toast({
+        title: t("factory-sales.pricesUpdated"),
+        description: t("factory-sales.appliedCurrentPricesTo", { repriced: String(data.repriced) }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
   });
 
   const handleCustomerChange = useCallback(
@@ -142,14 +173,8 @@ export function useFactoryInvoiceCreateState() {
 
   const handleAddCharge = useCallback(() => {
     if (!chargeAmount || !orderId) return;
-    const name = chargeType === "FREIGHT" ? "Freight" : chargeName.trim();
-    if (!name) return;
-    addChargeMutation.mutate({
-      name,
-      amount: parseFloat(chargeAmount),
-      chargeType,
-      ...(chargeLedgerAccountId ? { ledgerAccountId: parseInt(chargeLedgerAccountId) } : {}),
-    });
+    const charge = newCharge({ chargeType, chargeName, chargeAmount, chargeLedgerAccountId });
+    if (charge) addChargeMutation.mutate(charge);
   }, [chargeAmount, chargeName, chargeType, chargeLedgerAccountId, orderId, addChargeMutation]);
 
   const bales = orderDetail?.bales || [];

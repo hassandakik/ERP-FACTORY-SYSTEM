@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./FactoryEmployees.tsx
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -17,17 +18,23 @@ import type { useFactoryEmployeesState } from "./useFactoryEmployeesState";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 // The legacy response is bounded; only enable this allowlist when the server says no rows were omitted.
 const employeeColumns = defineLoadedTableColumns(
   ["employee", "department", "status"] as const,
-  { employee: "Employee", department: "Department", status: "Status" },
+  labelSet(
+    { employee: "factory-staff.employee", department: "factory-staff.department", status: "factory-staff.status" },
+    factoryStaffText
+  ),
   { employee: "text", department: "text", status: "text" },
   {
     employee: (row: Employee) =>
       [`${row.firstName} ${row.lastName}`.trim(), row.code].filter(Boolean).join(" — ") || null,
     department: (row: Employee) => row.department || null,
-    status: (row: Employee) => (row.active ? "Active" : "Inactive"),
+    status: (row: Employee) =>
+      row.active ? factoryStaffText("factory-staff.active") : factoryStaffText("factory-staff.inactive"),
   }
 );
 
@@ -64,13 +71,14 @@ export function FactoryEmployeesTable({
   setEndingContractEmployee: Dispatch<SetStateAction<Employee | null>>;
   reactivateMutation: ReturnType<typeof useFactoryEmployeesState>["reactivateMutation"];
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const canFilter = listComplete && !isLoading && !isError;
   const rules = useToolbarColumnRules(
     canFilter ? filtered : [],
     employeeColumns,
     filterScope,
     "factory-employee-directory",
-    "Employee column filters"
+    t("factory-staff.employeeColumnFilters")
   );
   const shown = canFilter ? rules.filteredRows : filtered;
   function renderDirectoryRows() {
@@ -108,7 +116,11 @@ export function FactoryEmployeesTable({
       return (
         <TableRow>
           <TableCell colSpan={8}>
-            <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="border-0" />
+            <ErrorState
+              onAction={() => void refetch()}
+              actionLabel={t("factory-staff.tryAgain")}
+              className="border-0"
+            />
           </TableCell>
         </TableRow>
       );
@@ -116,11 +128,11 @@ export function FactoryEmployeesTable({
       return (
         <PeopleEmptyRow
           colSpan={8}
-          title={rules.noMatches ? "No employees match the column filters" : "No employees found"}
+          title={rules.noMatches ? t("factory-staff.noEmployeesMatchThe") : t("factory-staff.noEmployeesFound")}
           hint={
             rules.noMatches || search || statusFilter !== "All" || activeFilterCount > 0
-              ? "Try adjusting your search or filters"
-              : "Add your first employee to get started"
+              ? t("factory-staff.tryAdjustingYourSearch")
+              : t("factory-staff.addYourFirstEmployee")
           }
         />
       );
@@ -137,7 +149,7 @@ export function FactoryEmployeesTable({
         rules.controls
       ) : !isLoading && !isError && employeesData?.length ? (
         <p className="text-xs text-muted-foreground" data-testid="factory-employee-directory-incomplete">
-          Column filters are unavailable because the full employee list was not confirmed by the server.
+          {t("factory-staff.columnFiltersAreUnavailable")}
         </p>
       ) : null}
       <div
@@ -145,24 +157,31 @@ export function FactoryEmployeesTable({
         className="overflow-x-auto rounded-xl border border-border/70 bg-card/70 shadow-sm"
       >
         <Table mobileLayout="cards" wrapperClassName="overflow-visible" className="w-full md:min-w-[52rem]">
-          <TableHeader className="sticky top-0 z-30">
-            <TableRow className="border-b border-border/70 bg-muted/65 hover:bg-muted/65">
-              <TableHead className={`w-10 ps-3 pe-1 text-center ${PEOPLE_TABLE_HEAD_CLASS}`}>#</TableHead>
-              <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>Employee</TableHead>
-              <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>Department</TableHead>
-              <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>Phone</TableHead>
-              <TableHead className={`text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>Monthly Salary</TableHead>
-              <TableHead className={`text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>Balance</TableHead>
-              <TableHead className={`w-[96px] ${PEOPLE_TABLE_HEAD_CLASS}`}>Status</TableHead>
-              <TableHead className="w-[104px] py-2">
-                <span className="sr-only">Employee actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
+          <EmployeeTableHeader />
           <TableBody>{renderDirectoryRows()}</TableBody>
         </Table>
       </div>
     </>
+  );
+}
+
+function EmployeeTableHeader() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <TableHeader className="sticky top-0 z-30">
+      <TableRow className="border-b border-border/70 bg-muted/65 hover:bg-muted/65">
+        <TableHead className={`w-10 ps-3 pe-1 text-center ${PEOPLE_TABLE_HEAD_CLASS}`}>#</TableHead>
+        <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>{t("factory-staff.employee")}</TableHead>
+        <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>{t("factory-staff.department")}</TableHead>
+        <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>{t("factory-staff.phone")}</TableHead>
+        <TableHead className={`text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>{t("factory-staff.monthlySalary")}</TableHead>
+        <TableHead className={`text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>{t("factory-staff.balance")}</TableHead>
+        <TableHead className={`w-[96px] ${PEOPLE_TABLE_HEAD_CLASS}`}>{t("factory-staff.status")}</TableHead>
+        <TableHead className="w-[104px] py-2">
+          <span className="sr-only">{t("factory-staff.employeeActions")}</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }
 

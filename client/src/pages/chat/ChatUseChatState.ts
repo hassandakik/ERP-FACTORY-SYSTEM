@@ -2,7 +2,7 @@
 import { searchAny } from "@shared/searchNormalization";
 import type { ChatUser } from "./ChatTypes";
 import { useChatConversationData } from "./useChatConversationData";
-import { chatText as t } from "@/i18n/catalog/chat";
+import { chatText as text } from "@/i18n/catalog/chat";
 
 export function useChatState() {
   const chatConversationData = useChatConversationData();
@@ -63,7 +63,7 @@ export function useChatState() {
           credentials: "include",
           body: formData,
         });
-        if (!res.ok) throw new Error("Upload failed");
+        if (!res.ok) throw new Error(text("chat.uploadFailed"));
         const uploaded = await res.json();
         sendMutation.mutate({
           receiverId: selectedUserId,
@@ -74,7 +74,7 @@ export function useChatState() {
           fileSize: uploaded.fileSize,
         });
       } catch {
-        toast({ title: t("chat.fileUploadFailed"), variant: "destructive" });
+        toast({ title: text("chat.fileUploadFailed"), variant: "destructive" });
       } finally {
         setIsUploading(false);
       }
@@ -111,20 +111,19 @@ export function useChatState() {
   };
 
   const formatLastSeen = (user: ChatUser): string => {
-    if (user.isOnline) return "Online";
-    if (!user.lastSeen) return "Offline";
+    if (user.isOnline) return text("chat.online");
+    if (!user.lastSeen) return text("chat.offline");
     const d = new Date(user.lastSeen);
     const now = new Date();
     const diffMs = now.getTime() - d.getTime();
     const diffMins = Math.floor(diffMs / 60000);
-    if (diffMins < 1) return "Last seen just now";
-    if (diffMins < 60) return `Last seen ${diffMins}m ago`;
+    if (diffMins < 1) return text("chat.lastSeenJustNow");
+    if (diffMins < 60) return text("chat.lastSeenMAgo", { diffMins });
+    const clock = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-    if (d.toDateString() === now.toDateString())
-      return `Last seen today at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-    if (d.toDateString() === yesterday.toDateString())
-      return `Last seen yesterday at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-    return `Last seen ${d.toLocaleDateString([], { month: "short", day: "numeric" })}`;
+    if (d.toDateString() === now.toDateString()) return text("chat.lastSeenTodayAt", { value: clock });
+    if (d.toDateString() === yesterday.toDateString()) return text("chat.lastSeenYesterdayAt", { value: clock });
+    return text("chat.lastSeen", { value: d.toLocaleDateString([], { month: "short", day: "numeric" }) });
   };
 
   const formatFileSize = (bytes: number): string => {

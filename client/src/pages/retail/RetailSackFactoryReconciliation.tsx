@@ -78,7 +78,7 @@ export function RetailSackFactoryReconciliation({
           {t("retail.retailSackFactoryReconciliation.factoryRetailReceiptReconciliation")}
         </h4>
         <Button variant="outline" size="sm" disabled={disabled} onClick={() => setOpen((v) => !v)}>
-          {open ? "Hide" : "Review trip"}
+          {open ? t("retail.hide") : t("retail.reviewTrip")}
         </Button>
       </div>
       {open && (
@@ -118,17 +118,17 @@ export function RetailSackFactoryReconciliation({
 }
 
 function ReconciliationDetails({ data }: { data: Reconciliation }) {
-  const { tNode } = useModuleTranslation(retailCatalog);
+  const { tNode, t } = useModuleTranslation(retailCatalog);
 
   return (
     <>
       <div className="grid gap-2 sm:grid-cols-3">
         {[
-          ["Factory receivable", data.expectedFactoryReceivable],
-          ["Retail invoices booked", data.bookedRetailPayables],
-          ["Awaiting physical receipt", data.prebookedRetailPayables],
-          ["Physically received", data.confirmedRetailPayables],
-          ["Not received", data.unreceivedValue],
+          [t("retail.factoryReceivable"), data.expectedFactoryReceivable],
+          [t("retail.retailInvoicesBooked"), data.bookedRetailPayables],
+          [t("retail.awaitingPhysicalReceipt"), data.prebookedRetailPayables],
+          [t("retail.physicallyReceived"), data.confirmedRetailPayables],
+          [t("retail.notReceived"), data.unreceivedValue],
         ].map(([label, value]) => (
           <div key={label} className="rounded border p-2">
             <div className="text-xs text-muted-foreground">{label}</div>
@@ -142,7 +142,7 @@ function ReconciliationDetails({ data }: { data: Reconciliation }) {
           totalBales: data.totalBales,
           reservedCount: data.reservedCount,
         })}{" "}
-        {data.allReceiptsReconciled ? "Gross receipts match" : "Receipt reconciliation incomplete"}
+        {data.allReceiptsReconciled ? t("retail.grossReceiptsMatch") : t("retail.receiptReconciliationIncomplet")}
       </p>
       <ReceiptLines data={data} />
 
@@ -152,24 +152,27 @@ function ReconciliationDetails({ data }: { data: Reconciliation }) {
           supplierGrossCredit: data.supplierGrossCredit,
           supplierGrossDebit: data.supplierGrossDebit,
         })}{" "}
-        {data.settlementReconciled ? "Paired payment evidence reconciles." : "Party ledger activity requires review."}
+        {data.settlementReconciled
+          ? t("retail.pairedPaymentEvidenceReconcile")
+          : t("retail.partyLedgerActivityRequires")}
       </div>
     </>
   );
 }
 function ReceiptLines({ data }: { data: Reconciliation }) {
+  const { t } = useModuleTranslation(retailCatalog);
   return (
     <DataTable
       className="text-xs"
       maxHeight="18rem"
       columns={[
-        { id: "bale", header: "Bale", value: (l) => l.baleId },
-        { id: "goods", header: "Goods", value: (l) => l.goodsCost },
-        { id: "charges", header: "Charges", value: (l) => l.billableChargeCost },
-        { id: "discount", header: "Discount", value: (l) => l.discountCost },
-        { id: "payable", header: "Payable", value: (l) => l.payableCost },
-        { id: "status", header: "Status", className: "capitalize", value: (l) => l.status },
-        { id: "voucher", header: "Voucher", value: (l) => l.voucherId },
+        { id: "bale", header: t("retail.bale"), value: (l) => l.baleId },
+        { id: "goods", header: t("retail.goods"), value: (l) => l.goodsCost },
+        { id: "charges", header: t("retail.charges"), value: (l) => l.billableChargeCost },
+        { id: "discount", header: t("retail.discount"), value: (l) => l.discountCost },
+        { id: "payable", header: t("retail.payable"), value: (l) => l.payableCost },
+        { id: "status", header: t("retail.status"), className: "capitalize", value: (l) => l.status },
+        { id: "voucher", header: t("retail.voucher"), value: (l) => l.voucherId },
       ]}
       rows={data.lines}
       rowKey={(l) => l.baleId}

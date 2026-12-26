@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
 
 const EMPLOYEE_FORM_DESCRIPTION =
   "Save employee details and choose whether they work in the warehouse or on the shop floor.";
@@ -29,8 +31,9 @@ function EmployeeForm({
   onCancel: () => void;
   isPending: boolean;
 }) {
+  const { t } = useModuleTranslation(accountingcreateCatalog);
   return (
-    <CreateFormShell icon={Users} title="New employee" description={EMPLOYEE_FORM_DESCRIPTION}>
+    <CreateFormShell icon={Users} title={t("accountingcreate.newEmployee")} description={EMPLOYEE_FORM_DESCRIPTION}>
       <Form {...form}>
         <form
           noValidate
@@ -43,11 +46,11 @@ function EmployeeForm({
               name="firstName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>First Name *</FormLabel>
+                  <FormLabel>{t("accountingcreate.firstName")}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="John" data-testid="input-first-name" />
+                    <Input {...field} placeholder={t("accountingcreate.john")} data-testid="input-first-name" />
                   </FormControl>
-                  <FormDescription>Code will be auto-generated from name</FormDescription>
+                  <FormDescription>{t("accountingcreate.codeWillBeAuto")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -58,9 +61,9 @@ function EmployeeForm({
               name="lastName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Last Name *</FormLabel>
+                  <FormLabel>{t("accountingcreate.lastName")}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Doe" data-testid="input-last-name" />
+                    <Input {...field} placeholder={t("accountingcreate.doe")} data-testid="input-last-name" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -72,7 +75,7 @@ function EmployeeForm({
               name="joinDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Starting Date *</FormLabel>
+                  <FormLabel>{t("accountingcreate.startingDate")}</FormLabel>
                   <FormControl>
                     <Input {...field} type="date" data-testid="input-join-date" />
                   </FormControl>
@@ -81,27 +84,7 @@ function EmployeeForm({
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="employeeType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Type *</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-employee-type">
-                        <SelectValue placeholder="Select employee type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Employee">Employee (Warehouse Staff)</SelectItem>
-                      <SelectItem value="Worker">Worker (Shop Floor Staff)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <EmployeeTypeField form={form} />
 
             <FormField
               control={form.control}
@@ -109,10 +92,16 @@ function EmployeeForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Phone <span className="text-muted-foreground font-normal">(optional)</span>
+                    {t("accountingcreate.phone")}{" "}
+                    <span className="text-muted-foreground font-normal">{t("accountingcreate.optional")}</span>
                   </FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Contact number" type="tel" data-testid="input-phone" />
+                    <Input
+                      {...field}
+                      placeholder={t("accountingcreate.contactNumber")}
+                      type="tel"
+                      data-testid="input-phone"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -124,10 +113,8 @@ function EmployeeForm({
               name="openingBalance"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Opening Balance</FormLabel>
-                  <FormDescription>
-                    Positive = Credit (owed to employee). Negative = Debit (employee advance).
-                  </FormDescription>
+                  <FormLabel>{t("accountingcreate.openingBalance")}</FormLabel>
+                  <FormDescription>{t("accountingcreate.positiveCreditOwedTo")}</FormDescription>
                   <FormControl>
                     <NumericInput {...field} step="0.01" placeholder="0.00" data-testid="input-opening-balance" />
                   </FormControl>
@@ -144,13 +131,13 @@ function EmployeeForm({
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} data-testid="checkbox-active" />
                   </FormControl>
-                  <FormLabel className="mt-0!">Active</FormLabel>
+                  <FormLabel className="mt-0!">{t("accountingcreate.active")}</FormLabel>
                 </FormItem>
               )}
             />
           </div>
 
-          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create employee" />
+          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel={t("accountingcreate.createEmployee")} />
         </form>
       </Form>
     </CreateFormShell>
@@ -158,3 +145,30 @@ function EmployeeForm({
 }
 
 // Supplier Form Component
+
+function EmployeeTypeField({ form }: { form: AccountingForm }) {
+  const { t } = useModuleTranslation(accountingcreateCatalog);
+  return (
+    <FormField
+      control={form.control}
+      name="employeeType"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t("accountingcreate.type")}</FormLabel>
+          <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+            <FormControl>
+              <SelectTrigger data-testid="select-employee-type">
+                <SelectValue placeholder={t("accountingcreate.selectEmployeeType")} />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              <SelectItem value="Employee">{t("accountingcreate.employeeWarehouseStaff")}</SelectItem>
+              <SelectItem value="Worker">{t("accountingcreate.workerShopFloorStaff")}</SelectItem>
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}

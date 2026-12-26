@@ -2,8 +2,11 @@ import { PageHeader } from "@/components/PageHeader";
 import { useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
 import { LinkedTradesEditorContentCardSection, RedistributeInvoiceCard } from "./LinkedTradesEditorContentCardSection";
 import { SharedInvoiceConfirmationCard } from "./SharedInvoiceConfirmationCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { intercompanyCatalog } from "@/i18n/catalog/intercompany";
 
 export function LinkedTradesEditorContent(props: { physicalContainerId?: number; embedded?: boolean }) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   const state = useLinkedTradesEditorContentState(props);
   const { embedded } = state;
 
@@ -14,14 +17,11 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
     >
       {!embedded && (
         <PageHeader
-          title="Linked Container POs & Shared Charges"
-          subtitle="Price edits and confirmed costs remain synchronized between Properties and the destination ERP company."
+          title={t("intercompany.linkedContainerPosShared")}
+          subtitle={t("intercompany.priceEditsAndConfirmed")}
         />
       )}
-      <p className="text-sm text-muted-foreground">
-        Each edit is a single audited transaction. Original supplier vouchers remain unchanged. Offloaded or sold
-        containers are protected until the inventory adjustment workflow is available.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("intercompany.eachEditIsA")}</p>
 
       <LinkedTradesEditorContentCardSection {...state} />
 

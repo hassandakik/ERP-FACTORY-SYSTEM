@@ -13,6 +13,7 @@ import {
   type ScreenFeedCursorEvent,
 } from "./screen-feed-sanitize-clone";
 import { encodeWithFallback, runCaptureAttempt } from "./screen-feed-capture-engine-helpers";
+import { panelsText } from "@/i18n/catalog/panels";
 export type {
   ScreenFeedCaptureResult,
   ScreenFeedClickEvent,
@@ -130,9 +131,8 @@ export async function captureAndUploadScreenFrame(input: {
 
   const startedAt = Date.now();
   const captured = await captureCanvas(input.scrollElements, input.fast);
-  const matchesInputShouldContinueDocument = () => !input.shouldContinue() ||
-    document.visibilityState !== "visible" ||
-    window.location.href !== input.expectedPath;
+  const matchesInputShouldContinueDocument = () =>
+    !input.shouldContinue() || document.visibilityState !== "visible" || window.location.href !== input.expectedPath;
   if (matchesInputShouldContinueDocument()) {
     trace("capture-discarded");
     return cancelledResult(input.lastUploadedClickTs, startedAt);
@@ -149,9 +149,7 @@ export async function captureAndUploadScreenFrame(input: {
     lastUploadedClickTs: input.lastUploadedClickTs,
     force: signature === null,
   });
-  if (
-    !shouldUploadScreenFrame(buildShouldUploadScreenFrameInput())
-  ) {
+  if (!shouldUploadScreenFrame(buildShouldUploadScreenFrameInput())) {
     return {
       uploaded: false,
       unchanged: true,
@@ -171,7 +169,7 @@ export async function captureAndUploadScreenFrame(input: {
   const failureReason = encodeFailureReason ?? captured.failureReason;
 
   if (!encoded) {
-    const reason = failureReason ?? "Screen frame encoding failed.";
+    const reason = failureReason ?? panelsText("panels.screenFrameEncodingFailed");
     trace("encode-failed", reason);
     return {
       uploaded: false,
@@ -232,7 +230,7 @@ export async function captureAndUploadScreenFrame(input: {
     if (!input.shouldContinue() || document.visibilityState !== "visible") {
       return cancelledResult(input.lastUploadedClickTs, startedAt);
     }
-    const reason = errorMessage(error) || "Screen frame upload failed.";
+    const reason = errorMessage(error) || panelsText("panels.screenFrameUploadFailed");
     trace("upload-error", reason);
     return {
       uploaded: false,

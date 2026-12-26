@@ -12,6 +12,8 @@ import { IndividualAccessCard } from "./IndividualAccessCard";
 import type { SettingsUserRow } from "../settingsTypes";
 import type { Company } from "@shared/schema";
 import { ResetTwoFactorButton } from "./ResetTwoFactorButton";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 interface UserManagementFormProps {
   user: SettingsUserRow;
@@ -66,6 +68,7 @@ export function UserManagementForm({
   openTabGroups,
   toggleTabGroup,
 }: UserManagementFormProps) {
+  const { t, tNode } = useModuleTranslation(settingsUsersCatalog);
   return (
     <div className="px-4 py-4 space-y-4 pb-6 sm:px-6">
       {/* Card 1: Account */}
@@ -86,7 +89,7 @@ export function UserManagementForm({
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Lock className="h-4 w-4" />
-            App Access
+            {t("settings-users.appAccess")}
             <Badge variant="secondary" className="ms-auto text-xs font-normal">
               {accessLabel}
             </Badge>
@@ -95,16 +98,13 @@ export function UserManagementForm({
         <CardContent className="space-y-3">
           {isPrivileged ? (
             <p className="text-xs text-muted-foreground rounded-md bg-muted/40 px-3 py-2.5">
-              <strong>{user.role}</strong> access is unrestricted in the current company and cannot be reduced with
-              these app toggles. A different company can have its own role, including View Only.
+              {tNode("settings-users.accessIsUnrestrictedIn", { role: <strong>{user.role}</strong> })}
             </p>
           ) : (
             <>
               {isViewOnly && (
                 <p className="text-xs rounded-md bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 px-3 py-2.5 text-sky-700 dark:text-sky-300">
-                  This user can only view data — all write actions are blocked. Use the toggles below to choose which
-                  systems they can access. ERP includes all standard business-data pages, while Factory uses its
-                  assigned pages.
+                  {t("settings-users.thisUserCanOnly")}
                 </p>
               )}
               <AppAccessSwitches
@@ -152,6 +152,7 @@ function AppAccessSwitches(props: {
   hasFactoryAccess: boolean;
   setHasFactoryAccess: (value: boolean) => void;
 }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <SettingSwitchRow
@@ -162,17 +163,17 @@ function AppAccessSwitches(props: {
         onCheckedChange={props.setHasErpAccess}
         data-testid="switch-drawer-erp-access"
       >
-        Accounting &amp; sales
+        {t("settings-users.accountingSales")}
       </SettingSwitchRow>
       <SettingSwitchRow
         id="drawer-factory-access"
-        label="Factory"
+        label={t("settings-users.factory")}
         className="rounded-md border p-3"
         checked={props.hasFactoryAccess}
         onCheckedChange={props.setHasFactoryAccess}
         data-testid="switch-drawer-factory-access"
       >
-        Production &amp; bales
+        {t("settings-users.productionBales")}
       </SettingSwitchRow>
     </div>
   );
@@ -232,25 +233,28 @@ function UserAccountCard({
   | "isPrivileged"
   | "setConfirmDelete"
 >) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-sm font-semibold flex items-center gap-2">
           <User className="h-4 w-4" />
-          Account
+          {t("settings-users.account")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <AccountField id="username" label="Username" value={username} onChange={setUsername}>
-            {username !== user.username && <p className="text-xs text-muted-foreground">Will change on save</p>}
+          <AccountField id="username" label={t("settings-users.username")} value={username} onChange={setUsername}>
+            {username !== user.username && (
+              <p className="text-xs text-muted-foreground">{t("settings-users.willChangeOnSave")}</p>
+            )}
           </AccountField>
           <AccountField
             id="display-name"
-            label="Display Name"
+            label={t("settings-users.displayName")}
             value={displayName}
             onChange={setDisplayName}
-            placeholder="Optional friendly name"
+            placeholder={t("settings-users.optionalFriendlyName")}
           />
         </div>
 
@@ -269,7 +273,7 @@ function UserAccountCard({
               data-testid="button-delete-user"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Remove User
+              {t("settings-users.removeUser")}
             </Button>
           </div>
         )}
@@ -282,23 +286,24 @@ function UserPasswordReset({
   newPassword,
   setNewPassword,
 }: Pick<UserManagementFormProps, "newPassword" | "setNewPassword">) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   return showPasswordReset ? (
     <div className="space-y-1.5">
       <Label className="text-xs" htmlFor="drawer-new-password">
-        New Password
+        {t("settings-users.newPassword")}
       </Label>
       <div className="flex gap-2">
         <Input
           type="password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          placeholder="Enter new password"
+          placeholder={t("settings-users.enterNewPassword")}
           id="drawer-new-password"
           data-testid="input-drawer-new-password"
         />
         <Button
-          aria-label="Cancel"
+          aria-label={t("settings-users.cancel")}
           variant="outline"
           size="icon"
           onClick={() => {
@@ -320,7 +325,7 @@ function UserPasswordReset({
       data-testid="button-show-password-reset"
     >
       <KeyRound className="h-3.5 w-3.5" />
-      Reset Password
+      {t("settings-users.resetPassword")}
     </Button>
   );
 }

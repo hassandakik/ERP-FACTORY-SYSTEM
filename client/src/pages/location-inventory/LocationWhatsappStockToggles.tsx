@@ -1,9 +1,10 @@
 // Extracted from ./LocationWhatsappScheduleDialogView.tsx
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function LocationWhatsappStockToggles({
   includeZeroStock,
@@ -16,14 +17,13 @@ export function LocationWhatsappStockToggles({
   includeNegativeStock: boolean;
   setIncludeNegativeStock: Dispatch<SetStateAction<boolean>>;
 }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="flex items-center justify-between gap-3 rounded-md border p-3">
         <div>
-          <Label htmlFor="location-stock-zero">{releaseDebtEnglish("Include zero stock")}</Label>
-          <p className="text-xs text-muted-foreground">
-            {releaseDebtEnglish("Add items whose current quantity is zero.")}
-          </p>
+          <Label htmlFor="location-stock-zero">{t("location-inventory.includeZeroStock")}</Label>
+          <p className="text-xs text-muted-foreground">{t("location-inventory.addItemsWhoseCurrent")}</p>
         </div>
         <Switch
           id="location-stock-zero"
@@ -34,10 +34,8 @@ export function LocationWhatsappStockToggles({
       </div>
       <div className="flex items-center justify-between gap-3 rounded-md border p-3">
         <div>
-          <Label htmlFor="location-stock-negative">{releaseDebtEnglish("Include negative stock")}</Label>
-          <p className="text-xs text-muted-foreground">
-            {releaseDebtEnglish("Include negative quantities in the PDF.")}
-          </p>
+          <Label htmlFor="location-stock-negative">{t("location-inventory.includeNegativeStock")}</Label>
+          <p className="text-xs text-muted-foreground">{t("location-inventory.includeNegativeQuantitiesIn")}</p>
         </div>
         <Switch
           id="location-stock-negative"

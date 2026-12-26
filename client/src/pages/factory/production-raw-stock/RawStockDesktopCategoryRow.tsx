@@ -4,6 +4,8 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight, ChevronDown, FlaskRound } from "lucide-react";
 import { type RawStockRow } from "./RawStockTableHeader";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function RawStockDesktopCategoryRow({
   toggleCategory,
@@ -24,6 +26,7 @@ export function RawStockDesktopCategoryRow({
   catFree: number;
   catValue: number;
 }) {
+  const { tNode } = useModuleTranslation(factoryRawCatalog);
   return (
     <TableRow
       className="group/cat cursor-pointer select-none bg-slate-50/90 transition-colors hover:bg-blue-50 dark:bg-slate-800/35 dark:hover:bg-slate-800/70"
@@ -43,7 +46,7 @@ export function RawStockDesktopCategoryRow({
           variant="outline"
           className="ms-2 h-5 rounded-full border-border/70 bg-background/70 px-2 text-[11px] font-medium"
         >
-          {rows.length} source{rows.length !== 1 ? "s" : ""}
+          {tNode("factory-raw.sources", { count: rows.length })}
         </Badge>
       </TableCell>
       <TableCell className="text-end font-mono text-sm py-3 text-muted-foreground">

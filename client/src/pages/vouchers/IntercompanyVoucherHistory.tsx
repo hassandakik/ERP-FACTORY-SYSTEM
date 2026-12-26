@@ -1,5 +1,4 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -16,6 +15,9 @@ import { useCompany } from "@/contexts/CompanyContext";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 type PaymentHistory = {
   id: number;
   status: string;
@@ -49,6 +51,7 @@ export default function IntercompanyVoucherHistory({
   sourceCompanyId: number;
   destinationCompanyId: number;
 }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [expanded, setExpanded] = useState(false);
@@ -71,8 +74,8 @@ export default function IntercompanyVoucherHistory({
     queryKey: companyQueryKey(`${BASE}/pairs/${relationshipId}/history`, companyId),
     queryFn: async () => {
       const response = await fetch(`${BASE}/pairs/${relationshipId}/history`, { credentials: "include" });
-      const payload = await response.json().catch(() => ({ message: "Cannot load linked payment history" }));
-      if (!response.ok) throw new Error(payload.message || "Cannot load linked payment history");
+      const payload = await response.json().catch(() => ({ message: t("vouchers.cannotLoadLinkedPayment") }));
+      if (!response.ok) throw new Error(payload.message || t("vouchers.cannotLoadLinkedPayment"));
       return payload;
     },
     enabled: expanded && companyId > 0 && relationshipId > 0,
@@ -81,7 +84,7 @@ export default function IntercompanyVoucherHistory({
   const reverse = useMutation({
     mutationFn: async () => {
       if (reversingId == null || !sourceReversed || !destReversed || reason.trim().length < 3) {
-        throw new Error("Confirm both real cash reversals and document the reason.");
+        throw new Error(t("vouchers.confirmBothRealCash"));
       }
       const result = await apiRequestPrivileged("POST", `${BASE}/${reversingId}/reverse`, {
         requestKey,
@@ -93,7 +96,7 @@ export default function IntercompanyVoucherHistory({
       return result.json();
     },
     onSuccess: async () => {
-      toast({ title: "Both linked payment vouchers reversed together" });
+      toast({ title: t("vouchers.bothLinkedPaymentVouchers") });
       setReversingId(null);
       setReason("");
       setSourceReversed(false);
@@ -114,23 +117,23 @@ export default function IntercompanyVoucherHistory({
         ].map((key) => invalidateApiFamily(queryClient, key)),
       ]);
     },
-    onError: saveErrorToast(toast, { title: "Paired reversal not posted" }),
+    onError: saveErrorToast(toast, { title: t("vouchers.pairedReversalNotPosted") }),
   });
   return (
     <div className="space-y-3 rounded-md border p-3" data-testid="normal-intercompany-history">
       <Button type="button" variant="outline" size="sm" onClick={() => setExpanded(!expanded)}>
-        {expanded ? "Hide" : "View"} linked payment history and reversals
+        {t(expanded ? "vouchers.hideLinkedHistory" : "vouchers.viewLinkedHistory")}
       </Button>
       {expanded && (
         <div className="space-y-3">
-          {history.isLoading && <p className="text-sm text-muted-foreground">Loading linked vouchers…</p>}
+          {history.isLoading && <p className="text-sm text-muted-foreground">{t("vouchers.loadingLinkedVouchers")}</p>}
           {history.isError && (
             <ErrorText role="alert" className="text-sm text-destructive">
               {history.error.message}
             </ErrorText>
           )}
           {history.data?.history.length === 0 && (
-            <p className="text-sm text-muted-foreground">No linked payments recorded for this company pair.</p>
+            <p className="text-sm text-muted-foreground">{t("vouchers.noLinkedPaymentsRecorded")}</p>
           )}
           {history.data?.history.map((entry) => {
             const href = intercompanyVoucherDetailPath(
@@ -146,15 +149,11 @@ export default function IntercompanyVoucherHistory({
                 key={entry.id}
                 className="flex flex-wrap items-center justify-between gap-2 rounded border p-2 text-sm"
               >
-                <span>
-                  {entry.paymentDate} · {entry.transferReference} · {entry.nativeAmount} {entry.currency}
-                  {" · "}
-                  {entry.status} · Remaining credit: {entry.credit} USD
-                </span>
+                <LinkedPaymentFacts entry={entry} />
                 <div className="flex gap-2">
                   {href && (
                     <Link href={href} className="text-primary underline">
-                      Open voucher
+                      {t("vouchers.openVoucher")}
                     </Link>
                   )}
                   {entry.status === "confirmed" && (
@@ -170,7 +169,7 @@ export default function IntercompanyVoucherHistory({
                         setRequestKey(makeKey());
                       }}
                     >
-                      Reverse both
+                      {t("vouchers.reverseBoth")}
                     </Button>
                   )}
                 </div>
@@ -179,13 +178,11 @@ export default function IntercompanyVoucherHistory({
           })}
           {reversingId != null && (
             <div className="space-y-2 rounded-md border p-3" data-testid="normal-intercompany-reversal">
-              <p className="text-sm font-medium">Reverse payment #{reversingId} in both company ledgers</p>
-              <p className="text-xs text-muted-foreground">
-                Original vouchers remain in history. Posted PO allocations return to unpaid balances.
-              </p>
+              <p className="text-sm font-medium">{tNode("vouchers.reversePaymentInBoth", { reversingId })}</p>
+              <p className="text-xs text-muted-foreground">{t("vouchers.originalVouchersRemainIn")}</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <Label htmlFor="ic-normal-reversal-date">Reversal date</Label>
+                  <Label htmlFor="ic-normal-reversal-date">{t("vouchers.reversalDate")}</Label>
                   <Input
                     id="ic-normal-reversal-date"
                     type="date"
@@ -194,7 +191,7 @@ export default function IntercompanyVoucherHistory({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="ic-normal-reversal-reason">Reversal reason</Label>
+                  <Label htmlFor="ic-normal-reversal-reason">{t("vouchers.reversalReason")}</Label>
                   <Input
                     id="ic-normal-reversal-reason"
                     value={reason}
@@ -204,11 +201,11 @@ export default function IntercompanyVoucherHistory({
               </div>
               <Label className="flex items-center gap-2">
                 <Checkbox checked={sourceReversed} onCheckedChange={(checked) => setSourceReversed(checked === true)} />
-                Properties receipt actually reversed
+                {t("vouchers.propertiesReceiptActuallyRever")}
               </Label>
               <Label className="flex items-center gap-2">
                 <Checkbox checked={destReversed} onCheckedChange={(checked) => setDestReversed(checked === true)} />
-                Destination ERP payment actually reversed
+                {t("vouchers.destinationErpPaymentActually")}
               </Label>
               <div className="flex gap-2">
                 <Button
@@ -217,7 +214,7 @@ export default function IntercompanyVoucherHistory({
                   disabled={reverse.isPending || !sourceReversed || !destReversed || reason.trim().length < 3}
                   onClick={() => reverse.mutate()}
                 >
-                  Post coordinated reversal
+                  {t("vouchers.postCoordinatedReversal")}
                 </Button>
                 <Button
                   type="button"
@@ -225,7 +222,7 @@ export default function IntercompanyVoucherHistory({
                   disabled={reverse.isPending}
                   onClick={() => setReversingId(null)}
                 >
-                  Cancel
+                  {t("vouchers.cancel")}
                 </Button>
               </div>
             </div>
@@ -233,5 +230,21 @@ export default function IntercompanyVoucherHistory({
         </div>
       )}
     </div>
+  );
+}
+
+function LinkedPaymentFacts({ entry }: { entry: PaymentHistory }) {
+  const { tNode } = useModuleTranslation(vouchersCatalog);
+  return (
+    <span>
+      {tNode("vouchers.remainingCreditUsd", {
+        paymentDate: entry.paymentDate,
+        transferReference: entry.transferReference,
+        nativeAmount: entry.nativeAmount,
+        currency: entry.currency,
+        status: entry.status,
+        credit: entry.credit,
+      })}
+    </span>
   );
 }

@@ -4,9 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { CheckCircle, Download, Loader2, Search, Upload } from "lucide-react";
 import { useFactorySettingsAdminToolsState } from "./useFactorySettingsAdminToolsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 /** The upload accepts .xlsx and .csv, so the template must be one of them. */
 async function downloadBaleTemplate() {
@@ -47,6 +50,7 @@ export function FactorySettingsAdminToolsCardSection({
   | "setBaleImportResult"
   | "setBaleValidationResult"
 >) {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const renderLoader2 = (activeBaleValidationResult: NonNullable<typeof baleValidationResult>) => (
     <div className="flex items-center gap-3 flex-wrap pt-2">
       <Button
@@ -60,8 +64,8 @@ export function FactorySettingsAdminToolsCardSection({
           <Upload className="h-4 w-4 me-2" />
         )}
         {baleImportMutation.isPending
-          ? "Importing..."
-          : `Finalize Import (${activeBaleValidationResult.totalBales} bales)`}
+          ? t("factory-setup.importing")
+          : t("factory-setup.finalizeImportBales", { totalBales: String(activeBaleValidationResult.totalBales) })}
       </Button>
       <Button
         variant="outline"
@@ -72,10 +76,10 @@ export function FactorySettingsAdminToolsCardSection({
         }}
         data-testid="button-cancel-import"
       >
-        Cancel
+        {t("factory-setup.cancel")}
       </Button>
       {!baleImportLocationId && (
-        <span className="text-xs text-destructive">Please select a location above before finalizing</span>
+        <span className="text-xs text-destructive">{t("factory-setup.pleaseSelectALocation")}</span>
       )}
     </div>
   );
@@ -84,37 +88,34 @@ export function FactorySettingsAdminToolsCardSection({
       <CardHeader>
         <div className="flex items-center gap-2">
           <Upload className="h-5 w-5 text-muted-foreground" />
-          <CardTitle data-testid="text-section-bale-import">Import Historical Bales</CardTitle>
+          <CardTitle data-testid="text-section-bale-import">{t("factory-setup.importHistoricalBales")}</CardTitle>
         </div>
-        <CardDescription>
-          Upload an Excel file to import old stock as bales. Each row creates bales with automatic REF codes and the
-          specified production date.
-        </CardDescription>
+        <CardDescription>{t("factory-setup.uploadAnExcelFile2")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="text-sm text-muted-foreground space-y-1">
-          <p>Your Excel file should have these column headers:</p>
+          <p>{t("factory-setup.yourExcelFileShould")}</p>
           <ul className="list-disc list-inside ms-2 space-y-0.5">
             <li>
-              <span className="font-mono text-xs">ITEM BARCODE</span> (required) - article code to match existing
-              products (e.g. HMD11298)
+              <span className="font-mono text-xs">{t("factory-setup.itemBarcode")}</span>{" "}
+              {t("factory-setup.requiredArticleCodeTo")}
             </li>
             <li>
-              <span className="font-mono text-xs">QUANTITY</span> - number of bales to create (default: 1)
+              <span className="font-mono text-xs">{t("factory-setup.quantity")}</span>{" "}
+              {t("factory-setup.numberOfBalesTo")}
             </li>
             <li>
-              <span className="font-mono text-xs">PRODUCTION DATE</span> - date the bales were produced (required)
+              <span className="font-mono text-xs">{t("factory-setup.productionDate2")}</span>{" "}
+              {t("factory-setup.dateTheBalesWere")}
             </li>
           </ul>
-          <p className="mt-2 text-xs">
-            Products must already exist in the system. The weight will be taken from the product definition.
-          </p>
+          <p className="mt-2 text-xs">{t("factory-setup.productsMustAlreadyExist")}</p>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="bale-import-location">Location / Warehouse</Label>
+          <Label htmlFor="bale-import-location">{t("factory-setup.locationWarehouse")}</Label>
           <Select value={baleImportLocationId} onValueChange={setBaleImportLocationId}>
             <SelectTrigger className="w-64" id="bale-import-location" data-testid="select-bale-import-location">
-              <SelectValue placeholder="Select location..." />
+              <SelectValue placeholder={t("factory-setup.selectLocation")} />
             </SelectTrigger>
             <SelectContent>
               {locations?.map((location) => (
@@ -132,7 +133,7 @@ export function FactorySettingsAdminToolsCardSection({
             data-testid="button-download-bale-template"
           >
             <Download className="h-4 w-4 me-2" />
-            Download Template
+            {t("factory-setup.downloadTemplate")}
           </Button>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
@@ -146,7 +147,7 @@ export function FactorySettingsAdminToolsCardSection({
               setBaleValidationResult(null);
             }}
             className="text-sm file:me-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
-            aria-label="Import Historical Bales"
+            aria-label={t("factory-setup.importHistoricalBales")}
             data-testid="input-bale-import-file"
           />
           <Button
@@ -159,7 +160,7 @@ export function FactorySettingsAdminToolsCardSection({
             ) : (
               <Search className="h-4 w-4 me-2" />
             )}
-            {baleValidateMutation.isPending ? "Validating..." : "Validate"}
+            {baleValidateMutation.isPending ? t("factory-setup.validating") : t("factory-setup.validate")}
           </Button>
         </div>
 
@@ -167,60 +168,81 @@ export function FactorySettingsAdminToolsCardSection({
           <div className="space-y-3">
             <div className="flex items-center gap-4 flex-wrap p-3 rounded-md bg-muted text-sm">
               <span>
-                Total rows: <strong>{baleValidationResult.totalRows}</strong>
+                {tNode("factory-setup.totalRows", { totalRows: <strong>{baleValidationResult.totalRows}</strong> })}
               </span>
               <span>
-                Valid: <strong className="text-success-soft-foreground">{baleValidationResult.validRows.length}</strong>
+                {tNode("factory-setup.valid", {
+                  count: (
+                    <strong className="text-success-soft-foreground">{baleValidationResult.validRows.length}</strong>
+                  ),
+                })}
               </span>
               <span>
-                Skipped:{" "}
-                <strong className={baleValidationResult.skippedRows.length > 0 ? "text-destructive" : ""}>
-                  {baleValidationResult.skippedRows.length}
-                </strong>
+                {tNode("factory-setup.skipped", {
+                  count: (
+                    <strong className={baleValidationResult.skippedRows.length > 0 ? "text-destructive" : ""}>
+                      {baleValidationResult.skippedRows.length}
+                    </strong>
+                  ),
+                })}
               </span>
               <span>
-                Bales to create: <strong>{baleValidationResult.totalBales}</strong>
+                {tNode("factory-setup.balesToCreate", {
+                  totalBales: <strong>{baleValidationResult.totalBales}</strong>,
+                })}
               </span>
               <span>
-                Total weight: <strong>{baleValidationResult.totalWeight.toFixed(1)} kg</strong>
+                {tNode("factory-setup.totalWeight", {
+                  strong: (
+                    <strong>
+                      {tNode("factory-setup.kg2", { totalWeight: baleValidationResult.totalWeight.toFixed(1) })}
+                    </strong>
+                  ),
+                })}
               </span>
             </div>
 
             {baleValidationResult.validRows.length > 0 && (
-              <div className="border rounded-md overflow-auto max-h-64">
-                <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow>
-                      <TableHead className="w-12">Row</TableHead>
-                      <TableHead>Article Code</TableHead>
-                      <TableHead>Product Name</TableHead>
-                      <TableHead className="text-end">Qty</TableHead>
-                      <TableHead className="text-end">Weight (kg)</TableHead>
-                      <TableHead>Production Date</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {baleValidationResult.validRows.map((row, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="text-muted-foreground text-xs">{row.rowIndex}</TableCell>
-                        <TableCell className="font-mono text-xs">{row.articleCode}</TableCell>
-                        <TableCell>{row.productName}</TableCell>
-                        <TableCell className="text-end">{row.quantity}</TableCell>
-                        <TableCell className="text-end">{row.weight}</TableCell>
-                        <TableCell>{row.productionDate}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={[
+                  {
+                    id: "row",
+                    header: t("factory-setup.row"),
+                    headerClassName: "w-12",
+                    className: "text-muted-foreground text-xs",
+                    cell: (row) => row.rowIndex,
+                  },
+                  {
+                    id: "articleCode",
+                    header: t("factory-setup.articleCode2"),
+                    className: "font-mono text-xs",
+                    cell: (row) => row.articleCode,
+                  },
+                  { id: "productName", header: t("factory-setup.productName"), cell: (row) => row.productName },
+                  { id: "qty", header: t("factory-setup.qty"), align: "end", cell: (row) => row.quantity },
+                  { id: "weightKg", header: t("factory-setup.weightKg"), align: "end", cell: (row) => row.weight },
+                  {
+                    id: "productionDate",
+                    header: t("factory-setup.productionDate"),
+                    cell: (row) => row.productionDate,
+                  },
+                ]}
+                rows={baleValidationResult.validRows}
+                rowKey={(_row, index) => index}
+                maxHeight="16rem"
+              />
             )}
 
             {baleValidationResult.skippedRows.length > 0 && (
               <div className="text-xs p-3 rounded-md border border-destructive/30 space-y-1">
-                <p className="font-medium text-destructive text-sm">Skipped rows:</p>
+                <p className="font-medium text-destructive text-sm">{t("factory-setup.skippedRows")}</p>
                 {baleValidationResult.skippedRows.map((row, index) => (
                   <p key={index} className="text-muted-foreground">
-                    Row {row.rowIndex}: {row.articleCode ? `"${row.articleCode}"` : "(empty)"} - {row.reason}
+                    {tNode("factory-setup.row2", {
+                      rowIndex: row.rowIndex,
+                      value: row.articleCode ? `"${row.articleCode}"` : t("factory-setup.empty"),
+                      reason: row.reason,
+                    })}
                   </p>
                 ))}
               </div>
@@ -229,29 +251,40 @@ export function FactorySettingsAdminToolsCardSection({
           </div>
         )}
 
-        {baleImportResult && (
-          <div className="space-y-2">
-            <div
-              className="flex items-center gap-2 p-3 rounded-md bg-muted text-sm"
-              data-testid="text-bale-import-result"
-            >
-              <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
-              <span>
-                {baleImportResult.totalBalesCreated} bale(s) created with automatic REF codes
-                {baleImportResult.skippedRows > 0 ? ` | ${baleImportResult.skippedRows} row(s) skipped` : ""}
-              </span>
-            </div>
-            {baleImportResult.skippedDetails.length > 0 && (
-              <div className="text-xs text-muted-foreground p-2 rounded-md border space-y-0.5">
-                <p className="font-medium">Skipped rows:</p>
-                {baleImportResult.skippedDetails.map((detail, index) => (
-                  <p key={index}>{detail}</p>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        {baleImportResult && <BaleSCreatedWithSection baleImportResult={baleImportResult} />}
       </CardContent>
     </Card>
+  );
+}
+
+function BaleSCreatedWithSection({
+  baleImportResult,
+}: {
+  baleImportResult: { totalBalesCreated: number; skippedRows: number; skippedDetails: string[] };
+}) {
+  const { tNode, t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 p-3 rounded-md bg-muted text-sm" data-testid="text-bale-import-result">
+        <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
+        <span>
+          {tNode("factory-setup.baleSCreatedWith", {
+            totalBalesCreated: baleImportResult.totalBalesCreated,
+            value:
+              baleImportResult.skippedRows > 0
+                ? ` ${t("factory-setup.rowSSkipped", { skippedRows: String(baleImportResult.skippedRows) })}`
+                : "",
+          })}
+        </span>
+      </div>
+      {baleImportResult.skippedDetails.length > 0 && (
+        <div className="text-xs text-muted-foreground p-2 rounded-md border space-y-0.5">
+          <p className="font-medium">{t("factory-setup.skippedRows")}</p>
+          {baleImportResult.skippedDetails.map((detail, index) => (
+            <p key={index}>{detail}</p>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

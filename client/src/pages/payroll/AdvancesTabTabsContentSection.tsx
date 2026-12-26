@@ -181,7 +181,10 @@ function WorkerDeductionRow({ d, ctx }: { d: AdvancesState["workerDeductions"][n
             onClick={voidAsync(async () => {
               if (
                 await confirmAction({
-                  title: `Delete this deduction of ${formatAmount(parseFloat(d.amount || "0"))} for ${d.workerName || "this worker"}?`,
+                  title: t("payroll.deleteThisDeductionOf", {
+                    amount: String(formatAmount(parseFloat(d.amount || "0"))),
+                    workerName: String(d.workerName || t("payroll.thisWorker")),
+                  }),
                   tone: "destructive",
                 })
               ) {

@@ -46,7 +46,6 @@ export function useFactoryInvoicesState() {
     showMoreFilters,
     statusFilter,
     toDate,
-    toast,
     toggleCustomer,
     visibleOptionalColumns,
   } = useFactoryInvoicesData();
@@ -86,7 +85,6 @@ export function useFactoryInvoicesState() {
     showHidden,
     statusFilter,
     toDate,
-    toast,
     visibleOptionalColumns,
   });
   return {

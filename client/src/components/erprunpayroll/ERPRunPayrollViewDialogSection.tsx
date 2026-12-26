@@ -15,7 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { useERPRunPayrollViewState } from "./ERPRunPayrollViewSection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
@@ -72,50 +73,57 @@ function PayRunWorkerBreakdown({
 }) {
   const { t } = useModuleTranslation(payrollCatalog);
   return (
-    <div className="border rounded-md overflow-hidden max-h-56 overflow-y-auto">
-      <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="text-xs">{uiLabel("worker")}</TableHead>
-            <TableHead className="text-end text-xs">{t("payroll.base")}</TableHead>
-            <TableHead className="text-end text-xs">{uiLabel("advanceDeduction")}</TableHead>
-            <TableHead className="text-end text-xs">{t("payroll.payrollDeduction")}</TableHead>
-            <TableHead className="text-end text-xs">{uiLabel("netPay")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((it, idx) => (
-            <TableRow key={idx}>
-              <TableCell className="text-sm py-2">{it.employeeName}</TableCell>
-              <TableCell className="text-end text-sm py-2">
-                {nativeRate != null
-                  ? formatTransactionAmount(
-                      it.nativeSalaryZmw ?? new Decimal(it.baseSalary).times(nativeRate).toFixed(2),
-                      "ZMW"
-                    )
-                  : formatTransactionAmount(it.baseSalary, "USD")}
-              </TableCell>
-              <TableCell className="text-end text-sm py-2 text-warning-soft-foreground">
-                {parseFloat(it.deduction) > 0 ? `-${formatAmount(parseFloat(it.deduction))}` : "—"}
-              </TableCell>
-              <TableCell className="text-end text-sm py-2 text-warning-soft-foreground">
-                {parseFloat(it.payrollDeduction || "0") > 0
-                  ? `-${formatAmount(parseFloat(it.payrollDeduction || "0"))}`
-                  : "—"}
-              </TableCell>
-              <TableCell className="text-end text-sm py-2 font-semibold">
-                {nativeRate != null
-                  ? formatTransactionAmount(
-                      it.nativeNetPayZmw ?? new Decimal(it.netPay).times(nativeRate).toFixed(2),
-                      "ZMW"
-                    )
-                  : formatTransactionAmount(it.netPay, "USD")}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable
+      columns={[
+        { id: "worker", header: uiLabel("worker"), className: "text-sm py-2", cell: (it) => it.employeeName },
+        {
+          id: "base",
+          header: t("payroll.base"),
+          align: "end",
+          className: "text-sm py-2",
+          cell: (it) =>
+            nativeRate != null
+              ? formatTransactionAmount(
+                  it.nativeSalaryZmw ?? new Decimal(it.baseSalary).times(nativeRate).toFixed(2),
+                  "ZMW"
+                )
+              : formatTransactionAmount(it.baseSalary, "USD"),
+        },
+        {
+          id: "advancededuction",
+          header: uiLabel("advanceDeduction"),
+          align: "end",
+          className: "text-sm py-2 text-warning-soft-foreground",
+          cell: (it) => (parseFloat(it.deduction) > 0 ? `-${formatAmount(parseFloat(it.deduction))}` : "—"),
+        },
+        {
+          id: "payrollDeduction",
+          header: t("payroll.payrollDeduction"),
+          align: "end",
+          className: "text-sm py-2 text-warning-soft-foreground",
+          cell: (it) =>
+            parseFloat(it.payrollDeduction || "0") > 0
+              ? `-${formatAmount(parseFloat(it.payrollDeduction || "0"))}`
+              : "—",
+        },
+        {
+          id: "netpay",
+          header: uiLabel("netPay"),
+          align: "end",
+          className: "text-sm py-2 font-semibold",
+          cell: (it) =>
+            nativeRate != null
+              ? formatTransactionAmount(
+                  it.nativeNetPayZmw ?? new Decimal(it.netPay).times(nativeRate).toFixed(2),
+                  "ZMW"
+                )
+              : formatTransactionAmount(it.netPay, "USD"),
+        },
+      ]}
+      rows={items}
+      rowKey={(_it, idx) => idx}
+      maxHeight="14rem"
+    />
   );
 }
 

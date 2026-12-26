@@ -22,7 +22,7 @@ import { TYPE_ORDER, type AdvancedRestrictionsPanelProps } from "./AdvancedRestr
 import { useAdvancedRestrictionsPanelState } from "./useAdvancedRestrictionsPanelState";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { settingsCatalog } from "@/i18n/catalog/settings";
+import { settingsText, settingsCatalog } from "@/i18n/catalog/settings";
 
 export function AdvancedRestrictionsPanel({ role, companyId, companyName }: AdvancedRestrictionsPanelProps) {
   const { t, tNode } = useModuleTranslation(settingsCatalog);
@@ -76,7 +76,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
           <p className="text-sm text-muted-foreground">
             {tNode("settings.checkedItemsHidden", {
               role: <strong>{role}</strong>,
-              value: companyName ? ` ${t("settings.at", { companyName: String(companyName) })}` : "",
+              value: companyName ? ` ${t("settings.at", { companyName })}` : "",
             })}
           </p>
         )}
@@ -163,7 +163,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <Checkbox
                             checked={allChecked}
-                            aria-label={groupName + " permissions"}
+                            aria-label={settingsText("settings.groupnamePermissions", { groupName })}
                             onCheckedChange={(v) => checkAllInGroup(entries, !!v)}
                             disabled={updateMutation.isPending}
                             data-testid={`checkbox-group-${groupName.toLowerCase().replace(/\s+/g, "-")}`}

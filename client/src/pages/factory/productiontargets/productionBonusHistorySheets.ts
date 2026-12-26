@@ -8,6 +8,7 @@ import type {
 } from "@shared/productionTargetBonusReporting";
 import { bonusMoneyToCents } from "@shared/productionTargetBonusReporting";
 import { safeText, PALE, WHITE, DARK, makeSheet } from "./productionBonusHistoryExcelHelpers";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 const amount = (value: string) => bonusMoneyToCents(value) / 100;
 
@@ -63,20 +64,20 @@ export function addBonusOverviewSheet(
   const overview = makeSheet(
     book,
     "Bonus Overview",
-    "PRODUCTION BONUSES | OVERVIEW",
+    factoryProductionText("factory-production.productionBonusesOverview"),
     subtitle,
     [
-      "Currency",
-      "Accepted",
-      "Approved / Unpaid",
-      "Paid / Posted",
-      "Pending Proposal",
-      "Rejected",
-      "Draft",
-      "Awards",
-      "Approved",
-      "Paid",
-      "Pending",
+      factoryProductionText("factory-production.currency"),
+      factoryProductionText("factory-production.accepted"),
+      factoryProductionText("factory-production.approvedUnpaid2"),
+      factoryProductionText("factory-production.paidPosted"),
+      factoryProductionText("factory-production.pendingProposal2"),
+      factoryProductionText("factory-production.rejected"),
+      factoryProductionText("factory-production.draft"),
+      factoryProductionText("factory-production.awards"),
+      factoryProductionText("factory-production.approved"),
+      factoryProductionText("factory-production.paid"),
+      factoryProductionText("factory-production.pending"),
     ],
     [16, 20, 23, 20, 22, 18, 16, 12, 13, 12, 12],
     [2, 3, 4, 5, 6, 7]
@@ -101,11 +102,7 @@ export function addBonusOverviewSheet(
       [2, 3, 4, 5, 6, 7]
     );
   }
-  finish(
-    overview,
-    11,
-    "Accepted = approved/unpaid + posted/paid only. Pending and draft are proposals, not liabilities. Currencies are never combined."
-  );
+  finish(overview, 11, factoryProductionText("factory-production.acceptedApprovedUnpaidPosted"));
 }
 
 export function addWorkerTotalsSheet(
@@ -116,20 +113,20 @@ export function addWorkerTotalsSheet(
   const workers = makeSheet(
     book,
     "Worker Bonus Totals",
-    "PRODUCTION BONUSES | WORKERS",
+    factoryProductionText("factory-production.productionBonusesWorkers"),
     subtitle,
     [
-      "Worker",
-      "Code",
-      "Worker ID",
-      "Currency",
-      "Accepted",
-      "Approved / Unpaid",
-      "Paid",
-      "Pending Proposal",
-      "Rejected",
-      "Awards",
-      "Paid Items",
+      factoryProductionText("factory-production.worker"),
+      factoryProductionText("factory-production.code"),
+      factoryProductionText("factory-production.workerId"),
+      factoryProductionText("factory-production.currency"),
+      factoryProductionText("factory-production.accepted"),
+      factoryProductionText("factory-production.approvedUnpaid2"),
+      factoryProductionText("factory-production.paid"),
+      factoryProductionText("factory-production.pendingProposal2"),
+      factoryProductionText("factory-production.rejected"),
+      factoryProductionText("factory-production.awards"),
+      factoryProductionText("factory-production.paidItems"),
     ],
     [32, 18, 13, 14, 20, 23, 20, 22, 18, 13, 13],
     [5, 6, 7, 8, 9]
@@ -154,11 +151,7 @@ export function addWorkerTotalsSheet(
       [5, 6, 7, 8, 9]
     );
   }
-  finish(
-    workers,
-    11,
-    "Worker names and money figures use immutable award snapshots; linked-team production must not be counted a second time."
-  );
+  finish(workers, 11, factoryProductionText("factory-production.workerNamesAndMoney"));
 }
 
 export function addBonusHistorySheet(
@@ -169,26 +162,26 @@ export function addBonusHistorySheet(
   const history = makeSheet(
     book,
     "Bonus History",
-    "PRODUCTION BONUSES | AUDIT HISTORY",
+    factoryProductionText("factory-production.productionBonusesAuditHistory"),
     subtitle,
     [
-      "Production Date",
-      "Award ID",
-      "Worker",
-      "Code",
-      "Currency",
-      "Target Bales",
-      "Credited Bales",
-      "Above Target",
-      "Rate / Extra Bale",
-      "Amount",
-      "Status",
-      "Approved At",
-      "Posted At",
-      "Payment Account",
-      "Voucher ID",
-      "Voucher Number",
-      "Source Snapshot",
+      factoryProductionText("factory-production.productionDate"),
+      factoryProductionText("factory-production.awardId"),
+      factoryProductionText("factory-production.worker"),
+      factoryProductionText("factory-production.code"),
+      factoryProductionText("factory-production.currency"),
+      factoryProductionText("factory-production.targetBales"),
+      factoryProductionText("factory-production.creditedBales2"),
+      factoryProductionText("factory-production.aboveTarget"),
+      factoryProductionText("factory-production.rateExtraBale2"),
+      factoryProductionText("factory-production.amount"),
+      factoryProductionText("factory-production.status"),
+      factoryProductionText("factory-production.approvedAt"),
+      factoryProductionText("factory-production.postedAt"),
+      factoryProductionText("factory-production.paymentAccount"),
+      factoryProductionText("factory-production.voucherId"),
+      factoryProductionText("factory-production.voucherNumber"),
+      factoryProductionText("factory-production.sourceSnapshot"),
     ],
     [18, 13, 29, 16, 13, 16, 18, 16, 20, 18, 16, 23, 23, 29, 15, 23, 24],
     [10]
@@ -219,11 +212,7 @@ export function addBonusHistorySheet(
       [10]
     );
   }
-  finish(
-    history,
-    17,
-    "Rows are historical awards. POSTED requires a real voucher and payment account; rejected/voided awards are retained for audit."
-  );
+  finish(history, 17, factoryProductionText("factory-production.rowsAreHistoricalAwards"));
 }
 
 export function addWorkerStatementsSheet(
@@ -234,23 +223,23 @@ export function addWorkerStatementsSheet(
   const statements = makeSheet(
     book,
     "Worker Statements",
-    "PRODUCTION BONUSES | WORKER STATEMENTS",
+    factoryProductionText("factory-production.productionBonusesWorkerStateme"),
     subtitle,
     [
-      "Worker",
-      "Currency",
-      "Date",
-      "Award ID",
-      "Status",
-      "Bales Credited",
-      "Above Target",
-      "Award Amount",
-      "Pending Proposal",
-      "Approved / Unpaid",
-      "Paid",
-      "Paid On",
-      "Payment Source",
-      "Voucher",
+      factoryProductionText("factory-production.worker"),
+      factoryProductionText("factory-production.currency"),
+      factoryProductionText("factory-production.date"),
+      factoryProductionText("factory-production.awardId"),
+      factoryProductionText("factory-production.status"),
+      factoryProductionText("factory-production.balesCredited"),
+      factoryProductionText("factory-production.aboveTarget"),
+      factoryProductionText("factory-production.awardAmount"),
+      factoryProductionText("factory-production.pendingProposal2"),
+      factoryProductionText("factory-production.approvedUnpaid2"),
+      factoryProductionText("factory-production.paid"),
+      factoryProductionText("factory-production.paidOn"),
+      factoryProductionText("factory-production.paymentSource"),
+      factoryProductionText("factory-production.voucher3"),
     ],
     [30, 14, 18, 13, 15, 19, 18, 20, 22, 23, 18, 22, 28, 24],
     [8, 9, 10, 11]
@@ -287,9 +276,5 @@ export function addWorkerStatementsSheet(
       [8, 9, 10, 11]
     );
   }
-  finish(
-    statements,
-    14,
-    "Statements cover bonuses EARNED in the selected dates, with payment status as of export; they are not a payment-date cash movement ledger."
-  );
+  finish(statements, 14, factoryProductionText("factory-production.statementsCoverBonusesEarned"));
 }

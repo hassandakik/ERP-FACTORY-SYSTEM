@@ -25,6 +25,8 @@ import { expectedVersionField, isStaleDocumentError } from "@/lib/voucherEditVer
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
 
 type FxWalletPayment = ReturnType<typeof useVoucherFxWalletPayment>;
 type WalletPaymentContext = Parameters<FxWalletPayment["postWalletPayment"]>[1];
@@ -103,6 +105,7 @@ export function useVoucherSaveMutation({
   setWaPendingPrompt: Dispatch<SetStateAction<WhatsAppPromptState>>;
   discardPaymentDraft: () => void;
 }) {
+  const { t: mt } = useModuleTranslation(vouchersCatalog);
   const language = useOptionalApplicationLanguage();
   const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
   return useMutation({
@@ -124,8 +127,7 @@ export function useVoucherSaveMutation({
 
       const payload = buildVoucherPayload();
       if (formData.intercompanyMirror || formData.localReceiptId) {
-        if (isEditMode)
-          throw new Error("Paired vouchers must be reversed together; they cannot be edited individually.");
+        if (isEditMode) throw new Error(mt("vouchers.pairedVouchersMustBe"));
         // Do not queue the two-company bank/cash movement offline. Preserve a
         // stable request identity across an uncertain network outcome, and let
         // the server's existing paired-payment idempotency reject duplicates.
@@ -173,10 +175,8 @@ export function useVoucherSaveMutation({
       const isEditMode = !!voucherIdToEdit;
       const mirrored = (data as { intercompanyMirrored?: boolean; paymentId?: number }).intercompanyMirrored === true;
       toast({
-        title: mirrored ? "Intercompany vouchers posted together" : "Saved",
-        description: mirrored
-          ? "Both the linked company Receipt and Payment were committed; no second standalone voucher was created."
-          : `${activeTab === "payment" ? "Payment" : "Receipt"} voucher ${isEditMode ? "updated" : "created"} successfully`,
+        title: mirrored ? mt("vouchers.intercompanyVouchersPostedToge") : mt("vouchers.saved"),
+        description: mirrored ? mt("vouchers.bothTheLinkedCompany") : savedMessage(activeTab === "payment", isEditMode),
       });
       if (mirrored) {
         for (const family of [
@@ -240,10 +240,10 @@ export function useVoucherSaveMutation({
       }
       if ((error as { _handledGlobally?: boolean })._handledGlobally) return;
       toast({
-        title: "Save failed",
+        title: mt("vouchers.saveFailed"),
         description: isStaleDocumentError(error)
           ? staleEditText
-          : error.message || `Failed to ${voucherIdToEdit ? "update" : "create"} voucher`,
+          : error.message || mt(voucherIdToEdit ? "vouchers.updateVoucherFailed" : "vouchers.createVoucherFailed"),
         variant: "destructive",
       });
     },
@@ -257,12 +257,12 @@ function optionalWalletDraftRate(
   let draftRate: string | undefined;
   if (isFxEurDraft) {
     if (fxWalletDraft?.payoutCurrency !== "EUR") {
-      throw new Error("Only direct EUR supplier FX payments can be saved as Optional");
+      throw new Error(vouchersText("vouchers.onlyDirectEurSupplier"));
     }
     const eur = new Decimal(fxWalletDraft.eurBalance);
     const bookUsd = new Decimal(fxWalletDraft.bookUsd);
     if (!eur.isFinite() || !bookUsd.isFinite() || eur.lte(0) || bookUsd.lte(0)) {
-      throw new Error("FX agent wallet book basis is unavailable for the Optional draft");
+      throw new Error(vouchersText("vouchers.fxAgentWalletBook"));
     }
     draftRate = eur.div(bookUsd).toDecimalPlaces(10).toFixed(10);
   }
@@ -283,6 +283,11 @@ function assertVoucherConnection(
       formData.localReceiptId ||
       formData.localSupplierVoucher)
   ) {
-    throw new Error("Reconnect to edit a voucher or save a linked payment.");
+    throw new Error(vouchersText("vouchers.reconnectToEditA"));
   }
+}
+
+function savedMessage(payment: boolean, edited: boolean): string {
+  if (payment) return vouchersText(edited ? "vouchers.paymentVoucherUpdated" : "vouchers.paymentVoucherCreated");
+  return vouchersText(edited ? "vouchers.receiptVoucherUpdated" : "vouchers.receiptVoucherCreated");
 }

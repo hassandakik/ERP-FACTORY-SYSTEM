@@ -6,6 +6,7 @@
 import { queryClient } from "./queryClient";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { currencyText } from "@/i18n/catalog/currency";
 
 type FxRevaluationOutcome = {
   status?: "posted" | "nothing_to_post" | "skipped" | "failed";
@@ -29,11 +30,11 @@ export function fxRevaluationSummary(outcome: FxRevaluationOutcome | null): {
   description: string;
   problem: boolean;
 } {
-  if (!outcome) return { description: "Rate-dependent USD views are refreshing.", problem: false };
+  if (!outcome) return { description: currencyText("currency.rateDependentUsdViews"), problem: false };
   const unresolved = outcome.unresolvedAccounts ?? [];
   const more = unresolved.length > 5 ? ` and ${unresolved.length - 5} more` : "";
   const unresolvedNote = unresolved.length
-    ? ` Not revalued (original currency unresolved): ${unresolved.slice(0, 5).join(", ")}${more}.`
+    ? ` ${currencyText("currency.notRevaluedOriginalCurrency", { unresolved: unresolved.slice(0, 5).join(", "), more })}`
     : "";
   if (outcome.status === "posted") {
     const net = Number(outcome.netGainUsd ?? 0);
@@ -42,19 +43,24 @@ export function fxRevaluationSummary(outcome: FxRevaluationOutcome | null): {
     const count = outcome.lines?.length ?? 0;
     const voucher = outcome.voucherNumber ?? "";
     return {
-      description: `FX revaluation ${voucher} posted for ${count} account(s): ${result}.${unresolvedNote}`,
+      description: currencyText("currency.fxRevaluationPostedFor", {
+        voucher,
+        count: String(count),
+        result,
+        unresolvedNote,
+      }),
       problem: unresolved.length > 0,
     };
   }
   if (outcome.status === "nothing_to_post") {
     return {
-      description: `Balances are already at this rate; no FX revaluation was needed.${unresolvedNote}`,
+      description: currencyText("currency.balancesAreAlreadyAt", { unresolvedNote }),
       problem: unresolved.length > 0,
     };
   }
   const reason = outcome.reason || "unknown reason";
   return {
-    description: `The rate was saved, but the FX revaluation was not posted: ${reason}.${unresolvedNote}`,
+    description: currencyText("currency.theRateWasSaved", { reason, unresolvedNote }),
     problem: true,
   };
 }

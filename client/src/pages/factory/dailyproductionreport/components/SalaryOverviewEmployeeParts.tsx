@@ -4,6 +4,8 @@ import { ChevronDown } from "lucide-react";
 
 import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 type MonthlySalarySummary = DailyProductionReportState["monthlySalarySummary"];
 
@@ -19,6 +21,7 @@ export function SalaryOverviewEmployeeTrigger({
   empPayrollOpen: DailyProductionReportState["empPayrollOpen"];
   setEmpPayrollOpen: DailyProductionReportState["setEmpPayrollOpen"];
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtSalary = useDisplayUsdNumberFormatter();
   return (
     <CollapsibleTrigger asChild>
@@ -34,7 +37,9 @@ export function SalaryOverviewEmployeeTrigger({
         data-testid="trigger-employee-payroll"
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Employee Expected</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t("factory-production.employeeExpected")}
+          </p>
           <ChevronDown
             className={`h-3.5 w-3.5 text-muted-foreground shrink-0 transition-transform duration-150 ${empPayrollOpen ? "rotate-180" : ""}`}
           />
@@ -56,7 +61,8 @@ export function SalaryOverviewEmployeeTrigger({
         </div>
         {ms && (
           <p className="text-xs text-muted-foreground mt-0.5">
-            {fmtSalary(ms.totalEmployeeMonthlySalary)} <span className="text-muted-foreground">monthly total</span>
+            {fmtSalary(ms.totalEmployeeMonthlySalary)}{" "}
+            <span className="text-muted-foreground">{t("factory-production.monthlyTotal")}</span>
           </p>
         )}
       </div>
@@ -66,15 +72,16 @@ export function SalaryOverviewEmployeeTrigger({
 
 /** Per-employee expected and daily salary breakdown of the Employee Expected payroll card. */
 export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySummary }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtSalary = useDisplayUsdNumberFormatter();
   return (
     <div className="border-t px-4 pb-3 pt-2 space-y-1">
       {ms?.employeeBreakdown && ms.employeeBreakdown.length > 0 ? (
         <>
           <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
-            <span>Employee</span>
-            <span className="text-end">Expected</span>
-            <span className="text-end">Daily</span>
+            <span>{t("factory-production.employee")}</span>
+            <span className="text-end">{t("factory-production.expected")}</span>
+            <span className="text-end">{t("factory-production.daily")}</span>
           </div>
           {ms.employeeBreakdown.map((e) => {
             const daily = ms.daysInMonth > 0 ? e.monthlySalary / ms.daysInMonth : 0;
@@ -87,7 +94,7 @@ export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySumma
             );
           })}
           <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-1 text-xs pt-1.5 border-t mt-1">
-            <span className="font-medium text-muted-foreground">Total</span>
+            <span className="font-medium text-muted-foreground">{t("factory-production.total")}</span>
             <span className="text-end tabular-nums font-semibold text-foreground">
               {fmtSalary(ms.employeeBreakdown.reduce((sum, e) => sum + e.expected, 0))}
             </span>
@@ -97,7 +104,7 @@ export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySumma
           </div>
         </>
       ) : (
-        <p className="text-xs text-muted-foreground">No employees found.</p>
+        <p className="text-xs text-muted-foreground">{t("factory-production.noEmployeesFound")}</p>
       )}
     </div>
   );

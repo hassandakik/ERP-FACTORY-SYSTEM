@@ -1,4 +1,5 @@
 import { COLUMN_OPTIONS, type ColumnKey } from "./customerLoadingTypes";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export const PAGE_SIZE = 75;
 export const COLUMN_PREFERENCE_KEY = "factory.customer-loading.visible-columns.v1";
@@ -21,6 +22,6 @@ export function initialVisibleColumns(): Set<ColumnKey> {
 export async function readJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { credentials: "include" });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload?.message || "Request failed");
+  if (!response.ok) throw new Error(payload?.message || factoryStockText("factory-stock.requestFailed"));
   return payload as T;
 }

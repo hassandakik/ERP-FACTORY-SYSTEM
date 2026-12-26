@@ -8,13 +8,15 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { DispatchOrderReconciliation } from "./FactoryDispatchOrderFinancialReview";
 import { Comparison, Filter, getComparison, PAGE_SIZE } from "./FactoryLoadingDispatchCompareParts";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 type ComparisonArticle = Comparison["articles"][number];
 
 async function fetchFinancialReconciliation(reconciliationUrl: string) {
   const response = await fetch(reconciliationUrl, { credentials: "include", cache: "no-store" });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || "Unable to read financial reconciliation");
+  if (!response.ok) throw new Error(data.message || factoryLoadingText("factory-loading.unableToReadFinancial"));
   return data as DispatchOrderReconciliation;
 }
 
@@ -28,6 +30,7 @@ function articleMatchesFilter(article: ComparisonArticle, filter: Filter, query:
   );
 }
 export function useFactoryLoadingDispatchCompareState() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { orderId: orderIdText, dispatchId: dispatchIdText } = useParams<{ orderId: string; dispatchId?: string }>();
   const orderId = Number(orderIdText);
   const dispatchId = dispatchIdText ? Number(dispatchIdText) : null;
@@ -115,12 +118,11 @@ export function useFactoryLoadingDispatchCompareState() {
       });
       const result = (await response.json()) as { removed: number; remainingUnshipped: number };
       toast({
-        title: "Unshipped bales reconciled",
-        description:
-          result.removed +
-          " bale(s) returned to stock in one transaction. " +
-          result.remainingUnshipped +
-          " still unshipped.",
+        title: t("factory-loading.unshippedBalesReconciled"),
+        description: t("factory-loading.baleSReturnedTo", {
+          removed: String(result.removed),
+          remainingUnshipped: String(result.remainingUnshipped),
+        }),
       });
       setSelectedMissing([]);
       setRemoveOpen(false);
@@ -129,8 +131,8 @@ export function useFactoryLoadingDispatchCompareState() {
       });
     } catch (error) {
       toast({
-        title: "No partial removal committed",
-        description: error instanceof Error ? error.message : "Reconciliation failed",
+        title: t("factory-loading.noPartialRemovalCommitted"),
+        description: error instanceof Error ? error.message : t("factory-loading.reconciliationFailed"),
         variant: "destructive",
       });
     } finally {

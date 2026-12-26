@@ -6,12 +6,15 @@ import type { FactoryWorker } from "@shared/schema";
 import { isHandledGlobally, getErrorMessage } from "./factoryWorkerErrors";
 import type { useFactoryWorkersRosterState } from "./useFactoryWorkersRosterState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 export function useFactoryWorkersImportAndReactivate({
   recordChanges,
   toast,
   setImportLoading,
 }: Pick<ReturnType<typeof useFactoryWorkersRosterState>, "recordChanges" | "toast" | "setImportLoading">) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const reactivateMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
@@ -19,11 +22,14 @@ export function useFactoryWorkersImportAndReactivate({
       return res.json();
     },
     onSuccess: (data: FactoryWorker) => {
-      toast({ title: "Worker reactivated", description: `${data.fullName} is now active again.` });
+      toast({
+        title: t("factory-staff.workerReactivated"),
+        description: t("factory-staff.isNowActiveAgain", { fullName: String(data.fullName) }),
+      });
     },
     onError: (err: Error) => {
       if (isHandledGlobally(err)) return;
-      toast({ title: "Update failed", description: getErrorMessage(err), variant: "destructive" });
+      toast({ title: t("factory-staff.updateFailed"), description: getErrorMessage(err), variant: "destructive" });
     },
   });
 
@@ -41,11 +47,11 @@ export function useFactoryWorkersImportAndReactivate({
         body: fd,
       });
       const result = await res.json();
-      if (!res.ok) throw new Error(result.message || "Import failed");
+      if (!res.ok) throw new Error(result.message || t("factory-staff.importFailed"));
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({ title: "Import complete", description: describeImport(result) });
+      toast({ title: t("factory-staff.importComplete"), description: describeImport(result) });
     } catch (err: unknown) {
-      toast({ title: "Import failed", description: getErrorMessage(err), variant: "destructive" });
+      toast({ title: t("factory-staff.importFailed"), description: getErrorMessage(err), variant: "destructive" });
     } finally {
       setImportLoading(false);
     }
@@ -55,10 +61,10 @@ export function useFactoryWorkersImportAndReactivate({
 
 function describeImport(result: { created?: number; updated?: number; skipped?: number; errors?: string[] }) {
   const parts: string[] = [];
-  if (result.created) parts.push(`${result.created} created`);
-  if (result.updated) parts.push(`${result.updated} updated`);
-  if (result.skipped) parts.push(`${result.skipped} skipped`);
+  if (result.created) parts.push(factoryStaffText("factory-staff.created", { created: result.created }));
+  if (result.updated) parts.push(factoryStaffText("factory-staff.updated", { updated: result.updated }));
+  if (result.skipped) parts.push(factoryStaffText("factory-staff.skipped", { skipped: result.skipped }));
   // The first rows that were left out, with the reason; the count above covers the rest.
   const problems = (result.errors ?? []).slice(0, 3);
-  return [parts.join(", "), ...problems].filter(Boolean).join("; ") || "No changes";
+  return [parts.join(", "), ...problems].filter(Boolean).join("; ") || factoryStaffText("factory-staff.noChanges");
 }

@@ -1,19 +1,76 @@
+import type { RecalcRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { CheckCircle2, RefreshCw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { formatNumber } from "@/lib/formatNumber";
 
 import { useRawStockRecalculate } from "../useRawStockRecalculate";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, FactoryRawMessage } from "@/i18n/catalog/factory-raw";
 
 interface RawStockPartialFixPanelProps {
   rawStock: ReturnType<typeof useRawStockRecalculate>;
 }
 
+const RAW_STOCK_PARTIAL_FIX_PANEL_COLUMNS: DataTableColumn<RecalcRow>[] = [
+  {
+    id: "container",
+    header: <FactoryRawMessage k="factory-raw.container" />,
+    className: "font-mono text-xs",
+    cell: (r) => r.containerNumber,
+  },
+  {
+    id: "supplier",
+    header: <FactoryRawMessage k="factory-raw.supplier" />,
+    className: "text-xs text-muted-foreground",
+    cell: (r) => r.supplierName || "—",
+  },
+  {
+    id: "status",
+    header: <FactoryRawMessage k="factory-raw.status" />,
+    cell: (r) => (
+      <Badge variant="outline" className="text-[11px] text-muted-foreground">
+        {r.containerStatus}
+      </Badge>
+    ),
+  },
+  {
+    id: "receivedKg",
+    header: <FactoryRawMessage k="factory-raw.receivedKg" />,
+    numeric: true,
+    className: "font-mono text-xs",
+    cell: (r) => formatNumber(r.receivedKg),
+  },
+  {
+    id: "oldKg",
+    header: <FactoryRawMessage k="factory-raw.oldKg" />,
+    numeric: true,
+    className: "font-mono text-xs text-muted-foreground",
+    cell: (r) => <>${r.old.costPerKgUsd.toFixed(6)}</>,
+  },
+  {
+    id: "correctKg",
+    header: <FactoryRawMessage k="factory-raw.correctKg" />,
+    numeric: true,
+    className: "font-mono text-xs font-medium text-success-soft-foreground",
+    cell: (r) => <>${r.next.costPerKgUsd.toFixed(6)}</>,
+  },
+  {
+    id: "diffPercent",
+    header: <FactoryRawMessage k="factory-raw.diff" />,
+    align: "end",
+    cell: (r) => <CostDiffBadge pct={r.diffPct} />,
+  },
+];
+
 export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelProps) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const {
     wrapAdminAction,
     activeTab,
@@ -29,11 +86,11 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
       {activeTab === "partialfix" && (
         <div className="space-y-3">
           <div>
-            <h2 className="text-sm font-semibold leading-tight">Partial Offload Legacy Cost Fix</h2>
+            <h2 className="text-sm font-semibold leading-tight">{t("factory-raw.partialOffloadLegacyCost")}</h2>
             <p className="text-xs text-muted-foreground leading-tight max-w-2xl">
-              Finds containers that were partially received and whose stored cost/kg was calculated using the old wrong
-              formula (supplier rate only, ignoring freight + commission + other charges). Applies the correct formula:{" "}
-              <span className="font-mono">total landed cost ÷ actual received kg</span>.
+              {tNode("factory-raw.findsContainersThatWere", {
+                span: <span className="font-mono">{t("factory-raw.totalLandedCostActual")}</span>,
+              })}
             </p>
           </div>
 
@@ -41,66 +98,37 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
             <Skeleton className="h-24 w-full" />
           ) : !partialOffloadScan ? (
             <div className="text-xs text-muted-foreground py-6 text-center border rounded-md bg-card">
-              Loading scan…
+              {t("factory-raw.loadingScan")}
             </div>
           ) : partialOffloadScan.affected.length === 0 ? (
             <div className="space-y-2">
               <div className="text-xs text-success-soft-foreground py-6 text-center border border-success-soft-border rounded-md bg-success-soft">
-                ✓ No partial-offload cost errors found across {partialOffloadScan.totalScanned} container(s).
+                {tNode("factory-raw.noPartialOffloadCost", { totalScanned: partialOffloadScan.totalScanned })}
               </div>
               {partialOffloadScan.skippedFx.length > 0 && (
                 <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
-                  {partialOffloadScan.skippedFx.length} container(s) skipped — unresolved FX rate. Set their FX rate
-                  then re-scan.
+                  {tNode("factory-raw.containerSSkippedUnresolved", { count: partialOffloadScan.skippedFx.length })}
                 </div>
               )}
             </div>
           ) : (
             <>
               <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
-                Found <strong>{partialOffloadScan.affected.length}</strong> container(s) with incorrect partial-offload
-                costs out of {partialOffloadScan.totalScanned} scanned.
-                {partialOffloadScan.skippedFx.length > 0 &&
-                  ` (${partialOffloadScan.skippedFx.length} additional skipped — unresolved FX rate)`}
+                {tNode("factory-raw.foundContainerSWith", {
+                  count: <strong>{partialOffloadScan.affected.length}</strong>,
+                  totalScanned: partialOffloadScan.totalScanned,
+                  value:
+                    partialOffloadScan.skippedFx.length > 0 &&
+                    ` ${t("factory-raw.additionalSkippedUnresolvedFx", { count: String(partialOffloadScan.skippedFx.length) })}`,
+                })}
               </div>
 
               <div className="border rounded-md overflow-hidden bg-card shadow-xs">
-                <Table mobileLayout="cards">
-                  <TableHeader className="bg-muted">
-                    <TableRow>
-                      <TableHead>Container</TableHead>
-                      <TableHead>Supplier</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-end">Received kg</TableHead>
-                      <TableHead className="text-end">Old $/kg</TableHead>
-                      <TableHead className="text-end">Correct $/kg</TableHead>
-                      <TableHead className="text-end">Diff %</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {partialOffloadScan.affected.map((r) => (
-                      <TableRow key={r.containerId}>
-                        <TableCell className="font-mono text-xs">{r.containerNumber}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{r.supplierName || "—"}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-[11px] text-muted-foreground">
-                            {r.containerStatus}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-xs">{formatNumber(r.receivedKg)}</TableCell>
-                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                          ${r.old.costPerKgUsd.toFixed(6)}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-xs font-medium text-success-soft-foreground">
-                          ${r.next.costPerKgUsd.toFixed(6)}
-                        </TableCell>
-                        <TableCell className="text-end">
-                          <CostDiffBadge pct={r.diffPct} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <DataTable
+                  columns={RAW_STOCK_PARTIAL_FIX_PANEL_COLUMNS}
+                  rows={partialOffloadScan.affected}
+                  rowKey={(r) => r.containerId}
+                />
               </div>
 
               <div className="flex items-center justify-between gap-2">
@@ -111,7 +139,7 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
                   disabled={partialOffloadLoading}
                   className="gap-2"
                 >
-                  <RefreshCw className="h-3.5 w-3.5" /> Re-scan
+                  <RefreshCw className="h-3.5 w-3.5" /> {t("factory-raw.reScan")}
                 </Button>
                 <Button
                   size="sm"
@@ -119,15 +147,15 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
                   onClick={() =>
                     wrapAdminAction(
                       () => partialOffloadApplyMutation.mutate(),
-                      `Apply corrected landed cost to ${partialOffloadScan.affected.length} partial-offload container(s) — rewrites mix-batch sources and bale costs`
+                      t("factory-raw.applyCorrectedLandedCost", { count: String(partialOffloadScan.affected.length) })
                     )
                   }
                   className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {partialOffloadApplyMutation.isPending
-                    ? "Applying…"
-                    : `Fix All (${partialOffloadScan.affected.length})`}
+                    ? t("factory-raw.applying2")
+                    : t("factory-raw.fixAll", { count: String(partialOffloadScan.affected.length) })}
                 </Button>
               </div>
             </>

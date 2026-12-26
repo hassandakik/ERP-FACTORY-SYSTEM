@@ -6,12 +6,15 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import type { ReportData } from "../types";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd, type UsdReportProjection } from "@/lib/usdReportProjection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 const decimal = (value: number) => formatNumber(value, { language: "en", maximumFractionDigits: 10 });
 const resultText = (value: number) => formatUsd(value, 4, 4);
 
 /** Display-only adjusted rate per kg using the active production valuation. */
 export function ProductionExperimentalRate({ data }: { data: ReportData }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const projection = useUsdReportProjection();
   const view = experimentalRateView(data, projection);
   const { formula, valid, rateText, result, breakdown } = view;
@@ -19,7 +22,7 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
   return (
     <div className="flex flex-col items-center border-t border-info-soft-border pt-2 pb-1 mt-1">
       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mt-1">
-        Experimental Rate
+        {t("factory-production.experimentalRate")}
       </span>
       <TooltipProvider delayDuration={150}>
         <Tooltip>
@@ -39,10 +42,7 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
               <p className="font-semibold">{formula}</p>
               {valid && <ExperimentalRateDetails view={view} />}
               <p className="border-t pt-1 font-semibold tabular-nums">{breakdown}</p>
-              <p className="text-xs text-muted-foreground">
-                Experimental display only; uses the unrounded cumulative rate and does not change posted accounting
-                values.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("factory-production.experimentalDisplayOnlyUses")}</p>
             </TooltipContent>
           </TooltipPortal>
         </Tooltip>
@@ -57,11 +57,11 @@ function experimentalRateView(data: ReportData, projection: UsdReportProjection)
   const rateText = (value: number) =>
     projection.currencyCode === "USD" ? resultText(value) : formatProjectedUsd(projection, value, 4, 4);
   // Match the Bales Produced card, whose total excludes wipers and garbage.
-  const valueLabel = data.valuationMode === "selling" ? "Selling Value" : "Cost Value";
-  const formula =
-    "(Bales Produced Total " +
-    valueLabel +
-    " + (Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)) ÷ (Bales Produced Weight + Wipers & Garbage Weight)";
+  const valueLabel =
+    data.valuationMode === "selling"
+      ? factoryProductionText("factory-production.sellingValue")
+      : factoryProductionText("factory-production.costValue");
+  const formula = factoryProductionText("factory-production.balesProducedTotalWipersGarbage", { valueLabel });
   const value = data.production.totalValue;
   const baleKg = data.production.totalWeightKg;
   const wasteKg = data.wipersGarbage.totalWeightKg;
@@ -78,7 +78,7 @@ function experimentalRateView(data: ReportData, projection: UsdReportProjection)
     [value, baleKg, wasteKg, cumulativeRate, wasteCost, adjustedValue, totalKg, result].every(Number.isFinite);
   const breakdown = valid
     ? `(${amountText(value)} + (${decimal(wasteKg)} kg × ${amountText(cumulativeRate)}/kg)) ÷ (${decimal(baleKg)} kg + ${decimal(wasteKg)} kg) = ${rateText(result)}/kg`
-    : "Calculation unavailable";
+    : factoryProductionText("factory-production.calculationUnavailable");
 
   return {
     valueLabel,
@@ -99,20 +99,17 @@ function experimentalRateView(data: ReportData, projection: UsdReportProjection)
 }
 
 function ExperimentalRateDetails({ view }: { view: ReturnType<typeof experimentalRateView> }) {
+  const { tNode } = useModuleTranslation(factoryProductionCatalog);
   const { valueLabel, value, baleKg, wasteKg, cumulativeRate, wasteCost, adjustedValue, totalKg, amountText } = view;
   return (
     <>
-      <p>
-        Bales Produced Total {valueLabel}: {amountText(value)}
-      </p>
-      <p>Bales Produced Weight (excl. Wipers &amp; Garbage): {decimal(baleKg)} kg</p>
-      <p>Total Wipers &amp; Garbage Weight: {decimal(wasteKg)} kg</p>
-      <p>Overall Balance on Table Cumulative Rate: {amountText(cumulativeRate)}/kg</p>
-      <p>Waste Weight × Cumulative Rate: {amountText(wasteCost)}</p>
-      <p>
-        Adjusted {valueLabel}: {amountText(adjustedValue)}
-      </p>
-      <p>Combined Weight: {decimal(totalKg)} kg</p>
+      <p>{tNode("factory-production.balesProducedTotal", { valueLabel, amountText: amountText(value) })}</p>
+      <p>{tNode("factory-production.balesProducedWeightExcl", { decimal: decimal(baleKg) })}</p>
+      <p>{tNode("factory-production.totalWipersGarbageWeight", { decimal: decimal(wasteKg) })}</p>
+      <p>{tNode("factory-production.overallBalanceOnTable", { amountText: amountText(cumulativeRate) })}</p>
+      <p>{tNode("factory-production.wasteWeightCumulativeRate", { amountText: amountText(wasteCost) })}</p>
+      <p>{tNode("factory-production.adjusted", { valueLabel, amountText: amountText(adjustedValue) })}</p>
+      <p>{tNode("factory-production.combinedWeightKg", { decimal: decimal(totalKg) })}</p>
     </>
   );
 }

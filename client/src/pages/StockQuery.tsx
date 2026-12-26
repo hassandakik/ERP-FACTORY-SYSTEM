@@ -16,6 +16,8 @@ import { StockQueryHeaderFilter } from "./stock-query/StockQueryHeaderFilter";
 import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
 import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockQueryCatalog, stockQueryText } from "@/i18n/catalog/stock-query";
 
 interface StockItem {
   id: number;
@@ -43,6 +45,7 @@ interface PagedStockItems {
 }
 
 export default function StockQuery({ directoryOnly = false }: { directoryOnly?: boolean } = {}) {
+  const { t } = useModuleTranslation(stockQueryCatalog);
   const appMode = useAppMode();
   const { selectedCompany } = useCompany();
   const isFactory = appMode === "factory";
@@ -129,12 +132,12 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
 
   const renderStockQueryResults = () =>
     isError ? (
-      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
+      <ErrorState onAction={() => void refetch()} actionLabel={t("stock-query.tryAgain")} className="py-20" />
     ) : items.length === 0 && (isFactory || !headerFilters) ? (
       <EmptyState
         icon={Search}
-        title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}
-        description={hasSearch ? "Try a different name or code" : undefined}
+        title={hasSearch ? t("stock-query.noItemsMatchYour") : t("stock-query.searchForAStock")}
+        description={hasSearch ? t("stock-query.tryADifferentName") : undefined}
         className="py-20"
       />
     ) : (
@@ -169,14 +172,14 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
-      <PageHeader title="Stock Query" subtitle={presentation.subtitle} />
+      <PageHeader title={t("stock-query.stockQuery")} subtitle={presentation.subtitle} />
       <ErpListFilters
         search={searchTerm}
         onSearchChange={(value) => {
           setSearchTerm(value);
           resetPage();
         }}
-        searchPlaceholder="Search by code or name..."
+        searchPlaceholder={t("stock-query.searchByCodeOr")}
         searchTestId="input-stock-search"
         searchAutoFocus
         searchWrapperClassName="sm:max-w-md"
@@ -185,7 +188,7 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         <div
           className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
           role="toolbar"
-          aria-label="Stock Query column controls"
+          aria-label={t("stock-query.stockQueryColumnControls")}
         >
           {stockQueryDirectoryFields.map((field) => (
             <StockQueryHeaderFilter
@@ -203,7 +206,7 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
 
       {!isFactory && headerFilters && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setHeaderFilters("")}>
-          Clear all column filters
+          {t("stock-query.clearAllColumnFilters")}
         </Button>
       )}
 
@@ -215,20 +218,22 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         debouncedSearch={debouncedSearch}
       />
       {/* ── Table ── */}
-      {isLoading ? (
-        <div className="border rounded-xl overflow-hidden">
-          <div className="bg-muted/40 border-b h-11" />
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4 px-4 py-3 border-b last:border-0">
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-4 flex-1" />
-              <Skeleton className="h-5 w-14 rounded-full" />
-            </div>
-          ))}
+      {isLoading ? <StockQuerySkeleton /> : renderStockQueryResults()}
+    </div>
+  );
+}
+
+function StockQuerySkeleton() {
+  return (
+    <div className="border rounded-xl overflow-hidden">
+      <div className="bg-muted/40 border-b h-11" />
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4 px-4 py-3 border-b last:border-0">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-5 w-14 rounded-full" />
         </div>
-      ) : (
-        renderStockQueryResults()
-      )}
+      ))}
     </div>
   );
 }
@@ -239,9 +244,9 @@ function stockQueryPresentation(
   isFactory: boolean,
   companyType: string | undefined
 ) {
-  if (directoryOnly) return { subtitle: "Stock item directory", onItemClick: undefined };
+  if (directoryOnly) return { subtitle: stockQueryText("stock-query.stockItemDirectory"), onItemClick: undefined };
   return {
-    subtitle: "Click any item to view purchase history, sales, and inventory",
+    subtitle: stockQueryText("stock-query.clickAnyItemTo"),
     onItemClick: (item: { id: number }) =>
       navigate(
         isFactory
@@ -266,13 +271,21 @@ function StockResultCount({
   totalResults: number;
   debouncedSearch: string;
 }) {
+  const { t } = useModuleTranslation(stockQueryCatalog);
   return (
     !isLoading &&
     (itemCount > 0 || hasSearch) && (
       <p className="text-sm text-muted-foreground">
         {hasSearch
-          ? `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""} match "${debouncedSearch}"`
-          : `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""}`}
+          ? t("stock-query.itemsMatch", {
+              count: Number(totalResults),
+              totalResults: formatErpNumber(totalResults, 0),
+              debouncedSearch,
+            })
+          : t("stock-query.items", {
+              count: Number(totalResults),
+              totalResults: formatErpNumber(totalResults, 0),
+            })}
       </p>
     )
   );

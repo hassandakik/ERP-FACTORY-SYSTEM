@@ -2,6 +2,7 @@
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { type ContainerWithSupplier } from "./otwHelpers";
 import { type ContainerListViewProps } from "./ContainerListViewHelpers";
+import { factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 export function useContainerListViewState({
   filteredContainers,
@@ -25,7 +26,11 @@ export function useContainerListViewState({
     const key = c.supplierName || "__none__";
     let group = groupByKey.get(key);
     if (!group) {
-      group = { supplierKey: key, supplierName: c.supplierName || "No Supplier", containers: [] };
+      group = {
+        supplierKey: key,
+        supplierName: c.supplierName || factoryContainersText("factory-containers.noSupplier"),
+        containers: [],
+      };
       groupByKey.set(key, group);
       groups.push(group);
     }

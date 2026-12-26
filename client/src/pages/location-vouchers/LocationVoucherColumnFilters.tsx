@@ -9,20 +9,46 @@ import {
   type LocationVoucherField,
 } from "@shared/locationVoucherHeaders";
 import type { Transaction } from "./LocationVouchersTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { voucherListsCatalog, voucherListsText } from "@/i18n/catalog/voucher-lists";
 
 const labels: Record<LocationVoucherField, string> = {
-  date: "Date",
-  particulars: "Particulars",
-  type: "Vch Type",
-  inwardQty: "Inward Qty",
-  inwardRate: "Inward Rate",
-  inwardValue: "Inward Value",
-  outwardQty: "Outward Qty",
-  outwardRate: "Outward Rate",
-  outwardValue: "Outward Value",
-  closingQty: "Closing Qty",
-  closingRate: "Closing Rate",
-  closingValue: "Closing Value",
+  get date() {
+    return voucherListsText("voucher-lists.date");
+  },
+  get particulars() {
+    return voucherListsText("voucher-lists.particulars");
+  },
+  get type() {
+    return voucherListsText("voucher-lists.vchType");
+  },
+  get inwardQty() {
+    return voucherListsText("voucher-lists.inwardQty");
+  },
+  get inwardRate() {
+    return voucherListsText("voucher-lists.inwardRate");
+  },
+  get inwardValue() {
+    return voucherListsText("voucher-lists.inwardValue");
+  },
+  get outwardQty() {
+    return voucherListsText("voucher-lists.outwardQty");
+  },
+  get outwardRate() {
+    return voucherListsText("voucher-lists.outwardRate");
+  },
+  get outwardValue() {
+    return voucherListsText("voucher-lists.outwardValue");
+  },
+  get closingQty() {
+    return voucherListsText("voucher-lists.closingQty");
+  },
+  get closingRate() {
+    return voucherListsText("voucher-lists.closingRate");
+  },
+  get closingValue() {
+    return voucherListsText("voucher-lists.closingValue");
+  },
 };
 
 export function LocationVoucherColumnFilters({
@@ -36,6 +62,7 @@ export function LocationVoucherColumnFilters({
   setEncoded: (value: string) => void;
   hideMoney: boolean;
 }) {
+  const { t } = useModuleTranslation(voucherListsCatalog);
   const headers = locationVoucherContract.parse(encoded || undefined) ?? locationVoucherContract.empty;
   const fields = hideMoney
     ? locationVoucherFields.filter(
@@ -43,7 +70,7 @@ export function LocationVoucherColumnFilters({
       )
     : locationVoucherFields;
   const save = (next: typeof headers) => {
-    if (!locationVoucherContract.fits(next)) return "Too many selected values.";
+    if (!locationVoucherContract.fits(next)) return t("voucher-lists.tooManySelectedValues");
     setEncoded(locationVoucherContract.encode(next) ?? "");
   };
 
@@ -51,7 +78,7 @@ export function LocationVoucherColumnFilters({
     <div
       className="flex flex-wrap gap-1 rounded-lg border bg-card p-2"
       role="toolbar"
-      aria-label="Location voucher column controls"
+      aria-label={t("voucher-lists.locationVoucherColumnControls")}
     >
       {fields.map((field) => {
         const apply = (selection?: HeaderSelection) => {

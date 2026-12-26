@@ -5,15 +5,21 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UnifiedAccountingBudgetBridge } from "@/components/financial/UnifiedAccountingBudgetBridge";
 import { PageHeader } from "@/components/PageHeader";
-import { Breakdown, Value, money } from "./UnifiedAccountingDashboardTypes";
+import { Breakdown, type Dashboard, Value, money } from "./UnifiedAccountingDashboardTypes";
 import {
   Details,
   UnifiedAccountingDashboardCardSection,
   useUnifiedAccountingDashboardState,
 } from "./useUnifiedAccountingDashboardState";
 import { UnifiedAccountingCostComparisonCard } from "./UnifiedAccountingCostComparisonCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  unifiedAccountingDashboardText,
+  unifiedAccountingDashboardCatalog,
+} from "@/i18n/catalog/unified-accounting-dashboard";
 
 export default function UnifiedAccountingDashboard() {
+  const { t, tNode } = useModuleTranslation(unifiedAccountingDashboardCatalog);
   const {
     asOfDate,
     csv,
@@ -39,11 +45,12 @@ export default function UnifiedAccountingDashboard() {
       data-testid="unified-accounting-dashboard"
     >
       <PageHeader
-        title="Unified Net Position & Accounting Dashboard"
+        title={t("unified-accounting-dashboard.unifiedNetPositionAccounting")}
         meta={
           <>
-            {selectedCompany?.name ?? "Selected company"} · One company · Posted historical USD accounting ·
-            Provisional, not certified
+            {tNode("unified-accounting-dashboard.oneCompanyPostedHistorical", {
+              name: selectedCompany?.name ?? t("unified-accounting-dashboard.selectedCompany"),
+            })}
           </>
         }
       />
@@ -58,20 +65,20 @@ export default function UnifiedAccountingDashboard() {
         showOperations={showOperations}
         x={x}
       />
-      {data.isLoading && <LoadingState title="Reading posted financial records" />}
+      {data.isLoading && <LoadingState title={t("unified-accounting-dashboard.readingPostedFinancialRecords")} />}
       {data.isError && (
         <ErrorState
-          title="Could not load accounting dashboard"
+          title={t("unified-accounting-dashboard.couldNotLoadAccounting")}
           description={data.error.message}
-          actionLabel="Retry"
+          actionLabel={t("unified-accounting-dashboard.retry")}
           onAction={() => void data.refetch()}
         />
       )}
       {data.data && !x && (
         <ErrorState
-          title="Accounting figures unavailable"
-          description="Dashboard company or accounting basis does not match the selected company. Figures have been withheld."
-          actionLabel="Retry"
+          title={t("unified-accounting-dashboard.accountingFiguresUnavailable")}
+          description={t("unified-accounting-dashboard.dashboardCompanyOrAccounting")}
+          actionLabel={t("unified-accounting-dashboard.retry")}
           onAction={() => void data.refetch()}
         />
       )}
@@ -79,38 +86,53 @@ export default function UnifiedAccountingDashboard() {
         <>
           <div className="space-y-1">
             <p className="font-semibold text-sm">
-              Period {x.fromDate} through {x.asOfDate} · USD
+              {tNode("unified-accounting-dashboard.periodThroughUsd", { fromDate: x.fromDate, asOfDate: x.asOfDate })}
             </p>
             <p className="text-destructive text-sm">
-              PROVISIONAL — NOT CERTIFIED.
-              {x.controls.blockers.length > 0 ? " " + x.controls.blockers.length + " accounting blocker(s)." : ""}
+              {tNode("unified-accounting-dashboard.provisionalNotCertified", {
+                value:
+                  x.controls.blockers.length > 0
+                    ? unifiedAccountingDashboardText("unified-accounting-dashboard.countAccountingBlockerS", {
+                        count: x.controls.blockers.length,
+                      })
+                    : "",
+              })}
             </p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <Value label="Booked assets" value={x.financialPosition.assetsUsd} />
-            <Value label="Booked liabilities" value={x.financialPosition.liabilitiesUsd} />
+            <Value label={t("unified-accounting-dashboard.bookedAssets")} value={x.financialPosition.assetsUsd} />
             <Value
-              label="Booked net assets"
-              value={x.financialPosition.netAssetsUsd}
-              explain="Assets less liabilities, no unposted stock added"
+              label={t("unified-accounting-dashboard.bookedLiabilities")}
+              value={x.financialPosition.liabilitiesUsd}
             />
-            <Value label="Equity incl. unclosed earnings" value={x.financialPosition.equityIncludingEarningsUsd} />
-            <Value label="Period revenue" value={x.performance.salesRevenueUsd} />
-            <Value label="Period gross profit" value={x.performance.grossProfitUsd} />
-            <Value label="Period net profit" value={x.performance.netProfitUsd} />
-            <Value label="Cash movement (posted)" value={x.performance.recognizedCashMovementUsd} />
+            <Value
+              label={t("unified-accounting-dashboard.bookedNetAssets")}
+              value={x.financialPosition.netAssetsUsd}
+              explain={t("unified-accounting-dashboard.assetsLessLiabilitiesNo")}
+            />
+            <Value
+              label={t("unified-accounting-dashboard.equityInclUnclosedEarnings")}
+              value={x.financialPosition.equityIncludingEarningsUsd}
+            />
+            <Value label={t("unified-accounting-dashboard.periodRevenue")} value={x.performance.salesRevenueUsd} />
+            <Value label={t("unified-accounting-dashboard.periodGrossProfit")} value={x.performance.grossProfitUsd} />
+            <Value label={t("unified-accounting-dashboard.periodNetProfit")} value={x.performance.netProfitUsd} />
+            <Value
+              label={t("unified-accounting-dashboard.cashMovementPosted")}
+              value={x.performance.recognizedCashMovementUsd}
+            />
           </div>
-          <TabsList aria-label="Accounting dashboard">
+          <TabsList aria-label={t("unified-accounting-dashboard.accountingDashboard")}>
             {(["position", "profit", "budgets", "stock", "controls"] as const).map((k) => (
               <TabsTrigger key={k} value={k}>
                 {
                   (
                     {
-                      position: "Booked net position",
-                      profit: "Income & costs",
-                      budgets: "Cost centers & budgets",
-                      stock: "Stock & management bridge",
-                      controls: "Controls & source detail",
+                      position: t("unified-accounting-dashboard.bookedNetPosition"),
+                      profit: t("unified-accounting-dashboard.incomeCosts"),
+                      budgets: t("unified-accounting-dashboard.costCentersBudgets"),
+                      stock: t("unified-accounting-dashboard.stockManagementBridge"),
+                      controls: t("unified-accounting-dashboard.controlsSourceDetail"),
                     } as const
                   )[k]
                 }
@@ -121,79 +143,54 @@ export default function UnifiedAccountingDashboard() {
             <TabsContent value="position">
               <Card>
                 <CardHeader>
-                  <CardTitle>Posted accounting net position</CardTitle>
+                  <CardTitle>{t("unified-accounting-dashboard.postedAccountingNetPosition")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-5">
                   <div className="grid sm:grid-cols-2 gap-6">
-                    <Breakdown title="Booked asset composition" totals={x.financialPosition.assetClasses} />
-                    <Breakdown title="Booked liability composition" totals={x.financialPosition.liabilityClasses} />
+                    <Breakdown
+                      title={t("unified-accounting-dashboard.bookedAssetComposition")}
+                      totals={x.financialPosition.assetClasses}
+                    />
+                    <Breakdown
+                      title={t("unified-accounting-dashboard.bookedLiabilityComposition")}
+                      totals={x.financialPosition.liabilityClasses}
+                    />
                   </div>
                   <div className="space-y-2 border-t pt-3">
                     <div className="flex justify-between text-sm gap-3">
-                      <strong>Assets less liabilities</strong>
+                      <strong>{t("unified-accounting-dashboard.assetsLessLiabilities")}</strong>
                       <strong className="tabular-nums">{money(x.financialPosition.netAssetsUsd)} USD</strong>
                     </div>
                     <div className="flex justify-between text-sm gap-3">
-                      <span>Booked equity (incl. unclosed earnings)</span>
+                      <span>{t("unified-accounting-dashboard.bookedEquityInclUnclosed")}</span>
                       <span className="tabular-nums">{money(x.financialPosition.equityIncludingEarningsUsd)}</span>
                     </div>
                     <div className="flex justify-between text-sm gap-3 text-destructive">
-                      <span>Assets − liabilities − equity (before unclassified)</span>
+                      <span>{t("unified-accounting-dashboard.assetsLiabilitiesEquityBefore")}</span>
                       <strong className="tabular-nums">
                         {money(x.financialPosition.reportedBalanceSheetDifferenceUsd)}
                       </strong>
                     </div>
                     <div className="flex justify-between text-sm gap-3">
-                      <span>Unclassified posted accounts (signed net, not assigned to equity)</span>
+                      <span>{t("unified-accounting-dashboard.unclassifiedPostedAccountsSign")}</span>
                       <span className="tabular-nums">{money(x.financialPosition.unclassifiedUsd)}</span>
                     </div>
                     <div className="flex justify-between text-sm gap-3">
-                      <span>Residual after separately displaying unclassified accounts</span>
+                      <span>{t("unified-accounting-dashboard.residualAfterSeparatelyDisplay")}</span>
                       <strong className="tabular-nums">{money(x.financialPosition.unexplainedDifferenceUsd)}</strong>
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Company standalone booked balances only. The accounting difference is displayed, not forced to zero.
-                    This is not the operating Factory 'What We Have / What We Owe' presentation.
+                    {t("unified-accounting-dashboard.companyStandaloneBookedBalance")}
                   </p>
                   <Button variant="outline" onClick={() => nav("/accounting/statements")}>
-                    Open financial statements
+                    {t("unified-accounting-dashboard.openFinancialStatements")}
                   </Button>
                 </CardContent>
               </Card>
             </TabsContent>
           )}
-          {tab === "profit" && (
-            <TabsContent value="profit">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Period recognized revenue and expenses</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    <Value label="Sales revenue" value={x.performance.salesRevenueUsd} />
-                    <Value label="Cost of sales" value={x.performance.costOfSalesUsd} />
-                    <Value label="Gross profit" value={x.performance.grossProfitUsd} />
-                    <Value label="Other income" value={x.performance.otherIncomeUsd} />
-                    <Value label="Operating expenses" value={x.performance.operatingExpensesUsd} />
-                    <Value label="Net booked result" value={x.performance.netProfitUsd} />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    COGS is only the recognized posted cost of sales, not an estimated cost from an open Factory mix or
-                    pending-loading invoice. Other income is separate from sales.
-                  </p>
-                  <Details title="Largest recorded revenue accounts" rows={x.drilldown.topRevenueAccounts} />
-                  <Details title="Largest recorded COGS accounts" rows={x.drilldown.topCostAccounts} />
-                  <Details title="Largest recorded expense accounts" rows={x.drilldown.topExpenses} />
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" onClick={() => nav("/accounting/statements")}>
-                      Full profit & loss
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          )}
+          {tab === "profit" && <ProfitTab x={x} nav={nav} />}
           {tab === "budgets" && (
             <TabsContent value="budgets">
               <UnifiedAccountingBudgetBridge
@@ -220,5 +217,49 @@ export default function UnifiedAccountingDashboard() {
         </>
       )}
     </Tabs>
+  );
+}
+
+function ProfitTab({ x, nav }: { x: Dashboard; nav: (url: string) => void }) {
+  const { t } = useModuleTranslation(unifiedAccountingDashboardCatalog);
+  return (
+    <TabsContent value="profit">
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("unified-accounting-dashboard.periodRecognizedRevenueAnd")}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <Value label={t("unified-accounting-dashboard.salesRevenue")} value={x.performance.salesRevenueUsd} />
+            <Value label={t("unified-accounting-dashboard.costOfSales")} value={x.performance.costOfSalesUsd} />
+            <Value label={t("unified-accounting-dashboard.grossProfit")} value={x.performance.grossProfitUsd} />
+            <Value label={t("unified-accounting-dashboard.otherIncome")} value={x.performance.otherIncomeUsd} />
+            <Value
+              label={t("unified-accounting-dashboard.operatingExpenses")}
+              value={x.performance.operatingExpensesUsd}
+            />
+            <Value label={t("unified-accounting-dashboard.netBookedResult")} value={x.performance.netProfitUsd} />
+          </div>
+          <p className="text-sm text-muted-foreground">{t("unified-accounting-dashboard.cogsIsOnlyThe")}</p>
+          <Details
+            title={t("unified-accounting-dashboard.largestRecordedRevenueAccounts")}
+            rows={x.drilldown.topRevenueAccounts}
+          />
+          <Details
+            title={t("unified-accounting-dashboard.largestRecordedCogsAccounts")}
+            rows={x.drilldown.topCostAccounts}
+          />
+          <Details
+            title={t("unified-accounting-dashboard.largestRecordedExpenseAccounts")}
+            rows={x.drilldown.topExpenses}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => nav("/accounting/statements")}>
+              {t("unified-accounting-dashboard.fullProfitLoss")}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </TabsContent>
   );
 }

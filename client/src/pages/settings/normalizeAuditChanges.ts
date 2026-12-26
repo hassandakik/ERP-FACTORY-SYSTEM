@@ -1,3 +1,4 @@
+import { settingsEditLogText, type SettingsEditLogMessageKey } from "@/i18n/catalog/settings-edit-log";
 // Extracted from ./AuditLogUtils.tsx to keep that module under the source-size cap.
 
 export function fmtDate(d: string | number | Date) {
@@ -23,92 +24,264 @@ export function fieldLabel(key: string) {
 }
 
 export const BUSINESS_FIELD_LABELS: Record<string, string> = {
-  voucherType: "Voucher Type",
-  voucherNumber: "Voucher Number",
-  date: "Date",
-  chargeDate: "Charge Date",
-  occurredAt: "Occurred At",
-  amount: "Amount",
-  totalAmount: "Total Amount",
-  description: "Description",
-  narration: "Narration",
-  location: "Location",
-  optional: "Status",
-  ledgerAccount: "Ledger Account",
-  debitAccount: "Debit Account",
-  creditAccount: "Credit Account",
-  cashAccount: "Cash / Bank Account",
-  customer: "Customer",
-  supplier: "Supplier",
-  paymentMethod: "Payment Method",
-  currency: "Currency",
-  fxRate: "FX Rate",
-  exchangeRate: "Exchange Rate",
-  sourceLocation: "Source Location",
-  destinationLocation: "Destination Location",
-  company: "Company",
-  companyId: "Company ID",
-  reference: "Reference",
-  referenceNumber: "Reference Number",
-  newReferenceNumber: "New Reference Number",
-  name: "Name",
-  status: "Status",
-  type: "Type",
-  saleType: "Sale Type",
-  balance: "Balance",
-  phone: "Phone",
-  email: "Email",
-  address: "Address",
-  contactPerson: "Contact Person",
-  notes: "Notes",
-  paymentTerms: "Payment Terms",
-  taxNumber: "Tax Number",
-  code: "Code",
-  unit: "Unit",
-  category: "Category",
-  quantity: "Quantity",
-  weight: "Weight",
-  unitPrice: "Unit Price",
-  total: "Total",
-  itemCount: "Number of Items",
-  changedItemCount: "Items Changed",
-  appliedRevisionCount: "Revisions Applied",
-  revisionNumber: "Revision Number",
-  route: "Route",
-  note: "Note",
-  items: "Items",
-  lines: "Items",
-  lineItems: "Items",
-  affectedItems: "Affected Items",
-  stockItemId: "Item ID",
-  stockItemName: "Item",
-  sourceLocationId: "Source Location ID",
-  sourceLocationName: "Source Location",
-  originalQuantity: "Before Qty",
-  newQuantity: "After Qty",
-  delta: "Change",
-  rate: "Rate",
-  compatibilityMode: "Compatibility Mode",
-  affectedRows: "Records Affected",
-  updated: "Records Updated",
-  skipped: "Records Skipped",
-  scope: "Scope",
-  mode: "Mode",
-  operation: "Operation",
-  delivery: "Delivery Method",
-  reason: "Reason",
-  reasonCode: "Reason Code",
-  kind: "Security Area",
-  action: "Security Check",
-  outcome: "Result",
-  eventKey: "Technical Reference",
-  severity: "Severity",
-  ipAddress: "IP Address",
-  userAgent: "Browser / Device",
-  targetType: "Affected Record Type",
-  targetId: "Affected Record ID",
-  actorUserId: "User ID",
-  metadata: "Additional Details",
+  get voucherType() {
+    return settingsEditLogText("settings-edit-log.field.voucherType");
+  },
+  get voucherNumber() {
+    return settingsEditLogText("settings-edit-log.field.voucherNumber");
+  },
+  get date() {
+    return settingsEditLogText("settings-edit-log.field.date");
+  },
+  get chargeDate() {
+    return settingsEditLogText("settings-edit-log.field.chargeDate");
+  },
+  get occurredAt() {
+    return settingsEditLogText("settings-edit-log.field.occurredAt");
+  },
+  get amount() {
+    return settingsEditLogText("settings-edit-log.field.amount");
+  },
+  get totalAmount() {
+    return settingsEditLogText("settings-edit-log.field.totalAmount");
+  },
+  get description() {
+    return settingsEditLogText("settings-edit-log.field.description");
+  },
+  get narration() {
+    return settingsEditLogText("settings-edit-log.field.narration");
+  },
+  get location() {
+    return settingsEditLogText("settings-edit-log.field.location");
+  },
+  get optional() {
+    return settingsEditLogText("settings-edit-log.field.optional");
+  },
+  get ledgerAccount() {
+    return settingsEditLogText("settings-edit-log.field.ledgerAccount");
+  },
+  get debitAccount() {
+    return settingsEditLogText("settings-edit-log.field.debitAccount");
+  },
+  get creditAccount() {
+    return settingsEditLogText("settings-edit-log.field.creditAccount");
+  },
+  get cashAccount() {
+    return settingsEditLogText("settings-edit-log.field.cashAccount");
+  },
+  get customer() {
+    return settingsEditLogText("settings-edit-log.field.customer");
+  },
+  get supplier() {
+    return settingsEditLogText("settings-edit-log.field.supplier");
+  },
+  get paymentMethod() {
+    return settingsEditLogText("settings-edit-log.field.paymentMethod");
+  },
+  get currency() {
+    return settingsEditLogText("settings-edit-log.field.currency");
+  },
+  get fxRate() {
+    return settingsEditLogText("settings-edit-log.field.fxRate");
+  },
+  get exchangeRate() {
+    return settingsEditLogText("settings-edit-log.field.exchangeRate");
+  },
+  get sourceLocation() {
+    return settingsEditLogText("settings-edit-log.field.sourceLocation");
+  },
+  get destinationLocation() {
+    return settingsEditLogText("settings-edit-log.field.destinationLocation");
+  },
+  get company() {
+    return settingsEditLogText("settings-edit-log.field.company");
+  },
+  get companyId() {
+    return settingsEditLogText("settings-edit-log.field.companyId");
+  },
+  get reference() {
+    return settingsEditLogText("settings-edit-log.field.reference");
+  },
+  get referenceNumber() {
+    return settingsEditLogText("settings-edit-log.field.referenceNumber");
+  },
+  get newReferenceNumber() {
+    return settingsEditLogText("settings-edit-log.field.newReferenceNumber");
+  },
+  get name() {
+    return settingsEditLogText("settings-edit-log.field.name");
+  },
+  get status() {
+    return settingsEditLogText("settings-edit-log.field.optional");
+  },
+  get type() {
+    return settingsEditLogText("settings-edit-log.field.type");
+  },
+  get saleType() {
+    return settingsEditLogText("settings-edit-log.field.saleType");
+  },
+  get balance() {
+    return settingsEditLogText("settings-edit-log.field.balance");
+  },
+  get phone() {
+    return settingsEditLogText("settings-edit-log.field.phone");
+  },
+  get email() {
+    return settingsEditLogText("settings-edit-log.field.email");
+  },
+  get address() {
+    return settingsEditLogText("settings-edit-log.field.address");
+  },
+  get contactPerson() {
+    return settingsEditLogText("settings-edit-log.field.contactPerson");
+  },
+  get notes() {
+    return settingsEditLogText("settings-edit-log.field.notes");
+  },
+  get paymentTerms() {
+    return settingsEditLogText("settings-edit-log.field.paymentTerms");
+  },
+  get taxNumber() {
+    return settingsEditLogText("settings-edit-log.field.taxNumber");
+  },
+  get code() {
+    return settingsEditLogText("settings-edit-log.field.code");
+  },
+  get unit() {
+    return settingsEditLogText("settings-edit-log.field.unit");
+  },
+  get category() {
+    return settingsEditLogText("settings-edit-log.field.category");
+  },
+  get quantity() {
+    return settingsEditLogText("settings-edit-log.field.quantity");
+  },
+  get weight() {
+    return settingsEditLogText("settings-edit-log.field.weight");
+  },
+  get unitPrice() {
+    return settingsEditLogText("settings-edit-log.field.unitPrice");
+  },
+  get total() {
+    return settingsEditLogText("settings-edit-log.field.total");
+  },
+  get itemCount() {
+    return settingsEditLogText("settings-edit-log.field.itemCount");
+  },
+  get changedItemCount() {
+    return settingsEditLogText("settings-edit-log.field.changedItemCount");
+  },
+  get appliedRevisionCount() {
+    return settingsEditLogText("settings-edit-log.field.appliedRevisionCount");
+  },
+  get revisionNumber() {
+    return settingsEditLogText("settings-edit-log.field.revisionNumber");
+  },
+  get route() {
+    return settingsEditLogText("settings-edit-log.field.route");
+  },
+  get note() {
+    return settingsEditLogText("settings-edit-log.field.note");
+  },
+  get items() {
+    return settingsEditLogText("settings-edit-log.field.items");
+  },
+  get lines() {
+    return settingsEditLogText("settings-edit-log.field.items");
+  },
+  get lineItems() {
+    return settingsEditLogText("settings-edit-log.field.items");
+  },
+  get affectedItems() {
+    return settingsEditLogText("settings-edit-log.field.affectedItems");
+  },
+  get stockItemId() {
+    return settingsEditLogText("settings-edit-log.field.stockItemId");
+  },
+  get stockItemName() {
+    return settingsEditLogText("settings-edit-log.field.stockItemName");
+  },
+  get sourceLocationId() {
+    return settingsEditLogText("settings-edit-log.field.sourceLocationId");
+  },
+  get sourceLocationName() {
+    return settingsEditLogText("settings-edit-log.field.sourceLocation");
+  },
+  get originalQuantity() {
+    return settingsEditLogText("settings-edit-log.field.originalQuantity");
+  },
+  get newQuantity() {
+    return settingsEditLogText("settings-edit-log.field.newQuantity");
+  },
+  get delta() {
+    return settingsEditLogText("settings-edit-log.field.delta");
+  },
+  get rate() {
+    return settingsEditLogText("settings-edit-log.field.rate");
+  },
+  get compatibilityMode() {
+    return settingsEditLogText("settings-edit-log.field.compatibilityMode");
+  },
+  get affectedRows() {
+    return settingsEditLogText("settings-edit-log.field.affectedRows");
+  },
+  get updated() {
+    return settingsEditLogText("settings-edit-log.field.updated");
+  },
+  get skipped() {
+    return settingsEditLogText("settings-edit-log.field.skipped");
+  },
+  get scope() {
+    return settingsEditLogText("settings-edit-log.field.scope");
+  },
+  get mode() {
+    return settingsEditLogText("settings-edit-log.field.mode");
+  },
+  get operation() {
+    return settingsEditLogText("settings-edit-log.field.operation");
+  },
+  get delivery() {
+    return settingsEditLogText("settings-edit-log.field.delivery");
+  },
+  get reason() {
+    return settingsEditLogText("settings-edit-log.field.reason");
+  },
+  get reasonCode() {
+    return settingsEditLogText("settings-edit-log.field.reasonCode");
+  },
+  get kind() {
+    return settingsEditLogText("settings-edit-log.field.kind");
+  },
+  get action() {
+    return settingsEditLogText("settings-edit-log.field.action");
+  },
+  get outcome() {
+    return settingsEditLogText("settings-edit-log.field.outcome");
+  },
+  get eventKey() {
+    return settingsEditLogText("settings-edit-log.field.eventKey");
+  },
+  get severity() {
+    return settingsEditLogText("settings-edit-log.field.severity");
+  },
+  get ipAddress() {
+    return settingsEditLogText("settings-edit-log.field.ipAddress");
+  },
+  get userAgent() {
+    return settingsEditLogText("settings-edit-log.field.userAgent");
+  },
+  get targetType() {
+    return settingsEditLogText("settings-edit-log.field.targetType");
+  },
+  get targetId() {
+    return settingsEditLogText("settings-edit-log.field.targetId");
+  },
+  get actorUserId() {
+    return settingsEditLogText("settings-edit-log.field.actorUserId");
+  },
+  get metadata() {
+    return settingsEditLogText("settings-edit-log.field.metadata");
+  },
 };
 
 export type AuditChangePair = { old?: unknown; new?: unknown };
@@ -200,25 +373,27 @@ function securityOutcomeWord(outcomeLabel: string): string {
 }
 
 /** Plain-language subjects for security checks, matched on "<category> <check>" (first match wins). */
-const SECURITY_SUBJECTS: Array<[(combined: string) => boolean, string]> = [
-  [(combined) => combined.includes("company") && combined.includes("context"), "Company access"],
-  [(combined) => combined.includes("privileged"), "Privileged action"],
-  [(combined) => combined.includes("sensitive") && combined.includes("input"), "Sensitive input"],
+const SECURITY_SUBJECTS: Array<[(combined: string) => boolean, SettingsEditLogMessageKey]> = [
+  [(combined) => combined.includes("company") && combined.includes("context"), "settings-edit-log.security.company"],
+  [(combined) => combined.includes("privileged"), "settings-edit-log.security.privileged"],
+  [(combined) => combined.includes("sensitive") && combined.includes("input"), "settings-edit-log.security.sensitive"],
   [
     (combined) => combined.includes("protected") && (combined.includes("file") || combined.includes("asset")),
-    "File access",
+    "settings-edit-log.security.file",
   ],
-  [(combined) => combined.includes("permission"), "Permission check"],
-  [(combined) => combined.includes("session"), "Session check"],
+  [(combined) => combined.includes("permission"), "settings-edit-log.security.permission"],
+  [(combined) => combined.includes("session"), "settings-edit-log.security.session"],
 ];
 
 export function securityActionSummary(logOrAction: unknown): string {
   const parsed = securityParts(logOrAction);
-  if (!parsed) return "Security event recorded";
+  if (!parsed) return settingsEditLogText("settings-edit-log.security.recorded");
 
   const combined = `${parsed.category} ${parsed.check}`.toLowerCase();
-  const outcomeWord = securityOutcomeWord(parsed.outcome);
-  const subject = SECURITY_SUBJECTS.find(([matches]) => matches(combined))?.[1] ?? fieldLabel(parsed.check);
-
-  return `${subject} ${outcomeWord}`;
+  const subjectKey = SECURITY_SUBJECTS.find(([matches]) => matches(combined))?.[1];
+  const subject = subjectKey ? settingsEditLogText(subjectKey) : fieldLabel(parsed.check);
+  const outcome = securityOutcomeWord(parsed.outcome);
+  if (outcome === "allowed") return settingsEditLogText("settings-edit-log.securityAllowed", { subject });
+  if (outcome === "denied") return settingsEditLogText("settings-edit-log.securityDenied", { subject });
+  return settingsEditLogText("settings-edit-log.securityOutcome", { subject, outcome });
 }

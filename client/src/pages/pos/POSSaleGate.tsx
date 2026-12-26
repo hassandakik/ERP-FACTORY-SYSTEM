@@ -44,7 +44,7 @@ export function POSSaleGate({
         <ErrorState
           title={t("pos.pOS.inventoryUnavailable")}
           description={t("pos.pOS.posInventoryCouldNotBeLoaded")}
-          actionLabel="Retry inventory"
+          actionLabel={t("pos.retryInventory")}
           onAction={onRetryInventory}
         />
       </div>
@@ -65,11 +65,7 @@ export function POSSaleGate({
   if (!location.active && !posUser && !editVoucherId) {
     return (
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 sm:p-8">
-        <PageHeader
-          title={t("pos.pOS.pointOfSale")}
-          subtitle="Choose the location to sell from."
-          showBackButton={false}
-        />
+        <PageHeader title={t("pos.pOS.pointOfSale")} subtitle={t("pos.chooseTheLocationTo")} showBackButton={false} />
         <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
           {location.all.map((loc) => (
             <Card

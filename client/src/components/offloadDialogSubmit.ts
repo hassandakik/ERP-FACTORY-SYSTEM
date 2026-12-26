@@ -5,6 +5,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { API } from "@/lib/api/endpoints";
 import type { LinkedContainerTrade } from "@/pages/containers/types";
 import type { AdditionalCharge, SpSetupAccountOption } from "./offloadDialogTypes";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export type OffloadReceiptKeyRef = MutableRefObject<{ fingerprint: string; key: string } | null>;
 
@@ -44,11 +45,11 @@ function buildLocalCharges(input: LinkedOffloadReceiptInput): LocalCharge[] {
   const addLocalCharge = (kind: LocalChargeKind, description: string, raw: string, account: string) => {
     const amount = raw.trim() || "0";
     if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || amount.length > 20)
-      throw new Error("Enter a nonnegative local USD amount with at most two decimals");
+      throw new Error(panelsText("panels.enterANonnegativeLocal"));
     if (Number(amount) === 0) return;
-    if (!input.localChargesAllowed) throw new Error("Local charges require a supported destination receipt");
+    if (!input.localChargesAllowed) throw new Error(panelsText("panels.localChargesRequireA"));
     if (!description.trim() || !/^\d+$/.test(account) || !Number.isSafeInteger(Number(account)) || Number(account) <= 0)
-      throw new Error("Select an account and description for every nonzero charge");
+      throw new Error(panelsText("panels.selectAnAccountAnd"));
     localCharges.push({ kind, description: description.trim(), amount, creditAccountId: Number(account) });
   };
   addLocalCharge("duties", "Duties", input.duties, input.dutiesAccountId);
@@ -82,13 +83,12 @@ function correctionFields(input: LinkedOffloadReceiptInput) {
 
 export async function submitLinkedOffloadReceipt(input: LinkedOffloadReceiptInput) {
   const { linkedTrade, correcting, correctionAction, offloadDate } = input;
-  if (!input.canSubmitLinkedReceipt) throw new Error("Confirm the receipt or correction evidence");
+  if (!input.canSubmitLinkedReceipt) throw new Error(panelsText("panels.confirmTheReceiptOr"));
   if (correcting && correctionAction === "reverse") {
     return await postLinkedReceipt(input, { action: "reverse", ...correctionFields(input) });
   }
   const { inventoryAccountId, locationId } = input;
-  if (!inventoryAccountId || !locationId)
-    throw new Error("Select a verified receiving warehouse and inventory account");
+  if (!inventoryAccountId || !locationId) throw new Error(panelsText("panels.selectAVerifiedReceiving"));
   const localCharges = buildLocalCharges(input);
   // The operator's Offload Container submission is the confirmation.
   // Record its actual source, not a fabricated delivery reference.
@@ -131,13 +131,13 @@ type SpChargeMethod = SpOffloadInput["spDutiesMethod"];
 function requireSpOffloadAccounts(input: SpOffloadInput, dutiesAmt: number, transportAmt: number) {
   const { spDutiesMethod, spTransportMethod, spPrepaidExpAcct, spHadiIcAcct } = input;
   if (dutiesAmt > 0 && spDutiesMethod === "parent_agent" && !input.spDutiesAgentId) {
-    throw new Error("Please select an agent for duties");
+    throw new Error(panelsText("panels.pleaseSelectAnAgent"));
   }
   if (transportAmt > 0 && spTransportMethod === "parent_agent" && !input.spTransportAgentId) {
-    throw new Error("Please select an agent for transport");
+    throw new Error(panelsText("panels.pleaseSelectAnAgent2"));
   }
-  if (!spPrepaidExpAcct) throw new Error("SP Prepaid Expenses account not found. Run SP Setup first.");
-  if (!spHadiIcAcct) throw new Error("SP Intercompany account not found. Run SP Setup first.");
+  if (!spPrepaidExpAcct) throw new Error(panelsText("panels.spPrepaidExpensesAccount"));
+  if (!spHadiIcAcct) throw new Error(panelsText("panels.spIntercompanyAccountNot"));
   return { spPrepaidExpAcct, spHadiIcAcct };
 }
 
@@ -207,15 +207,15 @@ export interface ErpOffloadInput {
 
 function validateErpOffloadCharges(input: ErpOffloadInput) {
   if (parseFloat(input.duties) > 0 && !input.dutiesAccountId) {
-    throw new Error("Please select an account for duties");
+    throw new Error(panelsText("panels.pleaseSelectAnAccount"));
   }
   if (parseFloat(input.transportFees) > 0 && !input.transportAccountId) {
-    throw new Error("Please select an account for transport fees");
+    throw new Error(panelsText("panels.pleaseSelectAnAccount2"));
   }
   for (const charge of input.additionalCharges) {
     if (parseFloat(charge.amount) > 0) {
-      if (!charge.description) throw new Error("Please provide a description for all additional charges");
-      if (!charge.ledgerAccountId) throw new Error("Please select an account for all additional charges");
+      if (!charge.description) throw new Error(panelsText("panels.pleaseProvideADescription"));
+      if (!charge.ledgerAccountId) throw new Error(panelsText("panels.pleaseSelectAnAccount3"));
     }
   }
 }

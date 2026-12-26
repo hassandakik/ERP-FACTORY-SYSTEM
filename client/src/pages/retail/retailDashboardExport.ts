@@ -1,5 +1,6 @@
 import type { RowsExportSheet } from "@/components/export/RowsExportMenu";
 import type { DashboardRow } from "./RetailDashboardRankingTable";
+import { retailText } from "@/i18n/catalog/retail";
 
 export function rankingSheet(
   name: string,
@@ -12,10 +13,10 @@ export function rankingSheet(
     name,
     rows,
     columns: [
-      { header: "Name", value: label },
-      { header: "Qty", value: (row) => row.quantity, type: "number" },
+      { header: retailText("retail.name"), value: label },
+      { header: retailText("retail.qty"), value: (row) => row.quantity, type: "number" },
       {
-        header: "Revenue",
+        header: retailText("retail.revenue"),
         value: (row) => (projection ? projection.amount(row.revenue) : row.revenue),
         type: "money",
         numberFormatOptions: { currencyCode: projection?.currencyCode ?? "USD" },
@@ -23,7 +24,7 @@ export function rankingSheet(
       ...(showProfit
         ? [
             {
-              header: "Profit",
+              header: retailText("retail.profit"),
               value: (row: DashboardRow) => (projection ? projection.amount(row.profit) : row.profit),
               type: "money" as const,
               numberFormatOptions: { currencyCode: projection?.currencyCode ?? "USD" },
@@ -43,21 +44,23 @@ export function stockSheet(
     name,
     rows,
     columns: [
-      { header: "Product", value: (row) => row.name ?? row.product_name },
-      { header: "Code", value: (row) => row.code ?? row.product_code ?? row.barcode },
-      { header: "Color", value: (row) => row.color },
-      { header: "Size", value: (row) => row.size },
-      ...(mode === "low" ? [{ header: "Location", value: (row: DashboardRow) => row.location_name }] : []),
-      { header: "Qty", value: (row) => row.quantity, type: "number" },
+      { header: retailText("retail.product"), value: (row) => row.name ?? row.product_name },
+      { header: retailText("retail.code"), value: (row) => row.code ?? row.product_code ?? row.barcode },
+      { header: retailText("retail.color"), value: (row) => row.color },
+      { header: retailText("retail.size"), value: (row) => row.size },
       ...(mode === "low"
-        ? [{ header: "Low at", value: (row: DashboardRow) => row.threshold, type: "number" as const }]
+        ? [{ header: retailText("retail.location"), value: (row: DashboardRow) => row.location_name }]
+        : []),
+      { header: retailText("retail.qty"), value: (row) => row.quantity, type: "number" },
+      ...(mode === "low"
+        ? [{ header: retailText("retail.lowAt"), value: (row: DashboardRow) => row.threshold, type: "number" as const }]
         : []),
       ...(mode === "slow"
         ? [
             {
-              header: "Last sale",
+              header: retailText("retail.lastSale"),
               value: (row: DashboardRow) =>
-                row.last_sale_at ? new Date(row.last_sale_at).toLocaleDateString() : "Never",
+                row.last_sale_at ? new Date(row.last_sale_at).toLocaleDateString() : retailText("retail.never"),
             },
           ]
         : []),

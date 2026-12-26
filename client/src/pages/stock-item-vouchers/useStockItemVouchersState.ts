@@ -9,6 +9,7 @@ import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Transaction, VouchersData } from "./StockItemVouchersTypes";
+import { stockItemsText } from "@/i18n/catalog/stock-items";
 
 export function useStockItemVouchersState() {
   const { formatDisplayDate } = useDateFormat();
@@ -44,7 +45,7 @@ export function useStockItemVouchersState() {
         endDate: periodFilter.toDate,
       });
       const res = await fetch(`/api/stock-items/${stockItemId}/vouchers/${year}/${month}?${params}`, { signal });
-      if (!res.ok) throw new Error("Failed to fetch vouchers");
+      if (!res.ok) throw new Error(stockItemsText("stock-items.failedToFetchVouchers"));
       return res.json();
     },
     enabled: !!selectedCompany?.id && stockItemId > 0 && year > 0 && month > 0,
@@ -72,17 +73,17 @@ export function useStockItemVouchersState() {
 
     const vchType = txn.vchType.toLowerCase();
     if (vchType === "purchase import") {
-      const buildTxnPoIdPurchase = () => txn.poId ? `/purchase-orders/${txn.poId}/edit` : null;
+      const buildTxnPoIdPurchase = () => (txn.poId ? `/purchase-orders/${txn.poId}/edit` : null);
       return buildTxnPoIdPurchase();
     }
 
     if (vchType === "production" || vchType === "consumption") {
       const voucherType = vchType === "production" ? "Production" : "Consumption";
-      const buildTxnVoucherIdEdit = () => txn.voucherId ? voucherEditPath({ id: txn.voucherId, voucherType }) : null;
+      const buildTxnVoucherIdEdit = () => (txn.voucherId ? voucherEditPath({ id: txn.voucherId, voucherType }) : null);
       return buildTxnVoucherIdEdit();
     }
     if (vchType.startsWith("pos") || vchType.includes("pos")) {
-      const buildTxnVoucherIdPos = () => txn.voucherId ? `/pos/edit/${txn.voucherId}` : null;
+      const buildTxnVoucherIdPos = () => (txn.voucherId ? `/pos/edit/${txn.voucherId}` : null);
       return buildTxnVoucherIdPos();
     }
     if (vchType.startsWith("stock transfer")) {

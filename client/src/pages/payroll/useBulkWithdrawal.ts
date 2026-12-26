@@ -62,7 +62,7 @@ export function useBulkWithdrawal(env: PayrollActionEnv): {
       setBulkWithdrawalDialogOpen(false);
       setBulkWithdrawalAmounts({});
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(t("payroll.saveFailed")),
   });
 
   return {

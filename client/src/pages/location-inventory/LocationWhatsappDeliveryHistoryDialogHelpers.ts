@@ -1,7 +1,7 @@
 // Extracted from ./LocationWhatsappDeliveryHistoryDialog.tsx
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { CheckCircle2, Clock3, XCircle } from "lucide-react";
 import type { InventoryLocation } from "./locationInventoryTypes";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export interface DeliveryEntry {
   id: number;
@@ -62,22 +62,31 @@ export function formatDateTime(value: string | null): string {
 }
 
 export function sourceLabel(source: DeliveryEntry["source"]): string {
-  if (source === "scheduled") return "Automatic";
-  if (source === "retry") return "Retry";
-  return "Manual";
+  if (source === "scheduled") return locationInventoryText("location-inventory.automatic");
+  if (source === "retry") return locationInventoryText("location-inventory.retry");
+  return locationInventoryText("location-inventory.manual");
 }
 
 export function statusPresentation(status: DeliveryEntry["status"]) {
   if (status === "sent")
-    return { label: releaseDebtEnglish("Sent"), Icon: CheckCircle2, className: "text-success-soft-foreground" };
-  if (status === "failed") return { label: "Failed", Icon: XCircle, className: "text-destructive" };
+    return {
+      label: locationInventoryText("location-inventory.sent2"),
+      Icon: CheckCircle2,
+      className: "text-success-soft-foreground",
+    };
+  if (status === "failed")
+    return { label: locationInventoryText("location-inventory.failed"), Icon: XCircle, className: "text-destructive" };
   if (status === "skipped_empty")
     return {
-      label: releaseDebtEnglish("No matching stock"),
+      label: locationInventoryText("location-inventory.noMatchingStock"),
       Icon: XCircle,
       className: "text-warning-soft-foreground",
     };
-  return { label: releaseDebtEnglish("Sending"), Icon: Clock3, className: "text-blue-600 dark:text-blue-400" };
+  return {
+    label: locationInventoryText("location-inventory.sending2"),
+    Icon: Clock3,
+    className: "text-blue-600 dark:text-blue-400",
+  };
 }
 
 export function newIdempotencyToken(): string {

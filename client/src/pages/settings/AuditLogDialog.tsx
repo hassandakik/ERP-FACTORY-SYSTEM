@@ -23,12 +23,42 @@ import {
   type AuditJson,
 } from "./AuditLogDialogRevisionItemsTable";
 import { asAuditItems, isChangePair } from "./AuditLogDialogParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsEditLogCatalog } from "@/i18n/catalog/settings-edit-log";
 
 function valuesEqual(a: AuditJson, b: AuditJson): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+type ChangePairLike = { old?: unknown; new?: unknown };
+
+/** Value before and after the change. */
+function ChangedValuePair({ field, pair }: { field: string; pair: ChangePairLike }) {
+  const { t } = useModuleTranslation(settingsEditLogCatalog);
+  return (
+    <div className="space-y-2 min-w-0">
+      <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 min-w-0">
+        <span className="text-[11px] uppercase tracking-wide text-muted-foreground pt-0.5">
+          {t("settings-edit-log.before")}
+        </span>
+        <div className="text-destructive min-w-0">
+          <StructuredValue field={field} value={pair.old} />
+        </div>
+      </div>
+      <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 min-w-0">
+        <span className="text-[11px] uppercase tracking-wide text-muted-foreground pt-0.5">
+          {t("settings-edit-log.after")}
+        </span>
+        <div className="font-medium text-success-soft-foreground min-w-0">
+          <StructuredValue field={field} value={pair.new} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>; onClose: () => void }) {
+  const { t } = useModuleTranslation(settingsEditLogCatalog);
   const changes = normalizeAuditChanges(log);
   const actionKey = String(log.action ?? "").toLowerCase();
   const isDelete = actionKey === "delete";
@@ -83,7 +113,6 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
     if (bi === -1) return -1;
     return ai - bi;
   });
-  type ChangePairLike = { old?: unknown; new?: unknown };
   const renderRow = (field: string, rawPair: AuditJson) => {
     if (isItemDiffKey(field)) {
       const isAdded = field.startsWith("item_added_");
@@ -91,7 +120,8 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
       const pair: ChangePairLike = isChangePair(rawPair) ? (rawPair as ChangePairLike) : { new: rawPair };
       const text = pair.new ?? pair.old ?? "";
       if (!text) return null;
-      const renderField = () => <div key={field} className="flex gap-2 text-sm py-2 items-start min-w-0">
+      const renderField = () => (
+        <div key={field} className="flex gap-2 text-sm py-2 items-start min-w-0">
           <span
             className={`font-bold shrink-0 select-none ${
               isAdded ? "text-success-soft-foreground" : isRemoved ? "text-destructive" : "text-muted-foreground"
@@ -106,10 +136,9 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
           >
             {String(text)}
           </span>
-        </div>;
-      return (
-        renderField()
+        </div>
       );
+      return renderField();
     }
 
     const pair: ChangePairLike = isChangePair(rawPair) ? (rawPair as ChangePairLike) : { new: rawPair };
@@ -126,20 +155,7 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
         <span className="text-muted-foreground wrap-break-word">{label}</span>
         <div className="min-w-0">
           {hasActualChange ? (
-            <div className="space-y-2 min-w-0">
-              <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 min-w-0">
-                <span className="text-[11px] uppercase tracking-wide text-muted-foreground pt-0.5">Before</span>
-                <div className="text-destructive min-w-0">
-                  <StructuredValue field={field} value={pair.old} />
-                </div>
-              </div>
-              <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-2 min-w-0">
-                <span className="text-[11px] uppercase tracking-wide text-muted-foreground pt-0.5">After</span>
-                <div className="font-medium text-success-soft-foreground min-w-0">
-                  <StructuredValue field={field} value={pair.new} />
-                </div>
-              </div>
-            </div>
+            <ChangedValuePair field={field} pair={pair} />
           ) : (
             <div className="font-medium min-w-0">
               <StructuredValue field={field} value={hasNew ? pair.new : pair.old} />
@@ -160,20 +176,24 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
       );
     });
 
-  const renderEventTitle = () => <div className="space-y-1.5 min-w-0">
-    <p className="text-sm font-semibold">{eventTitle(isSecurity, isDelete, isCreate, hasBeforeAfter)}</p>
-    {renderedRows.length > 0 && <div className="rounded-md border px-3 divide-y min-w-0">{renderedRows}</div>}
-    {renderItemChanges(hasItems, itemSnapshotsChanged, oldItems, newItems)}
-    {renderedRows.length === 0 && !hasItems && (
-      <p className="text-sm text-muted-foreground">No additional details were captured for this activity.</p>
-    )}
-  </div>;
-  const renderBadge = () => <Badge
-    variant={actionBadgeVariant(String(log.action ?? ""))}
-    className="text-xs max-w-full whitespace-normal wrap-break-word leading-snug"
-  >
-    {actionLabel(String(log.action ?? ""))}
-  </Badge>;
+  const renderEventTitle = () => (
+    <div className="space-y-1.5 min-w-0">
+      <p className="text-sm font-semibold">{eventTitle(isSecurity, isDelete, isCreate, hasBeforeAfter)}</p>
+      {renderedRows.length > 0 && <div className="rounded-md border px-3 divide-y min-w-0">{renderedRows}</div>}
+      {renderItemChanges(hasItems, itemSnapshotsChanged, oldItems, newItems)}
+      {renderedRows.length === 0 && !hasItems && (
+        <p className="text-sm text-muted-foreground">{t("settings-edit-log.noAdditionalDetailsWere")}</p>
+      )}
+    </div>
+  );
+  const renderBadge = () => (
+    <Badge
+      variant={actionBadgeVariant(String(log.action ?? ""))}
+      className="text-xs max-w-full whitespace-normal wrap-break-word leading-snug"
+    >
+      {actionLabel(String(log.action ?? ""))}
+    </Badge>
+  );
   return (
     <Dialog
       open
@@ -188,26 +208,27 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
           </DialogTitle>
         </DialogHeader>
         <div className="grid grid-cols-[minmax(110px,160px)_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm rounded-md border p-3 bg-muted/30 min-w-0 max-sm:grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] max-sm:gap-x-3">
-          <span className="text-muted-foreground">User</span>
+          <span className="text-muted-foreground">{t("settings-edit-log.user")}</span>
           <span className="font-medium wrap-break-word">{String(log.username ?? "Unknown")}</span>
-          <span className="text-muted-foreground">Date & Time</span>
+          <span className="text-muted-foreground">{t("settings-edit-log.dateTime")}</span>
           <span>{fmtDate(String(log.createdAt ?? ""))}</span>
-          <span className="text-muted-foreground">Company</span>
+          <span className="text-muted-foreground">{t("settings-edit-log.company")}</span>
           <span className="font-medium wrap-break-word">
-            {String(log.companyName ?? "") || (log.companyId ? `Company #${String(log.companyId)}` : "Unknown company")}
+            {String(log.companyName ?? "") ||
+              (log.companyId
+                ? t("settings-edit-log.company2", { companyId: String(String(log.companyId)) })
+                : t("settings-edit-log.unknownCompany"))}
             {log.companyCode ? ` (${String(log.companyCode)})` : ""}
           </span>
-          <span className="text-muted-foreground">Action</span>
-          <div className="min-w-0">
-            {renderBadge()}
-          </div>
-          <span className="text-muted-foreground">Module</span>
+          <span className="text-muted-foreground">{t("settings-edit-log.action")}</span>
+          <div className="min-w-0">{renderBadge()}</div>
+          <span className="text-muted-foreground">{t("settings-edit-log.module")}</span>
           <span className="wrap-break-word">{tableShortName(String(log.tableName ?? ""))}</span>
-          <span className="text-muted-foreground">Record</span>
+          <span className="text-muted-foreground">{t("settings-edit-log.record")}</span>
           <span className="wrap-break-word whitespace-pre-wrap">{getRecordLabel(log)}</span>
           {voucherType && (
             <>
-              <span className="text-muted-foreground">Type</span>
+              <span className="text-muted-foreground">{t("settings-edit-log.type")}</span>
               <span>{fmtBusinessValue("voucherType", voucherType)}</span>
             </>
           )}
@@ -216,7 +237,7 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
 
         {hasEntries && (
           <div className="space-y-3 min-w-0">
-            <p className="text-sm font-semibold">Accounting Details</p>
+            <p className="text-sm font-semibold">{t("settings-edit-log.accountingDetails")}</p>
             {renderEntries(hasBeforeAfter, entryDiff, newEntries, isDelete, oldEntries)}
           </div>
         )}

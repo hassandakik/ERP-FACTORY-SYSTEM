@@ -2,6 +2,8 @@
 import { Button } from "@/components/ui/button";
 import { ArrowDown, ArrowUp, GripVertical, ListOrdered } from "lucide-react";
 import { useFactoryMonthlyProductionMatrixState } from "./useFactoryMonthlyProductionMatrixState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function FactoryMonthlyProductionMatrixSection({
   byId,
@@ -46,6 +48,7 @@ export function FactoryMonthlyProductionMatrixSection({
   | "totals"
   | "visibleProducts"
 > & { columnRulesActive: boolean }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div
       className="hidden overflow-auto rounded-xl border bg-card md:block phone-land:hidden"
@@ -171,15 +174,12 @@ export function FactoryMonthlyProductionMatrixSection({
                           type="button"
                           className="font-semibold underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                           onClick={() => openWorkerBreakdown(product.id, [months[i]])}
-                          title="View production by worker"
-                          aria-label={
-                            "View workers who produced " +
-                            value +
-                            " bales of " +
-                            mhd.nameFor(product.articleCode, product.name) +
-                            " in " +
-                            monthLabel(months[i])
-                          }
+                          title={mt("factory-production.viewProductionByWorker")}
+                          aria-label={mt("factory-production.viewWorkersWhoProduced", {
+                            value: String(value),
+                            nameFor: String(mhd.nameFor(product.articleCode, product.name)),
+                            monthLabel: String(monthLabel(months[i])),
+                          })}
                           data-testid={"matrix-worker-drilldown-" + product.id + "-" + months[i]}
                         >
                           {value.toLocaleString()}
@@ -196,14 +196,11 @@ export function FactoryMonthlyProductionMatrixSection({
                       type="button"
                       className="font-semibold underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       onClick={() => openWorkerBreakdown(product.id, months)}
-                      title="View production by worker for selected months"
-                      aria-label={
-                        "View workers who produced " +
-                        rowTotal(product.id) +
-                        " bales of " +
-                        mhd.nameFor(product.articleCode, product.name) +
-                        " across selected months"
-                      }
+                      title={mt("factory-production.viewProductionByWorker2")}
+                      aria-label={mt("factory-production.viewWorkersWhoProduced2", {
+                        rowTotal: String(rowTotal(product.id)),
+                        nameFor: String(mhd.nameFor(product.articleCode, product.name)),
+                      })}
                       data-testid={"matrix-total-drilldown-" + product.id}
                     >
                       {rowTotal(product.id).toLocaleString()}

@@ -2,6 +2,7 @@
 import { startOfDay, endOfDay, startOfWeek, startOfMonth, endOfMonth, subMonths, startOfYear, subDays } from "date-fns";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import type { PeriodPreset } from "./PeriodFilterView";
+import { shellText } from "@/i18n/catalog/shell";
 
 type PeriodDates = { fromDate: string; toDate: string };
 
@@ -57,13 +58,27 @@ export function getPresetDates(preset: PeriodPreset): PeriodDates {
 }
 
 const PRESET_LABELS: Partial<Record<PeriodPreset, string>> = {
-  all_time: "All Time",
-  today: "Today",
-  yesterday: "Yesterday",
-  this_week: "This Week",
-  last_7_days: "Last 7 Days",
-  this_month: "This Month",
-  this_year: "This Year",
+  get all_time() {
+    return shellText("shell.allTime");
+  },
+  get today() {
+    return shellText("shell.today");
+  },
+  get yesterday() {
+    return shellText("shell.yesterday");
+  },
+  get this_week() {
+    return shellText("shell.thisWeek");
+  },
+  get last_7_days() {
+    return shellText("shell.last7Days");
+  },
+  get this_month() {
+    return shellText("shell.thisMonth");
+  },
+  get this_year() {
+    return shellText("shell.thisYear");
+  },
 };
 
 /** The trigger label: a named preset, else the selected (possibly open) range. */
@@ -84,6 +99,6 @@ export function periodFilterLabel(
   // Open ranges: "from a date onward" or "up to a date".
   if (fromDateObj) return `${formatDisplayDate(fromDateObj)} –`;
   if (toDateObj) return `– ${formatDisplayDate(toDateObj)}`;
-  if (preset === "custom") return "Custom Range";
-  return "Select period";
+  if (preset === "custom") return shellText("shell.customRange");
+  return shellText("shell.selectPeriod");
 }

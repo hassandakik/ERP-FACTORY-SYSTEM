@@ -10,103 +10,39 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { VoucherActionBar, VoucherOptionalSwitch } from "../VoucherActionBar";
-import { useJournalEntriesEditorState, type Model } from "./useJournalEntriesEditorState";
+import { type Model, useDelayedAccountBlur } from "./journalEntryInputs";
 import { JournalEntriesEditorSection } from "./JournalEntriesEditorSection";
 import { JournalEntriesMobileCards } from "./JournalEntriesMobileCards";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
-export function JournalEntriesEditor(props: { model: Model }) {
-  const {
-    activeJournalRow,
-    appendJournal,
-    filteredJournalAccounts,
-    formatAmount,
-    getAccountBalance,
-    handleExportJournalVoucher,
-    handleJournalAccountSelect,
-    handleJournalKeyDown,
-    handleJournalTypeChange,
-    isBalanced,
-    journalAccountHighlightedIndex,
-    journalAccountSearchTerm,
-    journalEntries,
-    journalFields,
-    journalForm,
-    journalMutation,
-    model,
-    money,
-    removeJournal,
-    scheduleAccountBlur,
-    setAccountPickersNeeded,
-    setActiveJournalRow,
-    setJournalAccountHighlightedIndex,
-    setJournalAccountSearchTerm,
-    setShowAccountSidebar,
-    totalCredit,
-    totalDebit,
-    voucherIdToEdit,
-  } = useJournalEntriesEditorState(props);
+export function JournalEntriesEditor({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
+  const { handleExportJournalVoucher, journalEntries, journalForm, journalMutation } = model;
+  const { money, totalCredit, totalDebit, voucherIdToEdit } = model;
+  const isBalanced = Math.abs(totalDebit - totalCredit) <= 0.01;
+  const scheduleAccountBlur = useDelayedAccountBlur(model);
 
   return (
     <>
-      <JournalEntriesMobileCards
-        activeJournalRow={activeJournalRow}
-        appendJournal={appendJournal}
-        money={money}
-        filteredJournalAccounts={filteredJournalAccounts}
-        formatAmount={formatAmount}
-        getAccountBalance={getAccountBalance}
-        handleJournalAccountSelect={handleJournalAccountSelect}
-        handleJournalTypeChange={handleJournalTypeChange}
-        journalAccountSearchTerm={journalAccountSearchTerm}
-        journalEntries={journalEntries}
-        journalFields={journalFields}
-        journalForm={journalForm}
-        removeJournal={removeJournal}
-        scheduleAccountBlur={scheduleAccountBlur}
-        setAccountPickersNeeded={setAccountPickersNeeded}
-        setActiveJournalRow={setActiveJournalRow}
-        setJournalAccountHighlightedIndex={setJournalAccountHighlightedIndex}
-        setJournalAccountSearchTerm={setJournalAccountSearchTerm}
-        setShowAccountSidebar={setShowAccountSidebar}
-        totalCredit={totalCredit}
-        totalDebit={totalDebit}
-      />
+      <JournalEntriesMobileCards model={model} scheduleAccountBlur={scheduleAccountBlur} />
 
-      <JournalEntriesEditorSection
-        activeJournalRow={activeJournalRow}
-        appendJournal={appendJournal}
-        money={money}
-        filteredJournalAccounts={filteredJournalAccounts}
-        formatAmount={formatAmount}
-        getAccountBalance={getAccountBalance}
-        handleJournalAccountSelect={handleJournalAccountSelect}
-        handleJournalKeyDown={handleJournalKeyDown}
-        handleJournalTypeChange={handleJournalTypeChange}
-        journalAccountHighlightedIndex={journalAccountHighlightedIndex}
-        journalAccountSearchTerm={journalAccountSearchTerm}
-        journalEntries={journalEntries}
-        journalFields={journalFields}
-        journalForm={journalForm}
-        model={model}
-        removeJournal={removeJournal}
-        scheduleAccountBlur={scheduleAccountBlur}
-        setAccountPickersNeeded={setAccountPickersNeeded}
-        setActiveJournalRow={setActiveJournalRow}
-        setJournalAccountHighlightedIndex={setJournalAccountHighlightedIndex}
-        setJournalAccountSearchTerm={setJournalAccountSearchTerm}
-        setShowAccountSidebar={setShowAccountSidebar}
-      />
+      <JournalEntriesEditorSection model={model} scheduleAccountBlur={scheduleAccountBlur} />
 
       <div className="voucher-journal-summary flex flex-wrap gap-3">
         <div className="rounded-lg border bg-muted/40 px-4 py-2 flex flex-col gap-0.5">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Total Debit</span>
+          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+            {t("vouchers.totalDebit")}
+          </span>
           <span className="text-sm font-semibold font-mono text-success-soft-foreground">
             {money.format(totalDebit)}
           </span>
         </div>
         <div className="rounded-lg border bg-muted/40 px-4 py-2 flex flex-col gap-0.5">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Total Credit</span>
+          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+            {t("vouchers.totalCredit")}
+          </span>
           <span className="text-sm font-semibold font-mono text-destructive-soft-foreground">
             {money.format(totalCredit)}
           </span>
@@ -122,13 +58,13 @@ export function JournalEntriesEditor(props: { model: Model }) {
           {Math.abs(totalDebit - totalCredit) <= 0.01 ? (
             <>
               <CheckCircle className="h-4 w-4 text-success-soft-foreground shrink-0" />
-              <span className="text-sm font-medium text-success-soft-foreground">Balanced</span>
+              <span className="text-sm font-medium text-success-soft-foreground">{t("vouchers.balanced")}</span>
             </>
           ) : (
             <>
               <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground shrink-0" />
               <span className="text-sm font-medium text-destructive-soft-foreground">
-                Off by {money.format(Math.abs(totalDebit - totalCredit))}
+                {tNode("vouchers.offBy", { abs: money.format(Math.abs(totalDebit - totalCredit)) })}
               </span>
             </>
           )}
@@ -140,9 +76,14 @@ export function JournalEntriesEditor(props: { model: Model }) {
         name="notes"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Notes</FormLabel>
+            <FormLabel>{t("vouchers.notes")}</FormLabel>
             <FormControl>
-              <Textarea {...field} placeholder="Additional notes..." rows={3} data-testid="input-journal-notes" />
+              <Textarea
+                {...field}
+                placeholder={t("vouchers.additionalNotes")}
+                rows={3}
+                data-testid="input-journal-notes"
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -159,7 +100,9 @@ export function JournalEntriesEditor(props: { model: Model }) {
         // The totals and balance state are already shown above the notes; phones repeat them in the bar.
         phoneStatus={{
           ok: isBalanced,
-          label: isBalanced ? "Balanced" : `Off by ${money.format(Math.abs(totalDebit - totalCredit))}`,
+          label: isBalanced
+            ? t("vouchers.balanced")
+            : t("vouchers.offBy", { abs: money.format(Math.abs(totalDebit - totalCredit)) }),
         }}
         optional={
           <FormField
@@ -194,21 +137,22 @@ function JournalExportMenu({
   disabled: boolean;
   onExport: (detailed: boolean) => Promise<void>;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="outline" disabled={disabled} data-testid="button-export-journal-voucher">
           <FileDown className="h-4 w-4 me-2" />
-          Export
+          {t("vouchers.export")}
           <ChevronDown className="h-4 w-4 ms-1" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={voidAsync(() => onExport(false))} data-testid="export-journal-summary">
-          Summary Export
+          {t("vouchers.summaryExport")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={voidAsync(() => onExport(true))} data-testid="export-journal-detailed">
-          Detailed Export
+          {t("vouchers.detailedExport")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

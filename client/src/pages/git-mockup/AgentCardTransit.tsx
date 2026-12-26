@@ -6,6 +6,8 @@ import { fmtD } from "./helpers";
 import type { ApiPreviewRow } from "./types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
 
 interface AgentCardTransitProps {
   agentName: string;
@@ -19,7 +21,27 @@ interface AgentCardTransitProps {
   setTransitTransporterFilter: (v: string | null) => void;
 }
 
+/** Column headings of the agent's in-transit containers. */
+function AgentTransitTableHead() {
+  const { t: mt } = useModuleTranslation(gitMockupCatalog);
+  return (
+    <thead>
+      <tr className="border-b border-violet-500/20 bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
+        {["CONTAINER", "SUPPLIER", "PLATE", "BORDER DATE", "TRANSPORTER", "LOCATION", "DUTY", ""].map((h) => (
+          <th
+            key={h}
+            className="px-2.5 py-2.5 text-center text-[10px] font-bold uppercase tracking-wide sm:text-[11px]"
+          >
+            {h || <span className="sr-only">{mt("git-mockup.actions")}</span>}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
 export function AgentCardTransit(props: AgentCardTransitProps) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(gitMockupCatalog);
   const {
     agentName,
     remainingTransitRows,
@@ -56,11 +78,14 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
         >
           <Truck className="h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" aria-hidden="true" />
           <span className="font-semibold tracking-wide text-foreground dark:text-violet-100 text-[11px] sm:text-xs">
-            In Transit — {remainingTransitRows.length} container{remainingTransitRows.length !== 1 ? "s" : ""}
+            {mtNode("git-mockup.inTransitContainers", { count: remainingTransitRows.length })}
             {prepaidTransitRows.length > 0 && (
-              <span className="ms-1 text-success-soft-foreground">({prepaidTransitRows.length} prepaid)</span>
+              <span className="ms-1 text-success-soft-foreground">
+                {mtNode("git-mockup.prepaid2", { count: prepaidTransitRows.length })}
+              </span>
             )}{" "}
-            · <ViewUsd value={remainingTransitRows.reduce((s, r) => s + r.dutyFee, 0)} precision={0} /> upcoming duty
+            · <ViewUsd value={remainingTransitRows.reduce((s, r) => s + r.dutyFee, 0)} precision={0} />{" "}
+            {mt("git-mockup.upcomingDuty2")}
           </span>
           {showActive ? (
             <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
@@ -78,12 +103,12 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
               <SelectTrigger
                 className="h-8 max-w-40 rounded-lg border-violet-300 px-2 text-[11px] focus:ring-2 focus:ring-violet-400 dark:border-violet-500/40"
                 data-testid={`select-transit-transporter-${agentName}`}
-                aria-label="Filter by transporter"
+                aria-label={mt("git-mockup.filterByTransporter")}
               >
-                <SelectValue placeholder="All transporters" />
+                <SelectValue placeholder={mt("git-mockup.allTransporters")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__all__">All transporters</SelectItem>
+                <SelectItem value="__all__">{mt("git-mockup.allTransporters")}</SelectItem>
                 {transitTransporters.map((t) => (
                   <SelectItem key={t} value={t}>
                     {t}
@@ -98,25 +123,14 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
       {showActive && (
         <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
           <table className="w-full text-xs whitespace-nowrap border-collapse" {...tableProps}>
-            <thead>
-              <tr className="border-b border-violet-500/20 bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
-                {["CONTAINER", "SUPPLIER", "PLATE", "BORDER DATE", "TRANSPORTER", "LOCATION", "DUTY", ""].map((h) => (
-                  <th
-                    key={h}
-                    className="px-2.5 py-2.5 text-center text-[10px] font-bold uppercase tracking-wide sm:text-[11px]"
-                  >
-                    {h || <span className="sr-only">Actions</span>}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+            <AgentTransitTableHead />
             <tbody>
               {filteredTransitRows.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-3 px-3 text-center text-muted-foreground italic text-xs">
                     {transitTransporterFilter
-                      ? "No containers for selected transporter."
-                      : "All in-transit containers designated as prepaid."}
+                      ? mt("git-mockup.noContainersForSelected")
+                      : mt("git-mockup.allInTransitContainers")}
                   </td>
                 </tr>
               ) : (
@@ -145,7 +159,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
                                 : [...effectivePrepaidIds, r.id];
                               setAllPrepaidMutate(next);
                             }}
-                            title="Designate as prepaid"
+                            title={mt("git-mockup.designateAsPrepaid")}
                             data-testid={`button-designate-prepaid-${r.id}`}
                             className="text-muted-foreground hover:text-success-soft-foreground transition-colors"
                           >

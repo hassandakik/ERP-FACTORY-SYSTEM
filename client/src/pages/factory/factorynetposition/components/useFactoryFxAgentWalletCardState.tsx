@@ -1,5 +1,4 @@
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -13,6 +12,9 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 type Choice = { id: number; name: string; code?: string; accountType?: string };
 
 type Wallet = {
@@ -95,6 +97,7 @@ export function useFactoryFxAgentWalletCardState({
   readOnly: boolean;
   scopeAccountId?: number;
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const { toast } = useToast();
   const { data: user } = useQuery(authenticatedUserQueryOptions());
   // The company role must also allow changes: View Only and Create Only never post FX agent transactions.
@@ -140,15 +143,11 @@ export function useFactoryFxAgentWalletCardState({
   });
   const operationKey = useOperationKey();
   const write = useMutation({
-    mutationFn: async (operation: WalletWrite) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const body = operation.posts ? { ...operation.body, requestKey: operationKey.keyFor(operation) } : operation.body;
-      return (await apiRequest("POST", operation.path, body)).json();
-    },
+    mutationFn: createWriteRequest({ recordChanges, operationKey }),
     onSuccess: () => {
       operationKey.done();
       setNotes("");
-      toast({ title: "FX agent transaction saved" });
+      toast({ title: t("factory-books.fxAgentTransactionSaved") });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
       setRebaselineReason("");
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
@@ -158,7 +157,7 @@ export function useFactoryFxAgentWalletCardState({
       setUsdAmount("");
       setEurAmount("");
     },
-    onError: saveErrorToast(toast, { title: "FX transaction refused" }),
+    onError: saveErrorToast(toast, { title: t("factory-books.fxTransactionRefused") }),
   });
   return {
     accountId,
@@ -210,12 +209,13 @@ export function FactoryFxAgentWalletCardSection({
   ReturnType<typeof useFactoryFxAgentWalletCardState>,
   "accountId" | "accountSearch" | "choices" | "scopeAccountId" | "setAccountId" | "setAccountSearch" | "write"
 >) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <section className="space-y-2">
-      <h4 className="text-sm font-semibold">Link an existing FX agent ledger account</h4>
+      <h4 className="text-sm font-semibold">{t("factory-books.linkAnExistingFx")}</h4>
       {scopeAccountId == null && (
         <Input
-          placeholder="Search account name or code"
+          placeholder={t("factory-books.searchAccountNameOr")}
           value={accountSearch}
           onChange={(e) => setAccountSearch(e.target.value)}
         />
@@ -224,11 +224,11 @@ export function FactoryFxAgentWalletCardSection({
         value={(scopeAccountId == null ? accountId : String(scopeAccountId)) || "__none__"}
         onValueChange={(v) => setAccountId(v === "__none__" ? "" : v)}
       >
-        <SelectTrigger className="w-full h-10 text-sm" aria-label="Ledger account">
-          <SelectValue placeholder="Choose a ledger account" />
+        <SelectTrigger className="w-full h-10 text-sm" aria-label={t("factory-books.ledgerAccount")}>
+          <SelectValue placeholder={t("factory-books.chooseALedgerAccount")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="__none__">Choose a ledger account</SelectItem>
+          <SelectItem value="__none__">{t("factory-books.chooseALedgerAccount")}</SelectItem>
           {choices.map((a) => (
             <SelectItem key={a.id} value={String(a.id)}>
               {a.name} ({a.code})
@@ -243,10 +243,9 @@ export function FactoryFxAgentWalletCardSection({
         onClick={voidAsync(async () => {
           if (
             await confirmAction({
-              title: "Activate FX wallet?",
-              description:
-                "Confirm this account represents USD funds held by the FX agent. A EUR wallet will be activated using its existing posted USD balance. This does not change old vouchers.",
-              confirmText: "Activate",
+              title: t("factory-books.activateFxWallet2"),
+              description: t("factory-books.confirmThisAccountRepresents"),
+              confirmText: t("factory-books.activate"),
               tone: "warning",
             })
           ) {
@@ -257,8 +256,22 @@ export function FactoryFxAgentWalletCardSection({
           }
         })}
       >
-        Activate FX wallet
+        {t("factory-books.activateFxWallet")}
       </Button>
     </section>
   );
+}
+
+function createWriteRequest({
+  recordChanges,
+  operationKey,
+}: {
+  recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
+  operationKey: ReturnType<typeof useOperationKey>;
+}) {
+  return async (operation: WalletWrite) => {
+    if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+    const body = operation.posts ? { ...operation.body, requestKey: operationKey.keyFor(operation) } : operation.body;
+    return (await apiRequest("POST", operation.path, body)).json();
+  };
 }

@@ -1,0 +1,21 @@
+{
+  "stock-query.clearAllColumnFilters": "Clear all column filters",
+  "stock-query.clickAnyItemTo": "Click any item to view purchase history, sales, and inventory",
+  "stock-query.code": "Code",
+  "stock-query.couldNotLoadColumn": "Could not load column values",
+  "stock-query.items_one": "{totalResults} item",
+  "stock-query.items_other": "{totalResults} items",
+  "stock-query.itemsMatch_one": "{totalResults} item match \"{debouncedSearch}\"",
+  "stock-query.itemsMatch_other": "{totalResults} items match \"{debouncedSearch}\"",
+  "stock-query.name": "Name",
+  "stock-query.noItemsMatchYour": "No items match your search",
+  "stock-query.searchByCodeOr": "Search by code or name...",
+  "stock-query.searchForAStock": "Search for a stock item to get started",
+  "stock-query.status": "Status",
+  "stock-query.stockItemDirectory": "Stock item directory",
+  "stock-query.stockQuery": "Stock Query",
+  "stock-query.stockQueryColumnControls": "Stock Query column controls",
+  "stock-query.tooManySelectedValues": "Too many selected values.",
+  "stock-query.tryADifferentName": "Try a different name or code",
+  "stock-query.tryAgain": "Try again"
+}

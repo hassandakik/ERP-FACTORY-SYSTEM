@@ -10,11 +10,14 @@ import { VoucherMobileTabs } from "@/pages/vouchers/VoucherTabNav";
 
 import { ErrorState } from "@/components/ui/page-state";
 import { VouchersWorkspace } from "./VouchersWorkspace";
-import { useVoucherWorkspaceShell } from "@/pages/vouchers/useVoucherWorkspaceShell";
+import { useVoucherWorkspaceShell, type VoucherWorkspaceShell } from "@/pages/vouchers/useVoucherWorkspaceShell";
 import { usePaymentReceiptEditor } from "@/pages/vouchers/usePaymentReceiptEditor";
 import { VoucherWhatsAppPromptDialog } from "@/pages/vouchers/VoucherWhatsAppPromptDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export default function Vouchers({ posUser }: VouchersProps = {}) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const m = useVoucherWorkspaceShell(posUser);
   const editor = usePaymentReceiptEditor(m);
   const resolveClassName = () =>
@@ -23,23 +26,13 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
     <div className={resolveClassName()}>
       {m.isPOS ? (
         <PageHeader
-          title="Stock Transfer"
-          subtitle="Transfer stock between locations"
+          title={t("vouchers.stockTransfer")}
+          subtitle={t("vouchers.transferStockBetweenLocations")}
           icon={<ArrowRightLeft className="h-6 w-6" aria-hidden="true" />}
         />
       ) : (
         // Shared voucher header; drafts are available in authorized ERP and Factory workflows.
-        <PageHeader title="Vouchers" subtitle="Create and manage payment, receipt, and journal entries">
-          {m.showOptionalDrafts && (
-            <Link
-              href={m.appMode === "factory" ? "/factory/optional-vouchers" : "/optional-vouchers"}
-              className="inline-flex min-h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
-              data-testid="link-vouchers-optional-drafts"
-            >
-              Optional voucher drafts
-            </Link>
-          )}
-        </PageHeader>
+        <VouchersHeader m={m} />
       )}
 
       {!m.isPOS && (
@@ -61,9 +54,9 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
 
       {editor.accounts.loadFailed ? (
         <ErrorState
-          title="Voucher accounts unavailable"
-          description="Some account choices could not be loaded. Retry before entering a voucher."
-          actionLabel="Retry account data"
+          title={t("vouchers.voucherAccountsUnavailable")}
+          description={t("vouchers.someAccountChoicesCould")}
+          actionLabel={t("vouchers.retryAccountData")}
           onAction={editor.accounts.retryLoad}
           className="border-destructive/30"
         />
@@ -91,5 +84,22 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
         appMode={m.appMode}
       />
     </div>
+  );
+}
+
+function VouchersHeader({ m }: { m: VoucherWorkspaceShell }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <PageHeader title={t("vouchers.vouchers")} subtitle={t("vouchers.createAndManagePayment")}>
+      {m.showOptionalDrafts && (
+        <Link
+          href={m.appMode === "factory" ? "/factory/optional-vouchers" : "/optional-vouchers"}
+          className="inline-flex min-h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
+          data-testid="link-vouchers-optional-drafts"
+        >
+          {t("vouchers.optionalVoucherDrafts")}
+        </Link>
+      )}
+    </PageHeader>
   );
 }

@@ -1,8 +1,7 @@
 // Extracted from ./FactoryInvoices.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Badge } from "@/components/ui/badge";
-import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
+import { invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
 import type { CustomerOrder, StatusFilter } from "./types";
 import {
   applyCustomGroupOrder,
@@ -14,6 +13,8 @@ import {
 import type { EditableShippingField } from "./InvoiceOrderRow";
 import { useFactoryInvoicesData } from "./useFactoryInvoicesData";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function useFactoryInvoicesGrouping({
   allOrders,
@@ -38,7 +39,6 @@ export function useFactoryInvoicesGrouping({
   showHidden,
   statusFilter,
   toDate,
-  toast,
   visibleOptionalColumns,
 }: Pick<
   Awaited<ReturnType<typeof useFactoryInvoicesData>>,
@@ -64,42 +64,40 @@ export function useFactoryInvoicesGrouping({
   | "showHidden"
   | "statusFilter"
   | "toDate"
-  | "toast"
   | "visibleOptionalColumns"
 >) {
-  const deleteMutation = useMutation({
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  const deleteMutation = useSaveAction({
     mutationFn: async (orderId: number) => {
       const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}`);
       return res.json();
     },
-    onSuccess: () => {
-      toast({
-        title: "Loading deleted",
-        description: "Eligible bales returned to available stock. The loading can be found in Deleted Items.",
-      });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/stock") });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.bales.path) });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/locations") });
-      invalidateCustomerBalances();
+    invalidate: [
+      { predicate: keyStartsWith(API.factory.customerOrders.path) },
+      { predicate: keyStartsWith("/api/factory/stock") },
+      { predicate: keyStartsWith(API.factory.bales.path) },
+      { predicate: keyStartsWith("/api/factory/locations") },
+    ],
+    success: {
+      title: t("factory-sales.loadingDeleted"),
+      description: t("factory-sales.eligibleBalesReturnedTo"),
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onSaved: () => invalidateCustomerBalances(),
+    errorTitle: t("factory-sales.deleteFailed"),
   });
 
-  const unfinalizeMutation = useMutation({
+  const unfinalizeMutation = useSaveAction({
     mutationFn: async (orderId: number) => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/unfinalize`);
       return res.json();
     },
-    onSuccess: () => {
-      toast({
-        title: "Invoice reverted successfully",
-        description: "The original workflow stage has been restored.",
-      });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      invalidateCustomerBalances();
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: {
+      title: t("factory-sales.invoiceRevertedSuccessfully"),
+      description: t("factory-sales.theOriginalWorkflowStage"),
     },
-    onError: saveErrorToast(toast, { title: "Cannot Revert" }),
+    onSaved: () => invalidateCustomerBalances(),
+    errorTitle: t("factory-sales.cannotRevert"),
   });
 
   // KPIs, tabs and table use the same search and business-date scope.
@@ -132,28 +130,28 @@ export function useFactoryInvoicesGrouping({
   const filteredOrders = filterOrdersByStatus(scopedOrders, statusFilter);
 
   const statusFilters: { key: StatusFilter; label: string; count: number }[] = [
-    { key: "LOADING", label: "Loading", count: loadingCount },
-    { key: "VERIFIED", label: "Verified", count: verifiedCount },
-    { key: "FINALIZED", label: "Finalized", count: finalizedCount },
+    { key: "LOADING", label: t("factory-sales.loading2"), count: loadingCount },
+    { key: "VERIFIED", label: t("factory-sales.verified"), count: verifiedCount },
+    { key: "FINALIZED", label: t("factory-sales.finalized"), count: finalizedCount },
   ];
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "DRAFT":
-        return <Badge variant="secondary">Draft</Badge>;
+        return <Badge variant="secondary">{t("factory-sales.draft")}</Badge>;
       case "LOADING":
-        return <Badge variant="info">Loading</Badge>;
+        return <Badge variant="info">{t("factory-sales.loading2")}</Badge>;
       case "PENDING_VERIFICATION":
       case "VERIFIED":
         return (
           <Badge variant="outline" className="border-success-soft-border text-success-soft-foreground">
-            Verified
+            {t("factory-sales.verified")}
           </Badge>
         );
       case "FINALIZED":
-        return <Badge variant="default">Finalized</Badge>;
+        return <Badge variant="default">{t("factory-sales.finalized")}</Badge>;
       case "CANCELLED":
-        return <Badge variant="destructive">Cancelled</Badge>;
+        return <Badge variant="destructive">{t("factory-sales.cancelled2")}</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }

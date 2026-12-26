@@ -95,7 +95,7 @@ export function RetailPOSPosCheckoutPanel({
           className="self-center text-xs font-medium text-warning-soft-foreground"
           data-testid="retail-credit-amount"
         >
-          {customer ? `On account: ${money(creditAmount)}` : "Choose a customer to post credit"}
+          {customer ? mt("pos.onAccount", { money: money(creditAmount) }) : mt("pos.chooseACustomerTo")}
         </span>
       )}
     </PosCheckoutPanel>

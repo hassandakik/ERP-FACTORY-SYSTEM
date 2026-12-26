@@ -1,20 +1,17 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containersCatalog } from "@/i18n/catalog/containers";
 
 export function useContainerNumberEdit() {
   const { t } = useModuleTranslation(containersCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [editingNumberId, setEditingNumberId] = useState<number | null>(null);
   const [editingNumberValue, setEditingNumberValue] = useState("");
 
-  const editContainerNumberMutation = useMutation({
+  const editContainerNumberMutation = useSaveAction({
     mutationFn: async ({ id, containerNumber }: { id: number; containerNumber: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("PATCH", `/api/containers/${id}/number`, { containerNumber });
@@ -24,14 +21,13 @@ export function useContainerNumberEdit() {
       }
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/containers/sold"] });
+    invalidate: [["/api/containers/active"], ["/api/containers/sold"]],
+    success: { title: t("containers.updated"), description: t("containers.containerNumber") },
+    onSaved: () => {
       setEditingNumberId(null);
       setEditingNumberValue("");
-      toast({ title: t("containers.updated"), description: t("containers.containerNumber") });
     },
-    onError: saveErrorToast(toast, { title: t("containers.updateFailed") }),
+    errorTitle: t("containers.updateFailed"),
   });
 
   return {

@@ -2,6 +2,8 @@ import * as React from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsText, panelsCatalog } from "@/i18n/catalog/panels";
 
 export type AlertTone = "info" | "success" | "warning" | "destructive";
 
@@ -39,11 +41,13 @@ export function AlertPanel({
   icon,
   actions,
   onDismiss,
-  dismissLabel = "Dismiss notification",
+  dismissLabel = panelsText("panels.dismissNotification"),
   className,
   children,
   "data-testid": testId,
 }: AlertPanelProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(panelsCatalog);
   const presentation = TONE[tone];
   const Icon = icon ?? presentation.icon;
   const isUrgent = tone === "destructive";

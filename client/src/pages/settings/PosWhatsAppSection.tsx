@@ -8,8 +8,11 @@ import { PosWhatsAppSectionCardContentSection, usePosWhatsAppSectionState } from
 import { PosWhatsAppSectionSection } from "./PosWhatsAppSectionSection";
 import { PosWhatsAppGroupDialog } from "./PosWhatsAppGroupDialog";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
 
 export function PosWhatsAppSection() {
+  const { t, tNode } = useModuleTranslation(settingsWhatsappCatalog);
   const {
     refetchLocations,
     locError,
@@ -72,16 +75,14 @@ export function PosWhatsAppSection() {
         <div>
           <div className="flex items-center gap-2">
             <MessageCircle className="h-5 w-5" />
-            <SectionHeading>POS WhatsApp Groups</SectionHeading>
+            <SectionHeading>{t("settings-whatsapp.posWhatsappGroups")}</SectionHeading>
           </div>
-          <p className="text-muted-foreground text-sm mt-1">
-            Configure a dedicated Green API instance for POS shift reports, then assign a group to each location.
-          </p>
+          <p className="text-muted-foreground text-sm mt-1">{t("settings-whatsapp.configureADedicatedGreen")}</p>
         </div>
         {configuredCount > 0 && (
           <Badge variant="secondary" data-testid="badge-configured-count">
             <Users className="h-3 w-3 me-1" />
-            {configuredCount} of {locations.length} configured
+            {tNode("settings-whatsapp.ofConfigured", { configuredCount, count: locations.length })}
           </Badge>
         )}
       </div>
@@ -91,11 +92,8 @@ export function PosWhatsAppSection() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <CardTitle className="text-base">POS Green API Instance</CardTitle>
-              <CardDescription className="mt-0.5">
-                This is a separate API instance used only for POS shift report messages. If left blank, the main
-                WhatsApp API instance will be used as a fallback.
-              </CardDescription>
+              <CardTitle className="text-base">{t("settings-whatsapp.posGreenApiInstance")}</CardTitle>
+              <CardDescription className="mt-0.5">{t("settings-whatsapp.thisIsASeparate")}</CardDescription>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               {instanceStateData ? (
@@ -105,12 +103,12 @@ export function PosWhatsAppSection() {
               ) : isConfigured ? (
                 <Badge variant="secondary" className="gap-1" data-testid="badge-pos-api-status">
                   <CheckCircle className="h-3 w-3 text-muted-foreground" />
-                  Credentials saved
+                  {t("settings-whatsapp.credentialsSaved")}
                 </Badge>
               ) : (
                 <Badge variant="secondary" className="gap-1" data-testid="badge-pos-api-status">
                   <XCircle className="h-3 w-3 text-muted-foreground" />
-                  Not configured
+                  {t("settings-whatsapp.notConfigured")}
                 </Badge>
               )}
               {isConfigured && (
@@ -129,37 +127,41 @@ export function PosWhatsAppSection() {
                   ) : (
                     <RefreshCw className="h-3.5 w-3.5 me-1.5" />
                   )}
-                  Check Status
+                  {t("settings-whatsapp.checkStatus")}
                 </Button>
               )}
             </div>
           </div>
           {instanceStateData?.state === "sleepMode" && (
             <p className="text-xs text-warning-soft-foreground mt-2 bg-warning-soft rounded-sm px-2 py-1.5">
-              Your Green API instance is in sleep mode. Log in to{" "}
-              <a
-                href="https://console.green-api.com"
-                target="_blank"
-                rel="noreferrer"
-                className="underline font-medium"
-              >
-                console.green-api.com
-              </a>{" "}
-              and wake up your instance — messages are queued but not delivered while asleep.
+              {tNode("settings-whatsapp.yourGreenApiInstance", {
+                a: (
+                  <a
+                    href="https://console.green-api.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline font-medium"
+                  >
+                    console.green-api.com
+                  </a>
+                ),
+              })}
             </p>
           )}
           {instanceStateData?.state === "notAuthorized" && (
             <p className="text-xs text-destructive-soft-foreground mt-2 bg-destructive-soft rounded-sm px-2 py-1.5">
-              Your WhatsApp session has expired. Go to{" "}
-              <a
-                href="https://console.green-api.com"
-                target="_blank"
-                rel="noreferrer"
-                className="underline font-medium"
-              >
-                console.green-api.com
-              </a>{" "}
-              and scan the QR code to reconnect.
+              {tNode("settings-whatsapp.yourWhatsappSessionHas", {
+                a: (
+                  <a
+                    href="https://console.green-api.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline font-medium"
+                  >
+                    console.green-api.com
+                  </a>
+                ),
+              })}
             </p>
           )}
         </CardHeader>

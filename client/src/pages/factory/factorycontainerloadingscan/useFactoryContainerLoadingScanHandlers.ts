@@ -1,5 +1,5 @@
 // Extracted from ./useFactoryContainerLoadingScanModel.ts to keep that module under the source-size cap.
-import { type ChangeEvent, type KeyboardEvent, useCallback, useMemo } from "react";
+import { type ChangeEvent, type KeyboardEvent, useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
 import { getErrorDetails } from "@shared/errorUtils";
 import { summarizeLoadedBales } from "./loadedBales";
 import { useProformaComparison } from "./useProformaComparison";
@@ -7,6 +7,7 @@ import { BALE_IMPORT_EMPTY_HINT, baleImportRowCount, parseBaleImportWorkbook } f
 import { useFactoryContainerLoadingScanData } from "./useFactoryContainerLoadingScanData";
 import { useFactoryContainerLoadingScanMutations } from "./useFactoryContainerLoadingScanMutations";
 import { useFactoryContainerLoadingScanStartActions } from "./useFactoryContainerLoadingScanStartActions";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export function useFactoryContainerLoadingScanHandlers({
   addBaleMutation,
@@ -107,8 +108,8 @@ export function useFactoryContainerLoadingScanHandlers({
         (orderDetail.status === "PENDING_VERIFICATION" && !orderDetail.proformaIdUsed);
       if (!orderIsScannable) {
         toast({
-          title: "Loading is no longer scannable",
-          description: "Refresh or reopen the loading before scanning another bale.",
+          title: factoryLoadingText("factory-loading.loadingIsNoLonger"),
+          description: factoryLoadingText("factory-loading.refreshOrReopenThe"),
           variant: "destructive",
         });
         return;
@@ -158,7 +159,7 @@ export function useFactoryContainerLoadingScanHandlers({
           const result = await parseBaleImportWorkbook(evt.target?.result as ArrayBuffer);
           if (baleImportRowCount(result) === 0) {
             toast({
-              title: "No valid rows found",
+              title: factoryLoadingText("factory-loading.noValidRowsFound"),
               description: BALE_IMPORT_EMPTY_HINT[result.mode],
               variant: "destructive",
             });
@@ -169,7 +170,11 @@ export function useFactoryContainerLoadingScanHandlers({
           setImportPreview(result.mode === "articleCode" ? result.rows : []);
           setShowImportDialog(true);
         } catch (err) {
-          toast({ title: "Parse error", description: getErrorDetails(err).message, variant: "destructive" });
+          toast({
+            title: factoryLoadingText("factory-loading.parseError"),
+            description: getErrorDetails(err).message,
+            variant: "destructive",
+          });
         }
       };
       reader.readAsArrayBuffer(file);
@@ -190,11 +195,7 @@ export function useFactoryContainerLoadingScanHandlers({
     [setExpandedGroups]
   );
 
-  const closeImportDialog = () => {
-    setShowImportDialog(false);
-    setImportPreview([]);
-    setImportRefNumbers([]);
-  };
+  const closeImportDialog = createCloseImportDialog({ setShowImportDialog, setImportPreview, setImportRefNumbers });
 
   const submitImport = () => {
     if (importMode === "refNumber") {
@@ -279,4 +280,20 @@ function useLoadedBaleSummary<Bale extends Parameters<typeof summarizeLoadedBale
   const bales = useMemo(() => orderBales || [], [orderBales]);
   const summary = useMemo(() => summarizeLoadedBales(bales), [bales]);
   return { bales, ...summary };
+}
+
+function createCloseImportDialog({
+  setShowImportDialog,
+  setImportPreview,
+  setImportRefNumbers,
+}: {
+  setShowImportDialog: Dispatch<SetStateAction<boolean>>;
+  setImportPreview: Dispatch<SetStateAction<{ articleCode: string; qty: number }[]>>;
+  setImportRefNumbers: Dispatch<SetStateAction<string[]>>;
+}) {
+  return () => {
+    setShowImportDialog(false);
+    setImportPreview([]);
+    setImportRefNumbers([]);
+  };
 }

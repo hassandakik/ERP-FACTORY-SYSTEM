@@ -1,10 +1,12 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FileSpreadsheet } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { REPORT_BUILDER_USE_PERMISSION } from "@shared/reportBuilder/pilotRoles";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface Props {
   userId: string;
@@ -21,6 +23,7 @@ interface SecurityPermissionsResponse {
  * server also requires the REPORT_BUILDER_ENABLED master switch and an
  * unrestricted Admin or Developer role. */
 export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const { toast } = useToast();
   const endpoint = `/api/admin/users/${userId}/security-permissions`;
   const queryKey = [endpoint, companyId] as const;
@@ -29,7 +32,7 @@ export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
     queryKey,
     queryFn: async () => {
       const res = await fetch(endpoint, { credentials: "include" });
-      if (!res.ok) throw new Error("Could not load permissions");
+      if (!res.ok) throw new Error(settingsUsersText("settings-users.couldNotLoadPermissions"));
       return res.json();
     },
     staleTime: 30_000,
@@ -41,8 +44,8 @@ export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
 
   const mutation = useMutation({
     mutationFn: async (enabled: boolean) => {
-      if (!data || !permissions) throw new Error("Permissions are still loading");
-      if (data.companyId !== companyId) throw new Error("Switch to this company to change its access");
+      if (!data || !permissions) throw new Error(settingsUsersText("settings-users.permissionsAreStillLoading"));
+      if (data.companyId !== companyId) throw new Error(settingsUsersText("settings-users.switchToThisCompany2"));
       const next = new Set(permissions);
       if (enabled) next.add(REPORT_BUILDER_USE_PERMISSION);
       else next.delete(REPORT_BUILDER_USE_PERMISSION);
@@ -53,17 +56,17 @@ export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
       queryClient.setQueryData(queryKey, updated);
       toast({
         title: updated.permissions?.includes(REPORT_BUILDER_USE_PERMISSION)
-          ? "Report Builder turned on"
-          : "Report Builder turned off",
+          ? t("settings-users.reportBuilderTurnedOn")
+          : t("settings-users.reportBuilderTurnedOff"),
       });
     },
-    onError: saveErrorToast(toast, { title: "Could not update Report Builder access" }),
+    onError: saveErrorToast(toast, { title: t("settings-users.couldNotUpdateReport") }),
   });
 
   if (isError) {
     return (
       <div className="rounded-md border px-3 py-2 text-xs text-muted-foreground">
-        Report Builder access could not be loaded
+        {t("settings-users.reportBuilderAccessCould")}
       </div>
     );
   }
@@ -73,15 +76,15 @@ export function ReportBuilderAccessToggle({ userId, companyId }: Props) {
       <div className="flex items-start gap-2 min-w-0">
         <FileSpreadsheet className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
         <div className="min-w-0">
-          <p className="text-sm font-medium">Report Builder access</p>
-          <p className="text-xs text-muted-foreground">Allow this user to build and generate Excel reports</p>
+          <p className="text-sm font-medium">{t("settings-users.reportBuilderAccess")}</p>
+          <p className="text-xs text-muted-foreground">{t("settings-users.allowThisUserTo2")}</p>
         </div>
       </div>
       <Switch
         checked={permissions?.includes(REPORT_BUILDER_USE_PERMISSION) === true}
         onCheckedChange={(checked) => mutation.mutate(checked)}
         disabled={isLoading || !permissions || mutation.isPending}
-        aria-label="Report Builder access"
+        aria-label={t("settings-users.reportBuilderAccess")}
         data-testid={`switch-report-builder-access-${userId}-${companyId}`}
       />
     </div>

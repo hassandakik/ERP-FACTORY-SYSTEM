@@ -2,6 +2,7 @@
 import type { FactoryWorkerCategory } from "@shared/schema";
 import type { useFactoryWorkersRosterState } from "./useFactoryWorkersRosterState";
 import type { useFactoryWorkersCategoryMutations } from "./useFactoryWorkersCategoryMutations";
+import { factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 export function useFactoryWorkersCategoryEditor({
   setEditingCategory,
@@ -48,7 +49,7 @@ export function useFactoryWorkersCategoryEditor({
 
   const handleSaveCategory = () => {
     if (!catName.trim()) {
-      toast({ title: "Name is required", variant: "destructive" });
+      toast({ title: factoryStaffText("factory-staff.nameIsRequired"), variant: "destructive" });
       return;
     }
     // Only keep active workers' IDs

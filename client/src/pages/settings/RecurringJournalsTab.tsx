@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CalendarClock, Loader2, Plus } from "lucide-react";
@@ -16,6 +15,9 @@ import {
   type RecurringListResponse,
 } from "./RecurringJournalsTabParts";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function browserTimeZone(): string {
   try {
@@ -26,6 +28,7 @@ function browserTimeZone(): string {
 }
 
 export function RecurringJournalsTab() {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const companyId = selectedCompany?.id ?? null;
@@ -39,7 +42,7 @@ export function RecurringJournalsTab() {
     queryKey,
     queryFn: async () => {
       const res = await apiRequest("GET", "/api/recurring-journals");
-      return responseJson<RecurringListResponse>(res, "Failed to load recurring journals");
+      return responseJson<RecurringListResponse>(res, t("settings-preferences.failedToLoadRecurring"));
     },
     enabled: !!companyId,
     staleTime: 15_000,
@@ -53,7 +56,10 @@ export function RecurringJournalsTab() {
         endDate: endDate || null,
         descriptionTemplate: descriptionTemplate.trim() || undefined,
       });
-      return responseJson<{ recurring?: RecurringJournalRecord }>(res, "Failed to create recurring journal");
+      return responseJson<{ recurring?: RecurringJournalRecord }>(
+        res,
+        t("settings-preferences.failedToCreateRecurring")
+      );
     },
     onSuccess: async (data: { recurring?: RecurringJournalRecord }) => {
       setVoucherNumber("");
@@ -61,17 +67,19 @@ export function RecurringJournalsTab() {
       setDescriptionTemplate("");
       await queryClient.invalidateQueries({ queryKey });
       toast({
-        title: "Recurring journal created",
-        description: `Next automatic posting: ${data.recurring?.nextRunDate || "month-end"}.`,
+        title: t("settings-preferences.recurringJournalCreated"),
+        description: t("settings-preferences.nextAutomaticPosting", {
+          nextRunDate: String(data.recurring?.nextRunDate || t("settings-preferences.monthEnd")),
+        }),
       });
     },
-    onError: saveErrorToast(toast, { title: "Create failed" }),
+    onError: saveErrorToast(toast, { title: t("settings-preferences.createFailed") }),
   });
 
   if (!companyId) {
     return (
       <div className="rounded-xl border bg-muted/20 p-6 text-sm text-muted-foreground">
-        Select a company to manage recurring journals.
+        {t("settings-preferences.selectACompanyTo2")}
       </div>
     );
   }
@@ -81,35 +89,29 @@ export function RecurringJournalsTab() {
       <div>
         <h2 className="text-xl font-semibold flex items-center gap-2">
           <CalendarClock className="h-5 w-5" />
-          Recurring Journals
+          {t("settings-preferences.recurringJournals")}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Schedule and manage automatic month-end journal vouchers here. Recurring controls no longer appear in Daybook
-          voucher view or edit screens.
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("settings-preferences.scheduleAndManageAutomatic")}</p>
       </div>
 
       <div className="rounded-xl border bg-card p-4 space-y-4">
         <div>
-          <h3 className="font-semibold">Add recurring journal</h3>
-          <p className="text-sm text-muted-foreground">
-            Enter an existing posted Journal voucher number. Its accounts and amounts become the template for future
-            month-end postings.
-          </p>
+          <h3 className="font-semibold">{t("settings-preferences.addRecurringJournal")}</h3>
+          <p className="text-sm text-muted-foreground">{t("settings-preferences.enterAnExistingPosted")}</p>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="new-recurring-voucher-number">Source journal voucher number</Label>
+            <Label htmlFor="new-recurring-voucher-number">{t("settings-preferences.sourceJournalVoucherNumber")}</Label>
             <Input
               id="new-recurring-voucher-number"
               value={voucherNumber}
               onChange={(event) => setVoucherNumber(event.target.value)}
-              placeholder="JOURNAL-..."
+              placeholder={t("settings-preferences.journal")}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="new-recurring-timezone">Timezone</Label>
+            <Label htmlFor="new-recurring-timezone">{t("settings-preferences.timezone")}</Label>
             <Input
               id="new-recurring-timezone"
               value={timeZone}
@@ -118,7 +120,7 @@ export function RecurringJournalsTab() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="new-recurring-end-date">End date (optional)</Label>
+            <Label htmlFor="new-recurring-end-date">{t("settings-preferences.endDateOptional")}</Label>
             <Input
               id="new-recurring-end-date"
               type="date"
@@ -127,12 +129,12 @@ export function RecurringJournalsTab() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="new-recurring-description">Description template (optional)</Label>
+            <Label htmlFor="new-recurring-description">{t("settings-preferences.descriptionTemplateOptional")}</Label>
             <Input
               id="new-recurring-description"
               value={descriptionTemplate}
               onChange={(event) => setDescriptionTemplate(event.target.value)}
-              placeholder="Savings Kinshasa {{month}}"
+              placeholder={t("settings-preferences.descriptionExample", { token: "{{month}}" })}
             />
           </div>
         </div>
@@ -143,24 +145,24 @@ export function RecurringJournalsTab() {
           data-testid="button-add-recurring-journal"
         >
           {create.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Plus className="h-4 w-4 me-2" />}
-          Add Recurring Journal
+          {t("settings-preferences.addRecurringJournal2")}
         </Button>
       </div>
 
       {query.isLoading ? (
-        <LoadingState title="Loading recurring journals…" className="rounded-xl p-6" />
+        <LoadingState title={t("settings-preferences.loadingRecurringJournals")} className="rounded-xl p-6" />
       ) : query.isError ? (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 flex items-center justify-between gap-3">
-          <p className="text-sm text-destructive">Could not load recurring journals.</p>
+          <p className="text-sm text-destructive">{t("settings-preferences.couldNotLoadRecurring")}</p>
           <Button size="sm" variant="outline" onClick={voidAsync(() => query.refetch())}>
-            Retry
+            {t("settings-preferences.retry")}
           </Button>
         </div>
       ) : (query.data?.recurringJournals.length ?? 0) === 0 ? (
         <EmptyState
           icon={CalendarClock}
-          title="No recurring journals yet"
-          description="Add one above using an existing posted Journal voucher."
+          title={t("settings-preferences.noRecurringJournalsYet")}
+          description={t("settings-preferences.addOneAboveUsing")}
           className="rounded-xl p-8"
         />
       ) : (

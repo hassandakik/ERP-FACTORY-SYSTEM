@@ -1,6 +1,8 @@
 // Extracted from ./PropertyRentalPage.tsx
 import { ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 import type { Unit } from "@/pages/properties/property-rental/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 
 export function PropertyRentalMobileSummary({
   isPropertiesRental,
@@ -29,33 +31,34 @@ export function PropertyRentalMobileSummary({
   paidLabel: string;
   paidValue: string;
 }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <ErpMobileSummaryGrid
       className={isPropertiesRental ? "properties-rentals-mobile-stats" : undefined}
       data-testid={`summary-${testIdPrefix}`}
       items={[
-        { label: "TOTAL UNITS", value: units.length },
+        { label: t("property-rental.totalUnits"), value: units.length },
         {
-          label: "RENT / MONTH",
+          label: t("property-rental.rentMonth"),
           value: `${summaryMoney(totals.totalMonthlyRent)}`,
           valueClassName: "text-blue-600 dark:text-blue-400",
         },
         {
-          label: isPropertiesRental ? "TO COLLECT" : "OUTSTANDING",
+          label: isPropertiesRental ? t("property-rental.toCollect") : t("property-rental.outstanding"),
           value: `${summaryMoney(totals.totalOwed)}`,
           valueClassName: isPropertiesRental ? "text-success-soft-foreground" : "text-destructive-soft-foreground",
         },
         {
-          label: isPropertiesRental ? "OWED TO TENANTS" : "CREDIT",
+          label: isPropertiesRental ? t("property-rental.owedToTenants") : "CREDIT",
           value: `${summaryMoney(totals.totalCredit)}`,
           valueClassName: isPropertiesRental ? "text-destructive-soft-foreground" : "text-success-soft-foreground",
         },
         {
-          label: isPropertiesRental ? "GUARANTEE HELD" : "TOTAL GUARANTEE",
+          label: isPropertiesRental ? t("property-rental.guaranteeHeld") : t("property-rental.totalGuarantee"),
           value: guaranteeValue,
           valueClassName: isPropertiesRental ? "text-destructive-soft-foreground" : undefined,
         },
-        { label: usesRentExpensePaidBasis ? "TOTAL PAID · LEDGER BASIS" : paidLabel, value: paidValue },
+        { label: usesRentExpensePaidBasis ? t("property-rental.totalPaidLedgerBasis") : paidLabel, value: paidValue },
       ]}
     />
   );

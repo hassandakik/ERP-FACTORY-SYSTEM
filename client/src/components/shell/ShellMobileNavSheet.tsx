@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { searchAny } from "@shared/searchNormalization";
 import { cn } from "@/lib/utils";
+import { useNavigationLabel } from "@/components/sidebar/navigationLabel";
 
 export interface ShellNavSheetItem {
   title: string;
@@ -41,9 +42,11 @@ export function ShellMobileNavSheet({
   const [location] = useLocation();
   const [query, setQuery] = useState("");
   const { t, language } = useApplicationLanguage();
+  const navigationLabel = useNavigationLabel();
 
   const needle = query.trim();
-  const matches = (text: string) => searchAny(needle, text, translateApprovedInterfaceText(text, language));
+  const matches = (text: string) =>
+    searchAny(needle, text, navigationLabel(text), translateApprovedInterfaceText(text, language));
   const nonEmpty = groups.filter((group) => group.items.length > 0);
   const filtered = needle
     ? nonEmpty
@@ -90,16 +93,7 @@ export function ShellMobileNavSheet({
           )}
           {filtered.map((group) => (
             <section key={group.label} className="mb-2">
-              <h2
-                className="flex items-center gap-2 px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                style={group.color ? { color: group.color } : undefined}
-              >
-                <span
-                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
-                  style={group.color ? { backgroundColor: group.color } : undefined}
-                />
-                {group.label}
-              </h2>
+              <NavGroupHeading group={group} navigationLabel={navigationLabel} />
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
@@ -117,7 +111,7 @@ export function ShellMobileNavSheet({
                         )}
                       >
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                        <span className="min-w-0 flex-1 truncate">{navigationLabel(item.title)}</span>
                         {item.badge ? (
                           <span className="rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">
                             {item.badge}
@@ -133,5 +127,26 @@ export function ShellMobileNavSheet({
         </nav>
       </SheetContent>
     </Sheet>
+  );
+}
+
+function NavGroupHeading({
+  group,
+  navigationLabel,
+}: {
+  group: ShellNavSheetGroup;
+  navigationLabel: (title: string) => string;
+}) {
+  return (
+    <h2
+      className="flex items-center gap-2 px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+      style={group.color ? { color: group.color } : undefined}
+    >
+      <span
+        className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+        style={group.color ? { backgroundColor: group.color } : undefined}
+      />
+      {navigationLabel(group.label)}
+    </h2>
   );
 }

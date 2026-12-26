@@ -29,10 +29,13 @@ import {
   QuickCutoverGroupReview,
   QuickCutoverToolbar,
 } from "./PropertiesQuickCutoverControls";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
 
 export { parseQuickCutoverDraft } from "./propertiesQuickCutoverModel";
 
 export function PropertiesQuickCutoverReview(props: Props) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const [asOf, setAsOf] = useState(getAppDate());
   const [draft, setDraft] = useState<Draft>(() => loadDraft(props));
   const [baseline, setBaseline] = useState<Baseline | null>(null);
@@ -106,10 +109,7 @@ export function PropertiesQuickCutoverReview(props: Props) {
       if (e.status === 409 && e.code === "PROPERTIES_CUTOVER_BASELINE_STALE") {
         setBaseline(null);
         setAttested(false);
-        setError(
-          e.message +
-            " Your entered notes and exceptions are still in the draft. Capture fresh evidence and re-attest before verifying again."
-        );
+        setError(t("poimport.draftKeptCaptureAgain", { message: e.message }));
       } else {
         setError(previewConflictMessage(e));
       }
@@ -125,11 +125,8 @@ export function PropertiesQuickCutoverReview(props: Props) {
       className="space-y-4 rounded-md border p-4 scroll-mt-24"
       data-testid="properties-quick-cutover"
     >
-      <h3 className="font-semibold">Existing OTW transfer — quick review</h3>
-      <p className="text-sm text-muted-foreground">
-        One complete fresh baseline, one combined review, one explicit isolated-test transfer. Original accounting and
-        received POs stay protected. Saved inputs are drafts, not approvals.
-      </p>
+      <h3 className="font-semibold">{t("poimport.existingOtwTransferQuick")}</h3>
+      <p className="text-sm text-muted-foreground">{t("poimport.oneCompleteFreshBaseline")}</p>
       <QuickCutoverToolbar
         props={props}
         asOf={asOf}
@@ -145,9 +142,7 @@ export function PropertiesQuickCutoverReview(props: Props) {
         invalidate={invalidate}
       />
       <p className="text-xs text-muted-foreground">
-        {saveWarning
-          ? "Browser draft storage is unavailable; use Save draft file."
-          : "Draft inputs are saved in this browser tab. A reload requires a fresh capture and approval, but not retyping."}
+        {saveWarning ? t("poimport.browserDraftStorageIs") : t("poimport.draftInputsAreSaved")}
       </p>
       {error && (
         <ErrorText role="alert" className="text-sm text-destructive">

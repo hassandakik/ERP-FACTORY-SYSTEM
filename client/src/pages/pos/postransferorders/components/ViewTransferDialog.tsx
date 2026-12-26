@@ -3,12 +3,14 @@
  *
  * Extracted from PosTransferOrders.tsx during the Phase 4 god-file split.
  */
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Clock, Lock, XCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
@@ -17,11 +19,18 @@ import { fmtQty, formatDate, formatDateTime } from "../utils";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { TransferDetailItem } from "../types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 const detailItemColumns = defineLoadedTableColumns(
   ["item", "quantity"] as const,
-  { item: "Item", quantity: "Qty" },
+  {
+    get item() {
+      return posText("pos.item2");
+    },
+    get quantity() {
+      return posText("pos.qty");
+    },
+  },
   { item: "text", quantity: "number" },
   {
     item: (row: TransferDetailItem) => row.stockItemName,
@@ -54,7 +63,7 @@ function RevisionStatusBadge({ status }: { status: RevisionStatus }) {
   if (status === "rejected" || status === "cancelled") {
     return (
       <Badge variant="destructive" className="text-xs">
-        <XCircle className="h-3 w-3 me-1" /> {status === "rejected" ? "Rejected" : "Cancelled"}
+        <XCircle className="h-3 w-3 me-1" /> {status === "rejected" ? t("pos.rejected") : t("pos.cancelled")}
       </Badge>
     );
   }
@@ -64,6 +73,14 @@ function RevisionStatusBadge({ status }: { status: RevisionStatus }) {
     </Badge>
   );
 }
+
+const NUMBER_COLUMN: DataTableColumn<TransferDetailItem> = {
+  id: "number",
+  header: "#",
+  headerClassName: "w-8",
+  className: "text-xs text-muted-foreground py-2",
+  cell: (_item, idx) => idx + 1,
+};
 
 export // ─── View-only dialog ─────────────────────────────────────────────────────────
 function ViewTransferDialog({
@@ -103,7 +120,7 @@ function ViewTransferDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {detail?.voucherNumber ?? "Transfer Order"}
+            {detail?.voucherNumber ?? t("pos.transferOrder")}
             {detail?.inventoryApplied && (
               <Badge variant="secondary" className="gap-1 text-xs font-normal">
                 <Lock className="h-3 w-3" />
@@ -114,7 +131,7 @@ function ViewTransferDialog({
           <DialogDescription>
             {detail
               ? `${formatDate(detail.voucherDate)} · ${detail.sourceLocationName} → ${detail.destinationLocationName}`
-              : "Loading…"}
+              : t("pos.loading")}
           </DialogDescription>
         </DialogHeader>
 
@@ -146,44 +163,43 @@ function ViewTransferDialog({
               >
                 {detailItemColumns.fields.map((field) => detailHeaders.render(field, "mobile"))}
               </div>
-              <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-8 text-xs py-2">#</TableHead>
-                    <TableHead className="text-xs py-2">
-                      <span className="sm:hidden">{t("pos.viewTransferDialog.item")}</span>
-                      <span className="hidden sm:inline">{detailHeaders.render("item", "desktop")}</span>
-                    </TableHead>
-                    <TableHead className="text-end text-xs py-2">
-                      <span className="sm:hidden">{t("pos.viewTransferDialog.qty")}</span>
-                      <span className="hidden sm:inline">{detailHeaders.render("quantity", "desktop")}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {detailHeaders.filteredRows.map((item, idx) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="text-xs text-muted-foreground py-2">{idx + 1}</TableCell>
-                      <TableCell className="text-sm font-medium py-2">{item.stockItemName}</TableCell>
-                      <TableCell className="text-end font-mono text-sm py-2">{fmtQty(item.quantity)}</TableCell>
-                    </TableRow>
-                  ))}
-                  {detailHeaders.filteredRows.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">
-                        {t("pos.viewTransferDialog.noTransferItemsMatchTheseColumn")}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                  <TableRow className="bg-muted/20 font-semibold">
-                    <TableCell />
-                    <TableCell className="text-xs py-2">{t("pos.viewTransferDialog.total")}</TableCell>
-                    <TableCell className="text-end font-mono text-sm py-2">
-                      {fmtQty(detail.items.reduce((s, i) => s + parseFloat(i.quantity), 0))}
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
+              <DataTable
+                footerWhenEmpty
+                columns={[
+                  NUMBER_COLUMN,
+                  {
+                    id: "posViewtransferdialogItem",
+                    header: (
+                      <>
+                        <span className="sm:hidden">{t("pos.viewTransferDialog.item")}</span>
+                        <span className="hidden sm:inline">{detailHeaders.render("item", "desktop")}</span>
+                      </>
+                    ),
+                    className: "text-sm font-medium py-2",
+                    cell: (item) => item.stockItemName,
+                    footer: t("pos.viewTransferDialog.total"),
+                    footerClassName: "text-xs py-2",
+                  },
+                  {
+                    id: "posViewtransferdialogQty",
+                    header: (
+                      <>
+                        <span className="sm:hidden">{t("pos.viewTransferDialog.qty")}</span>
+                        <span className="hidden sm:inline">{detailHeaders.render("quantity", "desktop")}</span>
+                      </>
+                    ),
+                    numeric: true,
+                    className: "font-mono text-sm py-2",
+                    cell: (item) => fmtQty(item.quantity),
+                    footer: fmtQty(detail.items.reduce((s, i) => s + parseFloat(i.quantity), 0)),
+                    footerClassName: "font-mono text-sm py-2",
+                  },
+                ]}
+                rows={detailHeaders.filteredRows}
+                rowKey={(item) => item.id}
+                emptyMessage={t("pos.viewTransferDialog.noTransferItemsMatchTheseColumn")}
+                mobileLayout="scroll"
+              />
             </div>
 
             {(detail.revisions?.length ?? 0) > 0 && (
@@ -206,7 +222,7 @@ function ViewTransferDialog({
                               {tNode("pos.viewTransferDialog.revision", { revisionNumber: rev.revisionNumber })}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              · <span className="font-medium text-foreground">{revLocName || "Unknown"}</span>
+                              · <span className="font-medium text-foreground">{revLocName || t("pos.unknown")}</span>
                               {" → "}
                               <span className="font-medium text-foreground">
                                 {rev.destinationLocationName || detail.destinationLocationName}

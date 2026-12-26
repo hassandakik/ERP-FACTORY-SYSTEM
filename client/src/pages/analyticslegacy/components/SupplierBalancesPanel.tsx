@@ -1,6 +1,6 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Truck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
@@ -10,12 +10,12 @@ import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import type { SupplierBalanceRow } from "../supplierBalanceRows";
 import { useSupplierBalances } from "../useSupplierBalances";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { analyticsCatalog } from "@/i18n/catalog/analytics";
+import { analyticsCatalog, analyticsText } from "@/i18n/catalog/analytics";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 function ledgerAmount(value: number | null) {
-  if (value === null) return "Unavailable";
+  if (value === null) return analyticsText("analytics.unavailable");
   return `${usd.format(Math.abs(value))}${value === 0 ? "" : value > 0 ? " Cr" : " Dr"}`;
 }
 
@@ -46,12 +46,12 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
             resource={resource}
             rows={rows}
             columns={[
-              { header: "Supplier Name", value: (row) => row.name },
-              { header: "Ledger Balance (USD, Cr positive)", value: (row) => row.balance, type: "number" },
+              { header: t("analytics.supplierName"), value: (row) => row.name },
+              { header: t("analytics.ledgerBalanceUsdCr"), value: (row) => row.balance, type: "number" },
               ...(factory
                 ? [
                     {
-                      header: "Statement (USD equivalent, payable negative)",
+                      header: t("analytics.statementUsdEquivalentPayable"),
                       value: (row: (typeof rows)[number]) =>
                         row.statementBalance === null ? null : -row.statementBalance,
                       type: "number" as const,
@@ -59,7 +59,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
                   ]
                 : []),
             ]}
-            footer={factory ? ["Total", total, null] : ["Total", total]}
+            footer={factory ? [t("analytics.total2"), total, null] : [t("analytics.total2"), total]}
             data-testid="button-export-analytics-suppliers"
           />
           <div className="text-end">
@@ -78,7 +78,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
         {renderRowsExportMenu()}
         {!isError && <ZeroBalanceNotice count={zeroCount} shown={showZero} onToggle={toggleZero} />}
         {isError ? (
-          <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+          <ErrorState onAction={() => void refetch()} actionLabel={t("analytics.tryAgain")} />
         ) : isLoading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
@@ -124,39 +124,39 @@ function SupplierBalancesTable({
   const { t } = useModuleTranslation(analyticsCatalog);
   return (
     <div className="table-responsive">
-      <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("analytics.supplierName")}</TableHead>
-            <TableHead className="text-end">{t("analytics.ledgerBalanceUsd")}</TableHead>
-            {factory && <TableHead className="text-end">{t("analytics.statementUsd")}</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.id} data-testid={`analytics-supplier-${row.id}`}>
-              <TableCell className="font-medium">{row.name}</TableCell>
-              <TableCell className={`text-end font-mono tabular-nums ${balanceColor(row.balance)}`}>
-                {ledgerAmount(row.balance)}
-              </TableCell>
-              {factory && (
-                <TableCell className={`text-end font-mono tabular-nums ${balanceColor(row.statementBalance)}`}>
-                  {row.statementBalance === null ? t("analytics.unavailable") : usd.format(-row.statementBalance || 0)}
-                </TableCell>
-              )}
-            </TableRow>
-          ))}
-        </TableBody>
-        <TableFooter>
-          <TableRow>
-            <TableCell className="font-semibold">{t("analytics.totalLabel")}</TableCell>
-            <TableCell className={`text-end font-bold font-mono ${balanceColor(total)}`}>
-              {ledgerAmount(total)}
-            </TableCell>
-            {factory && <TableCell />}
-          </TableRow>
-        </TableFooter>
-      </Table>
+      <DataTable
+        footerWhenEmpty
+        rows={rows}
+        rowKey={(row) => row.id}
+        rowProps={(row) => ({ "data-testid": `analytics-supplier-${row.id}` })}
+        columns={[
+          {
+            id: "supplierName",
+            header: t("analytics.supplierName"),
+            className: "font-medium",
+            cell: (row) => row.name,
+            footer: t("analytics.totalLabel"),
+            footerClassName: "font-semibold",
+          },
+          {
+            id: "ledgerBalanceUsd",
+            header: t("analytics.ledgerBalanceUsd"),
+            align: "end",
+            className: (row) => `font-mono tabular-nums ${balanceColor(row.balance)}`,
+            cell: (row) => ledgerAmount(row.balance),
+            footer: ledgerAmount(total),
+            footerClassName: `font-bold font-mono ${balanceColor(total)}`,
+          },
+          factory && {
+            id: "statementUsd",
+            header: t("analytics.statementUsd"),
+            align: "end",
+            className: (row) => `font-mono tabular-nums ${balanceColor(row.statementBalance)}`,
+            cell: (row) =>
+              row.statementBalance === null ? t("analytics.unavailable") : usd.format(-row.statementBalance || 0),
+          },
+        ]}
+      />
     </div>
   );
 }

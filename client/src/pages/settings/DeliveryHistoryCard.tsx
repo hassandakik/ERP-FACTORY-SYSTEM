@@ -4,20 +4,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2 } from "lucide-react";
 import { useScheduledWhatsAppMessagesTabState } from "./useScheduledWhatsAppMessagesTabState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog } from "@/i18n/catalog/settings-exports";
 
 export function DeliveryHistoryCard({
   history,
 }: Pick<ReturnType<typeof useScheduledWhatsAppMessagesTabState>, "history">) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex gap-2 items-center">
-          <CheckCircle2 className="w-5 h-5" /> Send history
+          <CheckCircle2 className="w-5 h-5" /> {t("settings-exports.sendHistory")}
         </CardTitle>
-        <CardDescription>Latest 100 delivery attempts. A separate result is recorded for each group.</CardDescription>
+        <CardDescription>{t("settings-exports.latest100DeliveryAttempts")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
-        {!history.length && <EmptyState title="No messages have been sent yet." />}
+        {!history.length && <EmptyState title={t("settings-exports.noMessagesHaveBeen")} />}
         {history.map((entry) => (
           <div key={entry.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm">
             <div>

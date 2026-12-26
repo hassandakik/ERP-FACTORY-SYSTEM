@@ -8,6 +8,8 @@ import type { useRolePermissionMatrixSave } from "./useRolePermissionMatrixSave"
 import type { useRolePermissionMatrixDraft } from "./useRolePermissionMatrixDraft";
 import type { useRolePermissionMatrixRoles } from "./useRolePermissionMatrixRoles";
 import type { useRolePermissionMatrixCellEditing } from "./useRolePermissionMatrixCellEditing";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 type MatrixProps = {
   visibleResources: ReturnType<typeof useRolePermissionMatrixSave>["visibleResources"];
@@ -29,13 +31,14 @@ function DecisionSelect({
   setCell,
   role,
 }: DecisionProps & { resource: AccessControlResource; action: AccessControlAction }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const key = ruleKey(resource, action);
   const decision = draft.get(key) ?? "inherit";
   const changed = decision !== (saved.get(key) ?? "inherit");
   return (
     <div className="min-w-0 space-y-1">
       <ErpNativeSelect
-        aria-label={`${resource} ${action} decision`}
+        aria-label={t("settings-users.decision", { resource: String(resource), action: String(action) })}
         className={
           "h-11 w-full min-w-0 text-base sm:text-sm " +
           (changed ? "border-primary bg-primary/10 " : "") +
@@ -55,7 +58,7 @@ function DecisionSelect({
           </option>
         ))}
       </ErpNativeSelect>
-      {changed && <span className="block text-xs font-medium text-primary">Unsaved</span>}
+      {changed && <span className="block text-xs font-medium text-primary">{t("settings-users.unsaved")}</span>}
     </div>
   );
 }
@@ -70,8 +73,9 @@ function ResourceTitle({ resource }: { resource: AccessControlResource }) {
 }
 
 function ResourceCards({ visibleResources, ...props }: MatrixProps) {
+  const { t, tNode } = useModuleTranslation(settingsUsersCatalog);
   return (
-    <div className="min-w-0 space-y-2" role="region" aria-label="Role permissions matrix">
+    <div className="min-w-0 space-y-2" role="region" aria-label={t("settings-users.rolePermissionsMatrix")}>
       {visibleResources.map((resource) => {
         const changedCount = matrixActions.filter((action) => {
           const key = ruleKey(resource, action);
@@ -83,7 +87,9 @@ function ResourceCards({ visibleResources, ...props }: MatrixProps) {
               <span className="inline-flex max-w-[85%] flex-col align-middle">
                 <ResourceTitle resource={resource} />
                 {changedCount > 0 && (
-                  <span className="mt-1 text-xs font-medium text-primary">{changedCount} unsaved changes</span>
+                  <span className="mt-1 text-xs font-medium text-primary">
+                    {tNode("settings-users.unsavedChanges", { changedCount })}
+                  </span>
                 )}
               </span>
             </summary>
@@ -103,22 +109,23 @@ function ResourceCards({ visibleResources, ...props }: MatrixProps) {
 }
 
 export function RolePermissionMatrixTable({ visibleResources, ...props }: MatrixProps) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const isPhone = useErpPhoneLayout();
-  if (!visibleResources.length) return <EmptyState title="No matching resources" />;
+  if (!visibleResources.length) return <EmptyState title={t("settings-users.noMatchingResources")} />;
   if (isPhone) return <ResourceCards visibleResources={visibleResources} {...props} />;
 
   return (
     <div
       className="max-h-[70vh] min-w-0 max-w-full overflow-auto rounded-xl border"
       role="region"
-      aria-label="Role permissions matrix"
+      aria-label={t("settings-users.rolePermissionsMatrix")}
       tabIndex={0}
     >
       <table data-mobile-matrix className="w-full min-w-max border-separate border-spacing-0 text-sm">
         <thead className="sticky top-0 z-20 bg-muted">
           <tr>
             <th scope="col" className="sticky start-0 z-30 min-w-[12rem] border-b border-e bg-muted p-3 text-start">
-              Resource
+              {t("settings-users.resource")}
             </th>
             {matrixActions.map((action) => (
               <th scope="col" key={action} className="min-w-[7rem] border-b p-3 text-start font-medium">

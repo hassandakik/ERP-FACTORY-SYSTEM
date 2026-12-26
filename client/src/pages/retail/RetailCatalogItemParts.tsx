@@ -1,12 +1,13 @@
 import { compareRetailSizes, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
+import { retailText } from "@/i18n/catalog/retail";
 
 export type RetailCatalogState = ReturnType<typeof useRetailInventoryState>;
 type State = RetailCatalogState;
 
 export function photoDisabledReason(state: State): string | null {
-  if (!state.recordChanges.allowed) return state.recordChanges.reason ?? "Editing is not permitted";
-  return state.catalogPending ? "Inventory is updating" : null;
+  if (!state.recordChanges.allowed) return state.recordChanges.reason ?? retailText("retail.editingIsNotPermitted");
+  return state.catalogPending ? retailText("retail.inventoryIsUpdating") : null;
 }
 
 export function catalogPhotos(product: RetailProduct, variants: RetailVariant[]): string[] {

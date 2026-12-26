@@ -14,6 +14,14 @@ import { containerChargeRate, ownMaterialRate, useChargeRate, useRateOfOffloadDa
 import type { OffloadContainer, OffloadSupplierOption } from "./offloadDialogTypes";
 import { useOffloadFormFields } from "./useOffloadFormFields";
 
+function remainingKg(container: OffloadContainer) {
+  return Math.max(0, parseFloat(container.totalKg || "0") - parseFloat(container.actualReceivedKg || "0"));
+}
+
+function commissionBroker(container: OffloadContainer, suppliers: OffloadSupplierOption[]) {
+  return container.commissionSupplierId ? suppliers.find((s) => s.id === container.commissionSupplierId) : null;
+}
+
 export function useOffloadFormState(
   open: boolean,
   availableContainers: OffloadContainer[],
@@ -143,14 +151,10 @@ export function useOffloadFormState(
     // For PARTIALLY_RECEIVED containers the charges were posted at first offload.
     // Default the received-kg field to the remaining amount instead of the full declared weight.
     if (container.status === "PARTIALLY_RECEIVED") {
-      const declared = parseFloat(container.totalKg || "0");
-      const alreadyReceived = parseFloat(container.actualReceivedKg || "0");
-      const remaining = Math.max(0, declared - alreadyReceived);
-      setActualReceivedKg(String(remaining.toFixed(3)));
+      setActualReceivedKg(remainingKg(container).toFixed(3));
       // For continuation receipts, pre-fill the fixed landed rate from raw stock (informational —
       // the server uses the DB rate; the field is disabled so the user cannot override it).
-      const resolveCostPerKgContainer = () => setCostPerKg(container.fixedCostPerKgUsd || container.ratePerKg || "");
-      resolveCostPerKgContainer();
+      setCostPerKg(container.fixedCostPerKgUsd || container.ratePerKg || "");
       // Clear charge fields — they are locked for subsequent receipts
       setFreight("");
       setFreightAccountId("");
@@ -184,14 +188,30 @@ export function useOffloadFormState(
       setCommissionFromContainer(true);
       const commCcy = (container.commissionCurrencyCode || ccy).toUpperCase();
       setContainerCommissionCcy(commCcy);
-      const resolveBroker = () =>
-        container.commissionSupplierId ? factorySuppliers.find((s) => s.id === container.commissionSupplierId) : null;
-      const broker = resolveBroker();
+      const broker = commissionBroker(container, factorySuppliers);
       setCommissionPersonName(broker?.name || "Commission");
       setCommissionFxRate(initialCommissionFxRate(container, commCcy, ccy));
     }
   };
+  // The charge fields of the dialog edit these together.
+  const chargeActions = {
+    setFreight,
+    setFreightAccountId,
+    setFreightCurrencyCode,
+    setFreightFxRate,
+    setOtherCharges,
+    setOtherChargesAccountId,
+    setOtherChargesCurrencyCode,
+    setOtherChargesFxRate,
+    setDutyAmount,
+    setDutyPending,
+    handleAddAdditionalCharge,
+    handleRemoveAdditionalCharge,
+    handleUpdateAdditionalCharge,
+  };
   return {
+    ...chargeActions,
+    chargeActions,
     idempotencyKeyRef,
     fields,
     selectedContainer,
@@ -203,23 +223,10 @@ export function useOffloadFormState(
     setOffloadDate,
     setActualReceivedKg,
     setCostPerKg,
-    setFreight,
-    setFreightAccountId,
-    setOtherCharges,
-    setOtherChargesAccountId,
-    setFreightCurrencyCode,
-    setFreightFxRate,
-    setOtherChargesCurrencyCode,
-    setOtherChargesFxRate,
-    setDutyAmount,
     setDutyAccountId,
-    setDutyPending,
     setAdditionalCharges,
     // container + charge row actions
     handleContainerSelect,
-    handleAddAdditionalCharge,
-    handleRemoveAdditionalCharge,
-    handleUpdateAdditionalCharge,
   };
 }
 

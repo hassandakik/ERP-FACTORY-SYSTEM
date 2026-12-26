@@ -7,7 +7,7 @@ import { type EditMixBatchDialogProps, hasChangedSourceWeights, type SourceEditR
 import type { useEditMixBatchFormState } from "./useEditMixBatchFormState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
+import { mixbatchesCatalog, mixbatchesText } from "@/i18n/catalog/mixbatches";
 
 export function useEditMixBatchMutations(
   {
@@ -80,7 +80,7 @@ export function useEditMixBatchMutations(
 
   const previewMutation = useMutation<SourceEditReview>({
     mutationFn: async () => {
-      if (!batch || !sourcesChanged) throw new Error("No source changes to review.");
+      if (!batch || !sourcesChanged) throw new Error(mixbatchesText("mixbatches.noSourceChangesTo"));
       const res = await fetch(`/api/factory/mix-batches/${batch.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -93,7 +93,7 @@ export function useEditMixBatchMutations(
         }),
       });
       const result = await res.json();
-      if (!res.ok) throw new Error(result.message || "Could not review mix sources.");
+      if (!res.ok) throw new Error(result.message || mixbatchesText("mixbatches.couldNotReviewMix"));
       return result;
     },
     onSuccess: (review) => setSourceReview(review),
@@ -107,7 +107,7 @@ export function useEditMixBatchMutations(
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (sourcesChanged && (!sourceReview?.allowed || !sourceReview.reviewHash)) {
-        throw new Error("Review and approve the proposed material changes before saving.");
+        throw new Error(mixbatchesText("mixbatches.reviewAndApproveThe"));
       }
       const res = await fetch(`/api/factory/mix-batches/${defined(batch, "mix batch").id}`, {
         method: "PATCH",
@@ -129,7 +129,7 @@ export function useEditMixBatchMutations(
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || "Update failed");
+        throw new Error(err.message || mixbatchesText("mixbatches.updateFailed"));
       }
       return res.json();
     },

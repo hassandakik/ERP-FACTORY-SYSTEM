@@ -1,9 +1,8 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { StockTransferRow } from "./StockTransferRow";
 export type { StockTransferRow } from "./StockTransferRow";
 // Extracted from ./StockTransfers.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
-import { useEffect, useState } from "react";
+import { type SetStateAction, type Dispatch, useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useLocation } from "wouter";
@@ -22,6 +21,9 @@ import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { useCompany } from "@/contexts/CompanyContext";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import { stockTransferContract, stockTransferKinds, stockTransferValues } from "@shared/stockTransferHeaders";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesToolsHubCatalog } from "@/i18n/catalog/sales-tools-hub";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export interface StockTransfersProps {
   hideVoucherNotes?: boolean;
@@ -176,6 +178,7 @@ function useUpdateNotesMutation(
   toast: ReturnType<typeof useToast>["toast"],
   setEditingTransfer: React.Dispatch<React.SetStateAction<StockTransferRow | null>>
 ) {
+  const { t: mt } = useModuleTranslation(salesToolsHubCatalog);
   return useMutation({
     mutationFn: async ({ transferId, notes }: { transferId: number; notes: string }) => {
       const res = await apiRequest("PATCH", `/api/stock-transfers/${transferId}`, { notes });
@@ -183,11 +186,11 @@ function useUpdateNotesMutation(
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Notes updated" });
+      toast({ title: mt("sales-tools-hub.notesUpdated") });
       void invalidateErpDataFamilies(queryClient, ["/api/stock-transfers/list"]);
       setEditingTransfer(null);
     },
-    onError: saveErrorToast(toast, { title: "Failed to update notes" }),
+    onError: saveErrorToast(toast, { title: mt("sales-tools-hub.failedToUpdateNotes") }),
   });
 }
 
@@ -211,6 +214,7 @@ export function StockTransfersDialogSection({
   | "setEditingTransfer"
   | "updateNotesMutation"
 >) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(salesToolsHubCatalog);
   return (
     <Dialog
       open={!!editingTransfer}
@@ -220,7 +224,9 @@ export function StockTransfersDialogSection({
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Transfer Notes — {editingTransfer?.voucherNumber}</DialogTitle>
+          <DialogTitle>
+            {mtNode("sales-tools-hub.transferNotes", { voucherNumber: editingTransfer?.voucherNumber })}
+          </DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-1">
           {editingTransfer && (
@@ -237,8 +243,7 @@ export function StockTransfersDialogSection({
                     <span>·</span>
                     <span className="flex items-center gap-1">
                       <Package className="h-3 w-3" />
-                      {editingTransfer.stockItemNames.length} item
-                      {editingTransfer.stockItemNames.length !== 1 ? "s" : ""}
+                      {mtNode("sales-tools-hub.items3", { count: editingTransfer.stockItemNames.length })}
                     </span>
                   </>
                 )}
@@ -247,18 +252,7 @@ export function StockTransfersDialogSection({
               </div>
             </div>
           )}
-          <ErpField id="transfer-notes" label="Notes">
-            {(control) => (
-              <Textarea
-                {...control}
-                value={editNotes}
-                onChange={(e) => setEditNotes(e.target.value)}
-                placeholder="Transfer notes…"
-                className="min-h-28 resize-none"
-                data-testid="input-edit-notes"
-              />
-            )}
-          </ErpField>
+          <TransferNotesField editNotes={editNotes} setEditNotes={setEditNotes} />
         </div>
         <ErpFormActions layout="dialog" className="gap-2">
           <Button
@@ -269,19 +263,43 @@ export function StockTransfersDialogSection({
             data-testid="button-cancel-edit"
           >
             <X className="h-4 w-4 me-2" />
-            Cancel
+            {mt("sales-tools-hub.cancel")}
           </Button>
           <ErpPendingButton
             onClick={saveNotes}
             pending={updateNotesMutation.isPending}
-            pendingLabel="Saving…"
+            pendingLabel={mt("sales-tools-hub.saving")}
             data-testid="button-save-notes"
           >
             <Save className="h-4 w-4 me-2" />
-            Save
+            {mt("sales-tools-hub.save")}
           </ErpPendingButton>
         </ErpFormActions>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function TransferNotesField({
+  editNotes,
+  setEditNotes,
+}: {
+  editNotes: string;
+  setEditNotes: Dispatch<SetStateAction<string>>;
+}) {
+  const { t: mt } = useModuleTranslation(salesToolsHubCatalog);
+  return (
+    <ErpField id="transfer-notes" label={mt("sales-tools-hub.notes")}>
+      {(control) => (
+        <Textarea
+          {...control}
+          value={editNotes}
+          onChange={(e) => setEditNotes(e.target.value)}
+          placeholder={mt("sales-tools-hub.transferNotes2")}
+          className="min-h-28 resize-none"
+          data-testid="input-edit-notes"
+        />
+      )}
+    </ErpField>
   );
 }

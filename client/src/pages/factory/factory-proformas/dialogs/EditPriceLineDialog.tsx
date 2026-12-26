@@ -10,6 +10,8 @@ import { FormNumberField, FormTextField } from "@/components/form-dialog/FormDia
 import { numberText, optionalText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { FormGrid } from "@/components/ui/form";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type FactoryProformasModel = ReturnType<typeof useFactoryProformasModel>;
 
@@ -20,19 +22,22 @@ const editLineSchema = z.object({
   weightPerBaleKg: numberText({ optional: true, nonNegative: true }),
 });
 
+interface EditPriceLineDialogProps {
+  editLineMutation: FactoryProformasModel["editLineMutation"];
+  editLineValues: FactoryProformasModel["editLineValues"];
+  editingLine: FactoryProformasModel["editingLine"];
+  handleEditLine: FactoryProformasModel["handleEditLine"];
+  setEditingLine: FactoryProformasModel["setEditingLine"];
+}
+
 export function EditPriceLineDialog({
   editLineMutation,
   editLineValues,
   editingLine,
   handleEditLine,
   setEditingLine,
-}: {
-  editLineMutation: FactoryProformasModel["editLineMutation"];
-  editLineValues: FactoryProformasModel["editLineValues"];
-  editingLine: FactoryProformasModel["editingLine"];
-  handleEditLine: FactoryProformasModel["handleEditLine"];
-  setEditingLine: FactoryProformasModel["setEditingLine"];
-}) {
+}: EditPriceLineDialogProps) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const form = useFormDialogForm(editLineSchema, {
     productName: "",
     quantity: "",
@@ -46,7 +51,7 @@ export function EditPriceLineDialog({
         if (!open) setEditingLine(null);
       }}
       form={form}
-      title="Edit Price Line"
+      title={t("factory-sales.editPriceLine")}
       resetValues={() => ({
         productName: editLineValues.productName ?? "",
         quantity: String(editLineValues.quantity ?? ""),
@@ -67,14 +72,14 @@ export function EditPriceLineDialog({
       <FormTextField
         control={form.control}
         name="productName"
-        label="Product Name"
+        label={t("factory-sales.productName")}
         testId="input-edit-line-product-name"
       />
       <FormGrid minColumnWidth="8rem">
         <FormNumberField
           control={form.control}
           name="quantity"
-          label="Quantity"
+          label={t("factory-sales.quantity")}
           required
           testId="input-edit-line-quantity"
           inputProps={{ step: "1", min: "0" }}
@@ -82,7 +87,7 @@ export function EditPriceLineDialog({
         <FormNumberField
           control={form.control}
           name="pricePerBale"
-          label="Price per Bale"
+          label={t("factory-sales.pricePerBale")}
           required
           testId="input-edit-line-price"
           inputProps={{ step: "0.01", min: "0" }}
@@ -90,7 +95,7 @@ export function EditPriceLineDialog({
         <FormNumberField
           control={form.control}
           name="weightPerBaleKg"
-          label="KG / Bale"
+          label={t("factory-sales.kgBale2")}
           testId="input-edit-line-weight"
           inputProps={{ step: "0.01", min: "0", placeholder: "e.g. 97" }}
         />

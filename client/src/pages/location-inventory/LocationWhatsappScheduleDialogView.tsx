@@ -1,5 +1,4 @@
 // Extracted from ./LocationWhatsappScheduleDialog.tsx to keep that module under the source-size cap.
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { useMemo } from "react";
 import { CalendarClock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,12 +22,15 @@ import { LocationWhatsappStockToggles } from "./LocationWhatsappStockToggles";
 import { LocationWhatsappStockFilters } from "./LocationWhatsappStockFilters";
 import { useLocationWhatsappScheduleState } from "./useLocationWhatsappScheduleState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function LocationWhatsappScheduleDialog({
   location,
   companyId,
   canSendWithCost,
 }: LocationWhatsappScheduleDialogProps) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   const scheduleState = useLocationWhatsappScheduleState(location, companyId);
   const {
     recordChanges,
@@ -96,42 +98,55 @@ export function LocationWhatsappScheduleDialog({
   const renderScheduleStatus = () =>
     enabled ? (
       <>
-        <span className="font-medium text-foreground">{releaseDebtEnglish("Active schedule:")}</span>{" "}
+        <span className="font-medium text-foreground">{t("location-inventory.activeSchedule")}</span>{" "}
         {frequency === "daily"
-          ? "Every day"
+          ? t("location-inventory.everyDay")
           : DAYS.filter((day) => daysOfWeek.includes(day.value))
               .map((day) => day.label)
               .join(", ")}
-        {` at ${sendTime || "--:--"} (${timezone || "timezone required"})`}. Report:{" "}
-        <span className="font-medium text-foreground">{includeCost ? "WITH COST" : "WITHOUT COST"}</span>.
-        {activeGroupName ? ` Group: ${activeGroupName}.` : " All stock groups."}
-        {activeCategoryName ? ` Category: ${activeCategoryName}.` : " All categories."}
+        {tNode("location-inventory.report", {
+          value: ` ${t("location-inventory.at", { sendTime: sendTime || "--:--", timezone: timezone || t("location-inventory.timezoneRequired") })}`,
+          value2: (
+            <span className="font-medium text-foreground">
+              {includeCost ? t("location-inventory.withCost") : t("location-inventory.withoutCost")}
+            </span>
+          ),
+          value3: activeGroupName
+            ? ` ${t("location-inventory.group2", { activeGroupName })}`
+            : ` ${t("location-inventory.allStockGroups")}`,
+          value4: activeCategoryName
+            ? ` ${t("location-inventory.category2", { activeCategoryName })}`
+            : ` ${t("location-inventory.allCategories2")}`,
+        })}
       </>
     ) : (
-      "Automatic sending is currently off. You can save the schedule settings now and enable it later."
+      t("location-inventory.automaticSendingIsCurrently")
     );
-  const renderLoader2 = () => <Button
-    onClick={() => saveMutation.mutate()}
-    disabled={saveDisabled || scheduleQuery.isError || !recordChanges.allowed}
-    title={recordChanges.reason ?? undefined}
-    data-testid="button-save-location-stock-schedule"
-  >
-    {saveMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-    Save Schedule
-  </Button>;
-  const renderReleaseDebtEnglish = () => <div className="rounded-md border p-3 space-y-1">
-    <p className="text-xs text-muted-foreground">{releaseDebtEnglish("WhatsApp destination")}</p>
-    <p className="text-sm font-medium">
-      {location.whatsappGroupName ||
-        (location.whatsappGroupChatId ? "Linked WhatsApp group" : "No group linked")}
-    </p>
-    {!whatsappReady && (
-      <p className="text-xs text-warning-soft-foreground">
-        Link and enable a WhatsApp group from the location WhatsApp settings before turning automatic
-        sending on.
+  const renderLoader2 = () => (
+    <Button
+      onClick={() => saveMutation.mutate()}
+      disabled={saveDisabled || scheduleQuery.isError || !recordChanges.allowed}
+      title={recordChanges.reason ?? undefined}
+      data-testid="button-save-location-stock-schedule"
+    >
+      {saveMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+      {t("location-inventory.saveSchedule")}
+    </Button>
+  );
+  const renderReleaseDebtEnglish = () => (
+    <div className="rounded-md border p-3 space-y-1">
+      <p className="text-xs text-muted-foreground">{t("location-inventory.whatsappDestination")}</p>
+      <p className="text-sm font-medium">
+        {location.whatsappGroupName ||
+          (location.whatsappGroupChatId
+            ? t("location-inventory.linkedWhatsappGroup")
+            : t("location-inventory.noGroupLinked"))}
       </p>
-    )}
-  </div>;
+      {!whatsappReady && (
+        <p className="text-xs text-warning-soft-foreground">{t("location-inventory.linkAndEnableA")}</p>
+      )}
+    </div>
+  );
   return (
     <>
       <Button
@@ -142,35 +157,34 @@ export function LocationWhatsappScheduleDialog({
         data-testid="button-location-stock-schedule"
       >
         <CalendarClock className="h-4 w-4" />
-        <span>{releaseDebtEnglish("Schedule")}</span>
+        <span>{t("location-inventory.schedule")}</span>
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-[620px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CalendarClock className="h-5 w-5" /> Automatic WhatsApp Stock Report
+              <CalendarClock className="h-5 w-5" /> {t("location-inventory.automaticWhatsappStockReport")}
             </DialogTitle>
             <DialogDescription>
-              Schedule a fresh live-stock PDF for <strong>{location.name}</strong>
-              <span>{releaseDebtEnglish("to its linked WhatsApp group.")}</span>
+              {tNode("location-inventory.scheduleLivePdf", { name: <strong>{location.name}</strong> })}
             </DialogDescription>
           </DialogHeader>
 
           {scheduleQuery.isLoading ? (
             <div className="py-10 flex items-center justify-center text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin me-2" />
-              <span>{releaseDebtEnglish("Loading schedule…")}</span>
+              <span>{t("location-inventory.loadingSchedule")}</span>
             </div>
           ) : scheduleQuery.isError ? (
             <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
               <p>
                 {scheduleQuery.error instanceof Error
                   ? scheduleQuery.error.message
-                  : releaseDebtEnglish("Could not load this schedule.")}
+                  : t("location-inventory.couldNotLoadThis")}
               </p>
               <Button variant="outline" size="sm" className="mt-3" onClick={voidAsync(() => scheduleQuery.refetch())}>
-                {releaseDebtEnglish("Retry loading")}
+                {t("location-inventory.retryLoading")}
               </Button>
             </div>
           ) : (
@@ -184,17 +198,15 @@ export function LocationWhatsappScheduleDialog({
 
               {scheduleQuery.data?.lastError && (
                 <div className="rounded-md border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive wrap-break-word">
-                  <span className="font-medium">{releaseDebtEnglish("Last automatic send error" + ":")}</span>{" "}
+                  <span className="font-medium">{t("location-inventory.lastAutomaticSendError")}</span>{" "}
                   {scheduleQuery.data.lastError}
                 </div>
               )}
 
               <div className="flex items-center justify-between gap-4 rounded-md border p-3">
                 <div>
-                  <Label htmlFor="location-stock-auto-send">{releaseDebtEnglish("Automatic sending")}</Label>
-                  <p className="text-xs text-muted-foreground">
-                    {releaseDebtEnglish("Generate from live inventory when the scheduled time arrives.")}
-                  </p>
+                  <Label htmlFor="location-stock-auto-send">{t("location-inventory.automaticSending")}</Label>
+                  <p className="text-xs text-muted-foreground">{t("location-inventory.generateFromLiveInventory")}</p>
                 </div>
                 <Switch
                   id="location-stock-auto-send"
@@ -214,31 +226,15 @@ export function LocationWhatsappScheduleDialog({
 
               {frequency === "selected_days" && (
                 <div className="space-y-2">
-                  <Label>{releaseDebtEnglish("Days")}</Label>
+                  <Label>{t("location-inventory.days")}</Label>
                   <div className="flex flex-wrap gap-2">{renderDayOptions(daysOfWeek, toggleDay)}</div>
-                  {!daysOfWeek.length && <p className="text-xs text-destructive">Select at least one day.</p>}
+                  {!daysOfWeek.length && (
+                    <p className="text-xs text-destructive">{t("location-inventory.selectAtLeastOne")}</p>
+                  )}
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label htmlFor="location-stock-timezone">{releaseDebtEnglish("Timezone")}</Label>
-                <Input
-                  id="location-stock-timezone"
-                  value={timezone}
-                  onChange={(event) => setTimezone(event.target.value)}
-                  list="location-stock-timezones"
-                  placeholder={releaseDebtEnglish("Africa/Lubumbashi")}
-                  data-testid="input-location-stock-timezone"
-                />
-                <datalist id="location-stock-timezones">
-                  {COMMON_TIMEZONES.map((value) => (
-                    <option key={value} value={value} />
-                  ))}
-                </datalist>
-                <p className="text-xs text-muted-foreground">
-                  {releaseDebtEnglish("Use an IANA timezone such as Africa/Lubumbashi.")}
-                </p>
-              </div>
+              <TimezoneField setTimezone={setTimezone} timezone={timezone} />
 
               <LocationWhatsappReportTypeField
                 includeCost={includeCost}
@@ -269,7 +265,7 @@ export function LocationWhatsappScheduleDialog({
           )}
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setOpen(false)} disabled={saveMutation.isPending}>
-              Cancel
+              {t("location-inventory.cancel")}
             </Button>
             {renderLoader2()}
           </DialogFooter>
@@ -293,4 +289,33 @@ function renderDayOptions(daysOfWeek: number[], toggleDay: (day: number) => void
       {day.label}
     </Button>
   ));
+}
+
+function TimezoneField({
+  setTimezone,
+  timezone,
+}: {
+  setTimezone: React.Dispatch<React.SetStateAction<string>>;
+  timezone: string;
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="location-stock-timezone">{t("location-inventory.timezone")}</Label>
+      <Input
+        id="location-stock-timezone"
+        value={timezone}
+        onChange={(event) => setTimezone(event.target.value)}
+        list="location-stock-timezones"
+        placeholder={"Africa/Lubumbashi"}
+        data-testid="input-location-stock-timezone"
+      />
+      <datalist id="location-stock-timezones">
+        {COMMON_TIMEZONES.map((value) => (
+          <option key={value} value={value} />
+        ))}
+      </datalist>
+      <p className="text-xs text-muted-foreground">{t("location-inventory.useAnIanaTimezone")}</p>
+    </div>
+  );
 }

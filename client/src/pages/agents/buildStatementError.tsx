@@ -1,13 +1,14 @@
 // Extracted from ./Agents.tsx
 import { useAgentLedger } from "./useAgentLedger";
+import { agentsText } from "@/i18n/catalog/agents";
 
 export function buildStatementError(
   transactionsQuery: ReturnType<typeof useAgentLedger>["transactionsQuery"],
   openingBalanceFailed: boolean
 ) {
   return transactionsQuery.isError
-    ? (transactionsQuery.error?.message ?? "Could not load statement transactions")
+    ? (transactionsQuery.error?.message ?? agentsText("agents.couldNotLoadStatement"))
     : openingBalanceFailed
-      ? "Could not load the opening balance"
+      ? agentsText("agents.couldNotLoadThe")
       : undefined;
 }

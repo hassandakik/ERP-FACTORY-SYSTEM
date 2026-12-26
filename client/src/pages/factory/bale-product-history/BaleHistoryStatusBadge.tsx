@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import type { BaleItem } from "./types";
 import { statusPillClass, tonePillClass } from "@/lib/statusColors";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 // Use the same display status in filters, desktop tables, and mobile cards.
 // An in-stock bale currently assigned to loading must be shown as Loading.
@@ -11,12 +12,42 @@ export function getBaleHistoryDisplayStatus(bale: BaleItem): string {
 }
 
 const statusAppearance: Record<string, { label: string; className: string }> = {
-  IN_STOCK: { label: "In Stock", className: statusPillClass("success") },
-  LOADING: { label: "Loading", className: statusPillClass("warning") },
-  SOLD: { label: "Sold", className: tonePillClass("blue") },
-  RESERVED_FOR_ORDER: { label: "Reserved for Order", className: statusPillClass("accent") },
-  DISPATCHED: { label: "Dispatched", className: tonePillClass("cyan") },
-  DELETED: { label: "Deleted", className: statusPillClass("danger") },
+  IN_STOCK: {
+    get label() {
+      return factoryProductionText("factory-production.inStock");
+    },
+    className: statusPillClass("success"),
+  },
+  LOADING: {
+    get label() {
+      return factoryProductionText("factory-production.loading2");
+    },
+    className: statusPillClass("warning"),
+  },
+  SOLD: {
+    get label() {
+      return factoryProductionText("factory-production.sold");
+    },
+    className: tonePillClass("blue"),
+  },
+  RESERVED_FOR_ORDER: {
+    get label() {
+      return factoryProductionText("factory-production.reservedForOrder");
+    },
+    className: statusPillClass("accent"),
+  },
+  DISPATCHED: {
+    get label() {
+      return factoryProductionText("factory-production.dispatched");
+    },
+    className: tonePillClass("cyan"),
+  },
+  DELETED: {
+    get label() {
+      return factoryProductionText("factory-production.deleted");
+    },
+    className: statusPillClass("danger"),
+  },
 };
 
 /** The badge's text, also used by the Excel export. */

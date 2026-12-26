@@ -46,7 +46,7 @@ export default function CompanyDataReset() {
     <div className="space-y-6 max-w-4xl mx-auto">
       <PageHeader
         title={t("company-data-reset.companyDataReset")}
-        subtitle="Clear vouchers and opening balances for selected accounts. Supplier balances are preserved."
+        subtitle={t("company-data-reset.clearVouchersAndOpening")}
       />
 
       <Card className="border-destructive/50">
@@ -198,7 +198,7 @@ export default function CompanyDataReset() {
         onOpenChange={setConfirmDialogOpen}
         title={t("company-data-reset.absolutelySure")}
         tone="destructive"
-        confirmText="Yes, Reset Data"
+        confirmText={t("company-data-reset.yesResetData")}
         onConfirm={confirmReset}
         description={
           <div className="space-y-2">
@@ -218,7 +218,7 @@ export default function CompanyDataReset() {
         open={undoDialogOpen}
         onOpenChange={setUndoDialogOpen}
         title={t("company-data-reset.restoreDeleted")}
-        confirmText="Yes, Restore Vouchers"
+        confirmText={t("company-data-reset.yesRestoreVouchers")}
         onConfirm={confirmUndo}
         description={t("company-data-reset.restoreAllPreviously")}
       />

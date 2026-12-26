@@ -10,6 +10,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { professionalFinancialStatementsCatalog } from "@/i18n/catalog/professional-financial-statements";
 
 export function FinancialStatementsPeriodCard({
   start,
@@ -30,10 +32,11 @@ export function FinancialStatementsPeriodCard({
   compare: boolean;
   setCompare: Dispatch<SetStateAction<boolean>>;
 }) {
+  const { t } = useModuleTranslation(professionalFinancialStatementsCatalog);
   return (
     <Card className="print:hidden">
       <CardHeader>
-        <CardTitle>Statement period</CardTitle>
+        <CardTitle>{t("professional-financial-statements.statementPeriod")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -49,44 +52,53 @@ export function FinancialStatementsPeriodCard({
           >
             <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
-                <Label htmlFor="statement-from">Period start</Label>
+                <Label htmlFor="statement-from">{t("professional-financial-statements.periodStart")}</Label>
                 <Input id="statement-from" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
               </div>
               <div>
-                <Label htmlFor="statement-end">As-of date</Label>
+                <Label htmlFor="statement-end">{t("professional-financial-statements.asOfDate")}</Label>
                 <Input id="statement-end" type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
               </div>
             </div>
           </BrowseRangeNavigation>
           <div className="flex items-end gap-2">
             <Button variant="outline" disabled={data.isFetching} onClick={voidAsync(() => data.refetch())}>
-              Refresh
+              {t("professional-financial-statements.refresh")}
             </Button>
-            <ErpReportExportMenu
-              options={[
-                {
-                  id: "statements-csv",
-                  label: "Export CSV",
-                  kind: "csv",
-                  disabled: !pkg,
-                  onSelect: () => {
-                    if (pkg) exportedCsv(pkg);
-                  },
-                },
-                { id: "statements-print", label: "Print", kind: "print", onSelect: () => window.print() },
-              ]}
-            />
+            <ExportCsvSection pkg={pkg} />
           </div>
         </div>
         <label className="flex gap-2 items-center text-sm">
           <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />
-          Compare with the immediately preceding period of equal length
+          {t("professional-financial-statements.compareWithTheImmediately")}
         </label>
-        <p className="text-xs text-muted-foreground">
-          Default: January 1 to the company business date. Comparing the same number of days avoids assuming fiscal
-          years are already closed.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("professional-financial-statements.defaultJanuary1To")}</p>
       </CardContent>
     </Card>
+  );
+}
+
+function ExportCsvSection({ pkg }: { pkg: Package | undefined }) {
+  const { t } = useModuleTranslation(professionalFinancialStatementsCatalog);
+  return (
+    <ErpReportExportMenu
+      options={[
+        {
+          id: "statements-csv",
+          label: t("professional-financial-statements.exportCsv"),
+          kind: "csv",
+          disabled: !pkg,
+          onSelect: () => {
+            if (pkg) exportedCsv(pkg);
+          },
+        },
+        {
+          id: "statements-print",
+          label: t("professional-financial-statements.print"),
+          kind: "print",
+          onSelect: () => window.print(),
+        },
+      ]}
+    />
   );
 }

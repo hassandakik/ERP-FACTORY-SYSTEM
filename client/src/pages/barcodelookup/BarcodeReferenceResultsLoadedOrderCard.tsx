@@ -6,29 +6,24 @@ import { Badge } from "@/components/ui/badge";
 import { InfoRow } from "./components/InfoRow";
 import type { useBarcodeLookupModel } from "./useBarcodeLookupModel";
 import { StatusBadge } from "@/components/StatusBadge";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
+import { type LoadedOrderInfo } from "@/pages/barcodelookup/types";
 
 export type BarcodeLookupModel = ReturnType<typeof useBarcodeLookupModel>;
 
 export function LoadedOrderCard({ model }: { model: BarcodeLookupModel }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const order = model.referenceResult?.loadedOnOrder;
   if (!order) return null;
   return (
     <div className="rounded-xl border overflow-hidden" data-testid="card-loaded-on-order">
-      <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20 flex-wrap">
-        <Ship className="h-4 w-4 text-muted-foreground shrink-0" />
-        <span className="font-semibold text-sm">Loaded onto Outbound Container</span>
-        <StatusBadge
-          status={order.status}
-          label={order.status.replace("_", " ")}
-          showIcon={false}
-          className="text-xs"
-        />
-      </div>
+      <LoadedOrderHeading order={order} />
       <div className="px-4 py-4 grid grid-cols-2 md:grid-cols-3 gap-4">
         {order.containerNumber && (
           <div className="col-span-2 md:col-span-1">
             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-0.5 flex items-center gap-1">
-              <Truck className="h-3 w-3" /> Container No.
+              <Truck className="h-3 w-3" /> {t("barcodelookup.containerNo")}
             </p>
             <p className="font-mono font-bold text-base" data-testid="text-loaded-container">
               {order.containerNumber}
@@ -37,7 +32,7 @@ export function LoadedOrderCard({ model }: { model: BarcodeLookupModel }) {
         )}
         {order.customerName && (
           <InfoRow
-            label="Customer"
+            label={t("barcodelookup.customer")}
             value={
               <span className="flex items-center gap-1">
                 <User2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -48,7 +43,7 @@ export function LoadedOrderCard({ model }: { model: BarcodeLookupModel }) {
         )}
         {order.invoiceNumber && (
           <InfoRow
-            label="Invoice No."
+            label={t("barcodelookup.invoiceNo")}
             value={
               <span className="flex items-center gap-1">
                 <FileText className="h-3.5 w-3.5 text-muted-foreground" />
@@ -57,27 +52,29 @@ export function LoadedOrderCard({ model }: { model: BarcodeLookupModel }) {
             }
           />
         )}
-        <InfoRow label="Order Date" value={model.formatDateOnly(order.orderDate)} />
-        {order.shippingCompany && <InfoRow label="Shipping Company" value={order.shippingCompany} />}
-        <InfoRow label="Total Bales in Order" value={order.totalQtyBales.toLocaleString()} />
-        <InfoRow label="This Bale — Weight" value={`${model.smartNum(order.baleWeight)} KG`} />
-        {order.loadingStartedAt && <InfoRow label="Loading Started" value={model.formatDate(order.loadingStartedAt)} />}
+        <InfoRow label={t("barcodelookup.orderDate")} value={model.formatDateOnly(order.orderDate)} />
+        {order.shippingCompany && <InfoRow label={t("barcodelookup.shippingCompany")} value={order.shippingCompany} />}
+        <InfoRow label={t("barcodelookup.totalBalesInOrder")} value={order.totalQtyBales.toLocaleString()} />
+        <InfoRow label={t("barcodelookup.thisBaleWeight")} value={`${model.smartNum(order.baleWeight)} KG`} />
+        {order.loadingStartedAt && (
+          <InfoRow label={t("barcodelookup.loadingStarted")} value={model.formatDate(order.loadingStartedAt)} />
+        )}
         {order.loadingFinalizedAt && (
-          <InfoRow label="Loading Finalized" value={model.formatDate(order.loadingFinalizedAt)} />
+          <InfoRow label={t("barcodelookup.loadingFinalized")} value={model.formatDate(order.loadingFinalizedAt)} />
         )}
         <InfoRow
-          label="Destination"
+          label={t("barcodelookup.destination")}
           value={<span className="whitespace-pre-wrap break-words">{order.destination?.trim() || "—"}</span>}
         />
         {order.canViewBookingInfo && (
           <InfoRow
-            label="Booking Info"
+            label={t("barcodelookup.bookingInfo")}
             value={<span className="whitespace-pre-wrap break-words">{order.bookingInfo?.trim() || "—"}</span>}
           />
         )}
         {order.scannedBy && (
           <InfoRow
-            label="Scanned by"
+            label={t("barcodelookup.scannedBy")}
             value={
               <span className="flex items-center gap-1">
                 <User2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -88,7 +85,7 @@ export function LoadedOrderCard({ model }: { model: BarcodeLookupModel }) {
         )}
         {order.containerNotes && (
           <div className="col-span-2 md:col-span-3">
-            <InfoRow label="Notes" value={order.containerNotes} />
+            <InfoRow label={t("barcodelookup.notes")} value={order.containerNotes} />
           </div>
         )}
       </div>
@@ -96,13 +93,27 @@ export function LoadedOrderCard({ model }: { model: BarcodeLookupModel }) {
   );
 }
 
+function LoadedOrderHeading({ order }: { order: LoadedOrderInfo }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
+  return (
+    <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20 flex-wrap">
+      <Ship className="h-4 w-4 text-muted-foreground shrink-0" />
+      <span className="font-semibold text-sm">{t("barcodelookup.loadedOntoOutboundContainer")}</span>
+      <StatusBadge status={order.status} label={order.status.replace("_", " ")} showIcon={false} className="text-xs" />
+    </div>
+  );
+}
+
 export function SourceContainersCard({ model }: { model: BarcodeLookupModel }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const containers = model.referenceResult?.containers_used ?? [];
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
         <Container className="h-4 w-4 text-muted-foreground" />
-        <span className="font-semibold text-sm">Source Container{containers.length > 1 ? "s" : ""}</span>
+        <span className="font-semibold text-sm">
+          {t("barcodelookup.sourceContainers", { count: containers.length })}
+        </span>
       </div>
       <div className="px-4 py-4 space-y-3">
         {containers.map((container) => (
@@ -110,16 +121,16 @@ export function SourceContainersCard({ model }: { model: BarcodeLookupModel }) {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               <div className="col-span-2 md:col-span-1">
                 <p className="text-xs text-muted-foreground uppercase tracking-wide mb-0.5 flex items-center gap-1">
-                  <Truck className="h-3 w-3" /> Container No.
+                  <Truck className="h-3 w-3" /> {t("barcodelookup.containerNo")}
                 </p>
                 <p className="font-mono font-bold text-base" data-testid={`text-container-number-${container.id}`}>
                   {container.containerNumber}
                 </p>
               </div>
-              {container.supplierName && <InfoRow label="Supplier" value={container.supplierName} />}
-              {container.origin && <InfoRow label="Origin" value={container.origin} />}
+              {container.supplierName && <InfoRow label={t("barcodelookup.supplier")} value={container.supplierName} />}
+              {container.origin && <InfoRow label={t("barcodelookup.origin")} value={container.origin} />}
               {container.arrivalDate && (
-                <InfoRow label="Arrival Date" value={model.formatDateOnly(container.arrivalDate)} />
+                <InfoRow label={t("barcodelookup.arrivalDate")} value={model.formatDateOnly(container.arrivalDate)} />
               )}
               <div>
                 <p className="text-sm text-muted-foreground">{uiLabel("status")}</p>
@@ -128,10 +139,13 @@ export function SourceContainersCard({ model }: { model: BarcodeLookupModel }) {
                 </Badge>
               </div>
               {container.weightKgUsed && (
-                <InfoRow label="KG Used" value={`${model.smartNum(container.weightKgUsed)} KG`} />
+                <InfoRow label={t("barcodelookup.kgUsed")} value={`${model.smartNum(container.weightKgUsed)} KG`} />
               )}
               {model.isAdmin && container.ratePerKg && (
-                <InfoRow label="Rate / KG" value={`${container.currencyCode} ${model.smartNum(container.ratePerKg)}`} />
+                <InfoRow
+                  label={t("barcodelookup.rateKg")}
+                  value={`${container.currencyCode} ${model.smartNum(container.ratePerKg)}`}
+                />
               )}
             </div>
           </div>
@@ -142,6 +156,7 @@ export function SourceContainersCard({ model }: { model: BarcodeLookupModel }) {
 }
 
 export function MixBatchCard({ model }: { model: BarcodeLookupModel }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const displayAmount = useDisplayUsdFormatter();
   const batch = model.referenceResult?.mixBatch;
   if (!batch) return null;
@@ -149,49 +164,60 @@ export function MixBatchCard({ model }: { model: BarcodeLookupModel }) {
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
         <FlaskConical className="h-4 w-4 text-muted-foreground" />
-        <span className="font-semibold text-sm">Mix Batch</span>
+        <span className="font-semibold text-sm">{t("barcodelookup.mixBatch")}</span>
       </div>
       <div className="px-4 py-4 grid grid-cols-2 md:grid-cols-3 gap-4">
-        <InfoRow label="Batch Code" value={<span className="font-mono font-semibold">{batch.batchCode}</span>} />
-        {batch.batchNumber && <InfoRow label="Batch Number" value={batch.batchNumber} />}
-        {batch.name && <InfoRow label="Name" value={batch.name} />}
-        {batch.batchDate && <InfoRow label="Batch Date" value={model.formatDateOnly(batch.batchDate)} />}
-        <InfoRow label="Total Weight" value={`${model.smartNum(batch.totalWeightKg)} KG`} />
-        {model.isAdmin && <InfoRow label="Cost / KG" value={displayAmount(batch.costPerKg, 4)} />}
+        <InfoRow
+          label={t("barcodelookup.batchCode")}
+          value={<span className="font-mono font-semibold">{batch.batchCode}</span>}
+        />
+        {batch.batchNumber && <InfoRow label={t("barcodelookup.batchNumber")} value={batch.batchNumber} />}
+        {batch.name && <InfoRow label={t("barcodelookup.name")} value={batch.name} />}
+        {batch.batchDate && (
+          <InfoRow label={t("barcodelookup.batchDate")} value={model.formatDateOnly(batch.batchDate)} />
+        )}
+        <InfoRow label={t("barcodelookup.totalWeight")} value={`${model.smartNum(batch.totalWeightKg)} KG`} />
+        {model.isAdmin && <InfoRow label={t("barcodelookup.costKg")} value={displayAmount(batch.costPerKg, 4)} />}
         <div>
           <p className="text-sm text-muted-foreground">{uiLabel("status")}</p>
           <Badge variant="outline" className="text-xs">
             {batch.status}
           </Badge>
         </div>
-        {batch.operatorUser && <InfoRow label="Operator" value={batch.operatorUser} />}
+        {batch.operatorUser && <InfoRow label={t("barcodelookup.operator")} value={batch.operatorUser} />}
       </div>
     </div>
   );
 }
 
 export function PressingBatchCard({ model }: { model: BarcodeLookupModel }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const batch = model.referenceResult?.pressingBatch;
   if (!batch) return null;
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
         <Layers className="h-4 w-4 text-muted-foreground" />
-        <span className="font-semibold text-sm">Pressing Batch</span>
+        <span className="font-semibold text-sm">{t("barcodelookup.pressingBatch")}</span>
       </div>
       <div className="px-4 py-4 grid grid-cols-2 md:grid-cols-3 gap-4">
-        <InfoRow label="Batch ID" value={<span className="font-mono font-semibold">#{batch.id}</span>} />
+        <InfoRow
+          label={t("barcodelookup.batchId")}
+          value={<span className="font-mono font-semibold">#{batch.id}</span>}
+        />
         <div>
           <p className="text-sm text-muted-foreground">{uiLabel("status")}</p>
           <Badge variant="outline" className="text-xs">
             {batch.status}
           </Badge>
         </div>
-        <InfoRow label="Expected Bale Count" value={batch.expectedCount} />
-        {batch.finalizedAt && <InfoRow label="Finalized At" value={model.formatDate(batch.finalizedAt)} />}
+        <InfoRow label={t("barcodelookup.expectedBaleCount")} value={batch.expectedCount} />
+        {batch.finalizedAt && (
+          <InfoRow label={t("barcodelookup.finalizedAt")} value={model.formatDate(batch.finalizedAt)} />
+        )}
         {batch.notes && (
           <div className="col-span-2 md:col-span-3">
-            <InfoRow label="Notes" value={batch.notes} />
+            <InfoRow label={t("barcodelookup.notes")} value={batch.notes} />
           </div>
         )}
       </div>
@@ -200,24 +226,25 @@ export function PressingBatchCard({ model }: { model: BarcodeLookupModel }) {
 }
 
 export function LinkedProductCard({ model }: { model: BarcodeLookupModel }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const product = model.referenceResult?.product;
   if (!product) return null;
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
         <Package className="h-4 w-4 text-muted-foreground" />
-        <span className="font-semibold text-sm">Linked Product</span>
+        <span className="font-semibold text-sm">{t("barcodelookup.linkedProduct")}</span>
       </div>
       <div className="px-4 py-4 grid grid-cols-2 md:grid-cols-3 gap-4">
         <InfoRow
-          label="Article Code"
+          label={t("barcodelookup.articleCode")}
           value={<span className="font-mono font-semibold">{product.articleCode || product.code}</span>}
         />
-        <InfoRow label="Product Name" value={product.name} />
+        <InfoRow label={t("barcodelookup.productName")} value={product.name} />
         <div>
           <p className="text-sm text-muted-foreground">{uiLabel("status")}</p>
           <Badge variant={product.active ? "default" : "secondary"} className="text-xs">
-            {product.active ? "Active" : "Inactive"}
+            {product.active ? t("barcodelookup.active") : t("barcodelookup.inactive")}
           </Badge>
         </div>
       </div>

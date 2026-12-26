@@ -4,6 +4,8 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import type { useFactorySettingsModel } from "./useFactorySettingsModel";
 import { useLocation } from "wouter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 export type Props = {
   model: ReturnType<typeof useFactorySettingsModel>;
@@ -45,16 +47,17 @@ export function FactorySettingsCostConfigCard({
   handleNumberChange,
   settings,
 }: Pick<ReturnType<typeof useFactorySettingsViewState>, "handleNumberChange" | "settings">) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <Card className="md:col-span-2">
       <CardHeader>
-        <CardTitle data-testid="text-section-cost">Cost Configuration</CardTitle>
-        <CardDescription>Default cost parameters for profitability calculations</CardDescription>
+        <CardTitle data-testid="text-section-cost">{t("factory-setup.costConfiguration")}</CardTitle>
+        <CardDescription>{t("factory-setup.defaultCostParametersFor")}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="laborCostPerKg">Labor Cost per KG</Label>
+            <Label htmlFor="laborCostPerKg">{t("factory-setup.laborCostPerKg")}</Label>
             <NumericInput
               id="laborCostPerKg"
               step="0.01"
@@ -65,7 +68,7 @@ export function FactorySettingsCostConfigCard({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="overheadPerKg">Overhead per KG</Label>
+            <Label htmlFor="overheadPerKg">{t("factory-setup.overheadPerKg")}</Label>
             <NumericInput
               id="overheadPerKg"
               step="0.01"

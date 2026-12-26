@@ -71,12 +71,5 @@ export interface WaChat {
 
 export type PersistenceOptions = Pick<
   Awaited<ReturnType<typeof useFactorySettingsMaintenanceTools>>,
-  | "selectedCompany"
-  | "setCodePrefix"
-  | "setFindStr"
-  | "setRenamePreview"
-  | "setReplaceStr"
-  | "setSettings"
-  | "settings"
-  | "toast"
+  "selectedCompany" | "setCodePrefix" | "setFindStr" | "setRenamePreview" | "setReplaceStr" | "setSettings" | "settings"
 >;

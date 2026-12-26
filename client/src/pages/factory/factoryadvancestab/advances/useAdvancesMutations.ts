@@ -1,12 +1,14 @@
 // Extracted from ./useAdvancesModel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { assertRecordChange } from "../utils";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useAdvancesDataModel, readAdvances, wasHandledGlobally } from "./useAdvancesDataModel";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useAdvancesDataModel, readAdvances } from "./useAdvancesDataModel";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 export function useAdvancesMutations({
   advances,
   bulkAmounts,
@@ -28,7 +30,6 @@ export function useAdvancesMutations({
   setRepayAuditOpen,
   setReverseTarget,
   setSelectedIds,
-  toast,
   keyOf,
 }: Pick<
   Awaited<ReturnType<typeof useAdvancesDataModel>>,
@@ -53,10 +54,10 @@ export function useAdvancesMutations({
   | "setRepayAuditOpen"
   | "setReverseTarget"
   | "setSelectedIds"
-  | "toast"
   | "keyOf"
 >) {
-  const repayAuditMutation = useMutation({
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  const repayAuditMutation = useSaveAction({
     mutationFn: async (form: ReturnType<typeof useAdvancesDataModel>["repayAuditForm"]) => {
       assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/post-repayment-vouchers", {
@@ -65,16 +66,10 @@ export function useAdvancesMutations({
       });
       return res.json();
     },
-    onSuccess: (data) => {
-      toast({ title: "Repayment entries posted", description: data.message });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/repayment-audit"] });
-      setRepayAuditOpen(false);
-    },
-    onError: (err: Error) => {
-      if (wasHandledGlobally(err)) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    invalidate: [["/api/factory/advances"], ["/api/factory/advances/repayment-audit"]],
+    success: (data) => ({ title: t("factory-payroll.repaymentEntriesPosted"), description: data.message }),
+    onSaved: () => setRepayAuditOpen(false),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
   const [reconcileOpen, setReconcileOpen] = useState(false);
@@ -106,23 +101,23 @@ export function useAdvancesMutations({
     staleTime: 15000,
   });
 
-  const reconcileMutation = useMutation({
+  const reconcileMutation = useSaveAction({
     mutationFn: async () => {
       assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/reconcile", {});
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/reconcile/preview"] });
-      toast({ title: "Reconciliation complete", description: data.message });
-      setReconcileOpen(false);
-    },
-    onError: saveErrorToast(toast, { title: "Reconcile failed" }),
+    invalidate: [
+      ["/api/factory/advances"],
+      ["/api/factory/advances/unvouchered"],
+      ["/api/factory/advances/reconcile/preview"],
+    ],
+    success: (data) => ({ title: t("factory-payroll.reconciliationComplete"), description: data.message }),
+    onSaved: () => setReconcileOpen(false),
+    errorTitle: t("factory-payroll.reconcileFailed"),
   });
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (values: typeof form = form) => {
       assertRecordChange(recordChanges);
       const res = await apiRequest("POST", `/api/factory/workers/${values.workerId}/advances`, {
@@ -134,10 +129,9 @@ export function useAdvancesMutations({
       });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
-      toast({ title: "Advance recorded" });
+    invalidate: [["/api/factory/advances"], ["/api/factory/advances/unvouchered"]],
+    success: factoryPayrollText("factory-payroll.advanceRecorded"),
+    onSaved: () => {
       setAddOpen(false);
       setForm({
         workerId: "",
@@ -148,47 +142,41 @@ export function useAdvancesMutations({
         repaymentType: "salary_deduction",
       });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       assertRecordChange(recordChanges);
       const res = await fetch(`/api/factory/advances/${id}`, { method: "DELETE", credentials: "include" });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || "Failed to delete");
+        throw new Error(err.message || t("factory-payroll.failedToDelete"));
       }
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
-      toast({ title: "Advance deleted" });
-      setDeleteTarget(null);
-    },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    invalidate: [["/api/factory/advances"], ["/api/factory/advances/unvouchered"]],
+    success: factoryPayrollText("factory-payroll.advanceDeleted"),
+    onSaved: () => setDeleteTarget(null),
+    errorTitle: t("factory-payroll.deleteFailed"),
   });
 
-  const reverseMutation = useMutation({
+  const reverseMutation = useSaveAction({
     mutationFn: async (id: number) => {
       assertRecordChange(recordChanges);
       const res = await apiRequest("POST", `/api/factory/advances/${id}/reverse`, {});
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
-      toast({ title: "Advance reversed", description: "Advance restored to outstanding — repayments removed." });
-      setReverseTarget(null);
+    invalidate: [["/api/factory/advances"], ["/api/factory/advances/unvouchered"]],
+    success: {
+      title: t("factory-payroll.advanceReversed"),
+      description: t("factory-payroll.advanceRestoredToOutstanding"),
     },
-    onError: (err: Error) => {
-      if (wasHandledGlobally(err)) return;
-      toast({ title: "Reversal failed", description: err.message, variant: "destructive" });
-    },
+    onSaved: () => setReverseTarget(null),
+    errorTitle: t("factory-payroll.reversalFailed"),
   });
 
-  const bulkMutation = useMutation({
+  const bulkMutation = useSaveAction({
     mutationFn: async () => {
       assertRecordChange(recordChanges);
       const items = Array.from(bulkSelected)
@@ -203,10 +191,12 @@ export function useAdvancesMutations({
       });
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
-      toast({ title: "Bulk advances recorded", description: `${data.created} advance(s) created` });
+    invalidate: [["/api/factory/advances"], ["/api/factory/advances/unvouchered"]],
+    success: (data) => ({
+      title: t("factory-payroll.bulkAdvancesRecorded"),
+      description: t("factory-payroll.advanceSCreated", { created: String(data.created) }),
+    }),
+    onSaved: () => {
       setBulkOpen(false);
       setBulkAmounts({});
       setBulkSelected(new Set());
@@ -217,10 +207,10 @@ export function useAdvancesMutations({
         notes: "",
       });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
-  const bulkUpdateCashAccountMutation = useMutation({
+  const bulkUpdateCashAccountMutation = useSaveAction({
     mutationFn: async () => {
       assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/bulk-update-cash-account", {
@@ -229,16 +219,13 @@ export function useAdvancesMutations({
       });
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      toast({ title: "Cash accounts updated", description: data.message });
+    invalidate: [["/api/factory/advances"]],
+    success: (data) => ({ title: t("factory-payroll.cashAccountsUpdated"), description: data.message }),
+    onSaved: () => {
       setSelectedIds(new Set());
       setBulkCashAccountId("");
     },
-    onError: (err: Error) => {
-      if (wasHandledGlobally(err)) return;
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    errorTitle: t("factory-payroll.updateFailed"),
   });
 
   const filtered = useMemo(() => {

@@ -20,6 +20,12 @@ import type {
   PressingScannerAssignment,
 } from "./ContinuousPressingScannerTypes";
 import { useContinuousPressingScannerState } from "./useContinuousPressingScannerState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  factoryProductionCatalog,
+  factoryProductionText,
+  FactoryProductionMessage,
+} from "@/i18n/catalog/factory-production";
 export type {
   PressingScanCapture,
   PressingScanOutcome,
@@ -31,6 +37,7 @@ export function ContinuousPressingScanner(props: {
   onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
   simpleControls?: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const state = useContinuousPressingScannerState(props);
   const {
     activeStatus,
@@ -51,16 +58,14 @@ export function ContinuousPressingScanner(props: {
         {!usable && (
           <p className="rounded-md border border-warning-soft-border bg-warning-soft p-3 text-sm" role="status">
             {assignment?.machineActive === false
-              ? "Pressing access is inactive."
-              : "Open Pressing Scan with an authorized Factory account."}
+              ? t("factory-production.pressingAccessIsInactive")
+              : t("factory-production.openPressingScanWith")}
           </p>
         )}
         {renderCameraFeed(state)}
         {error && running && (
           <p role="alert" className="rounded-md bg-warning-soft p-3 text-sm text-warning-soft-foreground">
-            {simpleControls && activeStatus === "manual"
-              ? "Camera scanning is unavailable on this device. Close and reopen the camera, or allow camera access in your browser."
-              : error}
+            {simpleControls && activeStatus === "manual" ? t("factory-production.cameraScanningIsUnavailable") : error}
           </p>
         )}
         {renderCameraRetry(state)}
@@ -68,8 +73,8 @@ export function ContinuousPressingScanner(props: {
           <form onSubmit={submitManual} className="flex flex-wrap items-center gap-2">
             <Keyboard className="h-4 w-4 shrink-0 text-muted-foreground" />
             <Input
-              aria-label="Manual item barcode"
-              placeholder="Manual barcode entry"
+              aria-label={t("factory-production.manualItemBarcode")}
+              placeholder={t("factory-production.manualBarcodeEntry")}
               autoComplete="off"
               className="min-w-[150px] flex-1"
               maxLength={120}
@@ -77,7 +82,7 @@ export function ContinuousPressingScanner(props: {
               onChange={(event) => setManualCode(event.target.value)}
             />
             <Button type="submit" variant="secondary" disabled={!manualCode.trim()}>
-              Read barcode
+              {t("factory-production.readBarcode")}
             </Button>
           </form>
         )}
@@ -85,7 +90,12 @@ export function ContinuousPressingScanner(props: {
         {renderLastScan(state)}
         {!simpleControls && running && engine && (
           <p className="text-xs text-muted-foreground" data-testid="pressing-decoder-engine">
-            Decoder: {engine === "native" ? "browser native BarcodeDetector" : "bundled ZXing (cross-platform)"}.
+            {tNode("factory-production.decoder", {
+              value:
+                engine === "native"
+                  ? t("factory-production.browserNativeBarcodedetector")
+                  : t("factory-production.bundledZxingCrossPlatform"),
+            })}
           </p>
         )}
       </CardContent>
@@ -100,18 +110,20 @@ function renderScannerHeader(state: ScannerState) {
     <CardHeader className="pb-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <CardTitle className="flex items-center gap-2 text-base">
-          <Camera className="h-5 w-5" /> Continuous Camera Scanner
+          <Camera className="h-5 w-5" /> <FactoryProductionMessage k="factory-production.continuousCameraScanner" />
         </CardTitle>
         <Badge variant={activeStatus === "scanning" ? "default" : "secondary"}>
-          {activeStatus === "scanning"
-            ? "Camera live"
-            : activeStatus === "starting"
-              ? "Starting"
-              : activeStatus === "manual"
-                ? "Manual mode"
-                : requested && !visible
-                  ? "Paused in background"
-                  : "Camera stopped"}
+          {activeStatus === "scanning" ? (
+            <FactoryProductionMessage k="factory-production.cameraLive" />
+          ) : activeStatus === "starting" ? (
+            <FactoryProductionMessage k="factory-production.starting" />
+          ) : activeStatus === "manual" ? (
+            <FactoryProductionMessage k="factory-production.manualMode" />
+          ) : requested && !visible ? (
+            <FactoryProductionMessage k="factory-production.pausedInBackground" />
+          ) : (
+            <FactoryProductionMessage k="factory-production.cameraStopped" />
+          )}
         </Badge>
       </div>
     </CardHeader>
@@ -129,7 +141,7 @@ function renderCameraFeed(state: ScannerState) {
           muted
           playsInline
           autoPlay
-          aria-label="Rear camera barcode preview"
+          aria-label={factoryProductionText("factory-production.rearCameraBarcodePreview")}
           className="aspect-[4/3] max-h-[440px] w-full object-cover"
         />
         <div
@@ -147,7 +159,7 @@ function renderCameraFeed(state: ScannerState) {
         </div>
         {activeStatus === "starting" && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-white">
-            Connecting to phone camera…
+            <FactoryProductionMessage k="factory-production.connectingToPhoneCamera" />
           </div>
         )}
       </div>
@@ -168,7 +180,7 @@ function renderCameraRetry(state: ScannerState) {
         onClick={() => setRetryAttempt((attempt) => attempt + 1)}
         data-testid="button-pressing-simple-camera-retry"
       >
-        <RotateCcw className="me-2 h-4 w-4" /> Retry camera
+        <RotateCcw className="me-2 h-4 w-4" /> <FactoryProductionMessage k="factory-production.retryCamera" />
       </Button>
     )
   );
@@ -190,18 +202,18 @@ function renderScannerControls(state: ScannerState) {
             }}
           >
             <Camera className="me-2 h-4 w-4" />
-            Start scanner
+            <FactoryProductionMessage k="factory-production.startScanner" />
           </Button>
         ) : (
           <Button type="button" variant="destructive" onClick={() => setRequested(false)}>
             <CameraOff className="me-2 h-4 w-4" />
-            Stop scanner
+            <FactoryProductionMessage k="factory-production.stopScanner" />
           </Button>
         )}
         {requested && (activeStatus === "error" || activeStatus === "manual") && (
           <Button type="button" variant="outline" onClick={() => setRetryAttempt((n) => n + 1)}>
             <RotateCcw className="me-2 h-4 w-4" />
-            Retry camera
+            <FactoryProductionMessage k="factory-production.retryCamera" />
           </Button>
         )}
         {renderTorch(state)}
@@ -217,7 +229,11 @@ function renderTorch(state: ScannerState) {
     torchAvailable && (
       <Button type="button" variant="outline" onClick={() => void toggleTorch()}>
         {torchOn ? <FlashlightOff className="me-2 h-4 w-4" /> : <Flashlight className="me-2 h-4 w-4" />}
-        {torchOn ? "Light off" : "Light on"}
+        {torchOn ? (
+          <FactoryProductionMessage k="factory-production.lightOff" />
+        ) : (
+          <FactoryProductionMessage k="factory-production.lightOn" />
+        )}
       </Button>
     )
   );
@@ -230,7 +246,11 @@ function renderFeedback(state: ScannerState) {
       <Button
         type="button"
         variant="outline"
-        aria-label={sound ? "Disable scanner sound" : "Enable scanner sound"}
+        aria-label={
+          sound
+            ? factoryProductionText("factory-production.disableScannerSound")
+            : factoryProductionText("factory-production.enableScannerSound")
+        }
         onClick={() => {
           if (!sound) unlockAudio();
           setSound((v) => !v);
@@ -241,7 +261,11 @@ function renderFeedback(state: ScannerState) {
       <Button
         type="button"
         variant="outline"
-        aria-label={vibration ? "Disable scanner vibration" : "Enable scanner vibration"}
+        aria-label={
+          vibration
+            ? factoryProductionText("factory-production.disableScannerVibration")
+            : factoryProductionText("factory-production.enableScannerVibration")
+        }
         onClick={() => setVibration((v) => !v)}
       >
         <Vibrate className={vibration ? "h-4 w-4" : "h-4 w-4 opacity-40"} />

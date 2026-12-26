@@ -1,6 +1,7 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { useState } from "react";
+import { type SetStateAction, type Dispatch, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Package, RefreshCw, Calendar } from "lucide-react";
@@ -45,10 +46,6 @@ interface ClosingStockData {
   };
 }
 
-interface MutationError extends Error {
-  _handledGlobally?: boolean;
-}
-
 export default function ClosingStockSummary() {
   const { t } = useModuleTranslation(stockSummaryCatalog);
 
@@ -67,7 +64,7 @@ export default function ClosingStockSummary() {
     queryKey: erpCompanyDataKey(closingQueryUrl, selectedCompany?.id),
     queryFn: async () => {
       const response = await fetch(closingQueryUrl);
-      if (!response.ok) throw new Error("Failed to fetch closing stock summary");
+      if (!response.ok) throw new Error(t("stock-summary.failedToFetchClosing"));
       return response.json();
     },
     enabled: selectedCompany?.id != null,
@@ -94,7 +91,9 @@ export default function ClosingStockSummary() {
   return (
     <ErpPage
       title={t("stock.closing.closingStockSummary")}
-      subtitle={`Current inventory values${selectedCompany?.name ? ` — ${selectedCompany.name}` : ""}`}
+      subtitle={t("stock-summary.currentInventoryValues", {
+        value: selectedCompany?.name ? ` — ${selectedCompany.name}` : "",
+      })}
       icon={<Package className="h-5 w-5" />}
       headerActions={
         <PageActions>
@@ -108,15 +107,19 @@ export default function ClosingStockSummary() {
             title={t("stock.closing.closingStockSummary")}
             rows={data?.stockGroups ?? []}
             columns={[
-              { header: "Particulars", value: (group) => group.name },
-              { header: "Quantity (BL)", value: (group) => group.closing.quantity || null, type: "number" },
+              { header: t("stock-summary.particulars"), value: (group) => group.name },
               {
-                header: "Rate",
+                header: t("stock-summary.quantityBl"),
+                value: (group) => group.closing.quantity || null,
+                type: "number",
+              },
+              {
+                header: t("stock-summary.rate"),
                 value: (group) => (group.closing.rate > 0 ? group.closing.rate : null),
                 type: "number",
               },
               {
-                header: "Value",
+                header: t("stock-summary.value"),
                 value: (group) => (group.closing.value > 0 ? group.closing.value : null),
                 type: "number",
               },
@@ -145,20 +148,7 @@ export default function ClosingStockSummary() {
             <DialogDescription>{t("stock.closing.dateWarning")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="as-of-date" className="flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                {t("stock.closing.calculateDate")}
-              </Label>
-              <Input
-                id="as-of-date"
-                type="date"
-                value={asOfDate}
-                onChange={(event) => setAsOfDate(event.target.value)}
-                data-testid="input-as-of-date"
-              />
-              <p className="text-xs text-muted-foreground">{t("stock.closing.calculationNote")}</p>
-            </div>
+            <CalculateDateSection asOfDate={asOfDate} setAsOfDate={setAsOfDate} />
             <div className="space-y-2 border-t pt-4">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">{t("stock.closing.company")}</span>
@@ -179,7 +169,7 @@ export default function ClosingStockSummary() {
               disabled={carryForwardMutation.isPending}
               data-testid="button-confirm-carryforward"
             >
-              {carryForwardMutation.isPending ? "Processing..." : "Set as Opening Stock"}
+              {carryForwardMutation.isPending ? t("stock-summary.processing") : t("stock-summary.setAsOpeningStock")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -232,33 +222,53 @@ export default function ClosingStockSummary() {
   );
 }
 
+function CalculateDateSection({
+  asOfDate,
+  setAsOfDate,
+}: {
+  asOfDate: string;
+  setAsOfDate: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(stockSummaryCatalog);
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="as-of-date" className="flex items-center gap-2">
+        <Calendar className="h-4 w-4" />
+        {t("stock.closing.calculateDate")}
+      </Label>
+      <Input
+        id="as-of-date"
+        type="date"
+        value={asOfDate}
+        onChange={(event) => setAsOfDate(event.target.value)}
+        data-testid="input-as-of-date"
+      />
+      <p className="text-xs text-muted-foreground">{t("stock.closing.calculationNote")}</p>
+    </div>
+  );
+}
+
 function useCarryForwardMutation(
   toast: ReturnType<typeof useToast>["toast"],
   setShowCarryForwardDialog: React.Dispatch<React.SetStateAction<boolean>>
 ) {
   const { t } = useModuleTranslation(stockSummaryCatalog);
 
-  return useMutation({
+  return useSaveAction({
     mutationFn: async (date: string) => {
       const response = await apiRequest("POST", "/api/reports/carryforward-closing-stock", { asOfDate: date });
       return response.json();
     },
-    onSuccess: (result) => {
-      toast({ title: t("stock.closing.saved"), description: result.message });
+    success: (result) => ({ title: t("stock.closing.saved"), description: result.message }),
+    onSaved: () => {
       setShowCarryForwardDialog(false);
       void invalidateErpDataFamilies(queryClient, [
         "/api/reports/closing-stock-summary",
         "/api/reports/opening-stock-summary",
       ]);
     },
-    onError: (error: MutationError) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: t("stock.closing.failed"),
-        description: error.message || "Failed to carry forward closing stock",
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("stock.closing.failed"),
+    errorFallback: t("stock-summary.failedToCarryForward"),
   });
 }
 

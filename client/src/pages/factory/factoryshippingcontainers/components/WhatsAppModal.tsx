@@ -20,8 +20,15 @@ import type { WaFileWithChecked, WhatsAppPreview } from "../types";
 import { LIST_KEY } from "../utils";
 import { WhatsAppModalFileList } from "./WhatsAppModalFileList";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
-const MESSAGE_TEXTAREA = { "aria-label": "WhatsApp Message", "data-testid": "textarea-wa-message" } as const;
+const MESSAGE_TEXTAREA = {
+  get "aria-label"() {
+    return factoryLoadingText("factory-loading.whatsappMessage");
+  },
+  "data-testid": "textarea-wa-message",
+} as const;
 
 export function WhatsAppModal({
   open,
@@ -34,6 +41,7 @@ export function WhatsAppModal({
   onClose: () => void;
   onMarkDone: (id: number, markWaSent: boolean) => void;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   const [files, setFiles] = useState<WaFileWithChecked[]>([]);
   const [message, setMessage] = useState("");
@@ -90,11 +98,13 @@ export function WhatsAppModal({
   }
 
   function handleRefresh() {
-    void refetch().then(() => toast({ title: "File list refreshed" }));
+    void refetch().then(() => toast({ title: t("factory-loading.fileListRefreshed") }));
   }
 
   function handleCopyMessage() {
-    void navigator.clipboard.writeText(message).then(() => toast({ title: "Message copied to clipboard" }));
+    void navigator.clipboard
+      .writeText(message)
+      .then(() => toast({ title: t("factory-loading.messageCopiedToClipboard") }));
   }
 
   async function handleDownloadZip() {
@@ -103,7 +113,7 @@ export function WhatsAppModal({
       .map((f) => f.id)
       .join(",");
     if (!selected) {
-      toast({ title: "No files selected", variant: "destructive" });
+      toast({ title: t("factory-loading.noFilesSelected"), variant: "destructive" });
       return;
     }
     setIsZipDownloading(true);
@@ -111,19 +121,23 @@ export function WhatsAppModal({
       const url = `${LIST_KEY}/${rowId}/zip-package?fileIds=${encodeURIComponent(selected)}`;
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Download failed" }));
-        throw new Error(err.message || "Download failed");
+        const err = await res.json().catch(() => ({ message: t("factory-loading.downloadFailed") }));
+        throw new Error(err.message || t("factory-loading.downloadFailed"));
       }
       const blob = await res.blob();
       if (blob.size === 0) {
-        throw new Error("The ZIP package was empty. Refresh the file list and try again.");
+        throw new Error(t("factory-loading.theZipPackageWas"));
       }
       const disposition = res.headers.get("Content-Disposition") || "";
       const nameMatch = disposition.match(/filename="([^"]+)"/);
       const filename = nameMatch ? nameMatch[1] : exportFileName("shipping package", "zip");
       downloadBlob(blob, filename);
     } catch (err) {
-      toast({ title: "Export failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("factory-loading.exportFailed"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setIsZipDownloading(false);
     }
@@ -133,7 +147,7 @@ export function WhatsAppModal({
     const phone = (preview?.whatsappContact || "").replace(/\D/g, "");
     const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : "https://web.whatsapp.com";
     window.open(url, "_blank");
-    toast({ title: "WhatsApp opened", description: "Attach the downloaded files, paste the message, then send." });
+    toast({ title: t("factory-loading.whatsappOpened"), description: t("factory-loading.attachTheDownloadedFiles") });
   }
 
   function handleMarkDone() {
@@ -145,34 +159,38 @@ export function WhatsAppModal({
   const checkedCount = files.filter((f) => f.checked).length;
   const p = preview?.row;
 
-  const renderClient = (invoice: NonNullable<typeof p>) => <div className="grid grid-cols-2 gap-3 text-sm rounded-md border bg-muted/30 p-3">
-    <div>
-      <span className="text-xs text-muted-foreground">Client</span>
-      <p className="font-medium">{invoice.clientName || "—"}</p>
+  const renderClient = (invoice: NonNullable<typeof p>) => (
+    <div className="grid grid-cols-2 gap-3 text-sm rounded-md border bg-muted/30 p-3">
+      <div>
+        <span className="text-xs text-muted-foreground">{t("factory-loading.client")}</span>
+        <p className="font-medium">{invoice.clientName || "—"}</p>
+      </div>
+      <div>
+        <span className="text-xs text-muted-foreground">{t("factory-loading.invoice3")}</span>
+        <p className="font-mono font-medium">{invoice.invoiceNumber || "—"}</p>
+      </div>
+      <div>
+        <span className="text-xs text-muted-foreground">{t("factory-loading.container2")}</span>
+        <p className="font-mono">{invoice.containerNumber || "—"}</p>
+      </div>
+      <div>
+        <span className="text-xs text-muted-foreground">{t("factory-loading.destination")}</span>
+        <p>{invoice.destination || "—"}</p>
+      </div>
+      <div>
+        <span className="text-xs text-muted-foreground">{t("factory-loading.shippingCompany")}</span>
+        <p>{invoice.shippingCompany || "—"}</p>
+      </div>
+      <div>
+        <span className="text-xs text-muted-foreground">{t("factory-loading.whatsappContact")}</span>
+        <p>
+          {preview?.whatsappContact || (
+            <span className="text-muted-foreground italic text-xs">{t("factory-loading.notSet")}</span>
+          )}
+        </p>
+      </div>
     </div>
-    <div>
-      <span className="text-xs text-muted-foreground">Invoice</span>
-      <p className="font-mono font-medium">{invoice.invoiceNumber || "—"}</p>
-    </div>
-    <div>
-      <span className="text-xs text-muted-foreground">Container</span>
-      <p className="font-mono">{invoice.containerNumber || "—"}</p>
-    </div>
-    <div>
-      <span className="text-xs text-muted-foreground">Destination</span>
-      <p>{invoice.destination || "—"}</p>
-    </div>
-    <div>
-      <span className="text-xs text-muted-foreground">Shipping Company</span>
-      <p>{invoice.shippingCompany || "—"}</p>
-    </div>
-    <div>
-      <span className="text-xs text-muted-foreground">WhatsApp Contact</span>
-      <p>
-        {preview?.whatsappContact || <span className="text-muted-foreground italic text-xs">Not set</span>}
-      </p>
-    </div>
-  </div>;
+  );
   return (
     <Dialog
       open={open}
@@ -181,16 +199,11 @@ export function WhatsAppModal({
       }}
     >
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
-            WhatsApp Package Preview
-          </DialogTitle>
-        </DialogHeader>
+        <WhatsappPackagePreviewDialogHeader />
         {isError && !preview ? (
-          <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-12" />
+          <ErrorState onAction={() => void refetch()} actionLabel={t("factory-loading.tryAgain")} className="py-12" />
         ) : isLoading || !initialised ? (
-          <LoadingState title="Loading package data…" className="py-12" />
+          <LoadingState title={t("factory-loading.loadingPackageData")} className="py-12" />
         ) : (
           p && (
             <div className="space-y-4">
@@ -208,7 +221,9 @@ export function WhatsAppModal({
               <Separator />
 
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">WhatsApp Message</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  {t("factory-loading.whatsappMessage")}
+                </p>
                 <Textarea
                   rows={10}
                   value={message}
@@ -218,33 +233,24 @@ export function WhatsAppModal({
                 />
               </div>
 
-              <div className="rounded-md border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 p-3 text-xs text-blue-800 dark:text-blue-300">
-                <p className="font-semibold mb-1">How to send:</p>
-                <ol className="list-decimal list-inside space-y-0.5">
-                  <li>Download the ZIP package below.</li>
-                  <li>Click "Open WhatsApp" — the message will pre-fill if a contact is set.</li>
-                  <li>Attach the downloaded files manually in WhatsApp.</li>
-                  <li>Review the message, then click Send.</li>
-                  <li>Come back here and click "I Sent It — Mark as Done".</li>
-                </ol>
-              </div>
+              <HowToSendSection />
 
               <div className="flex flex-wrap gap-2">
                 <ExportButton
                   variant="default"
-                  label={isZipDownloading ? "Building ZIP…" : "Download ZIP Package"}
+                  label={isZipDownloading ? t("factory-loading.buildingZip") : t("factory-loading.downloadZipPackage")}
                   onClick={voidAsync(handleDownloadZip)}
                   disabled={isZipDownloading}
                   data-testid="button-download-zip"
                 />
                 <Button variant="outline" onClick={handleCopyMessage} data-testid="button-copy-message">
-                  <Copy className="h-3.5 w-3.5 me-1" /> Copy Message
+                  <Copy className="h-3.5 w-3.5 me-1" /> {t("factory-loading.copyMessage")}
                 </Button>
                 <Button variant="outline" onClick={handleOpenWhatsApp} data-testid="button-open-whatsapp">
-                  <ExternalLink className="h-3.5 w-3.5 me-1" /> Open WhatsApp
+                  <ExternalLink className="h-3.5 w-3.5 me-1" /> {t("factory-loading.openWhatsapp")}
                 </Button>
                 <Button className="ms-auto" onClick={handleMarkDone} data-testid="button-mark-done-wa">
-                  <Check className="h-3.5 w-3.5 me-1" /> I Sent It — Mark as Done
+                  <Check className="h-3.5 w-3.5 me-1" /> {t("factory-loading.iSentItMark")}
                 </Button>
               </div>
             </div>
@@ -256,3 +262,31 @@ export function WhatsAppModal({
 }
 
 // ─── Shipping Availability Table ───────────────────────────────────────────────
+
+function HowToSendSection() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div className="rounded-md border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 p-3 text-xs text-blue-800 dark:text-blue-300">
+      <p className="font-semibold mb-1">{t("factory-loading.howToSend")}</p>
+      <ol className="list-decimal list-inside space-y-0.5">
+        <li>{t("factory-loading.downloadTheZipPackage")}</li>
+        <li>{t("factory-loading.clickOpenWhatsappThe")}</li>
+        <li>{t("factory-loading.attachTheDownloadedFiles2")}</li>
+        <li>{t("factory-loading.reviewTheMessageThen")}</li>
+        <li>{t("factory-loading.comeBackHereAnd")}</li>
+      </ol>
+    </div>
+  );
+}
+
+function WhatsappPackagePreviewDialogHeader() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
+        {t("factory-loading.whatsappPackagePreview")}
+      </DialogTitle>
+    </DialogHeader>
+  );
+}

@@ -6,6 +6,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 import { isRecord } from "@shared/typeGuards";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Quantity = { quantity: number };
 type Group = { id: number; code: string; name: string; itemCount: number; opening: Quantity; closing: Quantity };
@@ -171,6 +172,7 @@ export function OfflineOpeningStockSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { t, tNode } = useModuleTranslation(savedReportCatalog);
 
   const saved = reads
@@ -190,11 +192,15 @@ export function OfflineOpeningStockSummary({
           <p className="text-sm text-muted-foreground">
             {tNode("saved.opening.savedAt", { cachedAt: formatDateTime(saved.cachedAt) })}
             {saved.scope
-              ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.`
+              ? ` ${mt("offline-workspace.locationsCaptureRevision", { locationIds: saved.scope.locationIds.join(", "), revision: saved.scope.revision })}`
               : ""}{" "}
             {t("saved.opening.noGroupMerge")}
           </p>
-          <ErpListTable companyId={companyId} pageKey="offline-opening-stock" scrollLabel="Saved opening stock groups">
+          <ErpListTable
+            companyId={companyId}
+            pageKey="offline-opening-stock"
+            scrollLabel={mt("offline-workspace.savedOpeningStockGroups")}
+          >
             <TableHeader>
               <TableRow>
                 <TableHead>{t("saved.opening.group")}</TableHead>
@@ -233,6 +239,7 @@ export function OfflineOpeningStockDetail({
   now: number;
   route: DetailRoute;
 }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { t, tNode } = useModuleTranslation(savedReportCatalog);
 
   const saved = reads
@@ -256,14 +263,14 @@ export function OfflineOpeningStockDetail({
               cachedAt: formatDateTime(saved.cachedAt),
             })}
             {saved.scope
-              ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.`
+              ? ` ${mt("offline-workspace.locationsCaptureRevision", { locationIds: saved.scope.locationIds.join(", "), revision: saved.scope.revision })}`
               : ""}{" "}
             {t("saved.opening.noRowsMerge")}
           </p>
           <ErpListTable
             companyId={companyId}
             pageKey="offline-opening-stock-detail"
-            scrollLabel="Saved opening stock items"
+            scrollLabel={mt("offline-workspace.savedOpeningStockItems")}
           >
             <TableHeader>
               <TableRow>

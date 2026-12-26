@@ -15,6 +15,7 @@ import {
   type ContentsProps,
   type Change,
 } from "./retailSackContentsForm";
+import { retailText } from "@/i18n/catalog/retail";
 function useContentsForm() {
   const [form, setForm] = useState<Form>(empty);
   const [edit, setEdit] = useState<number | null>(null);
@@ -56,9 +57,9 @@ function useContentsChange(props: ContentsProps, state: ContentsForm, active: bo
   const retry = useRef<{ key: string; payload: Change & { expectedVersion: number; requestId: string } } | null>(null);
   return useMutation({
     mutationFn: async (change: Change) => {
-      if (!active) throw new Error("Company changed; reopen Sack Management");
+      if (!active) throw new Error(retailText("retail.companyChangedReopenSack"));
       const expectedVersion = change.kind === "edit" ? editVersion : record.version;
-      if (expectedVersion === null) throw new Error("Reopen the item before editing");
+      if (expectedVersion === null) throw new Error(retailText("retail.reopenTheItemBefore"));
       const key = JSON.stringify({ expectedVersion, change });
       let attempt = retry.current;
       if (attempt?.key !== key) {
@@ -81,7 +82,7 @@ function useContentsChange(props: ContentsProps, state: ContentsForm, active: bo
         setEdit(null);
         setEditVersion(null);
       }
-      setNotice("Sack contents saved.");
+      setNotice(retailText("retail.sackContentsSaved"));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["retail-sack-intake-detail", companyId, record.operationId] }),
         queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] }),
@@ -105,7 +106,7 @@ export function useSackContents(props: ContentsProps) {
   function saveItem() {
     if (!valid || busy) return;
     if (edit !== null && editVersion !== record.version) {
-      setError("Sack changed while editing. Reopen the item before saving.");
+      setError(retailText("retail.sackChangedWhileEditing"));
       return;
     }
     const line = manualLine(form);

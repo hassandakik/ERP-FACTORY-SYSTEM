@@ -1,4 +1,6 @@
 // Extracted from ./SilentProductionDialogSection.tsx
+import type { SilentProdItemRow } from "./types";
+import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -6,6 +8,32 @@ import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { X } from "lucide-react";
 import type { SilentProductionManualEntryProps } from "./SilentProductionDialogSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
+
+/** Adds an empty item row. */
+function AddProductionRowButton({
+  setSilentProdItems,
+}: {
+  setSilentProdItems: Dispatch<SetStateAction<SilentProdItemRow[]>>;
+}) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() =>
+        setSilentProdItems((previous) => [
+          ...previous,
+          { stockItemId: "", stockItemName: "", quantity: "", rate: "", currentQty: 0 },
+        ])
+      }
+      data-testid="button-add-prod-row"
+    >
+      {t("settings-data-tools.addItem")}
+    </Button>
+  );
+}
 
 export function SilentProductionDialogSectionContent({
   allStockItems,
@@ -29,13 +57,14 @@ export function SilentProductionDialogSectionContent({
   | "silentProdSearchTerm"
   | "silentProdType"
 >) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
   return (
     <div className="space-y-2">
-      <Label>Items</Label>
+      <Label>{t("settings-data-tools.items")}</Label>
       {silentProdLocId && (
         <div className="border rounded-md p-3 bg-muted/30 space-y-2">
           <SearchField
-            placeholder="Type item name or code to search…"
+            placeholder={t("settings-data-tools.typeItemNameOr")}
             value={silentProdSearchTerm}
             onValueChange={setSilentProdSearchTerm}
             data-testid="input-silent-prod-search"
@@ -46,7 +75,9 @@ export function SilentProductionDialogSectionContent({
               if (!term) {
                 return (
                   <div className="text-center text-sm text-muted-foreground py-4">
-                    {silentLocInventoryLoading ? "Loading items…" : "Type above to search items at this location"}
+                    {silentLocInventoryLoading
+                      ? t("settings-data-tools.loadingItems")
+                      : t("settings-data-tools.typeAboveToSearch")}
                   </div>
                 );
               }
@@ -56,7 +87,11 @@ export function SilentProductionDialogSectionContent({
                   (stockItem.code && stockItem.code.toLowerCase().includes(term))
               );
               if (filtered.length === 0) {
-                return <div className="text-center text-sm text-muted-foreground py-4">No items found</div>;
+                return (
+                  <div className="text-center text-sm text-muted-foreground py-4">
+                    {t("settings-data-tools.noItemsFound")}
+                  </div>
+                );
               }
               return filtered.map((stockItem) => {
                 const locationRow = silentLocInventory.find((inventory) => inventory.stockItemId === stockItem.id);
@@ -120,8 +155,8 @@ export function SilentProductionDialogSectionContent({
               <div className="col-span-2 sm:col-span-5">
                 <Input
                   readOnly
-                  value={item.stockItemName || "Search above and click an item"}
-                  placeholder="Search above and click an item"
+                  value={item.stockItemName || settingsDataToolsText("settings-data-tools.searchAboveAndClick")}
+                  placeholder={t("settings-data-tools.searchAboveAndClick")}
                   className="w-full"
                   data-testid={`input-silent-prod-item-${index}`}
                 />
@@ -133,13 +168,15 @@ export function SilentProductionDialogSectionContent({
                 >
                   {item.stockItemId ? (item.currentQty || 0).toFixed(0) : "-"}
                 </div>
-                <div className="text-end text-xs text-muted-foreground">Current</div>
+                <div className="text-end text-xs text-muted-foreground">{t("settings-data-tools.current")}</div>
               </div>
               <div className="col-span-1 sm:col-span-2">
                 <NumericInput
                   min="0.001"
                   step="0.001"
-                  placeholder={silentProdType === "Production" ? "+Qty" : "−Qty"}
+                  placeholder={
+                    silentProdType === "Production" ? t("settings-data-tools.qty") : t("settings-data-tools.qty2")
+                  }
                   value={item.quantity}
                   onChange={(event) =>
                     setSilentProdItems((previous) =>
@@ -161,11 +198,11 @@ export function SilentProductionDialogSectionContent({
                 >
                   {item.stockItemId && item.quantity ? newQty.toFixed(0) : "-"}
                 </div>
-                <div className="text-end text-xs text-muted-foreground">New</div>
+                <div className="text-end text-xs text-muted-foreground">{t("settings-data-tools.new")}</div>
               </div>
               <div className="col-span-1 justify-self-end sm:col-span-1 flex justify-center">
                 <Button
-                  aria-label="Remove"
+                  aria-label={t("settings-data-tools.remove")}
                   size="icon"
                   variant="ghost"
                   onClick={() => setSilentProdItems((previous) => previous.filter((_, i) => i !== index))}
@@ -194,7 +231,7 @@ export function SilentProductionDialogSectionContent({
                   </div>
                   <div className="col-span-1 sm:col-span-3 sm:col-start-6">
                     <NumericInput
-                      placeholder="Rate"
+                      placeholder={t("settings-data-tools.rate")}
                       value={item.rate}
                       onChange={(event) =>
                         setSilentProdItems((previous) =>
@@ -212,19 +249,7 @@ export function SilentProductionDialogSectionContent({
         </div>
       )}
 
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() =>
-          setSilentProdItems((previous) => [
-            ...previous,
-            { stockItemId: "", stockItemName: "", quantity: "", rate: "", currentQty: 0 },
-          ])
-        }
-        data-testid="button-add-prod-row"
-      >
-        Add Item
-      </Button>
+      <AddProductionRowButton setSilentProdItems={setSilentProdItems} />
     </div>
   );
 }

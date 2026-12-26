@@ -1,7 +1,10 @@
+import type { LookupLabelPrint } from "@/pages/barcodelookup/types";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { CheckCircle2, Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { BaleStatusBadge } from "./components/BaleStatusBadge";
 import type { ArticleLookupResult, SearchMode } from "./types";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
@@ -9,6 +12,12 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { articleReferenceColumns } from "./articleReferenceColumns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { barcodelookupCatalog, BarcodelookupMessage } from "@/i18n/catalog/barcodelookup";
+
+type BarcodeArticleResultsRow = {
+  labelPrint: LookupLabelPrint;
+  baleStatus: string | null;
+  isDeleted: boolean;
+};
 
 interface BarcodeArticleResultsProps {
   articleResult: ArticleLookupResult;
@@ -19,6 +28,54 @@ interface BarcodeArticleResultsProps {
   lookupProduct: (productId: number, name: string) => void;
   smartNum: (value: string | number) => string;
 }
+
+const REFERENCE_NO_COLUMN: DataTableColumn<BarcodeArticleResultsRow> = {
+  id: "referenceNo",
+  header: <BarcodelookupMessage k="barcodelookup.referenceNo" />,
+  className: ({ isDeleted }) => `font-mono font-medium ${isDeleted ? "text-muted-foreground line-through" : ""}`,
+  cell: ({ labelPrint }) => labelPrint.referenceNumber,
+};
+
+const PRINTED_AT_TO_SCANNED_COLUMNS: DataTableColumn<BarcodeArticleResultsRow>[] = [
+  {
+    id: "printedAt",
+    header: <BarcodelookupMessage k="barcodelookup.printed" />,
+    className: "text-sm text-muted-foreground",
+    cell: ({ labelPrint }) =>
+      labelPrint.printedAt
+        ? (labelPrint.printedAt instanceof Date
+            ? labelPrint.printedAt
+            : new Date(labelPrint.printedAt)
+          ).toLocaleDateString()
+        : "—",
+  },
+  {
+    id: "status",
+    header: <BarcodelookupMessage k="barcodelookup.status" />,
+    cell: ({ baleStatus }) => {
+      return baleStatus ? (
+        <BaleStatusBadge status={baleStatus} />
+      ) : (
+        <span className="text-muted-foreground text-xs">—</span>
+      );
+    },
+  },
+  {
+    id: "scanned",
+    header: <BarcodelookupMessage k="barcodelookup.scanned" />,
+    cell: ({ labelPrint }) => {
+      return labelPrint.scannedAt ? (
+        <Badge variant="default" className="gap-1">
+          <CheckCircle2 className="h-3 w-3" /> <BarcodelookupMessage k="barcodelookup.scanned" />
+        </Badge>
+      ) : (
+        <Badge variant="outline">
+          <BarcodelookupMessage k="barcodelookup.notScanned" />
+        </Badge>
+      );
+    },
+  },
+];
 
 export function BarcodeArticleResults({
   articleResult,
@@ -36,7 +93,7 @@ export function BarcodeArticleResults({
     articleReferenceColumns,
     JSON.stringify(["barcode-article-references", companyId, articleResult.product?.id ?? searchValue]),
     "barcode-article-references",
-    "References"
+    t("barcodelookup.references")
   );
   if (articleResult.matchingProducts?.length) {
     return (
@@ -111,65 +168,34 @@ export function BarcodeArticleResults({
 
       {referenceRules.controls && <div className="px-4 pt-3">{referenceRules.controls}</div>}
       {articleResult.labelPrints.length > 0 ? (
-        <Table mobileLayout="cards">
-          {renderTableHeader()}
-          <TableBody>
-            {referenceRules.noMatches && (
-              <TableRow>
-                <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
-                  {t("barcodelookup.noReferencesMatch")}
-                </TableCell>
-              </TableRow>
-            )}
-            {referenceRules.filteredRows.map((labelPrint) => {
-              const baleStatus = labelPrint.baleStatus ?? null;
-              const isDeleted = baleStatus === "DELETED" || baleStatus === "REMOVED";
-              return (
-                <TableRow
-                  key={labelPrint.id}
-                  className="cursor-pointer transition-colors hover:bg-blue-50/70 dark:hover:bg-blue-500/10"
-                  data-testid={`row-label-${labelPrint.id}`}
-                  onClick={() => {
-                    setSearchMode("reference");
-                    setSearchValue(labelPrint.referenceNumber);
-                    lookupReference(labelPrint.referenceNumber);
-                  }}
-                >
-                  <TableCell
-                    className={`font-mono font-medium ${isDeleted ? "text-muted-foreground line-through" : ""}`}
-                  >
-                    {labelPrint.referenceNumber}
-                  </TableCell>
-                  <TableCell className="font-mono">{smartNum(labelPrint.approxWeightKg)}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {labelPrint.printedAt
-                      ? (labelPrint.printedAt instanceof Date
-                          ? labelPrint.printedAt
-                          : new Date(labelPrint.printedAt)
-                        ).toLocaleDateString()
-                      : "—"}
-                  </TableCell>
-                  <TableCell>
-                    {baleStatus ? (
-                      <BaleStatusBadge status={baleStatus} />
-                    ) : (
-                      <span className="text-muted-foreground text-xs">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {labelPrint.scannedAt ? (
-                      <Badge variant="default" className="gap-1">
-                        <CheckCircle2 className="h-3 w-3" /> {t("barcodelookup.scanned")}
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline">{t("barcodelookup.notScanned")}</Badge>
-                    )}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        <DataTable
+          columns={[
+            REFERENCE_NO_COLUMN,
+            {
+              id: "approxWeightKg",
+              header: t("barcodelookup.approxWeightKg"),
+              className: "font-mono",
+              cell: ({ labelPrint }) => smartNum(labelPrint.approxWeightKg),
+            },
+            ...PRINTED_AT_TO_SCANNED_COLUMNS,
+          ]}
+          rows={referenceRules.filteredRows.map((labelPrint) => {
+            const baleStatus = labelPrint.baleStatus ?? null;
+            const isDeleted = baleStatus === "DELETED" || baleStatus === "REMOVED";
+            return { labelPrint, baleStatus, isDeleted };
+          })}
+          rowKey={({ labelPrint }) => labelPrint.id}
+          emptyMessage={referenceRules.noMatches ? t("barcodelookup.noReferencesMatch") : undefined}
+          onRowClick={({ labelPrint }) => {
+            setSearchMode("reference");
+            setSearchValue(labelPrint.referenceNumber);
+            lookupReference(labelPrint.referenceNumber);
+          }}
+          rowProps={({ labelPrint }) => ({
+            className: "transition-colors hover:bg-blue-50/70 dark:hover:bg-blue-500/10",
+            "data-testid": `row-label-${labelPrint.id}`,
+          })}
+        />
       ) : (
         <div className="px-4 py-8 text-center text-sm text-muted-foreground">{t("barcodelookup.noBaleReferences")}</div>
       )}
@@ -186,29 +212,5 @@ function ReferencesSection({ articleResult }: { articleResult: BarcodeArticleRes
       </span>
       <span className="font-semibold font-mono">{articleResult.labelPrints.length.toLocaleString()}</span>
     </div>
-  );
-}
-
-function renderTableHeader() {
-  return (
-    <TableHeader className="sticky top-0 z-30 border-b-2 border-blue-200 bg-muted dark:border-blue-500/20">
-      <TableRow>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <BarcodelookupMessage k="barcodelookup.referenceNo" />
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <BarcodelookupMessage k="barcodelookup.approxWeightKg" />
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <BarcodelookupMessage k="barcodelookup.printed" />
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <BarcodelookupMessage k="barcodelookup.status" />
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <BarcodelookupMessage k="barcodelookup.scanned" />
-        </TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }

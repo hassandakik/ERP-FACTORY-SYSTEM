@@ -1,6 +1,8 @@
 // Extracted from ./BulkDialogs.tsx
+import type { PayrollEmployee, PendingBonusMap } from "./payrollContracts";
+import type { Dispatch, SetStateAction } from "react";
+import { DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +15,79 @@ import { BulkBonusAutoCalculator } from "./BulkBonusAutoCalculator";
 import { BulkBonusReviewStep } from "./BulkBonusReviewStep";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
+
+/** One bonus amount per employee, with the calculation it came from. */
+function BulkBonusAmounts({
+  pendingBonuses,
+  bulkBonusBreakdowns,
+  bulkBonusAmounts,
+  setBulkBonusAmounts,
+  employeeStaff,
+}: {
+  pendingBonuses: PendingBonusMap;
+  bulkBonusBreakdowns: Record<number, string[]>;
+  bulkBonusAmounts: Record<number, string>;
+  setBulkBonusAmounts: Dispatch<SetStateAction<Record<number, string>>>;
+  employeeStaff: PayrollEmployee[];
+}) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <DataTable
+      columns={[
+        {
+          id: "employee",
+          header: t("payroll.employeeLabel"),
+          cell: (emp) => (
+            <>
+              <div className="flex items-center gap-2">
+                <span>
+                  {emp.firstName} {emp.lastName}
+                </span>
+                {!!pendingBonuses[emp.id] && (
+                  <Badge variant="secondary" className="text-xs">
+                    {t("payroll.calculated")}
+                  </Badge>
+                )}
+              </div>
+              {(bulkBonusBreakdowns[emp.id]?.length ?? 0) > 0 && (
+                <div className="mt-1 space-y-0.5">
+                  {bulkBonusBreakdowns[emp.id].map((line, i) => (
+                    <p key={i} className="text-xs text-muted-foreground font-mono">
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </>
+          ),
+        },
+        {
+          id: "amount",
+          header: t("payroll.bonusAmount"),
+          align: "end",
+          width: "10rem",
+          cell: (emp) => (
+            <NumericInput
+              step="0.01"
+              min="0"
+              placeholder="0.00"
+              className="text-end font-mono w-32 ms-auto"
+              value={bulkBonusAmounts[emp.id] || ""}
+              onChange={(e) => setBulkBonusAmounts((prev) => ({ ...prev, [emp.id]: e.target.value }))}
+              aria-label={t("payroll.bonusAmountFor", {
+                firstName: String(emp.firstName),
+                lastName: String(emp.lastName),
+              })}
+              data-testid={`input-bonus-${emp.id}`}
+            />
+          ),
+        },
+      ]}
+      rows={employeeStaff}
+      rowKey={(emp) => emp.id}
+    />
+  );
+}
 
 export function BulkBonusDialog({
   bonus,
@@ -87,55 +162,13 @@ export function BulkBonusDialog({
 
             <div className="border rounded-md flex-1 overflow-hidden">
               <div className="max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
-                <Table mobileLayout="cards">
-                  <EmployeeLabelTableHeader />
-                  <TableBody>
-                    {employeeStaff.map((emp) => {
-                      const isPending = !!pendingBonuses[emp.id];
-                      const breakdown = bulkBonusBreakdowns[emp.id];
-                      return (
-                        <TableRow key={emp.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <span>
-                                {emp.firstName} {emp.lastName}
-                              </span>
-                              {isPending && (
-                                <Badge variant="secondary" className="text-xs">
-                                  {t("payroll.calculated")}
-                                </Badge>
-                              )}
-                            </div>
-                            {breakdown && breakdown.length > 0 && (
-                              <div className="mt-1 space-y-0.5">
-                                {breakdown.map((line, i) => (
-                                  <p key={i} className="text-xs text-muted-foreground font-mono">
-                                    {line}
-                                  </p>
-                                ))}
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-end">
-                            <NumericInput
-                              step="0.01"
-                              min="0"
-                              placeholder="0.00"
-                              className="text-end font-mono w-32 ms-auto"
-                              value={bulkBonusAmounts[emp.id] || ""}
-                              onChange={(e) => setBulkBonusAmounts((prev) => ({ ...prev, [emp.id]: e.target.value }))}
-                              aria-label={t("payroll.bonusAmountFor", {
-                                firstName: String(emp.firstName),
-                                lastName: String(emp.lastName),
-                              })}
-                              data-testid={`input-bonus-${emp.id}`}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+                <BulkBonusAmounts
+                  pendingBonuses={pendingBonuses}
+                  bulkBonusBreakdowns={bulkBonusBreakdowns}
+                  bulkBonusAmounts={bulkBonusAmounts}
+                  setBulkBonusAmounts={setBulkBonusAmounts}
+                  employeeStaff={employeeStaff}
+                />
               </div>
             </div>
 
@@ -146,8 +179,9 @@ export function BulkBonusDialog({
                   {formatAmount(Object.values(bulkBonusAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0))}
                 </span>
                 <span className="text-muted-foreground ms-2">
-                  ({Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length}{" "}
-                  {t("payroll.employees")}
+                  {t("payroll.employeeCount", {
+                    count: Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length,
+                  })}
                 </span>
               </div>
               <div className="flex gap-2">
@@ -173,17 +207,5 @@ export function BulkBonusDialog({
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-function EmployeeLabelTableHeader() {
-  const { t } = useModuleTranslation(payrollCatalog);
-  return (
-    <TableHeader className="sticky top-0 bg-background">
-      <TableRow>
-        <TableHead>{t("payroll.employeeLabel")}</TableHead>
-        <TableHead className="text-end w-40">{t("payroll.bonusAmount")}</TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }

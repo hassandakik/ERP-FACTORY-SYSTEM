@@ -9,6 +9,7 @@ import { Account, Transaction } from "../accounts/accountTypes";
 import type { GroupOption } from "./useAccountsLegacyModel";
 import { useAccountsLegacyStatementSharing } from "./useAccountsLegacyStatementSharing";
 import { needsParentGroups, useAccountsListQuery } from "./useAccountsListQuery";
+import { accountsText } from "@/i18n/catalog/accounts";
 
 export function useAccountsLegacyStatementModel() {
   const {
@@ -102,16 +103,14 @@ export function useAccountsLegacyStatementModel() {
   const statementKeyEnabled = Boolean(d.selectedAccount);
   const accountStatementBaseKey = useMemo(
     () =>
-      statementKeyEnabled
-        ? [
-            "account-statement",
-            statementKeyCompanyId,
-            statementKeyAccountType,
-            statementKeyAccountId,
-            statementKeyFromDate,
-            statementKeyToDate,
-          ]
-        : ["account-statement", "disabled"],
+      buildAccountStatementBaseKey({
+        statementKeyEnabled,
+        statementKeyCompanyId,
+        statementKeyAccountType,
+        statementKeyAccountId,
+        statementKeyFromDate,
+        statementKeyToDate,
+      }),
     [
       statementKeyEnabled,
       statementKeyCompanyId,
@@ -149,7 +148,7 @@ export function useAccountsLegacyStatementModel() {
     initialPageParam: null as string | null,
     queryFn: async (context): Promise<AccountStatementChunk<Transaction>> => {
       const { pageParam, signal } = context;
-      if (!d.selectedAccount) throw new Error("Account selection is required");
+      if (!d.selectedAccount) throw new Error(accountsText("accounts.accountSelectionIsRequired"));
       if (d.selectedAccount.type !== "factoryWorker") {
         return fetchAccountStatementChunk<Transaction>(accountStatementUrl, pageParam, signal);
       }
@@ -209,18 +208,7 @@ export function useAccountsLegacyStatementModel() {
     void fetchNextStatementPage();
   }, [statementHasNextPage, statementFetchingNextPage, transactionsQueryIsError, fetchNextStatementPage]);
 
-  const statementCompletion = useMemo(() => {
-    const pages = statementPages?.pages ?? [];
-    const first = pages[0];
-    if (!first) return { data: undefined, error: null as Error | null };
-    try {
-      const completion = completeAccountStatement(pages);
-      if (!completion.complete) return { data: undefined, error: null as Error | null };
-      return { data: { ...first, transactions: completion.transactions }, error: null as Error | null };
-    } catch (error) {
-      return { data: undefined, error: error instanceof Error ? error : new Error("Invalid account statement") };
-    }
-  }, [statementPages?.pages]);
+  const statementCompletion = useMemo(() => completedStatement(statementPages?.pages ?? []), [statementPages?.pages]);
   const rawTransactionData = statementCompletion.data;
 
   useEffect(() => {
@@ -266,4 +254,47 @@ export function useAccountsLegacyStatementModel() {
     refetchTransactions,
     rawTransactionData,
   };
+}
+
+function buildAccountStatementBaseKey({
+  statementKeyEnabled,
+  statementKeyCompanyId,
+  statementKeyAccountType,
+  statementKeyAccountId,
+  statementKeyFromDate,
+  statementKeyToDate,
+}: {
+  statementKeyEnabled: boolean;
+  statementKeyCompanyId: number | undefined;
+  statementKeyAccountType: string | undefined;
+  statementKeyAccountId: number | undefined;
+  statementKeyFromDate: string | null;
+  statementKeyToDate: string | null;
+}): (string | number | null | undefined)[] {
+  return statementKeyEnabled
+    ? [
+        "account-statement",
+        statementKeyCompanyId,
+        statementKeyAccountType,
+        statementKeyAccountId,
+        statementKeyFromDate,
+        statementKeyToDate,
+      ]
+    : ["account-statement", "disabled"];
+}
+
+/** The statement once all its pages arrived; until then neither rows nor an error. */
+function completedStatement(pages: AccountStatementChunk<Transaction>[]) {
+  const first = pages[0];
+  if (!first) return { data: undefined, error: null as Error | null };
+  try {
+    const completion = completeAccountStatement(pages);
+    if (!completion.complete) return { data: undefined, error: null as Error | null };
+    return { data: { ...first, transactions: completion.transactions }, error: null as Error | null };
+  } catch (error) {
+    return {
+      data: undefined,
+      error: error instanceof Error ? error : new Error(accountsText("accounts.invalidAccountStatement")),
+    };
+  }
 }

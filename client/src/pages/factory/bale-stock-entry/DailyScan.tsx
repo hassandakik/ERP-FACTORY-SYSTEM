@@ -9,8 +9,11 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state
 import { DailyScanContent } from "./DailyScanContent";
 import { DailyScanFeedback } from "./DailyScanFeedback";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export default function DailyScan() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const {
     refetch,
     isError,
@@ -64,36 +67,24 @@ export default function DailyScan() {
           value={scanInput}
           onChange={(e) => setScanInput(e.target.value)}
           onKeyDown={voidAsync((e) => e.key === "Enter" && handleScan())}
-          placeholder="Scan bale ref code / barcode…"
+          placeholder={t("factory-production.scanBaleRefCode")}
           className="daily-scan-input font-mono"
           data-testid="input-daily-scan-ref"
           disabled={scanning}
         />
         <MobileBarcodeScanner onScan={(code) => void handleScan(code)} disabled={scanning} />
-        <Button
-          className="daily-scan-submit"
-          onClick={() => void handleScan()}
-          disabled={scanning || !scanInput.trim()}
-          data-testid="button-daily-scan-submit"
-        >
-          {scanning ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <>
-              <ScanLine className="h-4 w-4 me-1" />
-              Scan
-            </>
-          )}
-        </Button>
+        <ScanButton handleScan={handleScan} scanning={scanning} scanInput={scanInput} />
       </div>
 
       {/* ── Body ── */}
       {isLoading ? (
         <LoadingState />
       ) : isError && !dayBalesData ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("factory-production.tryAgain")} />
       ) : totalBales === 0 ? (
-        <EmptyState title={`No bales produced on ${formatDisplay(selectedDate)}`} />
+        <EmptyState
+          title={t("factory-production.noBalesProducedOn", { selectedDate: String(formatDisplay(selectedDate)) })}
+        />
       ) : (
         <DailyScanContent
           allDone={allDone}
@@ -113,5 +104,34 @@ export default function DailyScan() {
       {/* ── Scan feedback panel (bottom-right) ── */}
       {lastScan && <DailyScanFeedback lastScan={lastScan} onDismiss={() => setLastScan(null)} />}
     </div>
+  );
+}
+
+function ScanButton({
+  handleScan,
+  scanning,
+  scanInput,
+}: {
+  handleScan: ReturnType<typeof useDailyScanState>["handleScan"];
+  scanning: ReturnType<typeof useDailyScanState>["scanning"];
+  scanInput: ReturnType<typeof useDailyScanState>["scanInput"];
+}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <Button
+      className="daily-scan-submit"
+      onClick={() => void handleScan()}
+      disabled={scanning || !scanInput.trim()}
+      data-testid="button-daily-scan-submit"
+    >
+      {scanning ? (
+        <Loader2 className="h-4 w-4 animate-spin" />
+      ) : (
+        <>
+          <ScanLine className="h-4 w-4 me-1" />
+          {t("factory-production.scan")}
+        </>
+      )}
+    </Button>
   );
 }

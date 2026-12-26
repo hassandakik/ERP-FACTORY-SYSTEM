@@ -1,17 +1,22 @@
 // Extracted from ./IntercompanyRequests.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type ICRequest } from "./IntercompanyRequestActions";
 import { API } from "@/lib/api/endpoints";
+import { intercompanyText as text } from "@/i18n/catalog/intercompany";
+import { doneToast } from "@/lib/errorToast";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface LedgerAccount {
   id: number;
   name: string;
   companyId: number;
 }
+
+const approvedToast = (voucherNumber?: string) =>
+  doneToast(text("intercompany.approved"), text("intercompany.mirrorVoucherCreatedIn", { voucherNumber }));
 
 export function useIntercompanyRequestsData() {
   const { toast } = useToast();
@@ -33,7 +38,7 @@ export function useIntercompanyRequestsData() {
     queryKey: ["/api/intercompany-requests", statusFilter],
     queryFn: async () => {
       const r = await fetch(`/api/intercompany-requests?status=${statusFilter}`, { credentials: "include" });
-      if (!r.ok) throw new Error("Failed to load");
+      if (!r.ok) throw new Error(text("intercompany.failedToLoad"));
       return r.json();
     },
   });
@@ -69,14 +74,14 @@ export function useIntercompanyRequestsData() {
     },
     onSuccess: async (response) => {
       const data = (await response.json()) as { voucherNumber?: string };
-      toast({ title: "Approved", description: `Mirror voucher ${data.voucherNumber} created in destination company.` });
+      toast(approvedToast(data.voucherNumber));
       void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"] });
       setApproveDialogRequest(null);
       setSelectedAccountId("");
       setApproveDescription("");
     },
-    onError: saveErrorToast(toast, { title: "Approval failed" }),
+    onError: saveErrorToast(toast, { title: text("intercompany.approvalFailed") }),
   });
 
   const dismissMutation = useMutation({
@@ -84,13 +89,13 @@ export function useIntercompanyRequestsData() {
       return apiRequest("POST", `/api/intercompany-requests/${id}/dismiss`, { note });
     },
     onSuccess: () => {
-      toast({ title: "Dismissed" });
+      toast({ title: text("intercompany.dismissed") });
       void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"] });
       setDismissDialogRequest(null);
       setDismissNote("");
     },
-    onError: saveErrorToast(toast, { title: "Dismiss failed" }),
+    onError: saveErrorToast(toast, { title: text("intercompany.dismissFailed") }),
   });
 
   function handleApprove() {

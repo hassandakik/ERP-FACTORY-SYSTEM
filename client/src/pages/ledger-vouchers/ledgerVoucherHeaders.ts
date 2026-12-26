@@ -2,11 +2,22 @@ import type { HeaderKind } from "@shared/columnHeaderConditions";
 import type { ColumnValues } from "@shared/loadedColumnHeaders";
 import { isInternalHistoricalSupplierRoutineRow } from "@shared/internalHistoricalSupplierRoutineRow";
 import type { LedgerVouchersData } from "./LedgerVouchersHelpers";
+import { voucherListsText } from "@/i18n/catalog/voucher-lists";
 
-type LedgerLine = LedgerVouchersData["vouchers"][number];
+export type LedgerLine = LedgerVouchersData["vouchers"][number];
 export const ledgerVoucherFields = ["date", "kind", "particulars"] as const;
 type Field = (typeof ledgerVoucherFields)[number];
-export const ledgerVoucherLabels: Record<Field, string> = { date: "Date", kind: "Type", particulars: "Particulars" };
+export const ledgerVoucherLabels: Record<Field, string> = {
+  get date() {
+    return voucherListsText("voucher-lists.date");
+  },
+  get kind() {
+    return voucherListsText("voucher-lists.type");
+  },
+  get particulars() {
+    return voucherListsText("voucher-lists.particulars");
+  },
+};
 export const ledgerVoucherKinds: Record<Field, HeaderKind> = { date: "date", kind: "text", particulars: "text" };
 export const ledgerVoucherValues: ColumnValues<LedgerLine, Field> = {
   date: (row) => row.date || null,
@@ -42,7 +53,7 @@ export function readLedgerVoucherPeriod(
         row.date > scope.endDate
     )
   ) {
-    throw new Error("The server did not return the complete ledger period for this account.");
+    throw new Error(voucherListsText("voucher-lists.theServerDidNot"));
   }
   return report;
 }

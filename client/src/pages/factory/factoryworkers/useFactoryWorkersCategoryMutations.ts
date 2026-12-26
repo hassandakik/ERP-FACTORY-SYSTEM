@@ -1,24 +1,27 @@
 // Extracted from ./useFactoryWorkersRosterModel.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { useFactoryWorkersRosterState } from "./useFactoryWorkersRosterState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryWorkersCategoryMutations({
   setCategoryDialogOpen,
   toast,
   recordChanges,
 }: Pick<ReturnType<typeof useFactoryWorkersRosterState>, "setCategoryDialogOpen" | "toast" | "recordChanges">) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const createCatMutation = useMutation({
     mutationFn: (data: { name: string; workerIds: number[] }) =>
       factoryApiRequest("POST", "/api/factory/worker-categories", data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       setCategoryDialogOpen(false);
-      toast({ title: "Category created" });
+      toast({ title: t("factory-staff.categoryCreated") });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
   });
 
   const updateCatMutation = useMutation({
@@ -32,9 +35,9 @@ export function useFactoryWorkersCategoryMutations({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       setCategoryDialogOpen(false);
-      toast({ title: "Category updated" });
+      toast({ title: t("factory-staff.categoryUpdated") });
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.updateFailed") }),
   });
 
   const deleteCatMutation = useMutation({
@@ -44,9 +47,9 @@ export function useFactoryWorkersCategoryMutations({
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
-      toast({ title: "Category deleted" });
+      toast({ title: t("factory-staff.categoryDeleted") });
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.deleteFailed") }),
   });
   return { createCatMutation, updateCatMutation, deleteCatMutation };
 }

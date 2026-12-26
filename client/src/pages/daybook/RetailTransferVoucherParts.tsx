@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import type { RetailPosItem } from "@/pages/pos/retailPosTypes";
 import type { RetailTransferDocument, TransferItem } from "./useRetailTransferVoucher";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { daybookCatalog } from "@/i18n/catalog/daybook";
+import { daybookText, daybookCatalog } from "@/i18n/catalog/daybook";
 
 type SetLines = Dispatch<SetStateAction<TransferItem[]>>;
 
@@ -22,7 +22,8 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
 /** Route, status and total units of a transfer. */
 export function TransferSummary({ data, items }: { data: RetailTransferDocument; items: TransferItem[] }) {
   const { t } = useModuleTranslation(daybookCatalog);
-  const status = data.status === "otw" ? "In transit" : data.status === "received" ? "Received" : data.status;
+  const status =
+    data.status === "otw" ? t("daybook.inTransit") : data.status === "received" ? t("daybook.received") : data.status;
   return (
     <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm">
       <Fact label={t("daybook.from")} value={data.fromLocationName} />
@@ -66,7 +67,7 @@ export function TransferLineList({
           {canChangeItems ? (
             <>
               <NumericInput
-                aria-label={"Quantity for " + item.name + " " + item.barcode}
+                aria-label={daybookText("daybook.quantityForNameBarcode", { name: item.name, barcode: item.barcode })}
                 min="0.000001"
                 step="any"
                 className="w-20 sm:w-24"
@@ -78,7 +79,7 @@ export function TransferLineList({
                 variant="ghost"
                 size="icon"
                 disabled={disabled}
-                aria-label={"Remove " + item.name}
+                aria-label={daybookText("daybook.removeName", { name: item.name })}
                 onClick={() => setLines((current) => current.filter((line) => line.variantId !== item.variantId))}
               >
                 <Trash2 className="h-4 w-4 text-destructive" />

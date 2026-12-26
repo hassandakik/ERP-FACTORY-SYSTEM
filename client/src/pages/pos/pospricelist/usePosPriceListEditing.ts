@@ -8,7 +8,7 @@ import { usePosPriceListDataModel } from "./usePosPriceListDataModel";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 const usePosTranslation = () => useModuleTranslation(posCatalog);
 
 export type ImportPreviewRow = {
@@ -251,7 +251,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     } catch (err) {
       pd.toast({
         title: t("pos.usePosPriceListEditing.couldNotReadFile"),
-        description: getErrorDetails(err).optionalMessage || "Make sure it is a valid .xlsx file.",
+        description: getErrorDetails(err).optionalMessage || posText("pos.makeSureItIs"),
         variant: "destructive",
       });
     }
@@ -271,7 +271,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
       const data = await res.json();
       pd.toast({
         title: t("pos.usePosPriceListEditing.priceListUploaded"),
-        description: data.message || `Updated ${importPreview.length} items.`,
+        description: data.message || posText("pos.updatedItems", { count: String(importPreview.length) }),
       });
       setImportDialogOpen(false);
       setImportPreview([]);
@@ -280,7 +280,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     } catch (err) {
       pd.toast({
         title: t("pos.usePosPriceListEditing.uploadFailed"),
-        description: getErrorDetails(err).message || "Something went wrong.",
+        description: getErrorDetails(err).message || posText("pos.somethingWentWrong"),
         variant: "destructive",
       });
     } finally {

@@ -1,5 +1,4 @@
 // Extracted from ./AccountGroups.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -9,6 +8,9 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
 import type { LedgerAccount } from "@shared/schema";
 import { API } from "@/lib/api/endpoints";
+import { accountsText as text } from "@/i18n/catalog/accounts";
+import { doneToast } from "@/lib/errorToast";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useLegacyAccountGroupsState() {
   const isErp = useAppMode() === "erp";
@@ -93,7 +95,7 @@ export function useLegacyAccountGroupsState() {
   // --- Mutations ---
   const createGroupMutation = useMutation({
     mutationFn: async ({ name, accountType }: { name: string; accountType: string }) => {
-      if (!selectedCompany?.id) throw new Error("No company selected");
+      if (!selectedCompany?.id) throw new Error(text("accounts.noCompanySelected"));
       const res = await accountsApi.createLedgerAccount({
         name,
         accountType,
@@ -108,14 +110,14 @@ export function useLegacyAccountGroupsState() {
       setNewGroupName("");
       setNewGroupType("");
       setSelectedGroupId(data.id);
-      toast({ title: "Group created", description: `"${data.name}" is ready — add accounts to it.` });
+      toast(doneToast(text("accounts.groupCreated"), text("accounts.isReadyAddAccounts", { name: data.name })));
     },
-    onError: saveErrorToast(toast, { title: "Failed to create group" }),
+    onError: saveErrorToast(toast, { title: text("accounts.failedToCreateGroup") }),
   });
 
   const renameMutation = useMutation({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
-      if (!selectedGroup) throw new Error("No group selected");
+      if (!selectedGroup) throw new Error(text("accounts.noGroupSelected"));
       return accountsApi.updateLedgerAccount(id, {
         id,
         name,
@@ -127,9 +129,9 @@ export function useLegacyAccountGroupsState() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       setRenameOpen(false);
-      toast({ title: "Group renamed" });
+      toast({ title: text("accounts.groupRenamed") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to rename" }),
+    onError: saveErrorToast(toast, { title: text("accounts.failedToRename") }),
   });
 
   const assignMutation = useMutation({
@@ -140,18 +142,18 @@ export function useLegacyAccountGroupsState() {
       setAddAccountsOpen(false);
       setSelectedToAdd(new Set());
       setAccountSearch("");
-      toast({ title: "Accounts added to group" });
+      toast({ title: text("accounts.accountsAddedToGroup") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to assign accounts" }),
+    onError: saveErrorToast(toast, { title: text("accounts.failedToAssignAccounts") }),
   });
 
   const removeMutation = useMutation({
     mutationFn: async (accountId: number) => accountsApi.bulkAssignParent([accountId], null),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      toast({ title: "Account removed from group" });
+      toast({ title: text("accounts.accountRemovedFromGroup") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to remove account" }),
+    onError: saveErrorToast(toast, { title: text("accounts.failedToRemoveAccount") }),
   });
 
   // Dissolve = unlink all children + remove Group subType so it disappears from the groups list
@@ -178,9 +180,9 @@ export function useLegacyAccountGroupsState() {
       await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       setDissolveConfirmId(null);
       setSelectedGroupId(null);
-      toast({ title: "Group dissolved", description: "All accounts have been unlinked." });
+      toast(doneToast(text("accounts.groupDissolved"), text("accounts.allAccountsHaveBeen")));
     },
-    onError: saveErrorToast(toast, { title: "Failed to dissolve group" }),
+    onError: saveErrorToast(toast, { title: text("accounts.failedToDissolveGroup") }),
   });
 
   const handleCreateGroup = () => {

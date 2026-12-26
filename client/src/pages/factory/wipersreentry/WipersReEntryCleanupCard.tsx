@@ -11,6 +11,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatLabelNum } from "@/lib/labelHtml";
 import { useWipersReEntryState } from "./useWipersReEntryState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function WipersReEntryCleanupCard({
   balesLoading,
@@ -42,33 +44,33 @@ export function WipersReEntryCleanupCard({
   | "toggleCleanupSelect"
   | "toggleSelectAll"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const renderAlertTriangle = () =>
     cleanupSelectedIds.size > 0 && (
       <div className="border rounded-md p-4 space-y-3 bg-destructive/5">
         <p className="text-sm font-medium text-destructive flex items-center gap-2">
           <AlertTriangle className="h-4 w-4" />
-          Removing {cleanupSelectedIds.size} bale{cleanupSelectedIds.size !== 1 ? "s" : ""} — supervisor authorization
-          required
+          {tNode("factory-raw.removingBalesSupervisorAuthori", { count: cleanupSelectedIds.size })}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <Label htmlFor="sup-user">Supervisor Username</Label>
+            <Label htmlFor="sup-user">{t("factory-raw.supervisorUsername")}</Label>
             <Input
               id="sup-user"
               value={supervisorUsername}
               onChange={(e) => setSupervisorUsername(e.target.value)}
-              placeholder="Username"
+              placeholder={t("factory-raw.username")}
               data-testid="input-supervisor-username"
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="sup-pass">Supervisor Password</Label>
+            <Label htmlFor="sup-pass">{t("factory-raw.supervisorPassword")}</Label>
             <Input
               id="sup-pass"
               type="password"
               value={supervisorPassword}
               onChange={(e) => setSupervisorPassword(e.target.value)}
-              placeholder="Password"
+              placeholder={t("factory-raw.password")}
               data-testid="input-supervisor-password"
             />
           </div>
@@ -81,8 +83,8 @@ export function WipersReEntryCleanupCard({
         >
           <Trash2 className="h-4 w-4 me-2" />
           {cleanupMutation.isPending
-            ? "Removing..."
-            : `Remove ${cleanupSelectedIds.size} Bale${cleanupSelectedIds.size !== 1 ? "s" : ""}`}
+            ? t("factory-raw.removing")
+            : t("factory-raw.removeBales", { count: cleanupSelectedIds.size, size: String(cleanupSelectedIds.size) })}
         </Button>
       </div>
     );
@@ -92,41 +94,40 @@ export function WipersReEntryCleanupCard({
         <CardTitle className="text-base flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <Trash2 className="h-4 w-4 text-destructive" />
-            Current Wipers Stock Cleanup
-            {currentWipersBales.length > 0 && <Badge variant="secondary">{currentWipersBales.length} bales</Badge>}
+            {t("factory-raw.currentWipersStockCleanup")}
+            {currentWipersBales.length > 0 && (
+              <Badge variant="secondary">{tNode("factory-raw.bales2", { count: currentWipersBales.length })}</Badge>
+            )}
           </span>
           {cleanupOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </CardTitle>
       </CardHeader>
       {cleanupOpen && (
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Use this panel to remove current wipers / garbage bales before re-entering with the new date. Supervisor
-            credentials are required.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("factory-raw.useThisPanelTo")}</p>
           {balesLoading ? (
             <Skeleton className="h-32 w-full" />
           ) : currentWipersBales.length === 0 ? (
             <div className="py-6 text-center text-muted-foreground text-sm">
-              No wipers / garbage bales currently in stock
+              {t("factory-raw.noWipersGarbageBales")}
             </div>
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div className="flex gap-3">
-                  <span>{currentWipersBales.length} bales</span>
-                  <span>{formatLabelNum(cleanupTotalKg)} kg total</span>
+                  <span>{tNode("factory-raw.bales2", { count: currentWipersBales.length })}</span>
+                  <span>{tNode("factory-raw.kgTotal", { cleanupTotalKg: formatLabelNum(cleanupTotalKg) })}</span>
                 </div>
                 <Button variant="ghost" size="sm" onClick={toggleSelectAll} data-testid="button-select-all-cleanup">
                   {cleanupSelectedIds.size === currentWipersBales.length ? (
                     <>
                       <CheckSquare className="h-4 w-4 me-1" />
-                      Deselect All
+                      {t("factory-raw.deselectAll")}
                     </>
                   ) : (
                     <>
                       <Square className="h-4 w-4 me-1" />
-                      Select All
+                      {t("factory-raw.selectAll2")}
                     </>
                   )}
                 </Button>
@@ -146,7 +147,7 @@ export function WipersReEntryCleanupCard({
                           <div className="flex items-center justify-center">
                             <Checkbox
                               checked={cleanupSelectedIds.has(bale.id)}
-                              aria-label={`Select ${bale.referenceNumber}`}
+                              aria-label={t("factory-raw.select5", { referenceNumber: String(bale.referenceNumber) })}
                             />
                           </div>
                         </TableCell>
@@ -190,13 +191,14 @@ export function WipersReEntryEntrySettings({
   | "setSelectedLocationId"
   | "workers"
 >) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <Card>
       <EntrySettingsHeader />
       <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="space-y-1">
           <Label htmlFor="entry-date">
-            Entry Date <span className="text-destructive">*</span>
+            {t("factory-raw.entryDate")} <span className="text-destructive">*</span>
           </Label>
           <Input
             id="entry-date"
@@ -205,15 +207,15 @@ export function WipersReEntryEntrySettings({
             onChange={(e) => setEntryDate(e.target.value)}
             data-testid="input-entry-date"
           />
-          <p className="text-xs text-muted-foreground">Bales will be recorded under this date</p>
+          <p className="text-xs text-muted-foreground">{t("factory-raw.balesWillBeRecorded2")}</p>
         </div>
         <div className="space-y-1">
           <Label htmlFor="location">
-            Warehouse Location <span className="text-destructive">*</span>
+            {t("factory-raw.warehouseLocation")} <span className="text-destructive">*</span>
           </Label>
           <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
             <SelectTrigger id="location" data-testid="select-location">
-              <SelectValue placeholder="Select location..." />
+              <SelectValue placeholder={t("factory-raw.selectLocation")} />
             </SelectTrigger>
             <SelectContent>
               {activeLocations.map((l) => (
@@ -225,7 +227,7 @@ export function WipersReEntryEntrySettings({
           </Select>
         </div>
         <div className="space-y-1">
-          <Label>Default Worker (optional)</Label>
+          <Label>{t("factory-raw.defaultWorkerOptional")}</Label>
           <Select
             value=""
             onValueChange={(workerId) => {
@@ -233,11 +235,11 @@ export function WipersReEntryEntrySettings({
               setCart((prev) => prev.map((i) => ({ ...i, finalizedBy: id })));
             }}
           >
-            <SelectTrigger aria-label="Default Worker (optional)" data-testid="select-default-worker">
-              <SelectValue placeholder="Apply worker to all rows..." />
+            <SelectTrigger aria-label={t("factory-raw.defaultWorkerOptional")} data-testid="select-default-worker">
+              <SelectValue placeholder={t("factory-raw.applyWorkerToAll")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">— None —</SelectItem>
+              <SelectItem value="none">{t("factory-raw.none2")}</SelectItem>
               {workers.map((w) => (
                 <SelectItem key={w.id} value={w.id.toString()}>
                   {w.fullName || w.name}
@@ -252,27 +254,29 @@ export function WipersReEntryEntrySettings({
 }
 
 function CleanupTableHeader() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <TableHeader className="sticky top-0 z-30 bg-background">
       <TableRow>
         <TableHead className="w-10">
-          <span className="sr-only">Select</span>
+          <span className="sr-only">{t("factory-raw.select")}</span>
         </TableHead>
-        <TableHead>Reference</TableHead>
-        <TableHead>Product</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead className="text-end">Weight (kg)</TableHead>
+        <TableHead>{t("factory-raw.reference")}</TableHead>
+        <TableHead>{t("factory-raw.product")}</TableHead>
+        <TableHead>{t("factory-raw.status")}</TableHead>
+        <TableHead className="text-end">{t("factory-raw.weightKg")}</TableHead>
       </TableRow>
     </TableHeader>
   );
 }
 
 function EntrySettingsHeader() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <CardHeader className="pb-3">
       <CardTitle className="text-base flex items-center gap-2">
         <CalendarDays className="h-4 w-4" />
-        Entry Settings
+        {t("factory-raw.entrySettings")}
       </CardTitle>
     </CardHeader>
   );

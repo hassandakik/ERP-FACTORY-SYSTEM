@@ -1,14 +1,14 @@
 // Extracted from ./SpContainerDetailView.tsx
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ViewUsdCell, ViewUsdText } from "@/components/ViewUsd";
+import { DataTable } from "@/components/ui/data-table";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { formatNumber } from "@/lib/format/numbers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
-import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { FilterNoMatchesMessage } from "@/pages/stock-ledger/columnFilterParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
+import { containerDetailPageCatalog, containerDetailPageText } from "@/i18n/catalog/container-detail-page";
 
 type SpLine = SpContainerDetail["lines"][number];
 
@@ -19,7 +19,14 @@ type SpLine = SpContainerDetail["lines"][number];
  */
 const spLineColumns = defineLoadedTableColumns(
   ["item", "qty"] as const,
-  { item: "Item Name", qty: "Qty" },
+  {
+    get item() {
+      return containerDetailPageText("container-detail-page.itemName");
+    },
+    get qty() {
+      return containerDetailPageText("container-detail-page.qty");
+    },
+  },
   { item: "text", qty: "number" },
   {
     item: (line: SpLine) => (line.description || line.articleCode || "").trim() || null,
@@ -46,8 +53,10 @@ export function SpContainerDetailItemsTable({
     spLineColumns,
     `sp-container-lines:${selectedCompany?.id ?? "none"}:${spc.id}`,
     "sp-container-lines",
-    "Container item column filters"
+    t("container-detail-page.containerItemColumnFilters")
   );
+  const lineRate = (line: SpLine) => parseFloat(line.unitRateUsd ?? "0") * discountFactor;
+  const lineTotal = (line: SpLine) => parseFloat(line.qty ?? "0") * lineRate(line);
   return (
     <div className="space-y-2">
       {rules.controls}
@@ -61,60 +70,43 @@ export function SpContainerDetailItemsTable({
           </span>
           <ViewUsdText className="tabular-nums" value={baseCostAfterDiscount} />
         </div>
-        <Table mobileLayout="cards">
-          <ItemNameTableHeader />
-          <TableBody>
-            {rules.filteredRows.map((line) => {
-              const qty = parseFloat(line.qty ?? "0");
-              const rate = parseFloat(line.unitRateUsd ?? "0") * discountFactor;
-              const total = qty * rate;
-              return (
-                <TableRow key={line.id} data-testid={"row-sp-line-" + line.id}>
-                  <TableCell className={total < 0 ? "text-destructive-soft-foreground font-medium" : ""}>
-                    {line.description || line.articleCode}
-                  </TableCell>
-                  <TableCell className="text-end tabular-nums">
-                    {formatNumber(qty, { maximumFractionDigits: 3 })}
-                  </TableCell>
-                  <ViewUsdCell
-                    className={"text-end tabular-nums " + (rate < 0 ? "text-destructive-soft-foreground" : "")}
-                    value={rate}
-                    precision={4}
-                  />
-                  <ViewUsdCell
-                    className={
-                      "text-end tabular-nums font-semibold " + (total < 0 ? "text-destructive-soft-foreground" : "")
-                    }
-                    value={total}
-                  />
-                </TableRow>
-              );
-            })}
-            {rules.noMatches && <NoMatches colSpan={4} />}
-            {spc.lines.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="text-center py-6 text-muted-foreground">
-                  {t("container-detail-page.noLineItems")}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+        <DataTable
+          rows={rules.filteredRows}
+          rowKey={(line) => line.id}
+          rowProps={(line) => ({ "data-testid": "row-sp-line-" + line.id })}
+          emptyMessage={rules.noMatches ? <FilterNoMatchesMessage /> : t("container-detail-page.noLineItems")}
+          columns={[
+            {
+              id: "itemName",
+              header: t("container-detail-page.itemName"),
+              className: (line) => (lineTotal(line) < 0 ? "text-destructive-soft-foreground font-medium" : ""),
+              cell: (line) => line.description || line.articleCode,
+            },
+            {
+              id: "qty",
+              header: t("container-detail-page.qty"),
+              align: "end",
+              className: "tabular-nums",
+              cell: (line) => formatNumber(parseFloat(line.qty ?? "0"), { maximumFractionDigits: 3 }),
+            },
+            {
+              id: "rate",
+              header: t("container-detail-page.rate"),
+              align: "end",
+              className: (line) => "tabular-nums " + (lineRate(line) < 0 ? "text-destructive-soft-foreground" : ""),
+              cell: (line) => <ViewUsd value={lineRate(line)} precision={4} />,
+            },
+            {
+              id: "total",
+              header: t("container-detail-page.total"),
+              align: "end",
+              className: (line) =>
+                "tabular-nums font-semibold " + (lineTotal(line) < 0 ? "text-destructive-soft-foreground" : ""),
+              cell: (line) => <ViewUsd value={lineTotal(line)} />,
+            },
+          ]}
+        />
       </div>
     </div>
-  );
-}
-
-function ItemNameTableHeader() {
-  const { t } = useModuleTranslation(containerDetailPageCatalog);
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>{t("container-detail-page.itemName")}</TableHead>
-        <TableHead className="text-end">{t("container-detail-page.qty")}</TableHead>
-        <TableHead className="text-end">{t("container-detail-page.rate")}</TableHead>
-        <TableHead className="text-end">{t("container-detail-page.total")}</TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }

@@ -1,5 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchReport.tsx to keep that module under the source-size cap.
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, RefreshCw } from "lucide-react";
@@ -14,6 +14,8 @@ import { exportFileName } from "@/lib/exportFile";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 const excelMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -29,12 +31,13 @@ async function getReport(url: string): Promise<Report> {
   const response = await fetch(url, { credentials: "include", cache: "no-store" });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw Error(data?.message || "Unable to load the dispatch report");
+    throw Error(data?.message || factoryLoadingText("factory-loading.unableToLoadThe"));
   }
   return response.json() as Promise<Report>;
 }
 
 export function useFactoryLoadingDispatchReportState() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { orderId: idText, dispatchId: dispatchText } = useParams<{ orderId: string; dispatchId?: string }>();
   const orderId = Number(idText);
   const dispatchId = dispatchText ? Number(dispatchText) : null;
@@ -67,58 +70,34 @@ export function useFactoryLoadingDispatchReportState() {
   });
   const report = query.data;
   const summary = report?.comparison.summary;
-  const recordLabel = report?.trip ? "Dispatch " + tripNumber(report.trip.dispatchNumber) : "All Truck Trips";
+  const recordLabel = report?.trip
+    ? t("factory-loading.dispatch2", { tripNumber: String(tripNumber(report.trip.dispatchNumber)) })
+    : t("factory-loading.allTruckTrips");
   const back = "/factory/sales/loading/dispatch/" + orderId + (dispatchId !== null ? "/" + dispatchId : "");
   const lines = useMemo(
     () => [
-      ["Expected", qty(summary?.expectedBales)],
-      ["Verified", qty(summary?.verifiedBales)],
-      ["Matched", qty(summary?.matchedBales)],
-      ["Missing", qty(summary?.missingBales)],
-      ["Unexpected", qty(summary?.unexpectedBales)],
-      ["Wrong Truck", qty(summary?.crossTripMisplacedBales)],
-      ["Duplicates", qty(summary?.duplicateBales)],
-      ["Verified KG", kg(summary?.verifiedWeightKg)],
+      [t("factory-loading.expected2"), qty(summary?.expectedBales)],
+      [t("factory-loading.verified"), qty(summary?.verifiedBales)],
+      [t("factory-loading.matched"), qty(summary?.matchedBales)],
+      [t("factory-loading.missing"), qty(summary?.missingBales)],
+      [t("factory-loading.unexpected"), qty(summary?.unexpectedBales)],
+      [t("factory-loading.wrongTruck"), qty(summary?.crossTripMisplacedBales)],
+      [t("factory-loading.duplicates"), qty(summary?.duplicateBales)],
+      [t("factory-loading.verifiedKg"), kg(summary?.verifiedWeightKg)],
     ],
-    [summary]
+    [summary, t]
   );
 
-  const downloadExcel = async () => {
-    if (!report || downloading) return;
-    setDownloading(true);
-    try {
-      const resource = reportPath + ".xlsx" + suffix;
-      const response = await fetch(resource, { credentials: "include", cache: "no-store" });
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        throw Error(data?.message || "Unable to export dispatch Excel workbook");
-      }
-      const blob = await response.blob();
-      if (blob.size === 0) throw Error("Excel export returned an empty file");
-      const filename = exportFileName(
-        [
-          "factory dispatch",
-          report.loading.containerNumber || "loading " + orderId,
-          report.trip ? "trip " + report.trip.dispatchNumber : "all trips",
-          report.closure ? "closure " + report.closure.revision : "live",
-        ].join(" "),
-        "xlsx"
-      );
-      downloadBlob(new Blob([blob], { type: excelMime }), filename);
-      toast({
-        title: "Dispatch report exported",
-        description: "Excel workbook includes manifests, article comparisons and discrepancies.",
-      });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Export unavailable",
-        variant: "destructive",
-      });
-    } finally {
-      setDownloading(false);
-    }
-  };
+  const downloadExcel = createDownloadExcel({
+    report,
+    downloading,
+    setDownloading,
+    reportPath,
+    suffix,
+    t,
+    orderId,
+    toast,
+  });
   return {
     back,
     closureValid,
@@ -149,18 +128,23 @@ export function FactoryLoadingDispatchReportSection({
   ReturnType<typeof useFactoryLoadingDispatchReportState>,
   "back" | "dispatchId" | "downloadExcel" | "downloading" | "navigate" | "query" | "report"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div className="dispatch-print-hide flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-3 dark:border-slate-700">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={() => navigate(back)}>
-          <ArrowLeft className="me-1.5 h-4 w-4 rtl:-scale-x-100" /> Back to{" "}
-          {dispatchId === null ? "dispatches" : "trip"}
+          <ArrowLeft className="me-1.5 h-4 w-4 rtl:-scale-x-100" />{" "}
+          {tNode("factory-loading.backTo", {
+            value: dispatchId === null ? t("factory-loading.dispatches") : t("factory-loading.trip4"),
+          })}
         </Button>
-        <Badge variant="outline">{report?.source === "CLOSURE" ? "Historical / Frozen" : "Live report"}</Badge>
+        <Badge variant="outline">
+          {report?.source === "CLOSURE" ? t("factory-loading.historicalFrozen") : t("factory-loading.liveReport")}
+        </Badge>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching || !report}>
-          <RefreshCw className="me-1.5 h-4 w-4" /> Refresh
+          <RefreshCw className="me-1.5 h-4 w-4" /> {t("factory-loading.refresh")}
         </Button>
         <ExportButton
           size="sm"
@@ -212,4 +196,61 @@ export function FactoryLoadingDispatchReportPrintStyles() {
         }
       `}</style>
   );
+}
+
+function createDownloadExcel({
+  report,
+  downloading,
+  setDownloading,
+  reportPath,
+  suffix,
+  t,
+  orderId,
+  toast,
+}: {
+  report: Report | undefined;
+  downloading: boolean;
+  setDownloading: Dispatch<SetStateAction<boolean>>;
+  reportPath: string;
+  suffix: string;
+  t: typeof factoryLoadingText;
+  orderId: number;
+  toast: ReturnType<typeof useToast>["toast"];
+}) {
+  return async () => {
+    if (!report || downloading) return;
+    setDownloading(true);
+    try {
+      const resource = reportPath + ".xlsx" + suffix;
+      const response = await fetch(resource, { credentials: "include", cache: "no-store" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw Error(data?.message || t("factory-loading.unableToExportDispatch"));
+      }
+      const blob = await response.blob();
+      if (blob.size === 0) throw Error(t("factory-loading.excelExportReturnedAn"));
+      const filename = exportFileName(
+        [
+          "factory dispatch",
+          report.loading.containerNumber || "loading " + orderId,
+          report.trip ? "trip " + report.trip.dispatchNumber : "all trips",
+          report.closure ? "closure " + report.closure.revision : "live",
+        ].join(" "),
+        "xlsx"
+      );
+      downloadBlob(new Blob([blob], { type: excelMime }), filename);
+      toast({
+        title: t("factory-loading.dispatchReportExported"),
+        description: t("factory-loading.excelWorkbookIncludesManifests"),
+      });
+    } catch (error) {
+      toast({
+        title: t("factory-loading.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-loading.exportUnavailable"),
+        variant: "destructive",
+      });
+    } finally {
+      setDownloading(false);
+    }
+  };
 }

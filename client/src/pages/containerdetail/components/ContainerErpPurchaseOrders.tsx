@@ -1,5 +1,6 @@
 // Extracted from ./ContainerDetailErpView.tsx
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+
 import { Button } from "@/components/ui/button";
 import { Trash2, Edit } from "lucide-react";
 import { useMemo } from "react";
@@ -9,9 +10,48 @@ import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerD
 import { containerPoItemColumns } from "./containerPoItemColumnHeaders";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containersCatalog } from "@/i18n/catalog/containers";
+import { containersCatalog, ContainersMessage } from "@/i18n/catalog/containers";
 
 type ErpPurchaseOrder = ContainerErpView["alphabetizedPos"][number];
+
+const ITEM_NAME_COLUMN: DataTableColumn<ErpPurchaseOrder["items"][number]> = {
+  id: "itemName",
+  header: <ContainersMessage k="containers.itemName" />,
+  className: "font-medium py-2",
+  cell: (item) => item.itemName,
+};
+
+/** One item of a purchase order on a phone. */
+function PurchaseOrderItemCard({
+  m,
+  v,
+  item,
+}: {
+  m: ContainerDetailErpViewModel;
+  v: ContainerErpView;
+  item: ErpPurchaseOrder["items"][number];
+}) {
+  const { t } = useModuleTranslation(containersCatalog);
+  return (
+    <div className="px-4 py-3 text-sm" data-testid={`row-item-${item.id}`}>
+      <p className="font-medium mb-1.5">{item.itemName}</p>
+      <div className="grid grid-cols-2 gap-2 text-muted-foreground text-xs min-[400px]:grid-cols-3">
+        <div>
+          <span className="block">{t("containers.qty")}</span>
+          <span className="font-mono font-medium text-foreground">{v.fmtQty(item.quantity)}</span>
+        </div>
+        <div>
+          <span className="block">{t("containers.rate")}</span>
+          <span className="font-mono font-medium text-foreground">{m.formatAmount(item.rate)}</span>
+        </div>
+        <div>
+          <span className="block">{t("containers.total")}</span>
+          <span className="font-mono font-semibold text-foreground">{m.formatAmount(item.lineTotal)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function PurchaseOrderActions({
   m,
@@ -66,7 +106,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
     containerPoItemColumns,
     `container-po-items:${selectedCompany?.id ?? "none"}:${v.container.id}`,
     "container-po-items",
-    "Container item column filters"
+    t("containers.containerItemColumnFilters")
   );
   const shownItems = new Set(rules.filteredRows.map((row) => row.item));
   // Without rules every PO stays, including one with no lines.
@@ -107,49 +147,41 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
 
               {/* Items table — desktop */}
               <div className="hidden md:block">
-                <Table mobileLayout="cards">
-                  <ItemNameTableHeader />
-                  <TableBody>
-                    {po.items.map((item) => (
-                      <TableRow key={item.id} data-testid={`row-item-${item.id}`} className="text-sm">
-                        <TableCell className="font-medium py-2">{item.itemName}</TableCell>
-                        <TableCell className="text-end tabular-nums py-2 text-muted-foreground">
-                          {v.fmtQty(item.quantity)}
-                        </TableCell>
-                        <TableCell className="text-end tabular-nums py-2 text-muted-foreground">
-                          {m.formatAmount(item.rate)}
-                        </TableCell>
-                        <TableCell className="text-end tabular-nums py-2 font-semibold">
-                          {m.formatAmount(item.lineTotal)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <DataTable
+                  columns={[
+                    ITEM_NAME_COLUMN,
+                    {
+                      id: "qty",
+                      header: t("containers.qty"),
+                      numeric: true,
+                      className: "py-2 text-muted-foreground",
+                      cell: (item) => v.fmtQty(item.quantity),
+                    },
+                    {
+                      id: "rate",
+                      header: t("containers.rate"),
+                      numeric: true,
+                      className: "py-2 text-muted-foreground",
+                      cell: (item) => m.formatAmount(item.rate),
+                    },
+                    {
+                      id: "total",
+                      header: t("containers.total"),
+                      numeric: true,
+                      className: "py-2 font-semibold",
+                      cell: (item) => m.formatAmount(item.lineTotal),
+                    },
+                  ]}
+                  rows={po.items}
+                  rowKey={(item) => item.id}
+                  rowProps={(item) => ({ "data-testid": `row-item-${item.id}`, className: "text-sm" })}
+                />
               </div>
 
               {/* Items — mobile */}
               <div className="md:hidden divide-y">
                 {po.items.map((item) => (
-                  <div key={item.id} className="px-4 py-3 text-sm" data-testid={`row-item-${item.id}`}>
-                    <p className="font-medium mb-1.5">{item.itemName}</p>
-                    <div className="grid grid-cols-2 gap-2 text-muted-foreground text-xs min-[400px]:grid-cols-3">
-                      <div>
-                        <span className="block">{t("containers.qty")}</span>
-                        <span className="font-mono font-medium text-foreground">{v.fmtQty(item.quantity)}</span>
-                      </div>
-                      <div>
-                        <span className="block">{t("containers.rate")}</span>
-                        <span className="font-mono font-medium text-foreground">{m.formatAmount(item.rate)}</span>
-                      </div>
-                      <div>
-                        <span className="block">{t("containers.total")}</span>
-                        <span className="font-mono font-semibold text-foreground">
-                          {m.formatAmount(item.lineTotal)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  <PurchaseOrderItemCard key={item.id} m={m} v={v} item={item} />
                 ))}
               </div>
             </div>
@@ -157,27 +189,5 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
         </div>
       )}
     </>
-  );
-}
-
-function ItemNameTableHeader() {
-  const { t } = useModuleTranslation(containersCatalog);
-  return (
-    <TableHeader>
-      <TableRow className="hover:bg-transparent">
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          {t("containers.itemName")}
-        </TableHead>
-        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          {t("containers.qty")}
-        </TableHead>
-        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          {t("containers.rate")}
-        </TableHead>
-        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          {t("containers.total")}
-        </TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }

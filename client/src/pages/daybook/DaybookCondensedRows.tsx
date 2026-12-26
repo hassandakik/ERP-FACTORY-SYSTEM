@@ -95,12 +95,13 @@ function CondensedOffloadRow({
   row: Extract<DaybookRow, { _type: "offload" }>;
   ctx: CondensedRowContext;
 }) {
+  const { t: mt } = useModuleTranslation(daybookCatalog);
   const o = row.data;
   const desc = [
     o.containerNumber,
     ...(ctx.offloadAlphabetical ? [ctx.formatDisplayDate(parseISO(o.offloadedAt.slice(0, 10)))] : []),
     o.locationName,
-    o.suspended ? "Suspended" : null,
+    o.suspended ? mt("daybook.suspended") : null,
   ]
     .filter(Boolean)
     .join(" — ");

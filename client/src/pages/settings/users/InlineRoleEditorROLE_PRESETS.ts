@@ -1,5 +1,6 @@
 // Extracted from ./InlineRoleEditor.tsx to keep that module under the source-size cap.
 import type { Company, UserCompanyRole } from "@shared/schema";
+import { settingsUsersText } from "@/i18n/catalog/settings-users";
 
 export const ROLE_OPTIONS = ["Admin", "Owner", "Manager", "POS", "Normal User", "View Only", "ERP Tester"];
 
@@ -17,21 +18,66 @@ export interface RolePreset {
 
 export const ROLE_PRESETS: Record<string, RolePreset[]> = {
   Manager: [
-    { label: "No backdating", values: { daybookEditDays: 0, canSellNegativeStock: false, canDeleteRecords: false } },
-    { label: "Standard", values: { daybookEditDays: 3, canSellNegativeStock: false, canDeleteRecords: true } },
-    { label: "Power", values: { daybookEditDays: 30, canSellNegativeStock: true, canDeleteRecords: true } },
+    {
+      get label() {
+        return settingsUsersText("settings-users.noBackdating");
+      },
+      values: { daybookEditDays: 0, canSellNegativeStock: false, canDeleteRecords: false },
+    },
+    {
+      get label() {
+        return settingsUsersText("settings-users.standard");
+      },
+      values: { daybookEditDays: 3, canSellNegativeStock: false, canDeleteRecords: true },
+    },
+    {
+      get label() {
+        return settingsUsersText("settings-users.power");
+      },
+      values: { daybookEditDays: 30, canSellNegativeStock: true, canDeleteRecords: true },
+    },
   ],
   Owner: [
-    { label: "Standard", values: { daybookEditDays: 7 } },
-    { label: "Unrestricted", values: { daybookEditDays: 365 } },
+    {
+      get label() {
+        return settingsUsersText("settings-users.standard");
+      },
+      values: { daybookEditDays: 7 },
+    },
+    {
+      get label() {
+        return settingsUsersText("settings-users.unrestricted");
+      },
+      values: { daybookEditDays: 365 },
+    },
   ],
   "Normal User": [
-    { label: "Today only", values: { daybookEditDays: 0 } },
-    { label: "Standard", values: { daybookEditDays: 3 } },
+    {
+      get label() {
+        return settingsUsersText("settings-users.todayOnly");
+      },
+      values: { daybookEditDays: 0 },
+    },
+    {
+      get label() {
+        return settingsUsersText("settings-users.standard");
+      },
+      values: { daybookEditDays: 3 },
+    },
   ],
   POS: [
-    { label: "Standard Cashier", values: { daybookEditDays: 0, canSellNegativeStock: false } },
-    { label: "Senior Cashier", values: { daybookEditDays: 1, canSellNegativeStock: true } },
+    {
+      get label() {
+        return settingsUsersText("settings-users.standardCashier");
+      },
+      values: { daybookEditDays: 0, canSellNegativeStock: false },
+    },
+    {
+      get label() {
+        return settingsUsersText("settings-users.seniorCashier");
+      },
+      values: { daybookEditDays: 1, canSellNegativeStock: true },
+    },
   ],
 };
 

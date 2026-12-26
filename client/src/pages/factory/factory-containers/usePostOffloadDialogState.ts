@@ -3,7 +3,10 @@ import type { HistoryRow, PostOffloadDialogProps } from "./postoffloaddialog/typ
 import { usePostOffloadChargeState } from "./usePostOffloadChargeState";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }: PostOffloadDialogProps) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const postOffloadChargeState = usePostOffloadChargeState(container);
   const {
     toast,
@@ -33,8 +36,6 @@ export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }
     setEditLegacyRate,
     undoCharge,
     setUndoCharge,
-    undoLegacyRate,
-    setUndoLegacyRate,
     undoResult,
     setUndoResult,
     undoDate,
@@ -84,7 +85,7 @@ export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }
       expectedVersion: number;
       legacyBaselineRate?: number;
     } = {
-      description: editDesc || "Post-offload charge",
+      description: editDesc || t("factory-containers.postOffloadCharge"),
       amount: editAmount,
       currencyCode: editCcy,
       ledgerAccountId: editLedgerId ? parseInt(editLedgerId) : null,
@@ -95,7 +96,7 @@ export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }
 
     wrapAdminAction(
       () => editMutation.mutate({ containerId: container.id, chargeId: editingCharge.id, body }),
-      "Edit Post-Offload Charge"
+      t("factory-containers.editPostOffloadCharge")
     );
   };
 
@@ -104,8 +105,8 @@ export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }
     const rate = parseFloat(editLegacyRate);
     if (!rate || rate <= 0) {
       toast({
-        title: "Enter supplier rate",
-        description: "Provide the supplier locked rate immediately before this charge.",
+        title: t("factory-containers.enterSupplierRate"),
+        description: t("factory-containers.provideTheSupplierLocked"),
         variant: "destructive",
       });
       return;
@@ -118,30 +119,22 @@ export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }
           legacyBaselineRate: rate,
           expectedVersion: editingCharge.version,
         }),
-      "Legacy Rebuild — Supplier Rate"
+      t("factory-containers.legacyRebuildSupplierRate")
     );
   };
 
-  const handleConfirmUndo = () => {
+  const handleConfirmUndo = (values: { legacyRate: string; undoDate: string }) => {
     if (!container || !undoCharge) return;
     const isLegacy = undoCharge.supplierLockedRateBefore === null;
-    if (isLegacy && !undoLegacyRate) {
-      toast({
-        title: "Enter baseline rate",
-        description: "Provide the supplier locked rate before this charge to undo it.",
-        variant: "destructive",
-      });
-      return;
-    }
     const body: { undoDate: string; expectedVersion: number; legacyBaselineRate?: number } = {
-      undoDate,
+      undoDate: values.undoDate,
       expectedVersion: undoCharge.version,
     };
-    if (isLegacy && undoLegacyRate) body.legacyBaselineRate = parseFloat(undoLegacyRate);
+    if (isLegacy) body.legacyBaselineRate = parseFloat(values.legacyRate);
 
     wrapAdminAction(
       () => undoMutation.mutate({ containerId: container.id, chargeId: undoCharge.id, body }),
-      "Undo Post-Offload Charge"
+      t("factory-containers.undoPostOffloadCharge")
     );
   };
   return {
@@ -182,13 +175,11 @@ export function usePostOffloadDialogState({ container, ledgerAccounts, onClose }
     setTxDate,
     setUndoCharge,
     setUndoDate,
-    setUndoLegacyRate,
     setUndoResult,
     startEdit,
     txDate,
     undoCharge,
     undoDate,
-    undoLegacyRate,
     undoMutation,
     undoResult,
     undoneCharges,

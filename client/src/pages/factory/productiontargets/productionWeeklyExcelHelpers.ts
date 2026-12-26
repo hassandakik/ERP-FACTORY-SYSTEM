@@ -1,6 +1,7 @@
 // Extracted from ./productionWeeklyExcel.ts
 import type ExcelJS from "exceljs";
 import { INK, WHITE } from "./buildWeeklyProductionData";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 const PALE = "FFF1F5F9";
 
@@ -33,7 +34,7 @@ export function appendBody(
   }
   if (statusColumn) {
     const cell = row.getCell(statusColumn);
-    if (cell.value === "Open / live") {
+    if (cell.value === factoryProductionText("factory-production.openLive")) {
       cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: RED } };
     }
   }

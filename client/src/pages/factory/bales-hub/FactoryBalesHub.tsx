@@ -17,6 +17,8 @@ import { FactoryHubAccessState, isFactoryHubAccessReady } from "../FactoryHubAcc
 import "./balesExplorerModern.css";
 import "./balesExplorerTableAndToolbar.css";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 type BalesTab = "history" | "barcode" | "products" | "customer-loading";
 
@@ -71,6 +73,7 @@ export default function FactoryBalesHub() {
 }
 
 function FactoryBalesTabs({ visibleTabs }: { visibleTabs: readonly BalesTab[] }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const [activeTab, setActiveTab] = useHubQueryState<BalesTab>({
     key: "tab",
     allowedValues: visibleTabs,
@@ -93,37 +96,32 @@ function FactoryBalesTabs({ visibleTabs }: { visibleTabs: readonly BalesTab[] })
       >
         {/* Shared page-header grammar (accent bar, icon, subtitle) like the other hubs and the ERP pages. */}
         <div className="bales-explorer-hero shrink-0 px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-2">
-          <PageHeader
-            title="Bales"
-            subtitle="Bale history, barcode lookup, products and customer loading"
-            icon={<Package className="h-5 w-5" />}
-            showBackButton={false}
-          />
+          <Bales2PageHeader />
         </div>
         <div className="bales-explorer-nav flex min-w-0 shrink-0 items-center gap-2 px-4 pb-3">
-          <TabsList className="min-w-0 flex-1" aria-label="Bale explorer sections">
+          <TabsList className="min-w-0 flex-1" aria-label={t("factory-stock.baleExplorerSections")}>
             {show("history") && (
               <TabsTrigger value="history" data-testid="tab-bales-history">
                 <Package className="h-4 w-4" aria-hidden="true" />
-                Bales
+                {t("factory-stock.bales2")}
               </TabsTrigger>
             )}
             {show("barcode") && (
               <TabsTrigger value="barcode" data-testid="tab-barcode-lookup">
                 <ScanBarcode className="h-4 w-4" aria-hidden="true" />
-                Barcode Lookup
+                {t("factory-stock.barcodeLookup")}
               </TabsTrigger>
             )}
             {show("products") && (
               <TabsTrigger value="products" data-testid="tab-bale-products">
                 <Boxes className="h-4 w-4" aria-hidden="true" />
-                Bale Products
+                {t("factory-stock.baleProducts")}
               </TabsTrigger>
             )}
             {show("customer-loading") && (
               <TabsTrigger value="customer-loading" data-testid="tab-customer-loading">
                 <Truck className="h-4 w-4" aria-hidden="true" />
-                Customer Loading
+                {t("factory-stock.customerLoading")}
               </TabsTrigger>
             )}
           </TabsList>
@@ -157,3 +155,14 @@ function FactoryBalesTabs({ visibleTabs }: { visibleTabs: readonly BalesTab[] })
   );
 }
 
+function Bales2PageHeader() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <PageHeader
+      title={t("factory-stock.bales2")}
+      subtitle={t("factory-stock.baleHistoryBarcodeLookup")}
+      icon={<Package className="h-5 w-5" />}
+      showBackButton={false}
+    />
+  );
+}

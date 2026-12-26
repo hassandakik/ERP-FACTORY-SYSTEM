@@ -1,5 +1,5 @@
 // Extracted from ./useFactoryDaybookModel.ts
-import type { ClientErrorLike } from "@/lib/clientError";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -9,8 +9,12 @@ import { FACTORY_DAYBOOK_STATE_KEY, loadFactoryDaybookState, saveFactoryDaybookS
 import { factoryDaybookExportActions } from "./factoryDaybookExportActions";
 import { useFactoryDaybookFiltersModel } from "./useFactoryDaybookFiltersModel";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryDaybookActions(transactionsActive: boolean) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const fd = useFactoryDaybookFiltersModel(transactionsActive);
 
   const clearFilters = () => {
@@ -105,23 +109,20 @@ export function useFactoryDaybookActions(transactionsActive: boolean) {
   const { handleExportToExcel, handleExportDetailedToExcel } = factoryDaybookExportActions(fd);
 
   // ── Mutations ─────────────────────────────────────────────────────────────
-  const editMutation = useMutation({
+  const editMutation = useSaveAction({
     mutationFn: async ({ entryId, data }: { entryId: number; data: unknown }) => {
       const res = await factoryApiRequest("PUT", `/api/factory/daybook/${entryId}`, data);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      fd.setEditEntry(null);
-      fd.toast({ title: "Entry updated", description: "Description synced to source record." });
-    },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      fd.toast({ title: "Update failed", description: e.message, variant: "destructive" });
-    },
+    invalidate: [
+      [API.factory.daybook.path],
+      [API.accounts.all.path],
+      ["/api/factory/vouchers"],
+      [API.vouchers.root.path],
+    ],
+    success: { title: t("factory-books.entryUpdated"), description: t("factory-books.descriptionSyncedToSource") },
+    onSaved: () => fd.setEditEntry(null),
+    errorTitle: t("factory-books.updateFailed"),
   });
 
   const voidMutation = useMutation({
@@ -147,13 +148,10 @@ export function useFactoryDaybookActions(transactionsActive: boolean) {
       fd.toast(
         result.fxPaymentCancelled
           ? { title: "FX payment deleted", description: "EUR restored; USD posting and FX gain/loss reversed." }
-          : { title: "Voucher voided", description: "All accounting entries have been reversed." }
+          : { title: t("factory-books.voucherVoided"), description: t("factory-books.allAccountingEntriesHave") }
       );
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      fd.toast({ title: "Void failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(fd.toast, { title: t("factory-books.voidFailed") }),
   });
   return { fd, clearFilters, handleExportToExcel, handleExportDetailedToExcel, editMutation, voidMutation };
 }

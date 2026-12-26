@@ -18,6 +18,9 @@ import { formatNumber } from "@/lib/formatNumber";
 import { formatNumericValue, profitColor } from "../utils";
 import type { SalesReportBySaleViewProps } from "./SalesReportBySaleViewTypes";
 import { renderTableFooter } from "./salesReportTotals";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog } from "@/i18n/catalog/sales-report";
+import { type VoucherGroup } from "@/pages/salesreportdetail/types";
 
 /** Item name that opens its Stock Query in a new tab when the viewer may open it. */
 function StockQueryItemName({ href, name }: { href: string | null | undefined; name: string }) {
@@ -44,6 +47,7 @@ export function SalesReportBySaleView({
   plFilter,
   formatAmount,
 }: SalesReportBySaleViewProps) {
+  const { t, tNode } = useModuleTranslation(salesReportCatalog);
   const stockFor = useSaleStock(voucherGroups, expandedVouchers, allCompanies);
   return (
     <Card>
@@ -53,16 +57,22 @@ export function SalesReportBySaleView({
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <ExpandHeadCell />
-                <TableHead className="text-end whitespace-nowrap">Qty in Stock</TableHead>
+                <TableHead className="text-end whitespace-nowrap">{t("sales-report.qtyInStock")}</TableHead>
                 <TableHead>{uiLabel("location")}</TableHead>
                 {col("qty") && <TableHead className="text-end">{uiLabel("qty")}</TableHead>}
                 {col("costPrice") && <TableHead className="text-end">{uiLabel("costPrice")}</TableHead>}
-                {col("pricePerBale") && <TableHead className="text-end">Price / Bale</TableHead>}
-                {col("costProfitBale") && <TableHead className="text-end">Cost Profit / Bale</TableHead>}
-                {col("hassanPrice") && <TableHead className="text-end">Hassan's Price</TableHead>}
-                {col("hassanProfitBale") && <TableHead className="text-end">Hassan's Profit / Bale</TableHead>}
-                {col("hassanProfitTotal") && <TableHead className="text-end">Hassan's Profit</TableHead>}
-                {col("costProfitTotal") && <TableHead className="text-end">Cost Profit</TableHead>}
+                {col("pricePerBale") && <TableHead className="text-end">{t("sales-report.priceBale")}</TableHead>}
+                {col("costProfitBale") && (
+                  <TableHead className="text-end">{t("sales-report.costProfitBale")}</TableHead>
+                )}
+                {col("hassanPrice") && <TableHead className="text-end">{t("sales-report.hassanSPrice")}</TableHead>}
+                {col("hassanProfitBale") && (
+                  <TableHead className="text-end">{t("sales-report.hassanSProfitBale")}</TableHead>
+                )}
+                {col("hassanProfitTotal") && (
+                  <TableHead className="text-end">{t("sales-report.hassanSProfit")}</TableHead>
+                )}
+                {col("costProfitTotal") && <TableHead className="text-end">{t("sales-report.costProfit")}</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -207,31 +217,18 @@ export function SalesReportBySaleView({
                           <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                         )}
                         <Badge variant="secondary" className="text-xs font-normal">
-                          {vg.items.length} item{vg.items.length !== 1 ? "s" : ""}
+                          {tNode("sales-report.items2", { count: vg.items.length })}
                         </Badge>
                       </div>
                       <span className="text-xs text-muted-foreground">{vg.locationName}</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-1 text-xs">
-                      <div>
-                        <span className="text-muted-foreground">Qty: </span>
-                        <span className="font-mono">{formatNumber(vg.totalQty)}</span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Price/Bale: </span>
-                        <span className="font-mono">{formatAmount(groupPpb)}</span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Total Sales: </span>
-                        <span className="font-mono">{formatAmount(vg.totalSales)}</span>
-                      </div>
-                    </div>
+                    <VoucherGroupTotals vg={vg} formatAmount={formatAmount} groupPpb={groupPpb} />
                     <div className="flex items-center justify-between gap-2 pt-1 border-t text-xs">
                       <span className={`font-mono font-semibold ${profitColor(vg.configuredProfit)}`}>
-                        Hassan's P/L: {formatAmount(Math.abs(vg.configuredProfit))}
+                        {tNode("sales-report.hassanSPL", { abs: formatAmount(Math.abs(vg.configuredProfit)) })}
                       </span>
                       <span className={`font-mono font-semibold ${profitColor(vg.costProfit)}`}>
-                        Cost P/L: {formatAmount(Math.abs(vg.costProfit))}
+                        {tNode("sales-report.costPL", { abs: formatAmount(Math.abs(vg.costProfit)) })}
                       </span>
                     </div>
                   </CardContent>
@@ -250,11 +247,11 @@ export function SalesReportBySaleView({
                           </div>
                           <div className="grid grid-cols-2 gap-1 mt-1">
                             <div>
-                              <span className="text-muted-foreground">Qty in Stock </span>
+                              <span className="text-muted-foreground">{t("sales-report.qtyInStock")} </span>
                               <span className="font-mono">{stockFor(item)}</span>
                             </div>
                             <div>
-                              <span className="text-muted-foreground">Qty: </span>
+                              <span className="text-muted-foreground">{t("sales-report.qty2")} </span>
                               <span className="font-mono">{formatNumericValue(item.quantity)}</span>
                             </div>
                             <div>
@@ -262,22 +259,24 @@ export function SalesReportBySaleView({
                               <span className="font-mono">{formatAmount(ppb)}</span>
                             </div>
                             <div>
-                              <span className="text-muted-foreground">Sales: </span>
+                              <span className="text-muted-foreground">{t("sales-report.sales")} </span>
                               <span className="font-mono">{formatAmount(item.totalSales)}</span>
                             </div>
                             <div>
-                              <span className="text-muted-foreground">H. Price: </span>
+                              <span className="text-muted-foreground">{t("sales-report.hPrice")} </span>
                               <span className="font-mono">{formatAmount(item.configuredSellingPrice)}</span>
                             </div>
                             <div className={`font-mono ${profitColor(item.configuredProfit)}`}>
-                              Hassan's: {formatAmount(Math.abs(item.configuredProfit))}
+                              {tNode("sales-report.hassanS", { abs: formatAmount(Math.abs(item.configuredProfit)) })}
                             </div>
                             <div>
-                              <span className="text-muted-foreground">Cost Price: </span>
+                              <span className="text-muted-foreground">{t("sales-report.costPrice2")} </span>
                               <span className="font-mono">{formatAmount(item.costPrice)}</span>
                             </div>
                             <div className={`font-mono ${profitColor(parseFloat(item.costProfit))}`}>
-                              Cost P/L: {formatAmount(Math.abs(parseFloat(item.costProfit)))}
+                              {tNode("sales-report.costPL", {
+                                abs: formatAmount(Math.abs(parseFloat(item.costProfit))),
+                              })}
                             </div>
                           </div>
                         </div>
@@ -291,5 +290,33 @@ export function SalesReportBySaleView({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function VoucherGroupTotals({
+  vg,
+  formatAmount,
+  groupPpb,
+}: {
+  vg: VoucherGroup;
+  formatAmount: (amount: number | string | null | undefined) => string;
+  groupPpb: number;
+}) {
+  const { t } = useModuleTranslation(salesReportCatalog);
+  return (
+    <div className="grid grid-cols-2 gap-1 text-xs">
+      <div>
+        <span className="text-muted-foreground">{t("sales-report.qty2")} </span>
+        <span className="font-mono">{formatNumber(vg.totalQty)}</span>
+      </div>
+      <div>
+        <span className="text-muted-foreground">Price/Bale: </span>
+        <span className="font-mono">{formatAmount(groupPpb)}</span>
+      </div>
+      <div>
+        <span className="text-muted-foreground">{t("sales-report.totalSales2")} </span>
+        <span className="font-mono">{formatAmount(vg.totalSales)}</span>
+      </div>
+    </div>
   );
 }

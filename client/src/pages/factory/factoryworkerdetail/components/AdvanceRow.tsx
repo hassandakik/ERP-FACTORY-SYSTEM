@@ -9,8 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { AdvanceRowProps, CashAccount } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, formatDate, fmt }: AdvanceRowProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { data: cashAccounts } = useQuery<CashAccount[]>({
     queryKey: ["/api/factory/cash-accounts"],
     enabled: isExpanded,
@@ -28,11 +31,7 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
 
   const { data: repayments } = useQuery<AdvanceRepaymentRow[]>({
     queryKey: ["/api/factory/advances", adv.id, "repayments"],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/advances/${adv.id}/repayments`, { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
-    },
+    queryFn: createQueryFn({ adv }),
     enabled: isExpanded,
   });
 
@@ -56,7 +55,7 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
           <Button
             size="icon"
             variant="ghost"
-            aria-label="Repayment history"
+            aria-label={t("factory-staff.repaymentHistory2")}
             aria-expanded={isExpanded}
             onClick={onToggleExpand}
             data-testid={`button-expand-advance-${adv.id}`}
@@ -77,7 +76,7 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
             }
             data-testid={`badge-advance-type-${adv.id}`}
           >
-            {isLoan ? "Loan" : "Salary Ded."}
+            {isLoan ? t("factory-staff.loan") : t("factory-staff.salaryDed2")}
           </Badge>
         </TableCell>
         <TableCell>
@@ -89,14 +88,14 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
                 : "border-warning text-warning-soft-foreground"
             }
           >
-            {adv.fullyPaid ? "Paid" : "Outstanding"}
+            {adv.fullyPaid ? t("factory-staff.paid") : t("factory-staff.outstanding")}
           </Badge>
         </TableCell>
         <TableCell className="text-sm text-muted-foreground">{adv.notes || "\u2014"}</TableCell>
         <TableCell>
           {onRepay && !adv.fullyPaid && Number(adv.remainingBalance) > 0 && (
             <Button size="sm" variant="outline" onClick={onRepay} data-testid={`button-repay-advance-${adv.id}`}>
-              <RotateCcw className="h-3 w-3 me-1" /> Repay
+              <RotateCcw className="h-3 w-3 me-1" /> {t("factory-staff.repay")}
             </Button>
           )}
         </TableCell>
@@ -104,18 +103,18 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
       {isExpanded && (
         <TableRow>
           <TableCell colSpan={8} className="bg-muted/30 p-3">
-            <div className="text-xs font-medium text-muted-foreground mb-2">Repayment History</div>
+            <div className="text-xs font-medium text-muted-foreground mb-2">{t("factory-staff.repaymentHistory")}</div>
             {repaymentsWithRunningBalance.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No repayments recorded yet</p>
+              <p className="text-xs text-muted-foreground">{t("factory-staff.noRepaymentsRecordedYet")}</p>
             ) : (
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
-                    <TableHead className="text-xs">Date</TableHead>
-                    <TableHead className="text-xs text-end">Amount</TableHead>
-                    <TableHead className="text-xs">Cash Account</TableHead>
-                    {isLoan && <TableHead className="text-xs text-end">Balance After</TableHead>}
-                    <TableHead className="text-xs">Notes</TableHead>
+                    <TableHead className="text-xs">{t("factory-staff.date2")}</TableHead>
+                    <TableHead className="text-xs text-end">{t("factory-staff.amount")}</TableHead>
+                    <TableHead className="text-xs">{t("factory-staff.cashAccount")}</TableHead>
+                    {isLoan && <TableHead className="text-xs text-end">{t("factory-staff.balanceAfter")}</TableHead>}
+                    <TableHead className="text-xs">{t("factory-staff.notes")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -138,4 +137,12 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
       )}
     </>
   );
+}
+
+function createQueryFn({ adv }: { adv: AdvanceRowProps["adv"] }) {
+  return async () => {
+    const res = await fetch(`/api/factory/advances/${adv.id}/repayments`, { credentials: "include" });
+    if (!res.ok) return [];
+    return res.json();
+  };
 }

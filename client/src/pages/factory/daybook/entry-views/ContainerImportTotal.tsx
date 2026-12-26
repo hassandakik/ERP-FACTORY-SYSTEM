@@ -1,6 +1,8 @@
 import { formatMoneyDisplay, formatUsd } from "@/lib/moneyDisplay";
 import { formatProjectedUsd, type UsdReportProjection } from "@/lib/usdReportProjection";
 import type { resolveContainerImportTotals } from "./containerImportAmounts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export function ContainerImportTotal({
   totals,
@@ -9,6 +11,7 @@ export function ContainerImportTotal({
   totals: ReturnType<typeof resolveContainerImportTotals>;
   projection: UsdReportProjection;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const { currencyCode, native, bookedUsd } = totals;
   return (
     <>
@@ -20,11 +23,13 @@ export function ContainerImportTotal({
       )}
       {projection.currencyCode !== "USD" && projection.currencyCode !== currencyCode && bookedUsd !== null && (
         <div className="text-xs text-muted-foreground font-normal">
-          View equivalent: {formatProjectedUsd(projection, bookedUsd, 0, 2)}
+          {tNode("factory-books.viewEquivalent", { projection: formatProjectedUsd(projection, bookedUsd, 0, 2) })}
         </div>
       )}
       {currencyCode !== "USD" && bookedUsd === null && (
-        <div className="text-xs text-muted-foreground font-normal">Historical USD amount unavailable</div>
+        <div className="text-xs text-muted-foreground font-normal">
+          {t("factory-books.historicalUsdAmountUnavailable")}
+        </div>
       )}
     </>
   );

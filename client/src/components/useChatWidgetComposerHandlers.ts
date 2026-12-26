@@ -120,7 +120,7 @@ export function useChatWidgetComposerHandlers({
         credentials: "include",
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.message || "Failed to parse file");
+      if (!resp.ok) throw new Error(data.message || chatText("chat.failedToParseFile"));
       setPoDraft(data as POImportDraft);
     } catch (err) {
       toast(errorToast(chatText("chat.couldNotParseFile"), getErrorDetails(err).message));
@@ -136,16 +136,16 @@ export function useChatWidgetComposerHandlers({
       let submission = resolved;
       const parsed = resolved as { currency?: string; importDate?: string; exchangeRate?: string };
       if (parsed && String(parsed.currency).toUpperCase() === "ZMW") {
-        if (!parsed.importDate) throw new Error("A dated native Kwacha purchase is required.");
+        if (!parsed.importDate) throw new Error(chatText("chat.aDatedNativeKwacha"));
         // Resolve the approved rate at confirmation, never infer a current
         // exchange rate or silently multiply Kwacha as dollars.
         const lookup = await fetch(
           `/api/exchange-rates/latest?fromCurrency=USD&toCurrency=ZMW&asOf=${encodeURIComponent(parsed.importDate)}`,
           { credentials: "include" }
         );
-        if (!lookup.ok) throw new Error("Could not verify the approved USD/ZMW rate.");
+        if (!lookup.ok) throw new Error(chatText("chat.couldNotVerifyThe"));
         const rate = (await lookup.json()) as { rate?: string } | null;
-        if (!rate?.rate) throw new Error("An approved historical USD/ZMW rate is required for this purchase.");
+        if (!rate?.rate) throw new Error(chatText("chat.anApprovedHistoricalUsd"));
         submission = { ...parsed, exchangeRate: rate.rate };
       }
       const resp = await fetch("/api/chatbot/confirm-po-import", {
@@ -155,7 +155,7 @@ export function useChatWidgetComposerHandlers({
         credentials: "include",
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.message || "Import failed");
+      if (!resp.ok) throw new Error(data.message || chatText("chat.importFailed"));
       setPoDraftResult(data as POImportResult);
     } catch (err) {
       setPoDraftError(getErrorDetails(err).message);
@@ -179,7 +179,7 @@ export function useChatWidgetComposerHandlers({
     if (
       hasPendingDrafts &&
       !(await confirmAction({
-        title: "You have a pending action that hasn't been confirmed yet. Clear chat and discard it?",
+        title: chatText("chat.youHaveAPending"),
         tone: "destructive",
       }))
     ) {

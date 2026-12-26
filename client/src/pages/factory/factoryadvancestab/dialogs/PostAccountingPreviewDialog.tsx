@@ -1,3 +1,4 @@
+import type { CashAccount } from "@/pages/factory/factoryadvancestab/types";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
@@ -23,6 +24,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 
 export function PostAccountingPreviewDialog({
   cashAccounts,
@@ -49,6 +52,7 @@ export function PostAccountingPreviewDialog({
   unvoucheredFailed: AdvancesModel["unvoucheredFailed"];
   refetchUnvouchered: AdvancesModel["refetchUnvouchered"];
 }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const fmt = useDisplayUsdFormatter();
   return (
     <Dialog
@@ -60,11 +64,8 @@ export function PostAccountingPreviewDialog({
     >
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Post Accounting for Old Advances — Preview</DialogTitle>
-          <DialogDescription>
-            Creates a Payment voucher (DR Factory Worker Advances / CR Cash) for every advance that has no accounting
-            entry yet. Review what will be posted before confirming.
-          </DialogDescription>
+          <DialogTitle>{t("factory-payroll.postAccountingForOld")}</DialogTitle>
+          <DialogDescription>{t("factory-payroll.createsAPaymentVoucher")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
@@ -77,12 +78,12 @@ export function PostAccountingPreviewDialog({
           {unvoucheredLoading ? (
             <LoadingState className="py-6" />
           ) : unvoucheredFailed ? (
-            <ErrorState onAction={() => void refetchUnvouchered()} actionLabel="Try again" />
+            <ErrorState onAction={() => void refetchUnvouchered()} actionLabel={t("factory-payroll.tryAgain")} />
           ) : !unvouchered?.length ? (
             <EmptyState
               icon={BookOpen}
-              title="No unvouchered advances found"
-              description="All advances already have accounting entries"
+              title={t("factory-payroll.noUnvoucheredAdvancesFound")}
+              description={t("factory-payroll.allAdvancesAlreadyHave")}
               className="py-8"
             />
           ) : (
@@ -91,36 +92,30 @@ export function PostAccountingPreviewDialog({
               const grandTotal = unvouchered.reduce((sum, advance) => sum + parseFloat(advance.amount || "0"), 0);
               const grouped: Record<string, typeof unvouchered> = {};
               for (const adv of unvouchered) {
-                const key = adv.workerName || `Worker #${adv.workerId}`;
+                const key = adv.workerName || factoryPayrollText("factory-payroll.worker3", { id: adv.workerId });
                 if (!grouped[key]) grouped[key] = [];
                 grouped[key].push(adv);
               }
 
               return (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-                    <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
-                      <p className="text-xs text-muted-foreground mb-1">Advances to Post</p>
-                      <p className="font-bold">{unvouchered.length}</p>
-                    </div>
-                    <div className="rounded-md bg-blue-50 dark:bg-blue-900/20 px-3 py-2 text-center">
-                      <p className="text-xs text-muted-foreground mb-1">DR Factory Advances</p>
-                      <p className="font-bold font-mono text-blue-700 dark:text-blue-400">{fmt(grandTotal)}</p>
-                    </div>
-                    <div className="rounded-md bg-warning-soft px-3 py-2 text-center">
-                      <p className="text-xs text-muted-foreground mb-1">
-                        CR {selectedAcct ? selectedAcct.name : "Cash Account"}
-                      </p>
-                      <p className="font-bold font-mono text-warning-soft-foreground">{fmt(grandTotal)}</p>
-                    </div>
-                  </div>
+                  <AdvancesToPostSection
+                    unvouchered={unvouchered}
+                    fmt={fmt}
+                    grandTotal={grandTotal}
+                    selectedAcct={selectedAcct}
+                  />
 
                   <div className="border rounded-md overflow-hidden">
                     <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/20">
-                      <span>Worker / Date</span>
-                      <span className="text-end">Type</span>
-                      <span className="text-end text-blue-600 dark:text-blue-400">DR Advances</span>
-                      <span className="text-end text-warning-soft-foreground">CR {selectedAcct?.name ?? "Cash"}</span>
+                      <span>{t("factory-payroll.workerDate")}</span>
+                      <span className="text-end">{t("factory-payroll.type")}</span>
+                      <span className="text-end text-blue-600 dark:text-blue-400">
+                        {t("factory-payroll.drAdvances")}
+                      </span>
+                      <span className="text-end text-warning-soft-foreground">
+                        CR {selectedAcct?.name ?? t("factory-payroll.cash")}
+                      </span>
                     </div>
                     <div className="divide-y max-h-56 overflow-y-auto">
                       {Object.entries(grouped).map(([workerName, advs]) => (
@@ -139,7 +134,9 @@ export function PostAccountingPreviewDialog({
                             >
                               <span className="text-muted-foreground text-xs">{formatDate(adv.advanceDate)}</span>
                               <Badge variant="outline" className="text-xs">
-                                {adv.repaymentType === "manual_repayment" ? "Loan" : "Salary Ded."}
+                                {adv.repaymentType === "manual_repayment"
+                                  ? t("factory-payroll.loan")
+                                  : t("factory-payroll.salaryDed")}
                               </Badge>
                               <span className="font-mono text-end text-blue-700 dark:text-blue-400">
                                 {fmt(adv.amount)}
@@ -151,7 +148,7 @@ export function PostAccountingPreviewDialog({
                       ))}
                     </div>
                     <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-4 py-2 text-sm font-bold bg-muted/20 border-t">
-                      <span>Total</span>
+                      <span>{t("factory-payroll.total")}</span>
                       <span></span>
                       <span className="font-mono text-end text-blue-700 dark:text-blue-400">{fmt(grandTotal)}</span>
                       <span className="font-mono text-end text-warning-soft-foreground">{fmt(grandTotal)}</span>
@@ -160,7 +157,7 @@ export function PostAccountingPreviewDialog({
 
                   {!postCashAccountId && (
                     <p className="text-xs text-muted-foreground text-center">
-                      Select a cash account above to enable posting.
+                      {t("factory-payroll.selectACashAccount")}
                     </p>
                   )}
                 </div>
@@ -178,7 +175,7 @@ export function PostAccountingPreviewDialog({
             }}
             data-testid="button-cancel-post-accounting"
           >
-            Cancel
+            {t("factory-payroll.cancel")}
           </Button>
           <Button
             onClick={() => {
@@ -191,7 +188,7 @@ export function PostAccountingPreviewDialog({
             {postAccountingMutation.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                Posting…
+                {t("factory-payroll.posting")}
               </>
             ) : (
               `Confirm — Post ${fmt(unvouchered?.reduce((sum, advance) => sum + parseFloat(advance.amount || "0"), 0) ?? 0)} (${unvouchered?.length ?? 0} entries)`
@@ -211,18 +208,51 @@ function CreditAccountField({
   Parameters<typeof PostAccountingPreviewDialog>[0],
   "cashAccounts" | "postCashAccountId" | "setPostCashAccountId"
 >) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="space-y-2">
       <Label>
-        Cash Account to Credit <span className="text-destructive">*</span>
+        {t("factory-payroll.cashAccountToCredit")} <span className="text-destructive">*</span>
       </Label>
       <UnifiedAccountPicker
         options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
         value={postCashAccountId}
         onChange={setPostCashAccountId}
-        placeholder={"Select cash account"}
+        placeholder={t("factory-payroll.selectCashAccount2")}
         testId={"select-post-cash-account"}
       />
+    </div>
+  );
+}
+
+function AdvancesToPostSection({
+  unvouchered,
+  fmt,
+  grandTotal,
+  selectedAcct,
+}: {
+  unvouchered: NonNullable<AdvancesModel["unvouchered"]>;
+  fmt: ReturnType<typeof useDisplayUsdFormatter>;
+  grandTotal: number;
+  selectedAcct: CashAccount | undefined;
+}) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+      <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
+        <p className="text-xs text-muted-foreground mb-1">{t("factory-payroll.advancesToPost")}</p>
+        <p className="font-bold">{unvouchered.length}</p>
+      </div>
+      <div className="rounded-md bg-blue-50 dark:bg-blue-900/20 px-3 py-2 text-center">
+        <p className="text-xs text-muted-foreground mb-1">{t("factory-payroll.drFactoryAdvances")}</p>
+        <p className="font-bold font-mono text-blue-700 dark:text-blue-400">{fmt(grandTotal)}</p>
+      </div>
+      <div className="rounded-md bg-warning-soft px-3 py-2 text-center">
+        <p className="text-xs text-muted-foreground mb-1">
+          CR {selectedAcct ? selectedAcct.name : t("factory-payroll.cashAccount")}
+        </p>
+        <p className="font-bold font-mono text-warning-soft-foreground">{fmt(grandTotal)}</p>
+      </div>
     </div>
   );
 }

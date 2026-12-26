@@ -16,6 +16,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 export type Kind = "approval_group" | "destination";
 export type Delivery = {
@@ -70,6 +72,7 @@ export function useDeliveryReviewForm() {
 type ReviewForm = ReturnType<typeof useDeliveryReviewForm>;
 
 export function useReconcileDelivery(batchId: number, delivery: Delivery, form: ReviewForm, onSaved: () => void) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { toast } = useToast();
   const { action } = form;
   return useMutation({
@@ -94,17 +97,20 @@ export function useReconcileDelivery(batchId: number, delivery: Delivery, form: 
       void queryClient.invalidateQueries({ queryKey: [deliveryReviewBase + "/recent"] });
       void queryClient.invalidateQueries({ queryKey: [deliveryReviewBase + "/requests/" + batchId + "/deliveries"] });
       toast({
-        title: action === "verify_delivered" ? "Delivery manually verified" : "One controlled retry queued",
+        title:
+          action === "verify_delivered"
+            ? t("stock-transfer-order.deliveryManuallyVerified")
+            : t("stock-transfer-order.oneControlledRetryQueued"),
         description:
           action === "authorize_retry"
-            ? "The original approved Excel and recipient are preserved."
-            : "A verification audit was recorded; this does not claim a GREEN API message ID.",
+            ? t("stock-transfer-order.theOriginalApprovedExcel")
+            : t("stock-transfer-order.aVerificationAuditWas"),
       });
       onSaved();
     },
     onError: (error) =>
       toast({
-        title: "Review was not saved",
+        title: t("stock-transfer-order.reviewWasNotSaved"),
         description: getErrorDetails(error).message,
         variant: "destructive",
       }),
@@ -128,6 +134,7 @@ function ReviewCheckbox(props: {
 }
 
 function ReviewActionChoice({ form, canRetry }: { form: ReviewForm; canRetry: boolean }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   return (
     <div className="flex flex-wrap gap-2">
       <Button
@@ -139,7 +146,7 @@ function ReviewActionChoice({ form, canRetry }: { form: ReviewForm; canRetry: bo
           form.setAcknowledged(false);
         }}
       >
-        I found the file
+        {t("stock-transfer-order.iFoundTheFile")}
       </Button>
       <Button
         size="sm"
@@ -150,7 +157,7 @@ function ReviewActionChoice({ form, canRetry }: { form: ReviewForm; canRetry: bo
           form.setCheckedResult(false);
         }}
       >
-        File not found — authorize retry
+        {t("stock-transfer-order.fileNotFoundAuthorize")}
       </Button>
     </div>
   );
@@ -174,42 +181,40 @@ export function DeliveryReviewForm(props: {
   pending: boolean;
   onConfirm: () => void;
 }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { delivery, form } = props;
   const { action } = form;
   return (
     <div className="border-t pt-3 space-y-3">
-      <p className="text-xs text-warning-soft-foreground">
-        An uncertain file may already be in WhatsApp. Check the exact batch, recipient, filename, and provider history
-        before changing its status.
-      </p>
+      <p className="text-xs text-warning-soft-foreground">{t("stock-transfer-order.anUncertainFileMay")}</p>
       <ReviewActionChoice form={form} canRetry={props.canRetry} />
       <ReviewCheckbox id={"sto-chat-" + delivery.id} checked={form.checkedChat} onChange={form.setCheckedChat}>
-        I checked the exact WhatsApp recipient chat and batch filename.
+        {t("stock-transfer-order.iCheckedTheExact")}
       </ReviewCheckbox>
       <ReviewCheckbox
         id={"sto-provider-" + delivery.id}
         checked={form.checkedProvider}
         onChange={form.setCheckedProvider}
       >
-        I checked GREEN API message history for this recipient.
+        {t("stock-transfer-order.iCheckedGreenApi")}
       </ReviewCheckbox>
       <ReviewCheckbox id={"sto-result-" + delivery.id} checked={form.checkedResult} onChange={form.setCheckedResult}>
         {action === "verify_delivered"
-          ? "I verified the exact approved Excel is in this WhatsApp chat."
-          : "I could not find the approved Excel in the recipient chat or provider history."}
+          ? t("stock-transfer-order.iVerifiedTheExact")
+          : t("stock-transfer-order.iCouldNotFind")}
       </ReviewCheckbox>
       {action === "authorize_retry" && (
         <ReviewCheckbox id={"sto-risk-" + delivery.id} checked={form.acknowledged} onChange={form.setAcknowledged}>
-          I understand an earlier send may have succeeded; retrying may produce a duplicate.
+          {t("stock-transfer-order.iUnderstandAnEarlier")}
         </ReviewCheckbox>
       )}
       <div className="space-y-1">
-        <Label>What did you verify? (20–500 characters, saved in audit history)</Label>
+        <Label>{t("stock-transfer-order.whatDidYouVerify")}</Label>
         <Textarea
           rows={3}
           value={form.reason}
           onChange={(event) => form.setReason(event.target.value)}
-          placeholder="Where you checked, what batch/file you looked for, and the result"
+          placeholder={t("stock-transfer-order.whereYouCheckedWhat")}
           data-testid="sto-wa-review-evidence"
         />
       </div>
@@ -221,8 +226,8 @@ export function DeliveryReviewForm(props: {
             await confirmAction({
               title:
                 action === "verify_delivered"
-                  ? "Mark this exact approved Excel as manually verified?"
-                  : "Authorize a possible duplicate WhatsApp upload after review?",
+                  ? t("stock-transfer-order.markThisExactApproved")
+                  : t("stock-transfer-order.authorizeAPossibleDuplicate"),
               tone: action === "authorize_retry" ? "destructive" : "default",
             })
           )
@@ -231,7 +236,9 @@ export function DeliveryReviewForm(props: {
         data-testid="sto-wa-confirm-reconciliation"
       >
         {props.pending && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
-        {action === "verify_delivered" ? "Record manual verification" : "Authorize one retry"}
+        {action === "verify_delivered"
+          ? t("stock-transfer-order.recordManualVerification")
+          : t("stock-transfer-order.authorizeOneRetry")}
       </Button>
     </div>
   );

@@ -85,7 +85,7 @@ function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retai
       USD {(landed / 100).toFixed(2)}
       <small className="block text-muted-foreground">
         {value.cost.toFixed(2)}
-        {value.fallback && " (catalogue*)"} {share < 0 ? "−" : "+"} {(Math.abs(share) / 100).toFixed(2)}
+        {value.fallback && ` ${t("retail.catalogue")}`} {share < 0 ? "−" : "+"} {(Math.abs(share) / 100).toFixed(2)}
       </small>
     </div>
   );

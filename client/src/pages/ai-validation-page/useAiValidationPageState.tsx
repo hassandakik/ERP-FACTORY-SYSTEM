@@ -8,6 +8,8 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { FileSpreadsheet, Upload, X } from "lucide-react";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { aiValidationPageCatalog, aiValidationPageText } from "@/i18n/catalog/ai-validation-page";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -51,12 +53,54 @@ interface ValidationResult {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 export const VALIDATION_TYPES = [
-  { value: "item_code_check", label: "Item Code Check", twoFiles: false, implemented: true },
-  { value: "duplicate_name_check", label: "Duplicate Name Check", twoFiles: false, implemented: true },
-  { value: "statement_compare", label: "Statement Compare", twoFiles: true, implemented: false },
-  { value: "po_compare", label: "PO Compare", twoFiles: true, implemented: false },
-  { value: "amount_total_check", label: "Amount Total Check", twoFiles: false, implemented: false },
-  { value: "currency_conversion_check", label: "Currency Conversion Check", twoFiles: false, implemented: false },
+  {
+    value: "item_code_check",
+    get label() {
+      return aiValidationPageText("ai-validation-page.itemCodeCheck");
+    },
+    twoFiles: false,
+    implemented: true,
+  },
+  {
+    value: "duplicate_name_check",
+    get label() {
+      return aiValidationPageText("ai-validation-page.duplicateNameCheck");
+    },
+    twoFiles: false,
+    implemented: true,
+  },
+  {
+    value: "statement_compare",
+    get label() {
+      return aiValidationPageText("ai-validation-page.statementCompare");
+    },
+    twoFiles: true,
+    implemented: false,
+  },
+  {
+    value: "po_compare",
+    get label() {
+      return aiValidationPageText("ai-validation-page.poCompare");
+    },
+    twoFiles: true,
+    implemented: false,
+  },
+  {
+    value: "amount_total_check",
+    get label() {
+      return aiValidationPageText("ai-validation-page.amountTotalCheck");
+    },
+    twoFiles: false,
+    implemented: false,
+  },
+  {
+    value: "currency_conversion_check",
+    get label() {
+      return aiValidationPageText("ai-validation-page.currencyConversionCheck");
+    },
+    twoFiles: false,
+    implemented: false,
+  },
 ];
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -69,6 +113,7 @@ interface FileDropZoneProps {
 }
 
 export function FileDropZone({ label, file, onFile, testId }: FileDropZoneProps) {
+  const { t: mt } = useModuleTranslation(aiValidationPageCatalog);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -116,7 +161,7 @@ export function FileDropZone({ label, file, onFile, testId }: FileDropZoneProps)
           <FileSpreadsheet className="w-5 h-5 text-primary shrink-0" />
           <span className="text-sm font-medium truncate flex-1">{file.name}</span>
           <Button
-            aria-label="Clear"
+            aria-label={mt("ai-validation-page.clear")}
             size="icon"
             variant="ghost"
             onClick={(e) => {
@@ -132,7 +177,7 @@ export function FileDropZone({ label, file, onFile, testId }: FileDropZoneProps)
         <>
           <Upload className="w-8 h-8 text-muted-foreground" />
           <p className="text-sm font-medium">{label}</p>
-          <p className="text-xs text-muted-foreground">.xlsx, .xls, .csv</p>
+          <p className="text-xs text-muted-foreground">{mt("ai-validation-page.xlsxXlsCsv")}</p>
         </>
       )}
     </div>
@@ -146,6 +191,7 @@ export interface SummaryCardProps {
 }
 
 export function useAiValidationPageState() {
+  const { t: mt } = useModuleTranslation(aiValidationPageCatalog);
   const { toast } = useToast();
   const [file1, setFile1] = useState<File | null>(null);
   const [file2, setFile2] = useState<File | null>(null);
@@ -156,39 +202,11 @@ export function useAiValidationPageState() {
   const needsTwoFiles = selectedType?.twoFiles ?? false;
 
   const runMutation = useMutation({
-    mutationFn: async () => {
-      if (!file1) throw new Error("Please upload a file");
-      if (!validationType) throw new Error("Please select a validation type");
-
-      // Fetch CSRF token before multipart upload
-      const csrfRes = await fetch("/api/csrf-token", { credentials: "include" });
-      const csrfData = await csrfRes.json().catch(() => ({}));
-      const csrfToken = typeof csrfData?.csrfToken === "string" ? csrfData.csrfToken : null;
-
-      const form = new FormData();
-      form.append("file1", file1);
-      if (file2 && needsTwoFiles) form.append("file2", file2);
-      form.append("validationType", validationType);
-
-      const res = await fetch("/api/ai-validation/run", {
-        method: "POST",
-        body: form,
-        credentials: "include",
-        headers: {
-          ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
-        },
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Validation failed" }));
-        throw new Error(err.message || "Validation failed");
-      }
-      return res.json() as Promise<ValidationResult>;
-    },
+    mutationFn: async () => sendValidation(file1, validationType, file2, needsTwoFiles),
     onSuccess: (data) => {
       setResult(data);
     },
-    onError: saveErrorToast(toast, { title: "Validation failed" }),
+    onError: saveErrorToast(toast, { title: mt("ai-validation-page.validationFailed") }),
   });
 
   const downloadCleaned = () => {
@@ -204,32 +222,38 @@ export function useAiValidationPageState() {
     if (!result) return [];
     const s = result.summary;
     const cards: SummaryCardProps[] = [];
-    if (typeof s.totalChecked === "number") cards.push({ label: "Total Rows", value: s.totalChecked });
+    if (typeof s.totalChecked === "number")
+      cards.push({ label: mt("ai-validation-page.totalRows"), value: s.totalChecked });
     const foundVariant = (count: number) => (count > 0 ? "good" : "default");
-    if (typeof s.found === "number") cards.push({ label: "Found", value: s.found, variant: foundVariant(s.found) });
+    if (typeof s.found === "number")
+      cards.push({ label: mt("ai-validation-page.found"), value: s.found, variant: foundVariant(s.found) });
     const missingCard = (count: number): SummaryCardProps => ({
-      label: "Missing",
+      label: mt("ai-validation-page.missing"),
       value: count,
       variant: count > 0 ? "bad" : "good",
     });
     if (typeof s.missing === "number") cards.push(missingCard(s.missing));
     if (typeof s.duplicateInFile === "number")
       cards.push({
-        label: "Duplicates (file)",
+        label: mt("ai-validation-page.duplicatesFile"),
         value: s.duplicateInFile,
         variant: s.duplicateInFile > 0 ? "bad" : "good",
       });
     const addCloseMatches = (count: number) =>
-      cards.push({ label: "Close Matches", value: count, variant: count > 0 ? "warn" : "good" });
+      cards.push({ label: mt("ai-validation-page.closeMatches"), value: count, variant: count > 0 ? "warn" : "good" });
     if (typeof s.closeMatches === "number") addCloseMatches(s.closeMatches);
     if (typeof s.duplicateGroups === "number")
       cards.push({
-        label: "Duplicate Groups",
+        label: mt("ai-validation-page.duplicateGroups"),
         value: s.duplicateGroups,
         variant: s.duplicateGroups > 0 ? "warn" : "good",
       });
     if (typeof s.duplicateItems === "number")
-      cards.push({ label: "Affected Rows", value: s.duplicateItems, variant: s.duplicateItems > 0 ? "warn" : "good" });
+      cards.push({
+        label: mt("ai-validation-page.affectedRows"),
+        value: s.duplicateItems,
+        variant: s.duplicateItems > 0 ? "warn" : "good",
+      });
     return cards;
   };
   return {
@@ -245,4 +269,36 @@ export function useAiValidationPageState() {
     summaryCards,
     validationType,
   };
+}
+
+async function sendValidation(file1: File | null, validationType: string, file2: File | null, needsTwoFiles: boolean) {
+  if (!file1) throw new Error(aiValidationPageText("ai-validation-page.pleaseUploadAFile"));
+  if (!validationType) throw new Error(aiValidationPageText("ai-validation-page.pleaseSelectAValidation"));
+
+  // Fetch CSRF token before multipart upload
+  const csrfRes = await fetch("/api/csrf-token", { credentials: "include" });
+  const csrfData = await csrfRes.json().catch(() => ({}));
+  const csrfToken = typeof csrfData?.csrfToken === "string" ? csrfData.csrfToken : null;
+
+  const form = new FormData();
+  form.append("file1", file1);
+  if (file2 && needsTwoFiles) form.append("file2", file2);
+  form.append("validationType", validationType);
+
+  const res = await fetch("/api/ai-validation/run", {
+    method: "POST",
+    body: form,
+    credentials: "include",
+    headers: {
+      ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+    },
+  });
+
+  if (!res.ok) {
+    const err = await res
+      .json()
+      .catch(() => ({ message: aiValidationPageText("ai-validation-page.validationFailed") }));
+    throw new Error(err.message || aiValidationPageText("ai-validation-page.validationFailed"));
+  }
+  return res.json() as Promise<ValidationResult>;
 }

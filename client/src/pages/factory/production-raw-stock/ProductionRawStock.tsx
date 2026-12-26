@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useMemo } from "react";
 import { queryClient } from "@/lib/queryClient";
@@ -17,8 +16,12 @@ import { ProductionRawStockHeader } from "./ProductionRawStockHeader";
 import { ProductionRawStockTableSection } from "./ProductionRawStockTableSection";
 import { useProductionRawStockData } from "./useProductionRawStockData";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export default function ProductionRawStock() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const productionRawStockData = useProductionRawStockData();
   const {
     wrapAdminAction,
@@ -77,9 +80,8 @@ export default function ProductionRawStock() {
 
   const sendWhatsAppMutation = useRecordChangeMutation({
     mutationFn: async () => {
-      if (!mixBatchPrintRef.current) throw new Error("Nothing to capture");
-      if (!reportAllocations || reportLoading)
-        throw new Error("Save a Fixed Production Plan before sending a target comparison.");
+      if (!mixBatchPrintRef.current) throw new Error(t("factory-raw.nothingToCapture"));
+      if (!reportAllocations || reportLoading) throw new Error(t("factory-raw.saveAFixedProduction"));
       const html2canvas = (await import("html2canvas")).default;
       const canvas = await html2canvas(mixBatchPrintRef.current, { backgroundColor: "#111827", scale: 2 });
       const imageBase64 = canvas.toDataURL("image/png");
@@ -91,9 +93,9 @@ export default function ProductionRawStock() {
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Sent", description: "Mix batch details sent to WhatsApp group." });
+      toast({ title: t("factory-raw.sent"), description: t("factory-raw.mixBatchDetailsSent") });
     },
-    onError: saveErrorToast(toast, { title: "Send failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-raw.sendFailed") }),
   });
 
   const kpiData = useMemo(() => {

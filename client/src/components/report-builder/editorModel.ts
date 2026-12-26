@@ -10,6 +10,7 @@ import { saveTemplateDraftSchema } from "@shared/reportBuilder/templateCommands"
 import { WORKSHEET_LAYOUT_LIMITS as L, type CellRectangle } from "@shared/reportBuilder/worksheetLayout";
 import { importReviewReady } from "@shared/reportBuilder/importReview";
 import { worksheetFormattingSchema } from "@shared/reportBuilder/worksheetFormatting";
+import { reportBuilderText } from "@/i18n/catalog/report-builder";
 
 export type EditorCommand =
   | { kind: "add-sheet"; key: string; name: string }
@@ -30,13 +31,14 @@ export const EDITOR_HISTORY_LIMIT = 16;
 /** Parses user input, throwing the first problem as a sentence. ZodError's own message is a JSON dump. */
 export function parseOrExplain<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
   const parsed = schema.safeParse(input);
-  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid report definition");
+  if (!parsed.success)
+    throw new Error(parsed.error.issues[0]?.message ?? reportBuilderText("report-builder.invalidReportDefinition"));
   return parsed.data;
 }
 export function checkedDefinition(input: unknown): TemplateDefinition {
   const definition = parseOrExplain(templateDefinitionSchema, input);
   if (new TextEncoder().encode(JSON.stringify(definition)).byteLength > TEMPLATE_LIMITS.bytes)
-    throw new Error("Template exceeds size limit");
+    throw new Error(reportBuilderText("report-builder.templateExceedsSizeLimit"));
   return definition;
 }
 export function initEditor(input: unknown): EditorHistory {
@@ -44,12 +46,12 @@ export function initEditor(input: unknown): EditorHistory {
 }
 function findSheet(definition: TemplateDefinition, key: string): TemplateWorksheet {
   const sheet = definition.worksheets.find((s) => s.key === key);
-  if (!sheet) throw new Error("Worksheet unavailable");
+  if (!sheet) throw new Error(reportBuilderText("report-builder.worksheetUnavailable"));
   return sheet;
 }
 function requireSection(sheet: TemplateWorksheet, key: string): TemplateSection {
   const section = sheet.sections.find((s) => s.key === key);
-  if (!section) throw new Error("Section unavailable");
+  if (!section) throw new Error(reportBuilderText("report-builder.sectionUnavailable"));
   return section;
 }
 export function newEditorKey(prefix: string, existing: readonly string[]): string {
@@ -69,7 +71,7 @@ function moveSheet(worksheets: TemplateWorksheet[], sheet: TemplateWorksheet, de
 function putSection(next: TemplateDefinition, sheet: TemplateWorksheet, raw: unknown): TemplateDefinition {
   // Validate unknown editor input by replacing only the selected section.
   if (!raw || typeof raw !== "object" || !("key" in raw) || typeof raw.key !== "string")
-    throw new Error("Section key required");
+    throw new Error(reportBuilderText("report-builder.sectionKeyRequired"));
   const index = sheet.sections.findIndex((s) => s.key === raw.key);
   const sections: unknown[] = sheet.sections.slice();
   if (index < 0) sections.push(raw);
@@ -107,7 +109,7 @@ function applySheetCommand(next: TemplateDefinition, command: SheetCommand): Tem
 export function applyEditorCommand(definition: TemplateDefinition, command: EditorCommand): TemplateDefinition {
   const next = structuredClone(definition);
   if (command.kind === "complete-import-review") {
-    if (!importReviewReady(next)) throw Error("Review every worksheet and provide complete style samples first");
+    if (!importReviewReady(next)) throw Error(reportBuilderText("report-builder.reviewEveryWorksheetAnd"));
     return checkedDefinition({ ...next, importReview: "reviewed" });
   }
   if (next.origin === "imported") next.importReview = "pending";
@@ -191,13 +193,13 @@ export function editorFootprints(sheet: TemplateWorksheet): EditorFootprint[] {
   const place = (s: TemplateSection): EditorFootprint => {
     const prior = placed.get(s.key);
     if (prior) return prior;
-    if (visiting.has(s.key)) throw new Error("Cyclic layout");
+    if (visiting.has(s.key)) throw new Error(reportBuilderText("report-builder.cyclicLayout"));
     visiting.add(s.key);
     let origin: CellOrigin = { top: s.anchor.row, left: s.anchor.column };
     let dynamic = s.kind === "table" || s.kind === "financial";
     if (s.placement) {
       const parent = byKey.get(s.placement.relativeTo);
-      if (!parent) throw new Error("Missing layout dependency");
+      if (!parent) throw new Error(reportBuilderText("report-builder.missingLayoutDependency"));
       const p = place(parent);
       dynamic = dynamic || p.dynamic;
       origin = placedOrigin(origin, s.placement, p.bounds);
@@ -228,7 +230,7 @@ export function buildEditorSave(
   definition: TemplateDefinition
 ) {
   if ((definition.origin === "imported") !== (sourceArtifactId !== null))
-    throw new Error("Imported draft requires its original layout artifact");
+    throw new Error(reportBuilderText("report-builder.importedDraftRequiresIts"));
   return saveTemplateDraftSchema.parse({
     templateId,
     expectedLatestVersionId,

@@ -1,5 +1,7 @@
+import { useBulkAdvanceForm } from "./useBulkAdvanceForm";
+import { useCashAdjustment } from "./useCashAdjustment";
 // Extracted from ./useAdvancesModel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { assertRecordChange } from "../utils";
 import { useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -13,6 +15,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { AdvanceRecord, AuditAdvance, CashAccount } from "../types";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 export function wasHandledGlobally(error: unknown): boolean {
   return typeof error === "object" && error !== null && "_handledGlobally" in error && error._handledGlobally === true;
 }
@@ -21,11 +25,12 @@ export function wasHandledGlobally(error: unknown): boolean {
 export async function readAdvances<T>(url: string): Promise<T> {
   const res = await fetch(url, { credentials: "include" });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.message || "Failed to load advances");
+  if (!res.ok) throw new Error(body.message || factoryPayrollText("factory-payroll.failedToLoadAdvances"));
   return body;
 }
 
 export function useAdvancesDataModel() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { selectedCompany } = useCompany();
   const keyOf = (url: string, ...parts: unknown[]) => companyQueryKey(url, selectedCompany?.id, ...parts);
   const { formatDisplayDate } = useDateFormat();
@@ -53,15 +58,7 @@ export function useAdvancesDataModel() {
     repaymentType: "salary_deduction" as string,
   });
 
-  const [bulkOpen, setBulkOpen] = useState(false);
-  const [bulkForm, setBulkForm] = useState({
-    advanceDate: toIsoLocalDate(new Date()),
-    cashAccountId: "",
-    repaymentType: "salary_deduction" as string,
-    notes: "",
-  });
-  const [bulkAmounts, setBulkAmounts] = useState<Record<number, string>>({});
-  const [bulkSelected, setBulkSelected] = useState<Set<number>>(new Set());
+  const bulkAdvance = useBulkAdvanceForm();
 
   const {
     data: advances,
@@ -96,20 +93,22 @@ export function useAdvancesDataModel() {
     enabled: postAccountingOpen,
   });
 
-  const postAccountingMutation = useMutation({
+  const postAccountingMutation = useSaveAction({
     mutationFn: async (data: { cashAccountId: number }) => {
       assertRecordChange(recordChanges);
       const res = await apiRequest("POST", "/api/factory/advances/post-accounting", data);
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
-      toast({ title: "Accounting posted", description: `${data.posted} advance(s) posted successfully` });
+    invalidate: [["/api/factory/advances"], ["/api/factory/advances/unvouchered"]],
+    success: (data) => ({
+      title: t("factory-payroll.accountingPosted"),
+      description: t("factory-payroll.advanceSPostedSuccessfully", { posted: String(data.posted) }),
+    }),
+    onSaved: () => {
       setPostAccountingOpen(false);
       setPostCashAccountId("");
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
   const [repayByMonthOpen, setRepayByMonthOpen] = useState(false);
@@ -140,54 +139,22 @@ export function useAdvancesDataModel() {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/advance-repayments"] });
       toast({
-        title: "Repayments recorded",
-        description: `${data.repaid} advance(s) repaid — total $${parseFloat(data.total).toFixed(2)}`,
+        title: t("factory-payroll.repaymentsRecorded"),
+        description: t("factory-payroll.advanceSRepaidTotal", {
+          repaid: String(data.repaid),
+          total: String(parseFloat(data.total).toFixed(2)),
+        }),
       });
       setRepayingMonth(null);
     },
     onError: (err: Error) => {
       setRepayingMonth(null);
       if (wasHandledGlobally(err)) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
+      toast({ title: t("factory-payroll.saveFailed"), description: err.message, variant: "destructive" });
     },
   });
 
-  const [cashAdjOpen, setCashAdjOpen] = useState(false);
-  const [cashAdjForm, setCashAdjForm] = useState({
-    cashAccountId: "",
-    amount: "",
-    direction: "credit",
-    date: "",
-    narration: "Cash balance adjustment",
-  });
-  const cashAdjMutation = useMutation({
-    mutationFn: async (data: typeof cashAdjForm) => {
-      assertRecordChange(recordChanges);
-      const res = await apiRequest("POST", "/api/factory/advances/cash-adjustment", {
-        cashAccountId: parseInt(data.cashAccountId),
-        amount: data.amount,
-        direction: data.direction,
-        date: data.date,
-        narration: data.narration,
-      });
-      return res.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Adjustment posted", description: "Cash account balance corrected." });
-      setCashAdjOpen(false);
-      setCashAdjForm({
-        cashAccountId: "",
-        amount: "",
-        direction: "credit",
-        date: "",
-        narration: "Cash balance adjustment",
-      });
-    },
-    onError: (err: Error) => {
-      if (wasHandledGlobally(err)) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
-  });
+  const cashAdjustment = useCashAdjustment(recordChanges);
 
   const [repayAuditOpen, setRepayAuditOpen] = useState(false);
   const [repayAuditForm, setRepayAuditForm] = useState({ cashAccountId: "", repaymentDate: "" });
@@ -218,6 +185,8 @@ export function useAdvancesDataModel() {
     refetchOnMount: true,
   });
   return {
+    ...bulkAdvance,
+    ...cashAdjustment,
     addOpen,
     advances,
     advancesFailed,
@@ -229,15 +198,8 @@ export function useAdvancesDataModel() {
     auditCashBalance,
     auditData,
     auditLoading,
-    bulkAmounts,
     bulkCashAccountId,
-    bulkForm,
-    bulkOpen,
-    bulkSelected,
     cashAccounts,
-    cashAdjForm,
-    cashAdjMutation,
-    cashAdjOpen,
     confirmRepay,
     deleteTarget,
     filterStatus,
@@ -260,13 +222,7 @@ export function useAdvancesDataModel() {
     reverseTarget,
     selectedIds,
     setAddOpen,
-    setBulkAmounts,
     setBulkCashAccountId,
-    setBulkForm,
-    setBulkOpen,
-    setBulkSelected,
-    setCashAdjForm,
-    setCashAdjOpen,
     setConfirmRepay,
     setDeleteTarget,
     setFilterStatus,

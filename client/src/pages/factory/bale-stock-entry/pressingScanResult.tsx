@@ -2,6 +2,7 @@ import { formatScanClock } from "@/lib/format/dates";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import { factoryLocalDateFromInstant } from "@shared/factoryLocalDate";
 import type { useContinuousPressingScannerState } from "./useContinuousPressingScannerState";
+import { factoryProductionText, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
 type ScannerState = ReturnType<typeof useContinuousPressingScannerState>;
 function capturedTime(iso: string): string {
   const date = new Date(iso);
@@ -15,17 +16,17 @@ function capturedDate(iso: string): string {
 function scanOutcomeLabel(last: NonNullable<ScannerState["last"]>) {
   switch (last.outcome) {
     case "duplicate":
-      return "ALREADY SCANNED";
+      return factoryProductionText("factory-production.alreadyScanned");
     case "confirmed":
-      return "SCAN CONFIRMED";
+      return factoryProductionText("factory-production.scanConfirmed");
     case "queued":
-      return "WAITING FOR SERVER";
+      return factoryProductionText("factory-production.waitingForServer");
     case "processing":
-      return "CHECKING…";
+      return factoryProductionText("factory-production.checking");
     case "rejected":
-      return "SCAN REJECTED";
+      return factoryProductionText("factory-production.scanRejected2");
     default:
-      return "SCAN PREVIEW";
+      return factoryProductionText("factory-production.scanPreview");
   }
 }
 function renderScanMessage(last: NonNullable<ScannerState["last"]>) {
@@ -34,7 +35,7 @@ function renderScanMessage(last: NonNullable<ScannerState["last"]>) {
       {" "}
       {last.outcome === "duplicate" && last.scannedBy && (
         <p className="text-base font-semibold" data-testid="pressing-duplicate-user">
-          Scanned by: {last.scannedBy}
+          <FactoryProductionMessage k="factory-production.scannedBy2" params={{ scannedBy: last.scannedBy }} />
         </p>
       )}
       {last.outcome !== "duplicate" && <p className="text-sm">{last.message}</p>}
@@ -49,7 +50,12 @@ export function renderLastScan(state: ScannerState) {
       <div role="status" aria-live="polite" className={`rounded-lg border p-3 ${badgeColor}`}>
         <div className="flex flex-wrap justify-between gap-1">
           <strong className="break-all">{last.barcode}</strong>
-          <span className="font-mono text-sm" title={"Time in " + PRESSING_TIME_ZONE}>
+          <span
+            className="font-mono text-sm"
+            title={factoryProductionText("factory-production.timeIn", {
+              PRESSING_TIME_ZONE: String(PRESSING_TIME_ZONE),
+            })}
+          >
             {last.confirmedAt ? capturedTime(last.confirmedAt) : capturedTime(last.at)}
           </span>
         </div>
@@ -59,14 +65,29 @@ export function renderLastScan(state: ScannerState) {
         {renderScanMessage(last)}{" "}
         {last.confirmedAt && (
           <p className="text-xs">
-            Server confirmed: {capturedDate(last.confirmedAt)} {capturedTime(last.confirmedAt)}
-            {" (" + PRESSING_TIME_ZONE + ")"}
-            {last.weightKg ? " · " + last.weightKg + " KG" : ""}
-            {last.confirmationId ? " · Record #" + last.confirmationId : ""}
+            <FactoryProductionMessage
+              k="factory-production.serverConfirmed"
+              params={{
+                capturedDate: capturedDate(last.confirmedAt),
+                capturedTime: capturedTime(last.confirmedAt),
+                value: " (" + PRESSING_TIME_ZONE + ")",
+                value2: last.weightKg
+                  ? ` ${factoryProductionText("factory-production.kg4", { weightKg: String(last.weightKg) })}`
+                  : "",
+                value3: last.confirmationId
+                  ? ` ${factoryProductionText("factory-production.record2", { confirmationId: String(last.confirmationId) })}`
+                  : "",
+              }}
+            />
           </p>
         )}
         {last.intervalSeconds !== null && (
-          <p className="text-xs">Time since previous read: {last.intervalSeconds} seconds</p>
+          <p className="text-xs">
+            <FactoryProductionMessage
+              k="factory-production.timeSincePreviousRead"
+              params={{ intervalSeconds: last.intervalSeconds }}
+            />
+          </p>
         )}
       </div>
     )

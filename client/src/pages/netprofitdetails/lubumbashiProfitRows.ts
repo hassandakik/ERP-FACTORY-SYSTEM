@@ -4,6 +4,7 @@ import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import type { selectExpensePeriodReport } from "../analyticslegacy/useAnalyticsLegacyWithExpenseParents";
 import type { SalesProfitReconciliation } from "./SalesProfitReconciliation";
 import type { salesProfitBridge } from "./erpNetPositionSalesProfitBridge";
+import { netprofitdetailsText } from "@/i18n/catalog/netprofitdetails";
 
 type SalesTotals = { totalSales: number; totalCost: number; costProfit: number };
 type IndirectExpenses = ReturnType<typeof selectExpensePeriodReport>;
@@ -28,26 +29,35 @@ export function lubumbashiRows(
   const movement = differencePositionMoney(stock, b.stock);
   const stockAdjustment = differencePositionMoney(differencePositionMoney(movement, -totals.totalCost), b.landed);
   return [
-    { label: "Opening Balance Net Position", value: differencePositionMoney(b.stock, -b.accounts) },
-    { label: "Posted income compared with sales", value: differencePositionMoney(b.income, totals.totalSales) },
-    { label: "Stock adjustment", value: stockAdjustment },
+    {
+      label: netprofitdetailsText("netprofitdetails.openingBalanceNetPosition"),
+      value: differencePositionMoney(b.stock, -b.accounts),
+    },
+    {
+      label: netprofitdetailsText("netprofitdetails.postedIncomeComparedWith"),
+      value: differencePositionMoney(b.income, totals.totalSales),
+    },
+    { label: netprofitdetailsText("netprofitdetails.stockAdjustment2"), value: stockAdjustment },
     ...indirect.managementAdjustments.map(({ name, amount }) => ({
-      label: name + " already in balances",
+      label: netprofitdetailsText("netprofitdetails.nameAlreadyInBalances", { name }),
       value: amount,
     })),
     {
-      label: "Worker advances compared with postings",
+      label: netprofitdetailsText("netprofitdetails.workerAdvancesComparedWith"),
       value: differencePositionMoney(category("Worker Advances"), b.worker),
     },
     {
-      label: "Rent balances compared with postings",
+      label: netprofitdetailsText("netprofitdetails.rentBalancesComparedWith"),
       value: differencePositionMoney(category("Prepaid Rent") + category("Rent Payable"), b.rent),
     },
-    { label: "Capital movements", value: b.capital },
-    { label: "Account migration clearing", value: b.transfers },
-    { label: "Entries without a matching company ledger", value: b.missingLedger },
-    { label: "Unassigned entries", value: b.unassigned },
-    { label: "Inventory controls and voucher imbalance", value: differencePositionMoney(b.imbalance, b.controls) },
+    { label: netprofitdetailsText("netprofitdetails.capitalMovements"), value: b.capital },
+    { label: netprofitdetailsText("netprofitdetails.accountMigrationClearing"), value: b.transfers },
+    { label: netprofitdetailsText("netprofitdetails.entriesWithoutAMatching"), value: b.missingLedger },
+    { label: netprofitdetailsText("netprofitdetails.unassignedEntries"), value: b.unassigned },
+    {
+      label: netprofitdetailsText("netprofitdetails.inventoryControlsAndVoucher"),
+      value: differencePositionMoney(b.imbalance, b.controls),
+    },
   ];
 }
 
@@ -59,16 +69,18 @@ export function managementComparison(
   const { mixing, otherDifference, difference } = bridge;
   const management = fromDate === GC_LSHI_MOVEMENT_START;
   const rows: Array<readonly [string, number]> = [];
-  if (management) rows.push(["Management opening on Dec 9, 2026", 0]);
-  else if (reconciliation.opening != null) rows.push(["Net Position at the start", reconciliation.opening]);
-  rows.push(["Profit after indirect expenses", bridge.operatingProfit ?? 0]);
-  if (mixing) rows.push(["Stock mixing already reflected in inventory", mixing]);
+  if (management) rows.push([netprofitdetailsText("netprofitdetails.managementOpeningOnDec"), 0]);
+  else if (reconciliation.opening != null)
+    rows.push([netprofitdetailsText("netprofitdetails.netPositionAtThe"), reconciliation.opening]);
+  rows.push([netprofitdetailsText("netprofitdetails.profitAfterIndirectExpenses"), bridge.operatingProfit ?? 0]);
+  if (mixing) rows.push([netprofitdetailsText("netprofitdetails.stockMixingAlreadyReflected"), mixing]);
   rows.push(...bridge.bridgeRows.filter((row) => row.value !== 0).map((row) => [row.label, row.value] as const));
-  rows.push(["Remaining difference", otherDifference ?? difference]);
+  rows.push([netprofitdetailsText("netprofitdetails.remainingDifference"), otherDifference ?? difference]);
   rows.push([balanceLabel(fromDate), bridge.netPosition]);
   if (management && reconciliation.opening != null)
-    rows.push(["Accounting balance at Dec 8 close", reconciliation.opening]);
-  if (reconciliation.closing != null) rows.push(["Accounting Net Position at the end", reconciliation.closing]);
+    rows.push([netprofitdetailsText("netprofitdetails.accountingBalanceAtDec"), reconciliation.opening]);
+  if (reconciliation.closing != null)
+    rows.push([netprofitdetailsText("netprofitdetails.accountingNetPositionAt"), reconciliation.closing]);
   return rows;
 }
 
@@ -80,12 +92,20 @@ export function managementDetails(
 ): Array<readonly [string, number]> {
   return [
     ...positionTotals(reconciliation, fromDate),
-    ...(!fromDate ? [["Opening stock", b.stock] as const, ["Opening accounts", b.accounts] as const] : []),
-    ["Stock movement including goods in transit", differencePositionMoney(stockTotal, b.stock)],
-    ["Purchases, transit and direct costs", b.landed],
-    ["Posted income", b.income],
-    ["Inventory control entries", -b.controls],
-    ["Voucher debits minus credits", b.imbalance],
+    ...(!fromDate
+      ? [
+          [netprofitdetailsText("netprofitdetails.openingStock"), b.stock] as const,
+          [netprofitdetailsText("netprofitdetails.openingAccounts"), b.accounts] as const,
+        ]
+      : []),
+    [
+      netprofitdetailsText("netprofitdetails.stockMovementIncludingGoods"),
+      differencePositionMoney(stockTotal, b.stock),
+    ],
+    [netprofitdetailsText("netprofitdetails.purchasesTransitAndDirect"), b.landed],
+    [netprofitdetailsText("netprofitdetails.postedIncome"), b.income],
+    [netprofitdetailsText("netprofitdetails.inventoryControlEntries"), -b.controls],
+    [netprofitdetailsText("netprofitdetails.voucherDebitsMinusCredits"), b.imbalance],
   ];
 }
 
@@ -94,11 +114,23 @@ export function positionTotals(
   fromDate?: string
 ): Array<readonly [string, number]> {
   return [
-    [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
-    [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
+    [
+      fromDate
+        ? netprofitdetailsText("netprofitdetails.changeInWhatWe2")
+        : netprofitdetailsText("netprofitdetails.whatWeHave2"),
+      reconciliation.whatWeHave,
+    ],
+    [
+      fromDate
+        ? netprofitdetailsText("netprofitdetails.changeInWhatWe3")
+        : netprofitdetailsText("netprofitdetails.whatWeOwe2"),
+      reconciliation.whatWeOwe,
+    ],
   ];
 }
 function balanceLabel(fromDate?: string) {
-  if (fromDate === GC_LSHI_MOVEMENT_START) return "Management balance";
-  return fromDate ? "Net Position change" : "Net Position balance";
+  if (fromDate === GC_LSHI_MOVEMENT_START) return netprofitdetailsText("netprofitdetails.managementBalance");
+  return fromDate
+    ? netprofitdetailsText("netprofitdetails.netPositionChange")
+    : netprofitdetailsText("netprofitdetails.netPositionBalance");
 }

@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./BatchDetail.tsx to keep that module under the source-size cap.
@@ -5,7 +6,6 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Scale } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -17,7 +17,7 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { apiGet } from "@/lib/api/request";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { batchDetailCatalog, batchDetailText as t } from "@/i18n/catalog/batch-detail";
+import { batchDetailCatalog, batchDetailText } from "@/i18n/catalog/batch-detail";
 
 interface BatchBaleRow {
   bale: {
@@ -43,6 +43,7 @@ export interface BatchDetailProps {
 export const costPerKgText = (value: number | string) => formatUsd(value, 4);
 
 export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailProps) {
+  const { t } = useModuleTranslation(batchDetailCatalog);
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
   const modeApiRequest = getApiRequest(useAppMode());
@@ -59,13 +60,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
 
   const { data: balesData, isLoading: balesLoading } = useQuery<BatchBaleRow[]>({
     queryKey: [API.factory.bales.path, { mixBatchId: batchId }],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/bales?mixBatchId=${batchId}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to fetch bales");
-      return res.json();
-    },
+    queryFn: async () => loadBalesData(batchId),
   });
 
   const { data: sources, isLoading: sourcesLoading } = useQuery<FactoryMixBatchSource[]>({
@@ -74,7 +69,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       const res = await fetch(`/api/factory/mix-batches/${batchId}/sources`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to fetch sources");
+      if (!res.ok) throw new Error(t("batch-detail.failedToFetchSources"));
       return res.json();
     },
   });
@@ -87,7 +82,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || "Update failed");
+        throw new Error(err.message || t("batch-detail.updateFailed"));
       }
       return res.json();
     },
@@ -105,7 +100,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       const res = await modeApiRequest("DELETE", `/api/factory/mix-batches/${batchId}`);
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || "Delete failed");
+        throw new Error(err.message || t("batch-detail.deleteFailed"));
       }
       return res.json();
     },
@@ -140,6 +135,14 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
   };
 }
 
+async function loadBalesData(batchId: number) {
+  const res = await fetch(`/api/factory/bales?mixBatchId=${batchId}`, {
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(batchDetailText("batch-detail.failedToFetchBales"));
+  return res.json();
+}
+
 export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBatchDetailState>, "sources">) {
   const { t } = useModuleTranslation(batchDetailCatalog);
   const displayAmount = useDisplayUsdFormatter();
@@ -160,34 +163,45 @@ export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBa
           </div>
         ) : (
           <div className="border rounded-md overflow-auto">
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>{t("batch-detail.source")}</TableHead>
-                  <TableHead className="text-end">{t("batch-detail.weightKg")}</TableHead>
-                  <TableHead className="text-end">Cost/kg</TableHead>
-                  <TableHead className="text-end">{t("batch-detail.totalCost")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(sources || []).map((source) => (
-                  <TableRow key={source.id} data-testid={`row-source-${source.id}`}>
-                    <TableCell className="font-medium">
-                      {source.containerId
-                        ? t("batch-detail.container", { containerId: String(source.containerId) })
-                        : source.sourceBatchId
-                          ? t("batch-detail.batchLabel", { sourceBatchId: String(source.sourceBatchId) })
-                          : "-"}
-                    </TableCell>
-                    <TableCell className="text-end font-mono">{formatNumber(parseFloat(source.weightKg))}</TableCell>
-                    <TableCell className="text-end font-mono text-muted-foreground">
-                      {costPerKgText(parseFloat(source.costPerKg))}
-                    </TableCell>
-                    <TableCell className="text-end font-mono">{displayAmount(source.totalCost, 2)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              rows={sources || []}
+              rowKey={(source) => source.id}
+              rowProps={(source) => ({ "data-testid": `row-source-${source.id}` })}
+              columns={[
+                {
+                  id: "source",
+                  header: t("batch-detail.source"),
+                  className: "font-medium",
+                  cell: (source) =>
+                    source.containerId
+                      ? t("batch-detail.container", { containerId: source.containerId })
+                      : source.sourceBatchId
+                        ? t("batch-detail.batchLabel", { sourceBatchId: source.sourceBatchId })
+                        : "-",
+                },
+                {
+                  id: "weightKg",
+                  header: t("batch-detail.weightKg"),
+                  align: "end",
+                  className: "font-mono",
+                  cell: (source) => formatNumber(parseFloat(source.weightKg)),
+                },
+                {
+                  id: "costPerKg",
+                  header: t("batch-detail.costPerKg"),
+                  align: "end",
+                  className: "font-mono text-muted-foreground",
+                  cell: (source) => costPerKgText(parseFloat(source.costPerKg)),
+                },
+                {
+                  id: "totalCost",
+                  header: t("batch-detail.totalCost"),
+                  align: "end",
+                  className: "font-mono",
+                  cell: (source) => displayAmount(source.totalCost, 2),
+                },
+              ]}
+            />
           </div>
         )}
       </CardContent>

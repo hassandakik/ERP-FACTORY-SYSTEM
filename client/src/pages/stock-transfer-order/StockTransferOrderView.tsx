@@ -17,6 +17,8 @@ import { StockTransferOrderPanel } from "./StockTransferOrderPanel";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { voidAsync } from "@/lib/voidAsync";
 import { TransferDraftBanner } from "./TransferDraftBanner";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 export type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -26,13 +28,14 @@ interface StockTransferOrderViewProps {
 }
 
 function ValidationErrorsCard({ errors }: { errors: string[] }) {
+  const { t: mt } = useModuleTranslation(stockTransferOrderCatalog);
   return (
     <Card className="border-destructive bg-destructive/5">
       <CardContent className="py-3">
         <div className="flex items-start gap-2">
           <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-medium text-destructive">Validation Errors</p>
+            <p className="font-medium text-destructive">{mt("stock-transfer-order.validationErrors")}</p>
             <ul className="text-sm text-muted-foreground space-y-1">
               {errors.map((error, index) => (
                 <li key={index}>{error}</li>
@@ -46,6 +49,7 @@ function ValidationErrorsCard({ errors }: { errors: string[] }) {
 }
 
 export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTransferOrderViewProps) {
+  const { t: mt } = useModuleTranslation(stockTransferOrderCatalog);
   const [orderPanelCollapsed, setOrderPanelCollapsed] = useState(false);
   const orderSummary = `${model.orderItems.length} items · ${model.totalBales} bales`;
   const {
@@ -79,28 +83,6 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
     setPickerQuantity,
     setQuantityPicker,
     handleAddToOrder,
-    formatAmount,
-    historyData,
-    historyDialogOpen,
-    historyItem,
-    historyLoading,
-    historyLocation,
-    historyPeriod,
-    matrixRef,
-    navigate,
-    setDetailDirection,
-    setDetailMonth,
-    setDetailMonthName,
-    setDetailOpen,
-    setDetailYear,
-    setHistoryDialogOpen,
-    setHistoryPeriod,
-    detailData,
-    detailDirection,
-    detailLoading,
-    detailMonthName,
-    detailOpen,
-    detailYear,
   } = model;
 
   return (
@@ -122,7 +104,9 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
             aria-controls="transfer-order-panel"
             onClick={() => setOrderPanelCollapsed((collapsed) => !collapsed)}
           >
-            {orderPanelCollapsed ? `Show order (${orderSummary})` : "Expand inventory matrix"}
+            {orderPanelCollapsed
+              ? mt("stock-transfer-order.showOrder", { orderSummary })
+              : mt("stock-transfer-order.expandInventoryMatrix")}
           </Button>
         </div>
         <div
@@ -189,42 +173,35 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
         setQuantityPicker={setQuantityPicker}
       />
 
-      <StockMovementDialog
-        formatAmount={formatAmount}
-        historyData={historyData}
-        historyDialogOpen={historyDialogOpen}
-        historyItem={historyItem}
-        historyLoading={historyLoading}
-        historyLocation={historyLocation}
-        historyPeriod={historyPeriod}
-        matrixRef={matrixRef}
-        navigate={navigate}
-        setDetailDirection={setDetailDirection}
-        setDetailMonth={setDetailMonth}
-        setDetailMonthName={setDetailMonthName}
-        setDetailOpen={setDetailOpen}
-        setDetailYear={setDetailYear}
-        setHistoryDialogOpen={setHistoryDialogOpen}
-        setHistoryPeriod={setHistoryPeriod}
-      />
-
-      <DetailDialog
-        detailData={detailData}
-        detailDirection={detailDirection}
-        detailLoading={detailLoading}
-        detailMonthName={detailMonthName}
-        detailOpen={detailOpen}
-        detailYear={detailYear}
-        formatAmount={formatAmount}
-        historyItem={historyItem}
-        historyLocation={historyLocation}
-        setDetailOpen={setDetailOpen}
-      />
+      <TransferStockMovementDialogs model={model} />
     </div>
   );
 }
 
+function TransferStockMovementDialogs({ model }: { model: Model }) {
+  const { formatAmount, matrixRef, navigate, stockMovement } = model;
+  const { history, detail, chooseMonth } = stockMovement;
+  return (
+    <>
+      <StockMovementDialog
+        formatAmount={formatAmount}
+        matrixRef={matrixRef}
+        navigate={navigate}
+        {...history}
+        {...chooseMonth}
+      />
+      <DetailDialog
+        formatAmount={formatAmount}
+        historyItem={history.historyItem}
+        historyLocation={history.historyLocation}
+        {...detail}
+      />
+    </>
+  );
+}
+
 function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSummary: string }) {
+  const { t: mt } = useModuleTranslation(stockTransferOrderCatalog);
   const t = useStockTransferChargeText();
   const { editVoucherId, existingTransfer, isSavingRevision } = model;
   return (
@@ -246,9 +223,9 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
         model.chargedSaveBlocked
           ? { ok: false, label: t("resolveOrder") }
           : model.orderItems.length === 0
-            ? { ok: false, label: "Add an item" }
+            ? { ok: false, label: mt("stock-transfer-order.addAnItem") }
             : !model.destinationLocationId
-              ? { ok: false, label: "Choose destination" }
+              ? { ok: false, label: mt("stock-transfer-order.chooseDestination") }
               : undefined
       }
       secondary={
@@ -260,7 +237,7 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
             data-testid="button-validate-order"
           >
             <Check className="h-4 w-4 me-1" />
-            Validate
+            {mt("stock-transfer-order.validate")}
           </Button>
           {editVoucherId && existingTransfer?.id && (
             <Button
@@ -271,7 +248,7 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
               data-testid="button-save-as-revision"
             >
               <GitBranch className="h-4 w-4 me-1" />
-              Save as Revision
+              {mt("stock-transfer-order.saveAsRevision")}
             </Button>
           )}
         </>

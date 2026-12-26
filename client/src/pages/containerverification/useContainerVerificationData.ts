@@ -1,9 +1,9 @@
 // Extracted from ./ContainerVerification.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams, useSearch } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useToast } from "@/hooks/use-toast";
@@ -14,6 +14,19 @@ import type { Supplier, SupplierProforma } from "@shared/schema";
 import type { AuthMe } from "@shared/apiTypes";
 import type { LoadedItemSyncResult, SupplierDetailResponse } from "./ContainerVerificationTypes";
 import { API } from "@/lib/api/endpoints";
+import { containerverificationText as text } from "@/i18n/catalog/containerverification";
+import { doneToast, errorToast } from "@/lib/errorToast";
+
+const itemsRefreshedToast = ({ imported, skipped }: LoadedItemSyncResult) =>
+  doneToast(
+    text("containerverification.containerItemsRefreshed"),
+    skipped > 0
+      ? text("containerverification.currentItemLinesLoadedSkipped", { imported, skipped })
+      : text("containerverification.currentItemLinesLoaded", { imported })
+  );
+
+const importCompleteToast = (imported: number) =>
+  doneToast(text("containerverification.importComplete"), text("containerverification.itemsImported", { imported }));
 
 export function useContainerVerificationData() {
   const { toast } = useToast();
@@ -47,7 +60,7 @@ export function useContainerVerificationData() {
     queryKey: [API.suppliers.list.path, "allowParentFallback"],
     queryFn: async () => {
       const res = await fetch("/api/suppliers?allowParentFallback=true", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch suppliers");
+      if (!res.ok) throw new Error(text("containerverification.failedToFetchSuppliers"));
       return res.json();
     },
   });
@@ -68,7 +81,7 @@ export function useContainerVerificationData() {
     queryFn: async () => {
       if (!selectedSupplierId) return [];
       const res = await fetch(`/api/suppliers/${selectedSupplierId}/proformas`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch proformas");
+      if (!res.ok) throw new Error(text("containerverification.failedToFetchProformas"));
       return res.json();
     },
     enabled: !!selectedSupplierId,
@@ -78,45 +91,45 @@ export function useContainerVerificationData() {
     queryKey: [API.containers.list.path, containerId, "loaded-items"],
     queryFn: async () => {
       const res = await fetch(`/api/containers/${containerId}/loaded-items`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch loaded items");
+      if (!res.ok) throw new Error(text("containerverification.failedToFetchLoaded"));
       return res.json();
     },
     enabled: !!containerId && !!containerData?.container,
   });
 
-  const addItemMutation = useMutation({
+  const addItemMutation = useSaveAction({
     mutationFn: async (data: LoadedItemDraft) => {
       const res = await apiRequest("POST", `/api/containers/${containerId}/loaded-items`, data);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
+    invalidate: [[API.containers.list.path, containerId, "loaded-items"]],
+    onSaved: () => {
       if (verificationResult) void generateComparison();
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: text("containerverification.saveFailed"),
   });
 
-  const updateItemMutation = useMutation({
+  const updateItemMutation = useSaveAction({
     mutationFn: async ({ id, data }: { id: number; data: LoadedItemDraft }) => {
       const res = await apiRequest("PATCH", `/api/container-loaded-items/${id}`, data);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
+    invalidate: [[API.containers.list.path, containerId, "loaded-items"]],
+    onSaved: () => {
       if (verificationResult) void generateComparison();
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    errorTitle: text("containerverification.updateFailed"),
   });
 
-  const deleteItemMutation = useMutation({
+  const deleteItemMutation = useSaveAction({
     mutationFn: async (id: number) => {
       await apiRequest("DELETE", `/api/container-loaded-items/${id}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
+    invalidate: [[API.containers.list.path, containerId, "loaded-items"]],
+    onSaved: () => {
       if (verificationResult) void generateComparison();
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    errorTitle: text("containerverification.deleteFailed"),
   });
 
   const syncLoadedItemsFromContainer = useCallback(async (): Promise<LoadedItemSyncResult> => {
@@ -124,33 +137,29 @@ export function useContainerVerificationData() {
     return res.json() as Promise<LoadedItemSyncResult>;
   }, [containerId]);
 
-  const autoPopulateMutation = useMutation({
+  const autoPopulateMutation = useSaveAction({
     mutationFn: async (_showToast: boolean) => syncLoadedItemsFromContainer(),
-    onSuccess: (data, showToast) => {
+    onSaved: (data, showToast) => {
       queryClient.setQueryData<LoadedItem[]>([API.containers.list.path, containerId, "loaded-items"], data.items);
       if (!showToast) return;
-      const skippedMsg = data.skipped > 0 ? ` (${data.skipped} skipped - missing barcodes)` : "";
-      toast({
-        title: "Container items refreshed",
-        description: `${data.imported} current item lines loaded from the latest container details${skippedMsg}`,
-      });
+      toast(itemsRefreshedToast(data));
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    errorTitle: text("containerverification.updateFailed"),
   });
 
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: async (
       items: { barcode: string; itemName: string; qty: number; weightPerBale: string; pricePerBale: string }[]
     ) => {
       const res = await apiRequest("POST", `/api/containers/${containerId}/import-loaded-items`, { items });
       return res.json() as Promise<{ imported: number; items: LoadedItem[] }>;
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
-      toast({ title: "Import complete", description: `${data.imported} items imported` });
+    invalidate: [[API.containers.list.path, containerId, "loaded-items"]],
+    onSaved: (data) => {
+      toast(importCompleteToast(data.imported));
       if (verificationResult) void generateComparison();
     },
-    onError: saveErrorToast(toast, { title: "Import error" }),
+    errorTitle: text("containerverification.importError"),
   });
 
   const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -174,12 +183,12 @@ export function useContainerVerificationData() {
           }))
           .filter((l) => l.barcode);
         if (items.length === 0) {
-          toast({ title: "No data found", variant: "destructive" });
+          toast(errorToast(text("containerverification.noDataFound")));
           return;
         }
         importMutation.mutate(items);
       } catch (err) {
-        toast({ title: "Parse error", description: getErrorDetails(err).message, variant: "destructive" });
+        toast(errorToast(text("containerverification.parseError"), getErrorDetails(err).message));
       }
     };
     reader.readAsArrayBuffer(file);
@@ -191,7 +200,7 @@ export function useContainerVerificationData() {
       const sid = supplierId ?? selectedSupplierId;
       const pid = proformaId ?? selectedProformaId;
       if (!sid || !pid) {
-        toast({ title: "Select supplier and proforma first", variant: "destructive" });
+        toast(errorToast(text("containerverification.selectSupplierAndProforma")));
         return;
       }
       try {
@@ -220,7 +229,7 @@ export function useContainerVerificationData() {
         const data = await res.json();
         setVerificationResult(data);
       } catch (err) {
-        toast({ title: "Load failed", description: getErrorDetails(err).message, variant: "destructive" });
+        toast(errorToast(text("containerverification.loadFailed"), getErrorDetails(err).message));
       }
     },
     [selectedSupplierId, selectedProformaId, containerId, toast, syncLoadedItemsFromContainer, setVerificationResult]

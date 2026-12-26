@@ -1,4 +1,5 @@
 import { finalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
+import { shellText } from "@/i18n/catalog/shell";
 
 /**
  * Factory-only navigation presentation metadata.
@@ -55,14 +56,18 @@ export const FACTORY_SALES_DISPATCH_ROUTES = {
 
 export const FACTORY_OTHERS_NAV_LINKS = [
   {
-    title: "Comparison",
+    get title() {
+      return shellText("shell.comparison");
+    },
     url: "/factory/others?tab=comparison",
     accessKey: "factory/production-report",
     hideKey: "hide_tab_overview_comparison",
     iconKey: "comparison",
   },
   {
-    title: "Product Comparison",
+    get title() {
+      return shellText("shell.productComparison");
+    },
     url: "/factory/others?tab=product-comparison",
     accessKey: "factory/production-report",
     hideKey: "hide_tab_overview_product_comparison",

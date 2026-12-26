@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { API } from "@/lib/api/endpoints";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export interface DisplayNode {
   key: string;
@@ -94,7 +95,7 @@ export function useAccountDisplayOrder(enabled = true) {
     },
     onError: (error: Error, _nodes, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      toast({ title: "Account order was not saved", description: error.message, variant: "destructive" });
+      toast({ title: panelsText("panels.accountOrderWasNot"), description: error.message, variant: "destructive" });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });

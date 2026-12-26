@@ -6,11 +6,11 @@ import type { TemplateDefinition, TemplateWorksheet } from "@shared/reportBuilde
 import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLayout";
 import type { EditorHistoryState, EditorSelection } from "./useEditorSession";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { reportBuilderCatalog, reportBuilderText } from "@/i18n/catalog/report-builder";
 
 function saveStatus(readOnly: boolean | undefined, dirty: boolean): string {
-  if (readOnly) return "Read only";
-  return dirty ? "Unsaved changes" : "Saved draft";
+  if (readOnly) return reportBuilderText("report-builder.readOnly");
+  return dirty ? reportBuilderText("report-builder.unsavedChanges") : reportBuilderText("report-builder.savedDraft");
 }
 interface ToolbarProps {
   doc: EditorHistoryState;

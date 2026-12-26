@@ -2,21 +2,92 @@
 import type { SettingsAuditLogRow } from "./settingsTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { settingsEditLogText } from "@/i18n/catalog/settings-edit-log";
 export const ACTION_FILTER_OPTIONS: { label: string; value: string }[] = [
-  { label: "All Activity", value: "all" },
-  { label: "Created", value: "create" },
-  { label: "Edited", value: "update" },
-  { label: "Deleted", value: "delete" },
-  { label: "Restored", value: "restore" },
-  { label: "Reversed / Voided", value: "reverse,void" },
-  { label: "Recalculated / Repaired", value: "recalculate,repair" },
-  { label: "Imports", value: "import" },
-  { label: "Exports", value: "export" },
-  { label: "Sent to WhatsApp / Email", value: "send_whatsapp,send_email" },
-  { label: "Approvals / Cancellations", value: "approve,cancel" },
-  { label: "Transfers / Adjustments", value: "transfer,adjust,offload" },
-  { label: "Settings / Permissions", value: "settings_change,permission_change" },
-  { label: "Updates & Deletes", value: "update,delete" },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.allActivity");
+    },
+    value: "all",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.created");
+    },
+    value: "create",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.edited");
+    },
+    value: "update",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.deleted");
+    },
+    value: "delete",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.restored");
+    },
+    value: "restore",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.reversedVoided");
+    },
+    value: "reverse,void",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.recalculatedRepaired");
+    },
+    value: "recalculate,repair",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.imports");
+    },
+    value: "import",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.exports");
+    },
+    value: "export",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.sentToWhatsappEmail");
+    },
+    value: "send_whatsapp,send_email",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.approvalsCancellations");
+    },
+    value: "approve,cancel",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.transfersAdjustments");
+    },
+    value: "transfer,adjust,offload",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.settingsPermissions");
+    },
+    value: "settings_change,permission_change",
+  },
+  {
+    get label() {
+      return settingsEditLogText("settings-edit-log.updatesDeletes");
+    },
+    value: "update,delete",
+  },
 ];
 
 type DayGroup = {

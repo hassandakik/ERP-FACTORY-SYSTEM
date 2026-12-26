@@ -28,54 +28,54 @@ export function DashboardCycleBreakdownPanel({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-sm">
         {[
           {
-            label: "Supplier Balance",
+            label: t("dashboard.supplierBalance"),
             value: importCycleData.components.supplierBalance,
           },
           {
-            label: "Stock on the Way",
+            label: t("dashboard.stockOnTheWay"),
             value: importCycleData.components.stockOtwValue,
           },
           {
-            label: "Duty Agent",
+            label: t("dashboard.dutyAgent"),
             value: importCycleData.components.dutyAgentBalance,
           },
           {
-            label: "Transporter Agent",
+            label: t("dashboard.transporterAgent"),
             value: importCycleData.components.transporterAgentBalance,
           },
           {
-            label: "Loans",
+            label: t("dashboard.loans"),
             value: importCycleData.components.loansBalance,
           },
-          { label: "Cash", value: importCycleData.components.cashBalance },
-          { label: "Bank", value: importCycleData.components.bankBalance },
+          { label: t("dashboard.cash"), value: importCycleData.components.cashBalance },
+          { label: t("dashboard.bank"), value: importCycleData.components.bankBalance },
           {
-            label: "Direct Expenses",
+            label: t("dashboard.directExpenses"),
             value: importCycleData.components.directExpenseBalance,
           },
           {
-            label: "Indirect Expenses",
+            label: t("dashboard.indirectExpenses"),
             value: importCycleData.components.indirectExpenseBalance,
           },
           {
-            label: "Income",
+            label: t("dashboard.income"),
             value: importCycleData.components.incomeBalance,
           },
           {
-            label: "Stock on Floor",
+            label: t("dashboard.stockOnFloor"),
             value: importCycleData.components.stockOnFloorValue,
           },
           { label: "COGS", value: importCycleData.components.cogsBalance },
           {
-            label: "Payroll Expense",
+            label: t("dashboard.payrollExpense"),
             value: importCycleData.components.payrollExpenseBalance,
           },
           {
-            label: "Salary Advances",
+            label: t("dashboard.salaryAdvances"),
             value: importCycleData.components.salaryAdvancesBalance,
           },
           {
-            label: "Payroll Liabilities",
+            label: t("dashboard.payrollLiabilities"),
             value: importCycleData.components.payrollLiabilitiesBalance,
           },
         ].map(({ label, value }) => (

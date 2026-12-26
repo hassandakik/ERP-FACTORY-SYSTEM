@@ -2,6 +2,8 @@
 // The totals row under the regular and the wipers & garbage tables of Location Inventory.
 import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryProductView";
 import type { createFactoryLocationProductMetrics } from "./productMetrics";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 type Metrics = ReturnType<typeof createFactoryLocationProductMetrics>;
 
@@ -22,12 +24,13 @@ export function SectionTotalRow({
   metrics: Metrics;
   totals: SectionTotals;
 }) {
+  const { tNode } = useModuleTranslation(factoryStockCatalog);
   const proforma = inventory.proformaMode;
   return (
     <tr className="inventory-section-total border-t bg-muted/50 h-12 font-bold">
       {proforma && <td></td>}
       <td className="px-3" colSpan={metrics.col("category") ? 2 : 1}>
-        Total ({totals.products} products)
+        {tNode("factory-stock.totalProducts2", { products: totals.products })}
       </td>
       <td className="text-end px-3 font-mono">{totals.bales.toLocaleString()}</td>
       {proforma && <td></td>}

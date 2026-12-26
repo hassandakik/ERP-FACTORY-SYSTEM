@@ -9,6 +9,7 @@ import {
 } from "@shared/reportBuilder/deliveryCommands";
 import type { z } from "zod";
 import type { ReportPanelWork } from "./useReportPanelWork";
+import { reportBuilderText } from "@/i18n/catalog/report-builder";
 
 export interface RecipientSummary {
   id: string;
@@ -55,7 +56,7 @@ export function useDeliveryData({ adapter, target }: DeliveryPanelProps, panel: 
   const [deliveries, setDeliveries] = useState<DeliverySummary[]>([]);
   async function list(after?: string) {
     const result = await adapter.listRecipients({ after, limit: 50 });
-    if (result.items.length > 50) throw Error("Recipient limit");
+    if (result.items.length > 50) throw Error(reportBuilderText("report-builder.recipientLimit"));
     if (panel.alive.current) {
       setRows(result.items);
       setNext(result.next);
@@ -64,7 +65,7 @@ export function useDeliveryData({ adapter, target }: DeliveryPanelProps, panel: 
   async function refreshDeliveries() {
     if (target.kind !== "manual") return;
     const items = await adapter.listDeliveries({ runId: target.runId });
-    if (items.length > 50) throw Error("Delivery limit");
+    if (items.length > 50) throw Error(reportBuilderText("report-builder.deliveryLimit"));
     if (panel.alive.current) setDeliveries(items);
   }
   async function refresh() {
@@ -72,7 +73,8 @@ export function useDeliveryData({ adapter, target }: DeliveryPanelProps, panel: 
     if (target.kind === "manual") await refreshDeliveries();
     if (target.kind !== "schedule") return;
     const ids = await adapter.listScheduleRecipients({ templateId: target.templateId, scheduleId: target.scheduleId });
-    if (ids.length > 50 || new Set(ids).size !== ids.length) throw Error("Recipient list invalid");
+    if (ids.length > 50 || new Set(ids).size !== ids.length)
+      throw Error(reportBuilderText("report-builder.recipientListInvalid"));
     if (panel.alive.current) {
       setSelected(ids);
       setLoaded(true);
@@ -90,7 +92,7 @@ export function submitSelection(props: DeliveryPanelProps, data: DeliveryData, p
       await adapter.queueManual(queueManualDeliverySchema.parse({ runId: target.runId, recipientIds: data.selected }));
       if (panel.alive.current) {
         data.setSelected([]);
-        panel.setNotice("Delivery request queued, not yet accepted.");
+        panel.setNotice(reportBuilderText("report-builder.deliveryRequestQueuedNot"));
       }
       await data.refreshDeliveries();
     } else if (target.kind === "schedule" && !target.enabled && data.loaded) {
@@ -104,7 +106,7 @@ export function submitSelection(props: DeliveryPanelProps, data: DeliveryData, p
       );
       if (panel.alive.current) {
         data.setLoaded(false);
-        panel.setNotice("Schedule recipients saved.");
+        panel.setNotice(reportBuilderText("report-builder.scheduleRecipientsSaved"));
         onScheduleChanged?.();
       }
     }

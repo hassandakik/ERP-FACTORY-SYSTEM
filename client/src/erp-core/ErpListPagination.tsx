@@ -2,6 +2,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { PaginationBar } from "@/components/PaginationBar";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 export interface ErpListPaginationProps {
   page: number;
@@ -25,6 +27,7 @@ export function ErpListPagination({
   pageSize,
   alwaysShow = false,
 }: ErpListPaginationProps) {
+  const { t, tNode } = useModuleTranslation(panelsCatalog);
   const safePages = Math.max(1, totalPages);
   const current = Math.min(Math.max(page, 1), safePages);
   if (!alwaysShow && safePages <= 1) return null;
@@ -39,37 +42,44 @@ export function ErpListPagination({
         total={totalItems}
         pageSize={pageSize}
         onPageChange={onPageChange}
-        noun="items"
-        ariaLabel="Table pagination"
+        noun={t("panels.items")}
+        ariaLabel={t("panels.tablePagination")}
       />
     );
   }
 
   const range =
     totalItems != null && pageSize != null
-      ? `Showing ${totalItems === 0 ? 0 : (current - 1) * pageSize + 1}–${Math.min(current * pageSize, totalItems)} of ${totalItems.toLocaleString()}`
+      ? t("panels.showingOf", {
+          value: totalItems === 0 ? 0 : (current - 1) * pageSize + 1,
+          min: Math.min(current * pageSize, totalItems),
+          totalItems: totalItems.toLocaleString(),
+        })
       : null;
 
   return (
-    <nav aria-label="Table pagination" className="flex flex-wrap items-center justify-between gap-3 py-2 text-xs text-muted-foreground">
-      <span>{range ?? `Page ${current} of ${safePages}`}</span>
+    <nav
+      aria-label={t("panels.tablePagination")}
+      className="flex flex-wrap items-center justify-between gap-3 py-2 text-xs text-muted-foreground"
+    >
+      <span>{range ?? t("panels.pageOf", { current, safePages })}</span>
       <div className="flex items-center gap-2">
         <Button
           type="button"
           size="sm"
           variant="outline"
-          aria-label="Previous page"
+          aria-label={t("panels.previousPage")}
           disabled={current <= 1}
           onClick={() => onPageChange(current - 1)}
         >
           <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
         </Button>
-        <span className="tabular-nums">Page {current} of {safePages}</span>
+        <span className="tabular-nums">{tNode("panels.pageOf", { current, safePages })}</span>
         <Button
           type="button"
           size="sm"
           variant="outline"
-          aria-label="Next page"
+          aria-label={t("panels.nextPage")}
           disabled={current >= safePages}
           onClick={() => onPageChange(current + 1)}
         >

@@ -18,8 +18,10 @@ import type { Product } from "@/pages/factory/stock-query-workspace/useFactorySt
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { DisplayColumn } from "@/pages/factory/stock-query-workspace/useFactoryStockQueryWorkspaceState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, FactoryStockMessage, factoryStockText } from "@/i18n/catalog/factory-stock";
 
-export function FactoryStockQuerySalesPanel(props: {
+interface FactoryStockQuerySalesPanelProps {
   sales: ReturnType<typeof useFactoryStockQueryWorkspaceState>["sales"];
   totalBales: number;
   totalSalesValue: number;
@@ -47,7 +49,10 @@ export function FactoryStockQuerySalesPanel(props: {
   trend: [string, number][];
   itemSales: ReturnType<typeof useFactoryStockQueryWorkspaceState>["itemSales"];
   filterScope: string;
-}) {
+}
+
+export function FactoryStockQuerySalesPanel(props: FactoryStockQuerySalesPanelProps) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const { selected } = props;
   const productNames = useMemo(() => new Map(props.data.products.map((p) => [p.id, p.name])), [props.data.products]);
   const namedSales = useMemo(
@@ -59,7 +64,7 @@ export function FactoryStockQuerySalesPanel(props: {
     workspaceSaleColumns,
     props.filterScope,
     "factory-stock-query-sales",
-    "Sales column filters"
+    t("factory-stock.salesColumnFilters")
   );
   return (
     <>
@@ -93,12 +98,13 @@ export function FactoryStockQuerySalesPanel(props: {
         <section className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
           <div className="flex flex-wrap items-center gap-2 border-b factory-brand-gradient p-3.5 text-white">
             <ShoppingCart className="h-5 w-5" />
-            <h2 className="font-semibold">Finalized Sales (by item)</h2>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{props.sales.length} rows</span>
+            <h2 className="font-semibold">{t("factory-stock.finalizedSalesByItem")}</h2>
+            <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">
+              {tNode("factory-stock.rows", { count: props.sales.length })}
+            </span>
           </div>
           <p className="border-b px-3 py-2 text-xs text-muted-foreground">
-            Customer name, actual scanned-bale selling price, quantity, date and total. Select an item on the left to
-            inspect it below.
+            {t("factory-stock.customerNameActualScanned")}
           </p>
           <div className="px-3 pt-2">{saleRules.controls}</div>
           <DataTable
@@ -106,25 +112,30 @@ export function FactoryStockQuerySalesPanel(props: {
             minimumWidth="700px"
             wrapperClassName="rounded-none border-0"
             emptyMessage={
-              saleRules.noMatches ? "No rows match the column filters" : "No finalized sales in these filters."
+              saleRules.noMatches ? t("factory-stock.noRowsMatchThe") : t("factory-stock.noFinalizedSalesIn")
             }
             columns={[
               {
                 id: "date",
-                header: "Date",
+                header: t("factory-stock.date"),
                 cell: (s) => props.dateDisplay(s.date),
-                footer: "Filtered total",
+                footer: factoryStockText("factory-stock.filteredTotal"),
                 footerClassName: "font-semibold",
               },
-              { id: "customer", header: "Customer", className: "font-medium", cell: (s) => s.customerName },
+              {
+                id: "customer",
+                header: t("factory-stock.customer"),
+                className: "font-medium",
+                cell: (s) => s.customerName,
+              },
               {
                 id: "product",
-                header: "Product",
+                header: t("factory-stock.product"),
                 cell: (s) => props.data.products.find((p) => p.id === s.productId)?.name ?? "—",
               },
               {
                 id: "qty",
-                header: "Qty",
+                header: t("factory-stock.qty"),
                 numeric: true,
                 cell: (s) => fmt(s.qty),
                 footer: fmt(props.totalSold),
@@ -133,7 +144,7 @@ export function FactoryStockQuerySalesPanel(props: {
               { id: "price", header: "Price/bale", numeric: true, cell: (s) => money(s.pricePerBale) },
               {
                 id: "total",
-                header: "Total",
+                header: t("factory-stock.total2"),
                 numeric: true,
                 className: "font-semibold",
                 cell: (s) => money(s.total),
@@ -164,18 +175,18 @@ export function FactoryStockQuerySalesPanel(props: {
               </p>
             </div>
             <Button variant="outline" size="sm" onClick={() => props.navigate(`/factory/stock-query/${selected.id}`)}>
-              Full product history <ArrowRight className="ms-1.5 h-4 w-4 rtl:-scale-x-100" />
+              {t("factory-stock.fullProductHistory")} <ArrowRight className="ms-1.5 h-4 w-4 rtl:-scale-x-100" />
             </Button>
           </div>
           {renderFactoryStockQuerySalesPanelDiv(selected)}
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="min-w-0">
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-                <MapPin className="h-4 w-4" /> In-hand by location
+                <MapPin className="h-4 w-4" /> {t("factory-stock.inHandByLocation")}
               </h3>
               <ExcelDataTable
                 wrapperClassName="rounded-xl"
-                emptyMessage="No available inventory"
+                emptyMessage={t("factory-stock.noAvailableInventory")}
                 filtering={{
                   mode: "loaded",
                   complete: true,
@@ -184,16 +195,16 @@ export function FactoryStockQuerySalesPanel(props: {
                 columns={[
                   {
                     id: "location",
-                    header: "Location",
+                    header: t("factory-stock.location"),
                     cell: (l) => l.name,
-                    excelFilter: { label: "Location", kind: "text", value: (l) => l.name },
+                    excelFilter: { label: t("factory-stock.location"), kind: "text", value: (l) => l.name },
                   },
                   {
                     id: "bales",
-                    header: "Bales",
+                    header: t("factory-stock.bales2"),
                     numeric: true,
                     cell: (l) => fmt(l.bales),
-                    excelFilter: { label: "Bales", kind: "number", value: (l) => l.bales },
+                    excelFilter: { label: t("factory-stock.bales2"), kind: "number", value: (l) => l.bales },
                   },
                   {
                     id: "kg",
@@ -252,25 +263,36 @@ function renderFactoryStockQuerySalesPanelDiv(selected: Product) {
     <div className="grid gap-3 sm:grid-cols-3">
       <div className="rounded-xl border bg-primary/10 p-3">
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Warehouse className="h-4 w-4" /> Current inventory
+          <Warehouse className="h-4 w-4" /> <FactoryStockMessage k="factory-stock.currentInventory" />
         </p>
-        <p className="mt-1 text-xl font-bold">{fmt(selected.kg)} kg</p>
-        <p className="text-xs text-muted-foreground">{fmt(selected.bales)} available bales</p>
+        <p className="mt-1 text-xl font-bold">
+          <FactoryStockMessage k="factory-stock.kg10" params={{ fmt: fmt(selected.kg) }} />
+        </p>
+        <p className="text-xs text-muted-foreground">
+          <FactoryStockMessage k="factory-stock.availableBales" params={{ fmt: fmt(selected.bales) }} />
+        </p>
       </div>
       <div className="rounded-xl border bg-emerald-50/60 p-3 dark:bg-emerald-950/20">
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <ShoppingCart className="h-4 w-4" /> Sold in selected period
+          <ShoppingCart className="h-4 w-4" /> <FactoryStockMessage k="factory-stock.soldInSelectedPeriod" />
         </p>
-        <p className="mt-1 text-xl font-bold">{fmt(selected.soldBales)} bales</p>
-        <p className="text-xs text-muted-foreground">{fmt(selected.soldKg)} kg</p>
+        <p className="mt-1 text-xl font-bold">
+          <FactoryStockMessage k="factory-stock.bales8" params={{ fmt: fmt(selected.soldBales) }} />
+        </p>
+        <p className="text-xs text-muted-foreground">
+          <FactoryStockMessage k="factory-stock.kg10" params={{ fmt: fmt(selected.soldKg) }} />
+        </p>
       </div>
       <div className="rounded-xl border bg-primary/10 p-3">
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <TrendingUp className="h-4 w-4" /> Sales total
+          <TrendingUp className="h-4 w-4" /> <FactoryStockMessage k="factory-stock.salesTotal" />
         </p>
         <p className="mt-1 text-xl font-bold">{money(selected.salesValue)}</p>
         <p className="text-xs text-muted-foreground">
-          {money(selected.soldBales ? selected.salesValue / selected.soldBales : 0)} / bale
+          <FactoryStockMessage
+            k="factory-stock.bale"
+            params={{ money: money(selected.soldBales ? selected.salesValue / selected.soldBales : 0) }}
+          />
         </p>
       </div>
     </div>

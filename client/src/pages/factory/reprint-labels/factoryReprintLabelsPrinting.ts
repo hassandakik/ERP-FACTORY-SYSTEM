@@ -10,6 +10,7 @@ import { getPaperFormat } from "@/components/LabelPrintSettings";
 import { type A4DesignColor, type LabelData, prefetchBannersForPrint } from "@/lib/labelHtml";
 import { printLabelSheets } from "@/lib/labelPrintWindows";
 import type { useToast } from "@/hooks/use-toast";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export interface ReprintLocation {
   id: number;
@@ -129,10 +130,10 @@ async function printLabels(labels: LabelData[], toast: Toast, openBrowserPrint: 
     try {
       const zpl = buildZplBatch(labels, true);
       await printRawZpl(zpl);
-      toast({ title: `${labels.length} label(s) sent to Zebra printer` });
+      toast({ title: factoryStockText("factory-stock.labelSSentTo", { count: String(labels.length) }) });
     } catch (err) {
       toast({
-        title: "Zebra print failed — falling back to browser",
+        title: factoryStockText("factory-stock.zebraPrintFailedFalling"),
         description: getErrorDetails(err).message,
         variant: "destructive",
       });
@@ -141,8 +142,8 @@ async function printLabels(labels: LabelData[], toast: Toast, openBrowserPrint: 
   } else {
     if (isZebraMode())
       toast({
-        title: "Color labels use browser printing",
-        description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+        title: factoryStockText("factory-stock.colorLabelsUseBrowser"),
+        description: factoryStockText("factory-stock.zebraRawIsMonochrome"),
       });
     openBrowserPrint(labels);
   }
@@ -162,7 +163,11 @@ export async function reprintSelectedBales({
   companyName?: string | null;
 }) {
   if (rowsToPrint.length === 0) {
-    toast({ title: "Nothing selected", description: "Tick at least one bale to print.", variant: "destructive" });
+    toast({
+      title: factoryStockText("factory-stock.nothingSelected"),
+      description: factoryStockText("factory-stock.tickAtLeastOne"),
+      variant: "destructive",
+    });
     return;
   }
 
@@ -171,7 +176,7 @@ export async function reprintSelectedBales({
     labels = await prepareReprintLabels(rowsToPrint, labels, modeApiRequest);
   } catch (error) {
     toast({
-      title: "Reprint preparation failed",
+      title: factoryStockText("factory-stock.reprintPreparationFailed"),
       description: getErrorDetails(error).message,
       variant: "destructive",
     });

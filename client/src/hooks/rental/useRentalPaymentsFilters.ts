@@ -3,6 +3,7 @@ import { searchAny } from "@shared/searchNormalization";
 import { isRentalDayInRange, rentalPeriodBounds } from "@/pages/properties/config/rentalReportingPresentation";
 import type { PaymentRow } from "@/pages/properties/RentalPaymentsLogModel";
 import type { PaymentsPeriod } from "@/pages/properties/property-rental/components/PropertiesPaymentsPremiumModel";
+import { panelsText } from "@/i18n/catalog/panels";
 
 type FilterOption = { value: string; label: string };
 
@@ -12,7 +13,8 @@ function unitOptionsFor(payments: readonly PaymentRow[]): FilterOption[] {
     if (payment.unitId != null && !uniqueUnits.has(String(payment.unitId))) {
       uniqueUnits.set(
         String(payment.unitId),
-        [payment.unitNumber, payment.locationGroup].filter(Boolean).join(" — ") || `Unit ${payment.unitId}`
+        [payment.unitNumber, payment.locationGroup].filter(Boolean).join(" — ") ||
+          panelsText("panels.unit", { unitId: payment.unitId })
       );
     }
   });

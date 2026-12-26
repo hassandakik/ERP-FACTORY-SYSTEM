@@ -6,6 +6,8 @@ import type { FactoryFinancialSnapshotPageModel } from "./FactoryFinancialSnapsh
 import type { PinnedGroup } from "./financialSnapshotTotals";
 import type { CardKey } from "./types";
 import { usd } from "./utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 interface PinnedAccountsCardProps {
   m: FactoryFinancialSnapshotPageModel;
@@ -24,6 +26,7 @@ interface PinnedAccountsCardProps {
 }
 
 export function PinnedAccountsCard(props: PinnedAccountsCardProps) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const { m, cardKey, group, icon: Icon, title, empty, hint, signed = false, tone, expanded, onToggle } = props;
   const count = group.list.length;
   return (
@@ -46,7 +49,9 @@ export function PinnedAccountsCard(props: PinnedAccountsCardProps) {
                 data-testid={`value-${cardKey}`}
               >
                 {count === 0 ? (
-                  <span className="text-sm font-normal text-muted-foreground">No accounts selected</span>
+                  <span className="text-sm font-normal text-muted-foreground">
+                    {t("factory-books.noAccountsSelected")}
+                  </span>
                 ) : (
                   usd(signed ? group.net : Math.abs(group.net))
                 )}
@@ -59,7 +64,7 @@ export function PinnedAccountsCard(props: PinnedAccountsCardProps) {
           </button>
           {m.canChangeExistingRecords && (
             <Button
-              aria-label="Add"
+              aria-label={t("factory-books.add")}
               size="icon"
               variant="ghost"
               className="shrink-0 mt-0.5"
@@ -83,10 +88,10 @@ export function PinnedAccountsCard(props: PinnedAccountsCardProps) {
 }
 
 function PinnedCount({ count, hint }: { count: number; hint?: string }) {
+  const { tNode } = useModuleTranslation(factoryBooksCatalog);
   return (
     <p className="text-xs text-muted-foreground mt-0.5">
-      {count} account{count !== 1 ? "s" : ""}
-      {hint && ` · ${hint}`}
+      {tNode("factory-books.accounts", { count: Number(count), count2: count, hint: hint && ` · ${hint}` })}
     </p>
   );
 }
@@ -97,6 +102,7 @@ function PinnedAccountRows({
   group,
   tone,
 }: Pick<PinnedAccountsCardProps, "m" | "cardKey" | "group" | "tone">) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const endDate = m.netPosition?.asOf ? `&endDate=${m.netPosition.asOf}` : "";
   return (
     <div className="mt-3 pt-3 border-t space-y-1">
@@ -124,7 +130,7 @@ function PinnedAccountRows({
             </span>
             {m.canChangeExistingRecords && (
               <Button
-                aria-label="Remove"
+                aria-label={t("factory-books.remove")}
                 size="icon"
                 variant="ghost"
                 className="h-6 w-6 opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity"

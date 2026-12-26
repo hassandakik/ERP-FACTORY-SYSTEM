@@ -1,8 +1,9 @@
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDatePattern, monthShortName } from "@/lib/format/dates";
 import { formerStatementTables, type FormerRentalStatement } from "@shared/formerRentalStatement";
 import type { LedgerRow, Payment } from "../types";
-import { fmtMoneyCurrency, MONTH_NAMES } from "../utils";
+import { fmtMoneyCurrency } from "../utils";
 import { escapeHtml } from "@shared/escapeHtml";
+import { propertyRentalText } from "@/i18n/catalog/property-rental";
 
 export function printHistoricalEvidence(statement?: FormerRentalStatement) {
   if (!statement) return "";
@@ -36,7 +37,7 @@ export function printLedgerRows(ledger: LedgerRow[], currency: string) {
       const outColor = out > 0.005 ? "#cc0000" : credit > 0.005 ? "#006600" : "#888888";
       const statusLabel = r.status ?? (isDue ? "" : "not-due");
       return `<tr>
-        <td>${MONTH_NAMES[r.month]} ${r.year}${!isDue ? ` <em style='color:#888;font-size:9px'>${escapeHtml(statusLabel)}</em>` : ""}</td>
+        <td>${monthShortName(r.month)} ${r.year}${!isDue ? ` <em style='color:#888;font-size:9px'>${escapeHtml(statusLabel)}</em>` : ""}</td>
         <td class="num">${isDue ? fmtPdf(expected) : "—"}</td>
         <td class="num">${fmtPdf(paid)}</td>
         <td class="num" style="color:${outColor};font-weight:600">${credit > 0.005 ? `${fmtPdf(credit)} CR` : fmtPdf(out)}</td>
@@ -51,8 +52,8 @@ export const buildPayRows = (rows: Payment[]) =>
     .map(
       (p) => `<tr>
       <td>${escapeHtml(formatDatePattern(p.paymentDate, "dd MMM yyyy"))}</td>
-      <td>${MONTH_NAMES[p.forMonth]} ${p.forYear}</td>
-      <td class="num">${p.currency?.trim() ? fmtMoneyCurrency(p.amount, p.currency) : "Unverified currency"}</td>
+      <td>${monthShortName(p.forMonth)} ${p.forYear}</td>
+      <td class="num">${p.currency?.trim() ? fmtMoneyCurrency(p.amount, p.currency) : propertyRentalText("property-rental.stmtUnverified")}</td>
       <td class="note">${escapeHtml(p.notes || "")}</td>
     </tr>`
     )

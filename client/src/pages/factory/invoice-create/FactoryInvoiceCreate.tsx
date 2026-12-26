@@ -8,8 +8,11 @@ import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { FactoryInvoiceCreateSection } from "./FactoryInvoiceCreateSection";
 import { FactoryInvoiceCreateContent } from "./FactoryInvoiceCreateContent";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export default function FactoryInvoiceCreate() {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const {
     activeProforma,
     addBaleMutation,
@@ -63,11 +66,11 @@ export default function FactoryInvoiceCreate() {
     >
       <div className="flex items-center justify-between gap-4 mb-4">
         <div>
-          <PageHeader title="Create Invoice" subtitle="POS-style bale sales invoice" />
+          <PageHeader title={t("factory-sales.createInvoice")} subtitle={t("factory-sales.posStyleBaleSales")} />
         </div>
         {orderId && (
           <Badge variant="secondary" data-testid="badge-draft-order">
-            Draft #{orderId}
+            {tNode("factory-sales.draft2", { orderId })}
           </Badge>
         )}
       </div>
@@ -139,8 +142,9 @@ export default function FactoryInvoiceCreate() {
             data-testid="button-finalize-mobile"
           >
             <PackageCheck className="me-2 h-5 w-5" />
-            Finalize Invoice ·{" "}
-            {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+            {tNode("factory-sales.finalizeInvoice", {
+              grandTotal: formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
+            })}
           </Button>
         </FactoryMobileActionBar>
       )}
@@ -148,43 +152,55 @@ export default function FactoryInvoiceCreate() {
       <Dialog open={showFinalizeDialog} onOpenChange={setShowFinalizeDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Finalize Invoice</DialogTitle>
+            <DialogTitle>{t("factory-sales.finalizeInvoice2")}</DialogTitle>
           </DialogHeader>
           <div className="py-4">
             <p className="mb-4">
-              Are you sure you want to finalize this invoice for{" "}
-              <span className="font-semibold">{customers.find((c) => c.id === customerId)?.legalName}</span>?
+              {tNode("factory-sales.areYouSureYou", {
+                legalName: (
+                  <span className="font-semibold">{customers.find((c) => c.id === customerId)?.legalName}</span>
+                ),
+              })}
             </p>
             <div className="bg-muted p-4 rounded-lg space-y-2">
               <div className="flex justify-between">
-                <span>Total Bales:</span>
+                <span>{t("factory-sales.totalBales2")}</span>
                 <span className="font-mono">{bales.length}</span>
               </div>
-              <div className="flex justify-between font-bold border-t pt-2">
-                <span>Grand Total:</span>
-                <span className="font-mono">
-                  {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                </span>
-              </div>
+              <GrandTotalSection grandTotal={grandTotal} />
             </div>
-            <p className="text-sm text-muted-foreground mt-4 italic">
-              Finalizing will assign the bales to this invoice and generate a permanent invoice number.
-            </p>
+            <p className="text-sm text-muted-foreground mt-4 italic">{t("factory-sales.finalizingWillAssignThe")}</p>
           </div>
           <div className="flex justify-end gap-3">
             <Button variant="outline" onClick={() => setShowFinalizeDialog(false)} data-testid="button-cancel-finalize">
-              Cancel
+              {t("factory-sales.cancel")}
             </Button>
             <Button
               onClick={() => finalizeMutation.mutate()}
               disabled={finalizeMutation.isPending}
               data-testid="button-confirm-finalize"
             >
-              Confirm & Finalize
+              {t("factory-sales.confirmFinalize")}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function GrandTotalSection({
+  grandTotal,
+}: {
+  grandTotal: ReturnType<typeof useFactoryInvoiceCreateState>["grandTotal"];
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="flex justify-between font-bold border-t pt-2">
+      <span>{t("factory-sales.grandTotal2")}</span>
+      <span className="font-mono">
+        {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+      </span>
     </div>
   );
 }

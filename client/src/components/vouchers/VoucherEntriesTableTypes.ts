@@ -3,14 +3,45 @@ import { UseFieldArrayReturn, UseFormReturn } from "react-hook-form";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import type { VoucherMoney } from "@/pages/vouchers/voucherMoney";
 import type { Account } from "@/components/AccountSidebar";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 export const ENTRY_TYPE_BADGE: Record<string, { label: string; cls: string }> = {
-  bank: { label: "Bank", cls: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300" },
-  ledger: { label: "Ledger", cls: "bg-muted text-muted-foreground" },
-  supplier: { label: "Supplier", cls: "bg-warning-soft text-warning-soft-foreground" },
-  employee: { label: "Staff", cls: "bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300" },
-  fixedAsset: { label: "Asset", cls: "bg-warning-soft text-warning-soft-foreground" },
-  customer: { label: "Customer", cls: "bg-success-soft text-success-soft-foreground" },
+  bank: {
+    get label() {
+      return vouchersText("vouchers.bank");
+    },
+    cls: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
+  },
+  ledger: {
+    get label() {
+      return vouchersText("vouchers.ledger");
+    },
+    cls: "bg-muted text-muted-foreground",
+  },
+  supplier: {
+    get label() {
+      return vouchersText("vouchers.supplier");
+    },
+    cls: "bg-warning-soft text-warning-soft-foreground",
+  },
+  employee: {
+    get label() {
+      return vouchersText("vouchers.staff");
+    },
+    cls: "bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300",
+  },
+  fixedAsset: {
+    get label() {
+      return vouchersText("vouchers.asset");
+    },
+    cls: "bg-warning-soft text-warning-soft-foreground",
+  },
+  customer: {
+    get label() {
+      return vouchersText("vouchers.customer");
+    },
+    cls: "bg-success-soft text-success-soft-foreground",
+  },
   factorySupplier: { label: "F.Supp", cls: "bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300" },
 };
 

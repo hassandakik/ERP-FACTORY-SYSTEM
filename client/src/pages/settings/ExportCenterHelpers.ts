@@ -1,6 +1,8 @@
-import { TIMEZONES, DAYS } from "./ExportCenterConstants.ts";
+import { weekdayName } from "@/lib/format/dates";
+import { TIMEZONES } from "./ExportCenterConstants.ts";
 import { NpSettings } from "./ExportCenterTypes.ts";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { settingsExportsText } from "@/i18n/catalog/settings-exports";
 
 /**
  * Roles allowed to send the all-company export to WhatsApp. The server enforces
@@ -27,13 +29,13 @@ export function fmtTime(iso?: string | null): string {
 export function runTypeLabel(t: string): string {
   switch (t) {
     case "scheduled":
-      return "Scheduled";
+      return settingsExportsText("settings-exports.scheduled");
     case "manual_email":
-      return "Manual — Email";
+      return settingsExportsText("settings-exports.manualEmail");
     case "manual_whatsapp":
-      return "Manual — WhatsApp";
+      return settingsExportsText("settings-exports.manualWhatsapp");
     case "manual_download":
-      return "Manual — Download";
+      return settingsExportsText("settings-exports.manualDownload");
     default:
       return t;
   }
@@ -74,13 +76,14 @@ export function formatHour(h: number): string {
 export function scheduleLabel(cfg: NpSettings | undefined): string {
   if (!cfg?.autoSend || !cfg?.enabled) return "";
   const time = formatHour(cfg.sendHour ?? 18);
-  if (cfg.frequency === "daily") return `Daily at ${time} EST`;
-  if (cfg.frequency === "monthly") return `Monthly (1st) at ${time} EST`;
+  if (cfg.frequency === "daily") return settingsExportsText("settings-exports.dailyAtEst", { time: String(time) });
+  if (cfg.frequency === "monthly")
+    return settingsExportsText("settings-exports.monthly1stAtEst", { time: String(time) });
   if (cfg.frequency === "weekly") {
-    const day = DAYS.find((d) => d.value === String(cfg.sendDayOfWeek))?.label ?? "Monday";
-    return `Every ${day} at ${time} EST`;
+    const day = weekdayName(cfg.sendDayOfWeek ?? 1);
+    return settingsExportsText("settings-exports.everyAtEst", { day: String(day), time: String(time) });
   }
-  return "Auto-Send On";
+  return settingsExportsText("settings-exports.autoSendOn");
 }
 
 export function currentYearDateRange() {

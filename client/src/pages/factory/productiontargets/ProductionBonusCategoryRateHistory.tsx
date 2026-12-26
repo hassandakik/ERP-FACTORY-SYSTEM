@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates";
 import { categoryRatesEndpoint as endpoint, type CategoryRate } from "./productionBonusCategoryRatesApi";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 function rateMatchesSearch(row: CategoryRate, historySearch: string) {
   return [
@@ -23,6 +25,7 @@ function rateMatchesSearch(row: CategoryRate, historySearch: string) {
 }
 
 export function useCategoryRateHistory(companyId: number | undefined, asOf: string) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
   const [historyPage, setHistoryPage] = useState(1);
@@ -34,7 +37,7 @@ export function useCategoryRateHistory(companyId: number | undefined, asOf: stri
         endpoint + "?" + new URLSearchParams({ asOf }),
         defined(companyId, "company id"),
         (row) => {
-          if (!Number.isSafeInteger(row.id) || row.id <= 0) throw new Error("Invalid rate version");
+          if (!Number.isSafeInteger(row.id) || row.id <= 0) throw new Error(t("factory-production.invalidRateVersion"));
           return String(row.id);
         },
         signal
@@ -62,28 +65,31 @@ export function useCategoryRateHistory(companyId: number | undefined, asOf: stri
 type CategoryRateHistoryState = ReturnType<typeof useCategoryRateHistory>;
 
 export function CategoryRateHistory({ state }: { state: CategoryRateHistoryState }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const { history, historySearch, setHistorySearch, setHistoryOpen, matchingHistory, activeHistoryPage } = state;
   return (
     <details className="text-xs" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer text-muted-foreground">
-        Rate change history {history.data ? "(" + history.data.items.length + ")" : ""}
+        {tNode("factory-production.rateChangeHistory", {
+          value: history.data ? "(" + history.data.items.length + ")" : "",
+        })}
       </summary>
-      {history.isFetching && <p role="status">Loading complete rate history…</p>}
+      {history.isFetching && <p role="status">{t("factory-production.loadingCompleteRateHistory")}</p>}
       {history.isError && (
         <div role="alert">
           {history.error.message}{" "}
           <Button type="button" size="sm" onClick={() => void history.refetch()}>
-            Retry
+            {t("factory-production.retry")}
           </Button>
         </div>
       )}
       {history.data && !history.isError && (
         <>
           <Input
-            aria-label="Search rate history"
+            aria-label={t("factory-production.searchRateHistory")}
             value={historySearch}
             onChange={(event) => setHistorySearch(event.target.value)}
-            placeholder="Category, date, amount, status or note"
+            placeholder={t("factory-production.categoryDateAmountStatus")}
             className="mt-2"
           />
           <div className="mt-2 max-h-64 space-y-1 overflow-y-auto">
@@ -93,10 +99,12 @@ export function CategoryRateHistory({ state }: { state: CategoryRateHistoryState
                   {version.categoryLabel} · {version.effectiveFrom}
                   {version.note ? " · " + version.note : ""}
                 </span>
-                <span className="tabular-nums">{version.enabled ? "$" + version.ratePerExtraBale : "Disabled"}</span>
+                <span className="tabular-nums">
+                  {version.enabled ? "$" + version.ratePerExtraBale : t("factory-production.disabled")}
+                </span>
               </div>
             ))}
-            {!matchingHistory.length && <p>No matching rate versions.</p>}
+            {!matchingHistory.length && <p>{t("factory-production.noMatchingRateVersions")}</p>}
           </div>
           <CategoryRateHistoryPager state={state} />
         </>
@@ -106,6 +114,7 @@ export function CategoryRateHistory({ state }: { state: CategoryRateHistoryState
 }
 
 function CategoryRateHistoryPager({ state }: { state: CategoryRateHistoryState }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const { matchingHistory, activeHistoryPage, historyPages, setHistoryPage } = state;
   return (
     <div className="flex items-center justify-between gap-2 py-2">
@@ -116,10 +125,10 @@ function CategoryRateHistoryPager({ state }: { state: CategoryRateHistoryState }
         disabled={activeHistoryPage <= 1}
         onClick={() => setHistoryPage(activeHistoryPage - 1)}
       >
-        Previous
+        {t("factory-production.previous")}
       </Button>
       <span>
-        {matchingHistory.length} matches · Page {activeHistoryPage} / {historyPages}
+        {tNode("factory-production.matchesPage", { count: matchingHistory.length, activeHistoryPage, historyPages })}
       </span>
       <Button
         type="button"
@@ -128,7 +137,7 @@ function CategoryRateHistoryPager({ state }: { state: CategoryRateHistoryState }
         disabled={activeHistoryPage >= historyPages}
         onClick={() => setHistoryPage(activeHistoryPage + 1)}
       >
-        Next
+        {t("factory-production.next")}
       </Button>
     </div>
   );

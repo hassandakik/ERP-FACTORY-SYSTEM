@@ -23,7 +23,7 @@ import {
 } from "./RetailVariantReportsParts";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 
@@ -147,7 +147,7 @@ export function RetailVariantReports({
                   kind === value ? "bg-background shadow-sm" : "text-muted-foreground"
                 )}
               >
-                {value === "stock" ? "Stock by variant" : "Sales by variant"}
+                {value === "stock" ? t("retail.stockByVariant") : t("retail.salesByVariant")}
               </button>
             ))}
           </div>
@@ -161,21 +161,21 @@ export function RetailVariantReports({
           />
           <FilterSelect
             label={t("retail.retailVariantReports.brand")}
-            allLabel="All brands"
+            allLabel={t("retail.allBrands")}
             value={brandId}
             onChange={setBrandId}
             options={brands.map((brand) => ({ value: String(brand.id), label: brand.name }))}
           />
           <FilterSelect
             label={t("retail.retailVariantReports.color")}
-            allLabel="All colors"
+            allLabel={t("retail.allColors")}
             value={color}
             onChange={setColor}
             options={(facets?.colors ?? []).map((value) => ({ value, label: value }))}
           />
           <FilterSelect
             label={t("retail.retailVariantReports.size")}
-            allLabel="All sizes"
+            allLabel={t("retail.allSizes")}
             value={size}
             onChange={setSize}
             options={(facets?.sizes ?? []).map((value) => ({ value, label: value }))}
@@ -183,7 +183,7 @@ export function RetailVariantReports({
           <FilterSelect
             label={t("retail.retailVariantReports.location")}
             disabled={!!assignedLocation}
-            allLabel="All locations"
+            allLabel={t("retail.allLocations")}
             value={locationId}
             onChange={setLocationId}
             options={locations
@@ -277,7 +277,7 @@ function loadExportCsv({
     } catch (error) {
       toast({
         title: t("retail.retailVariantReports.exportFailed"),
-        description: error instanceof Error ? error.message : "Please try again.",
+        description: error instanceof Error ? error.message : retailText("retail.pleaseTryAgain"),
         variant: "destructive",
       });
     } finally {

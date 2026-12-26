@@ -1,8 +1,8 @@
 // Extracted from ./TransporterStatementModel.tsx
+import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useMemo, type SetStateAction } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -12,8 +12,28 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { StatementResponse, Transporter } from "./types";
 import { monthAgo, today } from "./utils";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transporterstatementCatalog, transporterstatementText } from "@/i18n/catalog/transporterstatement";
+
+function statementTotals(statement: StatementResponse) {
+  let totalDebit = 0;
+  let totalCredit = 0;
+  let totalPaid = 0;
+  let overdueCount = 0;
+  const now = today();
+  for (const r of statement.rows ?? []) {
+    totalDebit += parseFloat(r.debit || "0");
+    totalCredit += parseFloat(r.credit || "0");
+    totalPaid += parseFloat(r.paidAmount || "0");
+    if (r.dateToBePaid && r.dateToBePaid < now && r.status && r.status !== "paid") {
+      overdueCount++;
+    }
+  }
+  return { totalDebit, totalCredit, totalPaid, overdueCount };
+}
 
 export function useTransporterStatementData() {
+  const { t } = useModuleTranslation(transporterstatementCatalog);
   const { toast } = useToast();
   const { data: viewer } = useQuery(authenticatedUserQueryOptions());
   const role = viewer?.currentRole ?? viewer?.role;
@@ -64,12 +84,14 @@ export function useTransporterStatementData() {
       });
       if (!r.ok) {
         const body = await r.json().catch(() => ({}));
-        throw new Error(body?.message ?? `Server error ${r.status}`);
+        throw new Error(
+          body?.message ?? transporterstatementText("transporterstatement.serverError", { status: String(r.status) })
+        );
       }
       const body: StatementResponse = await r.json();
       assertCompanyReadSnapshot(scope);
       if (String(body.account?.id) !== selectedAccountId || !Array.isArray(body.rows))
-        throw new Error("The server did not return the selected statement.");
+        throw new Error(transporterstatementText("transporterstatement.theServerDidNot"));
       return body;
     },
     enabled: !!viewer && companyId !== undefined && !!selectedAccountId,
@@ -83,17 +105,11 @@ export function useTransporterStatementData() {
   }
 
   // Due date mutation
-  const dueDateMutation = useMutation({
+  const dueDateMutation = useSaveAction({
     mutationFn: ({ entryId, dueDate }: { entryId: number; dueDate: string | null }) =>
       apiRequest("PUT", `/api/transporter-entry-due-dates/${entryId}`, { dueDate }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/transporter-statement", selectedAccountId, "statement"],
-      });
-    },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Failed to save due date", description: err?.message, variant: "destructive" });
-    },
+    invalidate: [["/api/transporter-statement", selectedAccountId, "statement"]],
+    errorTitle: t("transporterstatement.failedToSaveDue"),
   });
 
   function handleDueDateSave(entryId: number, dueDate: string | null) {
@@ -105,23 +121,7 @@ export function useTransporterStatementData() {
   const [pdfExporting, setPdfExporting] = useState(false);
 
   // Summary stats — must be declared before buildCapture (used in its dep array)
-  const stats = useMemo(() => {
-    if (!statement) return null;
-    let totalDebit = 0;
-    let totalCredit = 0;
-    let totalPaid = 0;
-    let overdueCount = 0;
-    const now = today();
-    for (const r of statement.rows ?? []) {
-      totalDebit += parseFloat(r.debit || "0");
-      totalCredit += parseFloat(r.credit || "0");
-      totalPaid += parseFloat(r.paidAmount || "0");
-      if (r.dateToBePaid && r.dateToBePaid < now && r.status && r.status !== "paid") {
-        overdueCount++;
-      }
-    }
-    return { totalDebit, totalCredit, totalPaid, overdueCount };
-  }, [statement]);
+  const stats = useMemo(() => (statement ? statementTotals(statement) : null), [statement]);
   return {
     toast,
     isTester,

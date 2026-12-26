@@ -5,12 +5,15 @@ import { FormTextareaField } from "@/components/form-dialog/FormDialogFields";
 import { optionalText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { useFactoryPendingInvoiceVerifyModel } from "../useFactoryPendingInvoiceVerifyModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryPendingInvoiceVerifyModel>;
 
 const approveSchema = z.object({ notes: optionalText() });
 
 export function FactoryPendingInvoiceVerifyDialog1({ model }: { model: Model }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { showApproveDialog, setShowApproveDialog, verifyMutation } = model;
   const form = useFormDialogForm(approveSchema, { notes: "" });
   return (
@@ -18,15 +21,15 @@ export function FactoryPendingInvoiceVerifyDialog1({ model }: { model: Model }) 
       open={showApproveDialog}
       onOpenChange={setShowApproveDialog}
       form={form}
-      title="Approve & Verify Order"
-      description="This will mark the order as VERIFIED. You can add optional notes below."
+      title={t("factory-sales.approveVerifyOrder")}
+      description={t("factory-sales.thisWillMarkThe2")}
       resetValues={{ notes: "" }}
       onSubmit={(values) => {
         verifyMutation.mutate({ approved: true, notes: values.notes || undefined });
         setShowApproveDialog(false);
       }}
       pending={verifyMutation.isPending}
-      submitLabel="Confirm"
+      submitLabel={t("factory-sales.confirm")}
       contentClassName="max-w-md"
       otherErrors="caller"
       submitTestId="button-confirm-approve"
@@ -35,9 +38,9 @@ export function FactoryPendingInvoiceVerifyDialog1({ model }: { model: Model }) 
       <FormTextareaField
         control={form.control}
         name="notes"
-        label="Notes"
+        label={t("factory-sales.notes")}
         testId="input-approve-notes"
-        textareaProps={{ placeholder: "Optional notes..." }}
+        textareaProps={{ placeholder: t("factory-sales.optionalNotes") }}
       />
     </FormDialog>
   );

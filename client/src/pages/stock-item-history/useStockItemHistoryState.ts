@@ -8,6 +8,7 @@ import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useState } from "react";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import type { StockItemSummary } from "./StockItemHistoryTypes";
+import { stockItemsText } from "@/i18n/catalog/stock-items";
 
 export function useStockItemHistoryState() {
   const company = useOptionalCompany()?.selectedCompany;
@@ -34,7 +35,7 @@ export function useStockItemHistoryState() {
           credentials: "include",
         }
       );
-      if (!response.ok) throw new Error("Failed to fetch");
+      if (!response.ok) throw new Error(stockItemsText("stock-items.failedToFetch"));
       return response.json();
     },
     enabled: stockItemId > 0,

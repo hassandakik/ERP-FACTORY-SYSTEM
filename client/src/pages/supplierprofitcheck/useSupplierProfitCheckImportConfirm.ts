@@ -1,8 +1,25 @@
+import type { AnalysisRow } from "./types";
+import type { ImportPreview } from "./useSupplierProfitCheckInputs";
 // Extracted from ./useSupplierProfitCheckItemEditing.ts
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useCallback } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { errorMessage, type useSupplierProfitCheckState } from "./useSupplierProfitCheckState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierprofitcheckCatalog, supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
+
+/** How many items were added, and which codes were unknown. */
+const itemsImportedMessage = (newRows: AnalysisRow[], importPreview: ImportPreview) => ({
+  title: supplierprofitcheckText("supplierprofitcheck.itemsImported"),
+  description: supplierprofitcheckText("supplierprofitcheck.itemSAddedTo", {
+    count: String(newRows.length),
+    value: String(
+      importPreview.notFound.length > 0
+        ? ` ${supplierprofitcheckText("supplierprofitcheck.codeSNotFound2", { count: String(importPreview.notFound.length) })}`
+        : ""
+    ),
+  }),
+});
 
 export function useSupplierProfitCheckImportConfirm({
   importParsed,
@@ -12,11 +29,6 @@ export function useSupplierProfitCheckImportConfirm({
   setImportedRows,
   setManualAvgPrices,
   setManualPoPrices,
-  setNewItemAvgSell,
-  setNewItemCode,
-  setNewItemDubaiPrice,
-  setNewItemGroupId,
-  setNewItemName,
   setQtyMap,
   setShowAddItemDialog,
   setShowImportDialog,
@@ -31,17 +43,13 @@ export function useSupplierProfitCheckImportConfirm({
   | "setImportedRows"
   | "setManualAvgPrices"
   | "setManualPoPrices"
-  | "setNewItemAvgSell"
-  | "setNewItemCode"
-  | "setNewItemDubaiPrice"
-  | "setNewItemGroupId"
-  | "setNewItemName"
   | "setQtyMap"
   | "setShowAddItemDialog"
   | "setShowImportDialog"
   | "supplierId"
   | "toast"
 >) {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
   const handleConfirmImport = useCallback(() => {
     if (!importPreview) return;
     const newRows = importPreview.rows;
@@ -78,10 +86,7 @@ export function useSupplierProfitCheckImportConfirm({
     });
     setShowImportDialog(false);
     setImportPreview(null);
-    toast({
-      title: "Items imported",
-      description: `${newRows.length} item(s) added to the analysis${importPreview.notFound.length > 0 ? ` (${importPreview.notFound.length} code(s) not found)` : ""}`,
-    });
+    toast(itemsImportedMessage(newRows, importPreview));
   }, [
     importPreview,
     importParsed,
@@ -105,24 +110,19 @@ export function useSupplierProfitCheckImportConfirm({
     }) => {
       const response = await apiRequest("POST", "/api/supplier-profit-check/add-stock-item", payload);
       const data = (await response.json()) as { message?: string };
-      if (!response.ok) throw new Error(data.message ?? "Failed to add item");
+      if (!response.ok) throw new Error(data.message ?? supplierprofitcheckText("supplierprofitcheck.failedToAddItem"));
       return data;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/supplier-profit-check/analyze"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/supplier-profit-check/po-overrides", supplierId] });
       setShowAddItemDialog(false);
-      setNewItemCode("");
-      setNewItemName("");
-      setNewItemGroupId("");
-      setNewItemDubaiPrice("");
-      setNewItemAvgSell("");
-      toast({ title: "Item added", description: "The item is now included in the analysis." });
+      toast({ title: t("supplierprofitcheck.itemAdded"), description: t("supplierprofitcheck.theItemIsNow") });
     },
     onError: (error: unknown) =>
       toast({
-        title: "Failed to add item",
-        description: errorMessage(error, "Failed to add item"),
+        title: t("supplierprofitcheck.failedToAddItem"),
+        description: errorMessage(error, t("supplierprofitcheck.failedToAddItem")),
         variant: "destructive",
       }),
   });

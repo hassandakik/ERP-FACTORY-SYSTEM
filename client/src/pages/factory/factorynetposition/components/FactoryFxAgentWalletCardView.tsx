@@ -10,8 +10,11 @@ import { FactoryFxAgentWalletCardSection, useFactoryFxAgentWalletCardState } fro
 import { FactoryFxAgentWalletForms } from "./FactoryFxAgentWalletForms";
 import { FactoryFxAgentConversionHistory } from "./FactoryFxAgentConversionHistory";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog, factoryBooksText, FactoryBooksMessage } from "@/i18n/catalog/factory-books";
 
 export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolean; scopeAccountId?: number }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const {
     accountId,
     accountSearch,
@@ -48,25 +51,18 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
     visibleWallets,
     write,
   } = useFactoryFxAgentWalletCardState(props);
-  if (error) return <p className="text-sm text-destructive">FX agent account data could not be loaded.</p>;
+  if (error) return <p className="text-sm text-destructive">{t("factory-books.fxAgentAccountData")}</p>;
   const renderButton = () =>
     active.hasOperations ? (
-      <p className="text-sm text-destructive">
-        FX conversions or payouts already exist. Review the ledger changes before any new operation; an existing wallet
-        with movements cannot be reset.
-      </p>
+      <p className="text-sm text-destructive">{t("factory-books.fxConversionsOrPayouts")}</p>
     ) : (
       <>
-        <p className="text-sm text-muted-foreground">
-          This wallet has no FX transactions. If the posted ledger is still entirely USD, you can restart the wallet
-          from today's posted USD balance. This does not change vouchers, and the previous baseline remains in the audit
-          history. Older dates use the ordinary posted ledger balance.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("factory-books.thisWalletHasNo")}</p>
         {canEdit && (
           <>
             <Input
-              placeholder="Reason for resetting the unused USD baseline (required)"
-              aria-label="Reason for FX wallet baseline reset"
+              placeholder={t("factory-books.reasonForResettingThe")}
+              aria-label={t("factory-books.reasonForFxWallet")}
               maxLength={500}
               value={rebaselineReason}
               onChange={(e) => setRebaselineReason(e.target.value)}
@@ -78,11 +74,10 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
               onClick={voidAsync(async () => {
                 if (
                   await confirmAction({
-                    title: "Reset this unused FX wallet?",
-                    description:
-                      "It will be reset to the current posted ledger balance. Its activation date will become today. Existing vouchers are unchanged.",
-                    details: [{ label: "Ledger balance (USD)", value: formatFixed(active.ledgerBookUsd) }],
-                    confirmText: "Reset wallet",
+                    title: t("factory-books.resetThisUnusedFx"),
+                    description: t("factory-books.itWillBeReset"),
+                    details: [{ label: t("factory-books.ledgerBalanceUsd"), value: formatFixed(active.ledgerBookUsd) }],
+                    confirmText: t("factory-books.resetWallet"),
                     tone: "warning",
                   })
                 ) {
@@ -98,7 +93,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                 }
               })}
             >
-              Reconcile unused USD wallet
+              {t("factory-books.reconcileUnusedUsdWallet")}
             </Button>
           </>
         )}
@@ -113,12 +108,8 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {isLoading && <p className="text-sm text-muted-foreground">Loading agent balances…</p>}
-        {data?.setupRequired && (
-          <p className="text-sm text-destructive">
-            The reviewed FX-agent wallet SQL migration must be applied before this can be used.
-          </p>
-        )}
+        {isLoading && <p className="text-sm text-muted-foreground">{t("factory-books.loadingAgentBalances")}</p>}
+        {data?.setupRequired && <p className="text-sm text-destructive">{t("factory-books.theReviewedFxAgent")}</p>}
         {!data?.setupRequired &&
           visibleWallets.map((w) => (
             <div
@@ -131,8 +122,14 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
               <div className="flex flex-wrap gap-4 text-sm font-mono">
                 <span>USD {formatFixed(w.state.usd)}</span>
                 <span>EUR {formatFixed(w.state.eur)}</span>
-                <span>≈ USD {w.currentUsd == null ? "Rate required" : formatFixed(w.currentUsd)}</span>
-                {!w.synchronized && <span className="text-destructive">Ledger mismatch — blocked</span>}
+                <span>
+                  {tNode("factory-books.usd", {
+                    value: w.currentUsd == null ? t("factory-books.rateRequired") : formatFixed(w.currentUsd),
+                  })}
+                </span>
+                {!w.synchronized && (
+                  <span className="text-destructive">{t("factory-books.ledgerMismatchBlocked")}</span>
+                )}
               </div>
             </div>
           ))}
@@ -155,11 +152,13 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                 className="space-y-3 rounded-lg border border-destructive/50 p-3"
                 data-testid="fx-agent-ledger-reconciliation"
               >
-                <h4 className="font-semibold text-sm">USD ledger and FX wallet do not match</h4>
+                <h4 className="font-semibold text-sm">{t("factory-books.usdLedgerAndFx")}</h4>
                 <p className="text-sm">
-                  Wallet USD book: <strong>USD {formatFixed(active.state.totalBookUsd)}</strong>. Posted account
-                  balance: <strong>USD {formatFixed(active.ledgerBookUsd)}</strong>. Difference:{" "}
-                  <strong>USD {formatFixed(active.bookDifferenceUsd)}</strong>.
+                  {tNode("factory-books.walletUsdBookPosted", {
+                    totalBookUsd: <strong>USD {formatFixed(active.state.totalBookUsd)}</strong>,
+                    ledgerBookUsd: <strong>USD {formatFixed(active.ledgerBookUsd)}</strong>,
+                    bookDifferenceUsd: <strong>USD {formatFixed(active.bookDifferenceUsd)}</strong>,
+                  })}
                 </p>
                 {renderButton()}
               </section>
@@ -194,11 +193,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
               />
             )}
             {renderWalletNotes(canEdit, active, notes, setNotes)}
-            {!canEdit && (
-              <p className="text-xs text-muted-foreground">
-                Read-only: historical mode or role without FX settlement permission.
-              </p>
-            )}
+            {!canEdit && <p className="text-xs text-muted-foreground">{t("factory-books.readOnlyHistoricalMode")}</p>}
           </div>
         )}
       </CardContent>
@@ -215,7 +210,11 @@ function renderWalletNotes(
   return (
     canEdit &&
     !!active && (
-      <Input placeholder="Optional transaction narration" value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <Input
+        placeholder={factoryBooksText("factory-books.optionalTransactionNarration")}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+      />
     )
   );
 }
@@ -228,7 +227,11 @@ function renderWalletSelector(
 ) {
   return (
     <section className="space-y-2">
-      {scopeAccountId == null && <h4 className="text-sm font-semibold">Choose agent</h4>}
+      {scopeAccountId == null && (
+        <h4 className="text-sm font-semibold">
+          <FactoryBooksMessage k="factory-books.chooseAgent" />
+        </h4>
+      )}
       {scopeAccountId == null && (
         <UnifiedAccountPicker
           value={String(active?.wallet.id || "")}
@@ -237,15 +240,21 @@ function renderWalletSelector(
             value: String(item.wallet.id),
             name: item.wallet.accountName,
           }))}
-          placeholder="Choose agent"
-          ariaLabel="Choose agent"
+          placeholder={factoryBooksText("factory-books.chooseAgent")}
+          ariaLabel={factoryBooksText("factory-books.chooseAgent")}
           className="h-10"
         />
       )}
       {!!active && (
         <p className="text-xs text-muted-foreground">
-          EUR available: {formatFixed(active.state.eur)}. Historical USD basis: {formatFixed(active.state.eurBookUsd)}.
-          Settings EUR rate: {active.currentRateUsdPerEur || "Not set"}.
+          <FactoryBooksMessage
+            k="factory-books.eurAvailableHistoricalUsd"
+            params={{
+              eur: formatFixed(active.state.eur),
+              eurBookUsd: formatFixed(active.state.eurBookUsd),
+              currentRateUsdPerEur: active.currentRateUsdPerEur || <FactoryBooksMessage k="factory-books.notSet" />,
+            }}
+          />
         </p>
       )}
     </section>
@@ -260,17 +269,18 @@ function renderWalletToggle(
   return (
     scopeAccountId == null && (
       <Button size="sm" variant="outline" onClick={() => setOpen((v) => !v)}>
-        {open ? "Hide" : "Manage"}
+        {open ? <FactoryBooksMessage k="factory-books.hide" /> : <FactoryBooksMessage k="factory-books.manage" />}
       </Button>
     )
   );
 }
 
 function WalletCardTitle() {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <div>
-      <CardTitle className="text-base">FX Agent Accounts (USD / EUR)</CardTitle>
-      <CardDescription>Native EUR held by an agent; Net Position values it at the dated Settings rate.</CardDescription>
+      <CardTitle className="text-base">{t("factory-books.fxAgentAccountsUsd")}</CardTitle>
+      <CardDescription>{t("factory-books.nativeEurHeldBy")}</CardDescription>
     </div>
   );
 }

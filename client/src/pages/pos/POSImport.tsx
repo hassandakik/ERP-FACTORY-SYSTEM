@@ -26,8 +26,8 @@ export default function POSImport() {
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-4 md:space-y-6 md:p-6">
       <PageHeader
-        title={isCreditSale ? "Credit Sales Import" : "POS Import"}
-        subtitle={`Import ${isCreditSale ? "credit" : "cash"} sales transactions from Excel (Barcode, Quantity, Selling Rate)`}
+        title={isCreditSale ? t("pos.creditSalesImport") : t("pos.posImport")}
+        subtitle={t("pos.importSalesTransactionsFrom", { value: isCreditSale ? t("pos.credit") : t("pos.cash") })}
         icon={isCreditSale ? <CreditCard className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
       >
         <Button variant="outline" onClick={voidAsync(model.downloadTemplate)} data-testid="button-download-template">

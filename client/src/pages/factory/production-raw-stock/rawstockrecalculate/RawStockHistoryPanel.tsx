@@ -1,17 +1,143 @@
+import type { SupplierRateAuditRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
+import type { UndoLogRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { RefreshCw, RotateCcw, Undo2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 
 import { useRawStockRecalculate } from "../useRawStockRecalculate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText, FactoryRawMessage } from "@/i18n/catalog/factory-raw";
 
 interface RawStockHistoryPanelProps {
   rawStock: ReturnType<typeof useRawStockRecalculate>;
 }
 
+const APPLIED_AT_TO_STATUS_COLUMNS: DataTableColumn<UndoLogRow>[] = [
+  {
+    id: "appliedAt",
+    header: <FactoryRawMessage k="factory-raw.appliedAt" />,
+    className: "text-xs text-muted-foreground whitespace-nowrap",
+    cell: (row) => new Date(row.appliedAt).toLocaleString(),
+  },
+  {
+    id: "by",
+    header: <FactoryRawMessage k="factory-raw.by" />,
+    className: "text-xs text-muted-foreground",
+    cell: (row) => row.username ?? factoryRawText("factory-raw.user", { userId: String(row.userId ?? "?") }),
+  },
+  {
+    id: "containers",
+    header: <FactoryRawMessage k="factory-raw.containers" />,
+    className: "text-xs",
+    cell: (row) => (
+      <>
+        <div className="font-medium text-foreground">{row.description}</div>
+        {row.containerNumbers && row.containerNumbers.length > 0 && (
+          <div className="font-mono text-[11px] text-muted-foreground mt-0.5">
+            {row.containerNumbers.slice(0, 6).join(", ")}
+            {row.containerNumbers.length > 6 &&
+              ` ${factoryRawText("factory-raw.more", { value: String(row.containerNumbers.length - 6) })}`}
+          </div>
+        )}
+      </>
+    ),
+  },
+  {
+    id: "status",
+    header: <FactoryRawMessage k="factory-raw.status" />,
+    cell: (row) => {
+      return row.undoneAt ? (
+        <Badge variant="outline" className="text-muted-foreground text-[11px]">
+          <FactoryRawMessage
+            k="factory-raw.undone"
+            params={{
+              toLocaleDateString: new Date(row.undoneAt).toLocaleDateString(),
+              value: row.undoneByUsername
+                ? ` ${factoryRawText("factory-raw.by2", { undoneByUsername: String(row.undoneByUsername) })}`
+                : "",
+            }}
+          />
+        </Badge>
+      ) : (
+        <Badge variant="success" className="text-[11px]">
+          <FactoryRawMessage k="factory-raw.applied" />
+        </Badge>
+      );
+    },
+  },
+];
+
+const SUPPLIER_TO_STATUS_COLUMNS: DataTableColumn<SupplierRateAuditRow>[] = [
+  {
+    id: "supplier",
+    header: <FactoryRawMessage k="factory-raw.supplier" />,
+    className: "text-sm font-medium",
+    phone: "title",
+    cell: (row) => row.supplierName,
+  },
+  {
+    id: "recomputeRateRestoreTo",
+    header: <FactoryRawMessage k="factory-raw.preRecomputeRateRestore" />,
+    numeric: true,
+    className: "font-mono text-sm text-success-soft-foreground",
+    cell: (row) => <>${row.oldRate.toFixed(6)}</>,
+  },
+  {
+    id: "recomputedWrong",
+    header: <FactoryRawMessage k="factory-raw.recomputedWrong" />,
+    numeric: true,
+    className: "font-mono text-sm text-destructive-soft-foreground",
+    cell: (row) => <>${row.recomputedRate.toFixed(6)}</>,
+  },
+  {
+    id: "currentRate",
+    header: <FactoryRawMessage k="factory-raw.currentRate" />,
+    numeric: true,
+    className: "font-mono text-xs text-muted-foreground",
+    cell: (row) => <>${row.currentRate.toFixed(6)}</>,
+  },
+  {
+    id: "overwrittenAt",
+    header: <FactoryRawMessage k="factory-raw.overwrittenAt" />,
+    className: "text-xs text-muted-foreground whitespace-nowrap",
+    cell: (row) => (
+      <>
+        {new Date(row.overwroteAt).toLocaleString()}
+        {row.changedBy && (
+          <span className="ms-1">
+            <FactoryRawMessage k="factory-raw.by3" params={{ changedBy: row.changedBy }} />
+          </span>
+        )}
+      </>
+    ),
+  },
+  {
+    id: "status",
+    header: <FactoryRawMessage k="factory-raw.status" />,
+    cell: (row) => {
+      return row.canRestore ? (
+        <Badge variant="warning" className="text-[11px]">
+          <FactoryRawMessage k="factory-raw.restorable" />
+        </Badge>
+      ) : (
+        <Badge
+          variant="outline"
+          className="text-muted-foreground text-[11px]"
+          title={factoryRawText("factory-raw.currentRateNoLonger")}
+        >
+          <FactoryRawMessage k="factory-raw.alreadyChanged" />
+        </Badge>
+      );
+    },
+  },
+];
+
 export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const {
     activeTab,
     setActiveTab,
@@ -49,7 +175,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                 }}
                 className="gap-2 shrink-0"
               >
-                <RefreshCw className="h-3.5 w-3.5" /> Refresh
+                <RefreshCw className="h-3.5 w-3.5" /> {t("factory-raw.refresh")}
               </Button>
             </div>
 
@@ -57,19 +183,20 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
               <Skeleton className="h-32 w-full" />
             ) : !rateAuditRows || rateAuditRows.length === 0 ? (
               <div className="text-sm text-muted-foreground py-8 text-center border rounded-md bg-card">
-                No "Recompute Supplier Rates" events found in the audit log for this company.
+                {t("factory-raw.noRecomputeSupplierRates")}
               </div>
             ) : (
               <>
                 {restorableRows.length > 0 && (
                   <div className="flex items-center gap-2 flex-wrap">
                     <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2 flex-1">
-                      <strong>{restorableRows.length} supplier rate(s)</strong> were overwritten and can be restored to
-                      their pre-recompute moving-average values. After restoring, go to{" "}
+                      {tNode("factory-raw.wereOverwrittenAndCan", {
+                        strong: <strong>{tNode("factory-raw.supplierRateS", { count: restorableRows.length })}</strong>,
+                      })}{" "}
                       <button className="underline font-medium" onClick={() => setActiveTab("sources")}>
-                        Source Cost Mismatches
+                        {t("factory-raw.sourceCostMismatches")}
                       </button>{" "}
-                      and click "Fix All" to correct all affected mix-batch costs.
+                      {t("factory-raw.andClickFixAll")}
                     </div>
                     <div className="flex gap-2 shrink-0">
                       {selectedRestoreIds.size > 0 && (
@@ -81,7 +208,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                           onClick={handleRestoreSelected}
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
-                          Restore Selected ({selectedRestoreIds.size})
+                          {tNode("factory-raw.restoreSelected", { size: selectedRestoreIds.size })}
                         </Button>
                       )}
                       <Button
@@ -91,20 +218,23 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                         onClick={handleRestoreAll}
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
-                        {restoreRatesMutation.isPending ? "Restoring..." : `Restore All (${restorableRows.length})`}
+                        {restoreRatesMutation.isPending
+                          ? t("factory-raw.restoring")
+                          : t("factory-raw.restoreAll", { count: String(restorableRows.length) })}
                       </Button>
                     </div>
                   </div>
                 )}
 
                 <div className="border rounded-md overflow-hidden bg-card shadow-xs">
-                  <Table mobileLayout="cards" data-mobile-card-density="compact">
-                    <TableHeader className="bg-muted">
-                      <TableRow>
-                        <TableHead className="w-8">
+                  <DataTable
+                    columns={[
+                      {
+                        id: "select",
+                        header: (
                           <input
                             type="checkbox"
-                            aria-label="Select all"
+                            aria-label={t("factory-raw.selectAll")}
                             className="h-3.5 w-3.5"
                             checked={
                               restorableRows.length > 0 &&
@@ -116,23 +246,16 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                               else setSelectedRestoreIds(new Set());
                             }}
                           />
-                        </TableHead>
-                        <TableHead>Supplier</TableHead>
-                        <TableHead className="text-end">Pre-recompute rate (restore to)</TableHead>
-                        <TableHead className="text-end">Recomputed (wrong)</TableHead>
-                        <TableHead className="text-end">Current rate</TableHead>
-                        <TableHead>Overwritten at</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {rateAuditRows.map((row) => (
-                        <TableRow key={row.supplierId} className={!row.canRestore ? "opacity-50" : ""}>
-                          <TableCell>
-                            {row.canRestore && (
+                        ),
+                        label: t("factory-raw.select"),
+                        headerClassName: "w-8",
+                        phone: "field",
+                        cell: (row) => {
+                          return (
+                            row.canRestore && (
                               <input
                                 type="checkbox"
-                                aria-label={`Select ${row.supplierName}`}
+                                aria-label={t("factory-raw.select2", { supplierName: String(row.supplierName) })}
                                 className="h-3.5 w-3.5"
                                 checked={selectedRestoreIds.has(row.supplierId)}
                                 onChange={(e) => {
@@ -142,41 +265,16 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                                   setSelectedRestoreIds(next);
                                 }}
                               />
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm font-medium">{row.supplierName}</TableCell>
-                          <TableCell className="text-end font-mono text-sm text-success-soft-foreground">
-                            ${row.oldRate.toFixed(6)}
-                          </TableCell>
-                          <TableCell className="text-end font-mono text-sm text-destructive-soft-foreground">
-                            ${row.recomputedRate.toFixed(6)}
-                          </TableCell>
-                          <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                            ${row.currentRate.toFixed(6)}
-                          </TableCell>
-                          <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                            {new Date(row.overwroteAt).toLocaleString()}
-                            {row.changedBy && <span className="ms-1">by {row.changedBy}</span>}
-                          </TableCell>
-                          <TableCell>
-                            {row.canRestore ? (
-                              <Badge variant="warning" className="text-[11px]">
-                                Restorable
-                              </Badge>
-                            ) : (
-                              <Badge
-                                variant="outline"
-                                className="text-muted-foreground text-[11px]"
-                                title="Current rate no longer matches what recompute wrote — something else changed it since."
-                              >
-                                Already changed
-                              </Badge>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                            )
+                          );
+                        },
+                      },
+                      ...SUPPLIER_TO_STATUS_COLUMNS,
+                    ]}
+                    rows={rateAuditRows}
+                    rowKey={(row) => row.supplierId}
+                    rowProps={(row) => ({ className: !row.canRestore ? "opacity-50" : "" })}
+                  />
                 </div>
               </>
             )}
@@ -188,11 +286,8 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold leading-tight">Recalculation history</h2>
-                <p className="text-xs text-muted-foreground leading-tight">
-                  Each row is a saved snapshot of the before-state. Undo restores all affected containers, mix batches,
-                  bales, and supplier locked rates atomically.
-                </p>
+                <h2 className="text-sm font-semibold leading-tight">{t("factory-raw.recalculationHistory")}</h2>
+                <p className="text-xs text-muted-foreground leading-tight">{t("factory-raw.eachRowIsA")}</p>
               </div>
             </div>
 
@@ -200,75 +295,42 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
               <Skeleton className="h-40 w-full" />
             ) : !undoLog || undoLog.length === 0 ? (
               <div className="text-sm text-muted-foreground py-12 text-center border rounded-md bg-card">
-                No recalculation history yet. Apply a recalculation and it will appear here.
+                {t("factory-raw.noRecalculationHistoryYet")}
               </div>
             ) : (
               <div className="border rounded-md overflow-hidden bg-card shadow-xs">
-                <Table mobileLayout="cards" data-mobile-card-density="compact">
-                  <TableHeader className="bg-muted">
-                    <TableRow>
-                      <TableHead>Applied at</TableHead>
-                      <TableHead>By</TableHead>
-                      <TableHead>Containers</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-end">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {undoLog.map((row) => (
-                      <TableRow key={row.id} className={row.undoneAt ? "opacity-50" : ""}>
-                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                          {new Date(row.appliedAt).toLocaleString()}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {row.username ?? `User #${row.userId ?? "?"}`}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          <div className="font-medium text-foreground">{row.description}</div>
-                          {row.containerNumbers && row.containerNumbers.length > 0 && (
-                            <div className="font-mono text-[11px] text-muted-foreground mt-0.5">
-                              {row.containerNumbers.slice(0, 6).join(", ")}
-                              {row.containerNumbers.length > 6 && ` +${row.containerNumbers.length - 6} more`}
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {row.undoneAt ? (
-                            <Badge variant="outline" className="text-muted-foreground text-[11px]">
-                              Undone {new Date(row.undoneAt).toLocaleDateString()}
-                              {row.undoneByUsername ? ` by ${row.undoneByUsername}` : ""}
-                            </Badge>
-                          ) : (
-                            <Badge variant="success" className="text-[11px]">
-                              Applied
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-end">
-                          {!row.undoneAt && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="gap-1.5 h-7 text-xs border-warning-soft-border text-warning-soft-foreground hover:bg-warning-soft"
-                              disabled={undoMutation.isPending}
-                              onClick={() => handleUndo(row)}
-                            >
-                              <Undo2 className="h-3 w-3" />
-                              Undo
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <DataTable
+                  columns={[
+                    ...APPLIED_AT_TO_STATUS_COLUMNS,
+                    {
+                      id: "action",
+                      header: t("factory-raw.action"),
+                      align: "end",
+                      phone: "actions",
+                      cell: (row) =>
+                        !row.undoneAt && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-1.5 h-7 text-xs border-warning-soft-border text-warning-soft-foreground hover:bg-warning-soft"
+                            disabled={undoMutation.isPending}
+                            onClick={() => handleUndo(row)}
+                          >
+                            <Undo2 className="h-3 w-3" />
+                            {t("factory-raw.undo")}
+                          </Button>
+                        ),
+                    },
+                  ]}
+                  rows={undoLog}
+                  rowKey={(row) => row.id}
+                  rowProps={(row) => ({ className: row.undoneAt ? "opacity-50" : "" })}
+                />
               </div>
             )}
 
             <div className="text-xs text-muted-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
-              <strong>Important:</strong> Undo restores the exact numerical values that were in place before the
-              recalculation. If any other changes were made to the same containers between the recalculation and now
-              (e.g. new charges, new offloads), those will also be reverted. Review before confirming.
+              <strong>{t("factory-raw.important")}</strong> {t("factory-raw.undoRestoresTheExact")}
             </div>
           </div>
         </div>
@@ -278,16 +340,15 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
 }
 
 function HistoryPanelIntro() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <div>
       <h2 className="text-sm font-semibold leading-tight flex items-center gap-2">
         <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
-        Restore supplier rates from audit log
+        {t("factory-raw.restoreSupplierRatesFrom")}
       </h2>
       <p className="text-xs text-muted-foreground leading-tight mt-0.5">
-        When "Recompute Supplier Rates" overwrites moving-average rates with all-time stable averages, the original
-        values are captured in the audit log. Restore them here — 100% accurate, no guessing. After restoring, refresh
-        "Source Cost Mismatches" to fix all affected mix-batch costs.
+        {t("factory-raw.whenRecomputeSupplierRates")}
       </p>
     </div>
   );

@@ -1,6 +1,6 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { printLabel, isPrintDisabled } from "./retailPrintStatus";
-import { useEffect, useState } from "react";
+import { type SetStateAction, type Dispatch, useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,7 +24,8 @@ import {
   type RetailLabelRequestItem,
 } from "./retailLabelsParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
+
 export {
   RETAIL_LABEL_LAYOUTS,
   loadBarcodeSvg,
@@ -51,7 +52,7 @@ function assertCompleteLabelJob(
       (item, index) => labels[index]?.variantId !== item.variantId || labels[index]?.copies !== item.copies
     )
   ) {
-    throw new Error("The server returned an incomplete barcode print job");
+    throw new Error(retailText("retail.theServerReturnedAn"));
   }
 }
 
@@ -103,7 +104,7 @@ export function RetailLabelPrintDialog({
     if (busy || printing) return;
     setBusy(true);
     try {
-      if (!requestedItems.length) throw new Error("Select one or more variants with labels remaining");
+      if (!requestedItems.length) throw new Error(t("retail.selectOneOrMore"));
       const response = await apiRequest("POST", "/api/retail/labels", {
         layout: RETAIL_PRINT_LAYOUT,
         includeBarcodeSvg: true,
@@ -170,7 +171,9 @@ export function RetailLabelPrintDialog({
           data-testid="retail-label-dialog"
         >
           <DialogHeader className="shrink-0">
-            <DialogTitle>{receiptMode ? "Print received stock labels" : "Print barcode labels"}</DialogTitle>
+            <DialogTitle>
+              {receiptMode ? t("retail.printReceivedStockLabels") : t("retail.printBarcodeLabels")}
+            </DialogTitle>
             <DialogDescription>
               <span className="font-medium text-foreground">{t("retail.retailLabels.thermal5840Mm")}</span>{" "}
               {t("retail.retailLabels.largerRollLabels")}
@@ -181,35 +184,17 @@ export function RetailLabelPrintDialog({
               <div className="space-y-2 rounded-md border p-3">
                 <p className="text-sm font-medium">
                   {receiptPending === 0
-                    ? "All receipt label batches prepared"
-                    : `${receiptPending.toLocaleString()} received-unit labels remaining`}
+                    ? t("retail.allReceiptLabelBatches")
+                    : t("retail.receivedUnitLabelsRemaining", { receiptPending: receiptPending.toLocaleString() })}
                 </p>
                 <p className="text-xs text-muted-foreground">{t("retail.retailLabels.eachJobPreparesUpTo500")}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setSelected(
-                        new Set(
-                          items.filter((item) => (remaining[item.variantId] ?? 0) > 0).map((item) => item.variantId)
-                        )
-                      )
-                    }
-                  >
-                    {t("retail.retailLabels.selectAllRemaining")}
-                  </Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-                    {t("retail.retailLabels.clearSelection")}
-                  </Button>
-                </div>
+                <SelectAllRemainingSection setSelected={setSelected} items={items} remaining={remaining} />
               </div>
             )}
 
             <div className="space-y-2">
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                <Label>{receiptMode ? "Received quantity per variant" : "Copies"}</Label>
+                <Label>{receiptMode ? t("retail.receivedQuantityPerVariant") : t("retail.copies")}</Label>
                 {!receiptMode && items.some((item) => (item.stockQuantity ?? 0) > 0) && (
                   <Button
                     type="button"
@@ -247,9 +232,7 @@ export function RetailLabelPrintDialog({
               </div>
             </div>
             <p className="text-xs text-muted-foreground" data-i18n-ui>
-              {receiptMode
-                ? "Labels show the brand, category, color, size and stored barcode without any prices. Browser print cancellation cannot be detected; reopen this receipt to prepare reprints if needed."
-                : "Reprinting uses the same barcode. Labels scan straight into the Retail POS."}
+              {receiptMode ? t("retail.labelsShowTheBrand") : t("retail.reprintingUsesTheSame")}
             </p>
           </DialogBody>
           {renderNode()}
@@ -267,7 +250,7 @@ export function RetailLabelPrintDialog({
                 onOpenChange(false);
               }}
             >
-              {receiptMode ? "Done / skip printing" : "Cancel"}
+              {receiptMode ? t("retail.doneSkipPrinting") : t("retail.cancel")}
             </Button>
             <Button
               type="button"
@@ -282,5 +265,36 @@ export function RetailLabelPrintDialog({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function SelectAllRemainingSection({
+  setSelected,
+  items,
+  remaining,
+}: {
+  setSelected: Dispatch<SetStateAction<Set<number>>>;
+  items: RetailLabelRequestItem[];
+  remaining: Record<number, number>;
+}) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() =>
+          setSelected(
+            new Set(items.filter((item) => (remaining[item.variantId] ?? 0) > 0).map((item) => item.variantId))
+          )
+        }
+      >
+        {t("retail.retailLabels.selectAllRemaining")}
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+        {t("retail.retailLabels.clearSelection")}
+      </Button>
+    </div>
   );
 }

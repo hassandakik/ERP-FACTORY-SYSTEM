@@ -1,3 +1,4 @@
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 // Extracted from ./FinalizedSaleReturnImport.tsx
 
 export type PreviewRow = {
@@ -49,7 +50,7 @@ export const endpoint = "/api/factory/finalized-sale-returns";
 export async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(path, { credentials: "include" });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || "Unable to load customers");
+  if (!response.ok) throw new Error(data.message || factorySetupText("factory-setup.unableToLoadCustomers"));
   return data as T;
 }
 
@@ -61,6 +62,6 @@ export async function postJson<T>(path: string, body: object): Promise<T> {
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || "Could not complete the return");
+  if (!response.ok) throw new Error(data.message || factorySetupText("factory-setup.couldNotCompleteThe"));
   return data as T;
 }

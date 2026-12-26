@@ -11,8 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { displayMoney, displayQty } from "./POSItemReplacementTypes";
 import { usePOSItemReplacementState } from "./usePOSItemReplacementState";
 import { POSItemReplacementCardSection } from "./POSItemReplacementCardSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { itemReplacementCatalog } from "@/i18n/catalog/item-replacement";
 
 export default function POSItemReplacement() {
+  const { t, tNode } = useModuleTranslation(itemReplacementCatalog);
   const {
     activeStockItems,
     affectedVoucherCount,
@@ -45,63 +48,65 @@ export default function POSItemReplacement() {
     visibleLocations,
   } = usePOSItemReplacementState();
 
-  const renderCardContent = () => <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-    <div>
-      <p className="font-medium text-sm">
-        Replace {displayQty(totalReplaceQty)} qty from {sourceItem?.name} →{" "}
-        {replacementItem?.name || "choose correct item"}
-      </p>
-      <p className="text-xs text-muted-foreground mt-1">
-        {selectedReplacements.length} sale line{selectedReplacements.length === 1 ? "" : "s"} across{" "}
-        {affectedVoucherCount} POS sale{affectedVoucherCount === 1 ? "" : "s"}. Original sale prices stay
-        unchanged.
-      </p>
-    </div>
-    {recordChanges.allowed && (
-      <Button
-        type="button"
-        onClick={() => replacementMutation.mutate()}
-        disabled={!canSubmit}
-        data-testid="button-apply-pos-item-replacements"
-        className="min-w-[210px]"
-      >
-        {replacementMutation.isPending ? (
-          <Loader2 className="h-4 w-4 me-2 animate-spin" />
-        ) : (
-          <Replace className="h-4 w-4 me-2" />
-        )}
-        Apply {selectedReplacements.length} replacement{selectedReplacements.length === 1 ? "" : "s"}
-      </Button>
-    )}
-  </CardContent>;
+  const renderCardContent = () => (
+    <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <p className="font-medium text-sm">
+          {tNode("item-replacement.replaceQtyFrom", {
+            displayQty: displayQty(totalReplaceQty),
+            name: sourceItem?.name,
+            name2: replacementItem?.name || t("item-replacement.chooseCorrectItem"),
+          })}
+        </p>
+        <p className="text-xs text-muted-foreground mt-1">
+          {t("item-replacement.affectedSales", {
+            count: affectedVoucherCount,
+            lines: t("item-replacement.selectedSaleLines", { count: selectedReplacements.length }),
+          })}
+        </p>
+      </div>
+      {recordChanges.allowed && (
+        <Button
+          type="button"
+          onClick={() => replacementMutation.mutate()}
+          disabled={!canSubmit}
+          data-testid="button-apply-pos-item-replacements"
+          className="min-w-[210px]"
+        >
+          {replacementMutation.isPending ? (
+            <Loader2 className="h-4 w-4 me-2 animate-spin" />
+          ) : (
+            <Replace className="h-4 w-4 me-2" />
+          )}
+          {tNode("item-replacement.applyReplacements", { count: selectedReplacements.length })}
+        </Button>
+      )}
+    </CardContent>
+  );
   return (
     <div className="p-3 sm:p-6 space-y-4 sm:space-y-6 max-w-[1500px] mx-auto">
       <PageHeader
-        title="POS Item Replacement"
-        subtitle="Correct items entered on POS sales in bulk without opening each sale one by one"
+        title={t("item-replacement.posItemReplacement")}
+        subtitle={t("item-replacement.correctItemsEnteredOn")}
       />
 
       <Alert>
         <Info className="h-4 w-4" />
-        <AlertTitle>Correction only</AlertTitle>
-        <AlertDescription>
-          The original selling price and sale total stay unchanged. The tool replaces only the quantity you enter,
-          returns that quantity to the wrong item, deducts it from the correct item, and recalculates item cost/profit
-          through the normal POS edit flow.
-        </AlertDescription>
+        <AlertTitle>{t("item-replacement.correctionOnly")}</AlertTitle>
+        <AlertDescription>{t("item-replacement.theOriginalSellingPrice")}</AlertDescription>
       </Alert>
 
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Replace className="h-4 w-4" />
-            Choose what to replace
+            {t("item-replacement.chooseWhatToReplace")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 items-end">
             <div className="space-y-2">
-              <Label>Location</Label>
+              <Label>{t("item-replacement.location")}</Label>
               <Select
                 value={locationId ? String(locationId) : ""}
                 onValueChange={(value) => {
@@ -109,8 +114,11 @@ export default function POSItemReplacement() {
                   setReplaceQuantities({});
                 }}
               >
-                <SelectTrigger data-testid="select-pos-replacement-location" aria-label="Location">
-                  <SelectValue placeholder="Choose location" />
+                <SelectTrigger
+                  data-testid="select-pos-replacement-location"
+                  aria-label={t("item-replacement.location")}
+                >
+                  <SelectValue placeholder={t("item-replacement.chooseLocation")} />
                 </SelectTrigger>
                 <SelectContent>
                   {visibleLocations.map((location) => (
@@ -123,7 +131,7 @@ export default function POSItemReplacement() {
             </div>
 
             <div className="space-y-2">
-              <Label>Wrong item in POS</Label>
+              <Label>{t("item-replacement.wrongItemInPos")}</Label>
               <StockItemCombobox
                 value={sourceItem}
                 onChange={(id, name) => {
@@ -133,7 +141,7 @@ export default function POSItemReplacement() {
                 }}
                 stockItems={activeStockItems}
                 testIdPrefix="button-pos-replacement-source"
-                ariaLabel="Wrong item in POS"
+                ariaLabel={t("item-replacement.wrongItemInPos")}
               />
             </div>
 
@@ -142,32 +150,24 @@ export default function POSItemReplacement() {
             </div>
 
             <div className="space-y-2">
-              <Label>Correct item</Label>
+              <Label>{t("item-replacement.correctItem")}</Label>
               <StockItemCombobox
                 value={replacementItem}
                 onChange={(id, name) => setReplacementItem({ id, name })}
                 stockItems={replacementStockItems}
                 testIdPrefix="button-pos-replacement-target"
-                ariaLabel="Correct item"
+                ariaLabel={t("item-replacement.correctItem")}
               />
               {replacementItem && (
-                <div className="min-h-5 text-xs text-muted-foreground flex items-center gap-1.5">
-                  {replacementLastSoldPriceLoading ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <>
-                      <span>Last sold at this location:</span>
-                      <span className="font-mono font-medium text-foreground">
-                        {replacementLastSoldPrice === null ? "No prior sale" : displayMoney(replacementLastSoldPrice)}
-                      </span>
-                    </>
-                  )}
-                </div>
+                <ReplacementLastPriceNote
+                  replacementLastSoldPrice={replacementLastSoldPrice}
+                  replacementLastSoldPriceLoading={replacementLastSoldPriceLoading}
+                />
               )}
             </div>
 
             <div className="space-y-2">
-              <Label>Period</Label>
+              <Label>{t("item-replacement.period")}</Label>
               <PeriodFilter
                 value={{ fromDate, toDate, preset: fromDate || toDate ? "custom" : "all_time" }}
                 onChange={(v) => {
@@ -190,13 +190,16 @@ export default function POSItemReplacement() {
                 disabled={candidatesFetching}
               >
                 <RefreshCw className={`h-3.5 w-3.5 me-1.5 ${candidatesFetching ? "animate-spin" : ""}`} />
-                Refresh sales
+                {t("item-replacement.refreshSales")}
               </Button>
               <Badge variant="secondary">
-                {candidateData?.count ?? 0} matching POS line{candidateData?.count === 1 ? "" : "s"}
+                {tNode("item-replacement.matchingPosLines", {
+                  count: Number(candidateData?.count),
+                  count2: candidateData?.count ?? 0,
+                })}
               </Badge>
               {candidateData?.capped && (
-                <Badge variant="destructive">Showing newest 500 rows — narrow the date range</Badge>
+                <Badge variant="destructive">{t("item-replacement.showingNewest500Rows")}</Badge>
               )}
             </div>
           )}
@@ -217,9 +220,33 @@ export default function POSItemReplacement() {
         updateQty={updateQty}
       />
       {selectedReplacements.length > 0 && (
-        <Card className="sticky bottom-3 shadow-lg border-primary/30">
-          {renderCardContent()}
-        </Card>
+        <Card className="sticky bottom-3 shadow-lg border-primary/30">{renderCardContent()}</Card>
+      )}
+    </div>
+  );
+}
+
+function ReplacementLastPriceNote({
+  replacementLastSoldPrice,
+  replacementLastSoldPriceLoading,
+}: {
+  replacementLastSoldPrice: string | null;
+  replacementLastSoldPriceLoading: boolean;
+}) {
+  const { t } = useModuleTranslation(itemReplacementCatalog);
+  return (
+    <div className="min-h-5 text-xs text-muted-foreground flex items-center gap-1.5">
+      {replacementLastSoldPriceLoading ? (
+        <Loader2 className="h-3 w-3 animate-spin" />
+      ) : (
+        <>
+          <span>{t("item-replacement.lastSoldAtThis")}</span>
+          <span className="font-mono font-medium text-foreground">
+            {replacementLastSoldPrice === null
+              ? t("item-replacement.noPriorSale")
+              : displayMoney(replacementLastSoldPrice)}
+          </span>
+        </>
       )}
     </div>
   );

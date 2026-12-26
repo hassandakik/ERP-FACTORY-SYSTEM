@@ -5,9 +5,11 @@
  * table - no React, no hooks, no I/O - which is what makes them safe to move
  * and cheap to unit test.
  */
+import { labelSet } from "@/i18n/labelSet";
 import type { DaybookEntry, BaleMeta, DisplayEntry } from "./types";
 import { formatFactoryBaleRemovalDescription } from "@shared/factoryBaleRemovalDescription";
 import { tonePillClass, voucherTypeTone, type ColorTone } from "@/lib/statusColors";
+import { factoryBooksText, type FactoryBooksMessageKey } from "@/i18n/catalog/factory-books";
 
 /**
  * Overlay small live loading totals onto already-loaded daybook rows.
@@ -44,13 +46,18 @@ export function mergeBaleEntries(entries: DaybookEntry[]): DaybookEntry {
   const totalCurrency = entries.reduce((s, e) => s + parseFloat(e.amountCurrency || "0"), 0);
   const totalUsd = entries.reduce((s, e) => s + parseFloat(e.amountUsd || "0"), 0);
   const base = entries[0];
-  const productNames = [...new Set(allBales.map((b) => b.productName || b.ref || "Unknown"))];
+  const productNames = [
+    ...new Set(allBales.map((b) => b.productName || b.ref || factoryBooksText("factory-books.unknown"))),
+  ];
   return {
     ...base,
     amountCurrency: totalCurrency.toFixed(2),
     amountUsd: totalUsd.toFixed(2),
     metaJson: JSON.stringify({ bales: allBales }),
-    description: `${allBales.length} bales - ${productNames.join(" | ")}`,
+    description: factoryBooksText("factory-books.bales3", {
+      count: String(allBales.length),
+      productNames: String(productNames.join(" | ")),
+    }),
   };
 }
 
@@ -109,8 +116,8 @@ export function formatDaybookDescription(entry: DaybookEntry): string {
   }
   if (entry.txType === "BALE_STOCK_ENTRY") {
     const bales = parseBalesMeta(entry);
-    if (bales.length === 1) return bales[0].productName || bales[0].ref || "Unknown";
-    if (bales.length > 1) return `${bales.length} bales`;
+    if (bales.length === 1) return bales[0].productName || bales[0].ref || factoryBooksText("factory-books.unknown");
+    if (bales.length > 1) return factoryBooksText("factory-books.bales", { count: bales.length });
     return entry.description
       .replace(/^Stock entry:\s*/i, "")
       .replace(/\d+ bales? - /i, "")
@@ -133,51 +140,54 @@ export function currencySymbol(code: string): string {
   return CURRENCY_SYMBOLS[code] || code + " ";
 }
 
-export const TX_TYPE_LABELS: Record<string, string> = {
-  LOADING_CREATED: "Loading Started",
-  CONTAINER_IMPORT: "Container Import",
-  OFFLOAD_RAW_STOCK: "Offload Raw Stock",
-  COMMISSION: "Commission",
-  DUTY: "Duty",
-  BALE_PRESSING: "Bale Pressing",
-  BALE_FINALIZE: "Bale Finalize",
-  BALE_STOCK_ENTRY: "Bale Stock Entry",
-  BALE_REMOVAL: "Bale Removal",
-  BALE_TRANSFER: "Bale Transfer",
-  BALE_IMPORT: "Bale Import",
-  BALE_REIMPORT: "Bale Reimport",
-  OPENING_BALANCE_RAW: "Opening Balance",
-  MIX_BATCH_CREATED: "Mix Batch Created",
-  ORDER_VERIFIED: "Order Verified",
-  INVOICE: "Invoice",
-  PAYMENT: "Payment",
-  RECEIPT: "Receipt",
-  JOURNAL: "Journal",
-  DOC_UPLOAD: "Doc Upload",
-  DOC_DELETE: "Doc Delete",
-  FREIGHT_ADD: "Freight Add",
-  FREIGHT_DELETE: "Freight Delete",
-  FREIGHT_PAYMENT: "Freight Payment",
-  FREIGHT_PAYMENT_DELETE: "Freight Pmt Delete",
-  WORKER_CREATED: "Worker Created",
-  WORKER_EDITED: "Worker Edited",
-  WORKER_IMPORT: "Worker Import",
-  CONTRACT_ENDED: "Contract Ended",
-  CONTRACT_SETTLED: "Contract Settled",
-  WORKER_PHOTO_UPLOADED: "Worker Photo",
-  PAYROLL_GENERATED: "Payroll Generated",
-  PAYROLL_PAYMENT: "Payroll Payment",
-  PAYROLL_STATUS_CHANGE: "Payroll Status",
-  BALE_SALE: "POS Sale",
-  POS_EXPENSE: "POS Deduction",
-  SUPPLIER_PAYMENT: "Supplier Payment",
-  SUPPLIER_PAYMENT_DELETE: "Supplier Pmt. Deleted",
-  ORDER_CANCELLED: "Order Cancelled",
-  REPORT_GENERATED: "Report Generated",
-  PAYMENT_VOIDED: "Payment Voided",
-  RECEIPT_VOIDED: "Receipt Voided",
-  JOURNAL_VOIDED: "Journal Voided",
-};
+export const TX_TYPE_LABELS: Record<string, string> = labelSet(
+  {
+    LOADING_CREATED: "factory-books.loadingStarted2",
+    CONTAINER_IMPORT: "factory-books.containerImport",
+    OFFLOAD_RAW_STOCK: "factory-books.offloadRawStock",
+    COMMISSION: "factory-books.commission",
+    DUTY: "factory-books.duty",
+    BALE_PRESSING: "factory-books.balePressing",
+    BALE_FINALIZE: "factory-books.baleFinalize",
+    BALE_STOCK_ENTRY: "factory-books.baleStockEntry",
+    BALE_REMOVAL: "factory-books.baleRemoval",
+    BALE_TRANSFER: "factory-books.baleTransfer",
+    BALE_IMPORT: "factory-books.baleImport",
+    BALE_REIMPORT: "factory-books.baleReimport",
+    OPENING_BALANCE_RAW: "factory-books.openingBalance",
+    MIX_BATCH_CREATED: "factory-books.mixBatchCreated",
+    ORDER_VERIFIED: "factory-books.orderVerified",
+    INVOICE: "factory-books.invoice",
+    PAYMENT: "factory-books.payment",
+    RECEIPT: "factory-books.receipt",
+    JOURNAL: "factory-books.journal",
+    DOC_UPLOAD: "factory-books.docUpload",
+    DOC_DELETE: "factory-books.docDelete",
+    FREIGHT_ADD: "factory-books.freightAdd",
+    FREIGHT_DELETE: "factory-books.freightDelete",
+    FREIGHT_PAYMENT: "factory-books.freightPayment",
+    FREIGHT_PAYMENT_DELETE: "factory-books.freightPmtDelete",
+    WORKER_CREATED: "factory-books.workerCreated",
+    WORKER_EDITED: "factory-books.workerEdited",
+    WORKER_IMPORT: "factory-books.workerImport",
+    CONTRACT_ENDED: "factory-books.contractEnded",
+    CONTRACT_SETTLED: "factory-books.contractSettled",
+    WORKER_PHOTO_UPLOADED: "factory-books.workerPhoto",
+    PAYROLL_GENERATED: "factory-books.payrollGenerated",
+    PAYROLL_PAYMENT: "factory-books.payrollPayment",
+    PAYROLL_STATUS_CHANGE: "factory-books.payrollStatus",
+    BALE_SALE: "factory-books.posSale",
+    POS_EXPENSE: "factory-books.posDeduction",
+    SUPPLIER_PAYMENT: "factory-books.supplierPayment",
+    SUPPLIER_PAYMENT_DELETE: "factory-books.supplierPmtDeleted",
+    ORDER_CANCELLED: "factory-books.orderCancelled",
+    REPORT_GENERATED: "factory-books.reportGenerated",
+    PAYMENT_VOIDED: "factory-books.paymentVoided",
+    RECEIPT_VOIDED: "factory-books.receiptVoided",
+    JOURNAL_VOIDED: "factory-books.journalVoided",
+  } satisfies Record<string, FactoryBooksMessageKey>,
+  factoryBooksText
+);
 
 export function formatTxType(type: string): string {
   if (TX_TYPE_LABELS[type]) return TX_TYPE_LABELS[type];

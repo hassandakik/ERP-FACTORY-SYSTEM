@@ -1,4 +1,3 @@
-import { errorToast } from "@/lib/errorToast";
 // Extracted from ./AccountingOpenItems.tsx
 import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
@@ -7,12 +6,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Domain, Result } from "./accountingOpenItemsTypes";
-import { accountingOpenItemsText as t } from "@/i18n/catalog/accounting-open-items";
+import { accountingOpenItemsText as t, accountingOpenItemsText } from "@/i18n/catalog/accounting-open-items";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 async function fetchView(url: string): Promise<Result> {
   const response = await fetch(url, { credentials: "include" });
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.message || "Reconciliation could not be loaded");
+  if (!response.ok)
+    throw new Error(body?.message || accountingOpenItemsText("accounting-open-items.reconciliationCouldNotBe"));
   return body as Result;
 }
 
@@ -81,7 +82,7 @@ export function useAccountingOpenItemsData() {
       toast({ title: t("accounting-open-items.entriesMatched") });
       void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
     },
-    onError: (error: Error) => toast(errorToast(t("accounting-open-items.matchingRefused"), error.message)),
+    onError: saveErrorToast(toast, { title: t("accounting-open-items.matchingRefused") }),
   });
   const unmatch = useMutation({
     mutationFn: async (matchId: number) => {
@@ -94,7 +95,7 @@ export function useAccountingOpenItemsData() {
       toast({ title: t("accounting-open-items.matchCancelled") });
       void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
     },
-    onError: (error: Error) => toast(errorToast(t("accounting-open-items.cancellationRefused"), error.message)),
+    onError: saveErrorToast(toast, { title: t("accounting-open-items.cancellationRefused") }),
   });
   return {
     isFactory,

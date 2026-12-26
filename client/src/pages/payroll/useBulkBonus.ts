@@ -10,8 +10,7 @@ import type { PayrollActionEnv, PayrollEmployee, PayrollMutation, PendingBonusMa
 import { getThisMonthRange } from "./payrollSchemas";
 import { decodeLocationOption } from "./payrollUtils";
 import type { PendingBonuses } from "./useEmployeeBonusDialog";
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { payrollCatalog, payrollText as t } from "@/i18n/catalog/payroll";
+import { payrollText } from "@/i18n/catalog/payroll";
 
 type BonusPeriod = "thisMonth" | "custom";
 
@@ -62,7 +61,6 @@ function useBulkBonusAutoCalc(
   env: PayrollActionEnv,
   { bulkBonusAmounts, setBulkBonusAmounts, bulkBonusBreakdowns, setBulkBonusBreakdowns }: BulkBonusAmountsState
 ): BulkBonusAutoCalc {
-  const { t } = useModuleTranslation(payrollCatalog);
   const [bulkBonusAutoMonth, setBulkBonusAutoMonth] = useState<BonusPeriod>("thisMonth");
   const [bulkBonusAutoStart, setBulkBonusAutoStart] = useState(() => getThisMonthRange().start);
   const [bulkBonusAutoEnd, setBulkBonusAutoEnd] = useState(() => getThisMonthRange().end);
@@ -101,18 +99,18 @@ function useBulkBonusAutoCalc(
       setBulkBonusBreakdowns(breakdowns);
       const calculatedCount = results.filter((r) => parseFloat(r.amount) > 0).length;
       if (calculatedCount === 0) {
-        env.toast(errorToast(t("payroll.nothingCalculated"), t("payroll.noSalesFound")));
+        env.toast(errorToast(payrollText("payroll.nothingCalculated"), payrollText("payroll.noSalesFound")));
       } else {
         env.toast({
-          title: t("payroll.done"),
-          description: t("payroll.bonusesCalculated", {
+          title: payrollText("payroll.done"),
+          description: payrollText("payroll.bonusesCalculated", {
             count: Number(calculatedCount),
             calculatedCount: String(calculatedCount),
           }),
         });
       }
     } catch (error: unknown) {
-      env.showError("Load failed")(error);
+      env.showError(payrollText("payroll.loadFailed"))(error);
     } finally {
       setBulkBonusAutoLoading(false);
     }
@@ -164,6 +162,12 @@ function printBulkBonus(
   );
 }
 
+/** How many bonuses were recorded. */
+const bonusSavedMessage = (count: number) => ({
+  title: payrollText("payroll.saved"),
+  description: payrollText("payroll.bonusDeposited", { count: String(count) }),
+});
+
 export function useBulkBonus(
   env: PayrollActionEnv,
   employeeStaff: PayrollEmployee[],
@@ -200,7 +204,7 @@ export function useBulkBonus(
     },
     onSuccess: () => {
       const count = Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length;
-      env.toast({ title: t("payroll.saved"), description: t("payroll.bonusDeposited", { count: String(count) }) });
+      env.toast(bonusSavedMessage(count));
       void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
       setBulkBonusDialogOpen(false);
       setBulkBonusAmounts({});
@@ -208,7 +212,7 @@ export function useBulkBonus(
       pending.clearPendingBonuses();
       setBulkBonusStep("edit");
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(payrollText("payroll.saveFailed")),
   });
 
   return {

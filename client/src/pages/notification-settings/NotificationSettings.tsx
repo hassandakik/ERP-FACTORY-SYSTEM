@@ -1,5 +1,3 @@
-import { errorToast } from "@/lib/errorToast";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { EVENT_TYPES } from "./NotificationSettingsEventCatalog";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -13,6 +11,7 @@ import { Bell, Truck, FileText, ArrowLeftRight, X, Loader2, Shield } from "lucid
 import { GROUP_COLORS, initials, UserPicker, type NotifRule, type UserItem } from "./NotificationSettingsParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { notificationSettingsCatalog } from "@/i18n/catalog/notification-settings";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -48,7 +47,7 @@ export default function NotificationSettings() {
     enabled: !!companyId,
     queryFn: async () => {
       const r = await fetch("/api/notification-rules", { credentials: "include" });
-      if (!r.ok) throw new Error("Failed to load rules");
+      if (!r.ok) throw new Error(t("notification-settings.failedToLoadRules"));
       return r.json();
     },
   });
@@ -63,7 +62,7 @@ export default function NotificationSettings() {
     enabled: !!companyId,
     queryFn: async () => {
       const r = await fetch("/api/notification-users", { credentials: "include" });
-      if (!r.ok) throw new Error("Failed to load users");
+      if (!r.ok) throw new Error(t("notification-settings.failedToLoadUsers"));
       return r.json();
     },
   });
@@ -79,7 +78,7 @@ export default function NotificationSettings() {
       apiRequest("PUT", "/api/notification-rules", { eventType, recipientUserIds }),
     // Each save replaces an event's whole list, so the next one must wait for the list just saved.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/notification-rules", companyId] }),
-    onError: (err: ClientErrorLike) => toast(errorToast(t("notification-settings.saveFailed"), err.message)),
+    onError: saveErrorToast(toast, { title: t("notification-settings.saveFailed") }),
   });
 
   const addRecipient = (eventType: string, userId: string) => {
@@ -223,7 +222,7 @@ function NotificationSettingsHeader() {
   return (
     <PageHeader
       title={t("notification-settings.notificationSettings")}
-      subtitle="Configure which users receive notifications for each system event."
+      subtitle={t("notification-settings.configureWhichUsersReceive")}
       icon={<Bell className="h-5 w-5 text-primary" />}
       meta={
         <span className="flex items-center gap-1.5">

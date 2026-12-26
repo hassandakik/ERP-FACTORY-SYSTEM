@@ -8,8 +8,10 @@ import { suggestion } from "./mhdOrder";
 import { memo, createContext, useContext, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { MhdRow } from "./MhdCoverage";
-import { draftTotals, newDraft } from "./mhdDraftStorage";
+import { draftTotals, newDraft, type Draft } from "./mhdDraftStorage";
 import { useMhdDraft } from "./useMhdDraft";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryText, locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 const Coverage = createContext<number | null>(null);
 const Editor = createContext<ReturnType<typeof useMhdDraft> | null>(null);
@@ -17,8 +19,11 @@ export function useDraftColumn() {
   return useContext(Coverage) !== null;
 }
 export function DraftHeader() {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   return useDraftColumn() ? (
-    <th className="sticky end-0 z-10 bg-muted px-3 text-end whitespace-nowrap">Proforma Qty</th>
+    <th className="sticky end-0 z-10 bg-muted px-3 text-end whitespace-nowrap">
+      {t("location-inventory.proformaQty")}
+    </th>
   ) : null;
 }
 export function DraftCell({ row }: { row?: MhdRow }) {
@@ -37,6 +42,7 @@ const Quantity = memo(function Quantity({
   value: number | undefined;
   update: (row: MhdRow, qty: number) => void;
 }) {
+  const { tNode } = useModuleTranslation(locationInventoryCatalog);
   const target = useContext(Coverage) ?? 0;
   const view = useContext(MhdSales);
   const offer = view && target ? suggestion(view, row.stockItemId, target) : null;
@@ -52,7 +58,9 @@ const Quantity = memo(function Quantity({
         autoComplete="off"
         maxLength={9}
         className="w-24 rounded-md border bg-background px-2 py-1.5 text-end tabular-nums focus:ring-2 focus:ring-primary"
-        aria-label={"Proforma quantity for " + row.stockItemName}
+        aria-label={locationInventoryText("location-inventory.proformaQuantityForStockitemname", {
+          stockItemName: row.stockItemName,
+        })}
         data-mhd-qty={row.stockItemId}
         placeholder="0"
         value={value ?? ""}
@@ -75,7 +83,7 @@ const Quantity = memo(function Quantity({
                 update(row, offer.qty);
               }}
             >
-              Apply {offer.qty}
+              {tNode("location-inventory.apply", { qty: offer.qty })}
             </button>
           ) : (
             (offer?.qty ?? "—")
@@ -86,6 +94,7 @@ const Quantity = memo(function Quantity({
   );
 });
 function SelectedLines() {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const editor = useContext(Editor);
   if (!editor) return null;
   const lines = Object.values(editor.draft.lines);
@@ -95,7 +104,7 @@ function SelectedLines() {
         <MobileCardsTable mobileLayout="scroll" className="w-full text-sm">
           <thead>
             <tr>
-              <th className="text-start p-2">Selected items</th>
+              <th className="text-start p-2">{t("location-inventory.selectedItems")}</th>
               <DraftHeader />
             </tr>
           </thead>
@@ -111,12 +120,13 @@ function SelectedLines() {
           </tbody>
         </MobileCardsTable>
       ) : (
-        <p className="p-4">Enter quantities in inventory to add items.</p>
+        <p className="p-4">{t("location-inventory.enterQuantitiesInInventory")}</p>
       )}
     </div>
   );
 }
 export function MhdDraftEditor({ scope, children }: { scope: string; children: ReactNode }) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   const editor = useMhdDraft(scope);
   const { draft, list, edit, save, open, status } = editor;
   const [selected, setSelected] = useState(false);
@@ -129,9 +139,9 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
       <div className="flex flex-wrap gap-2 items-center px-3 py-1 border-b text-xs">
         <input
           className="h-8 w-40 bg-background border rounded px-2"
-          aria-label="Draft name"
+          aria-label={t("location-inventory.draftName")}
           maxLength={100}
-          placeholder="Proforma name"
+          placeholder={t("location-inventory.proformaName")}
           value={draft.name}
           onChange={(e) => edit({ ...draft, name: e.target.value })}
         />
@@ -144,26 +154,9 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
             void open(newDraft());
           }}
         >
-          New
+          {t("location-inventory.new")}
         </Button>
-        <select
-          aria-label="Open draft"
-          className="h-8 max-w-48 bg-background border rounded px-2"
-          value=""
-          onChange={(e) => {
-            const next = list[Number(e.target.value)];
-            if (next) void open(next);
-          }}
-        >
-          <option value="" disabled>
-            Open draft ({list.length})
-          </option>
-          {list.map((d, i) => (
-            <option key={i} value={i}>
-              {d.name.trim() || "Proforma"} · {formatDateTime(d.updated)}
-            </option>
-          ))}
-        </select>
+        <OpenDraftSelect list={list} open={open} />
         <Button
           size="sm"
           variant={selected ? "default" : "outline"}
@@ -173,16 +166,17 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
             setSelected(!selected);
           }}
         >
-          {selected ? "Back to inventory" : "Selected only"}
+          {selected ? t("location-inventory.backToInventory") : t("location-inventory.selectedOnly")}
         </Button>
         {!review && (
           <label>
-            <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} /> Suggestions
+            <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} />{" "}
+            {t("location-inventory.suggestions")}
           </label>
         )}
         {!review && offers && (
           <label>
-            Target days{" "}
+            {t("location-inventory.targetDays")}{" "}
             <input
               type="number"
               min={1}
@@ -201,7 +195,7 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
             setReview(!review);
           }}
         >
-          {review ? "Close review" : "Review proforma"}
+          {review ? t("location-inventory.closeReview") : t("location-inventory.reviewProforma")}
         </Button>
       </div>
     );
@@ -217,18 +211,47 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
         {selected && <SelectedLines />}
         <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t bg-background text-xs tabular-nums">
           <strong>
-            {totals.items} items · {formatQuantity(totals.bales)} bales
-            {!review && ` · ${formatQuantity(totals.kg)} kg`}
+            {tNode("location-inventory.itemsBales", {
+              items: totals.items,
+              bales: formatQuantity(totals.bales),
+              value: !review && ` ${t("location-inventory.kg", { kg: formatQuantity(totals.kg) })}`,
+            })}
           </strong>
-          {!review && !!totals.unknown && <span>Weight unknown for {totals.unknown} bales</span>}
+          {!review && !!totals.unknown && (
+            <span>{tNode("location-inventory.weightUnknownForBales", { unknown: totals.unknown })}</span>
+          )}
           <span role="status" className="ms-auto">
             {status}
           </span>
           <Button size="sm" onClick={() => void save()}>
-            Save
+            {t("location-inventory.save")}
           </Button>
         </div>
       </Editor.Provider>
     </Coverage.Provider>
+  );
+}
+
+function OpenDraftSelect({ list, open }: { list: Draft[]; open: (next: Draft) => Promise<void> }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <select
+      aria-label={t("location-inventory.openDraft")}
+      className="h-8 max-w-48 bg-background border rounded px-2"
+      value=""
+      onChange={(e) => {
+        const next = list[Number(e.target.value)];
+        if (next) void open(next);
+      }}
+    >
+      <option value="" disabled>
+        {t("location-inventory.openDraft2", { count: String(list.length ?? "") })}
+      </option>
+      {list.map((d, i) => (
+        <option key={i} value={i}>
+          {d.name.trim() || t("location-inventory.proforma")} · {formatDateTime(d.updated)}
+        </option>
+      ))}
+    </select>
   );
 }

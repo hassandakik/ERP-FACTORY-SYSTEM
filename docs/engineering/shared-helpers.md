@@ -36,6 +36,28 @@ git fetch origin main && npm run audit:shared-helpers
 | `print-document` | Print generated HTML | `printDocument(html)` in `client/src/lib/printDocument.ts` | `window.open("")` plus `.print()`. A button that prints the current page with `window.print()` is fine |
 | `old-alias` | Debounce, confirm or KPI card | `useDebounce`, `ConfirmDialog`, `StatCard` | `useDebouncedValue`, `ConfirmationDialog`, `KPICard` |
 
+### Saving a change from a screen
+
+`useSaveAction` in `client/src/hooks/use-save-action.ts` is the shared save:
+
+```ts
+const save = useSaveAction({
+  mutationFn: (values: Values) => apiRequest("POST", "/api/things", values),
+  invalidate: [["/api/things"]],
+  success: "Thing saved",
+  onSaved: () => setOpen(false),
+  errorTitle: "Save failed",
+});
+```
+
+It loads the listed queries again, shows the message, then runs `onSaved`. On a
+failure it shows `errorTitle` with the server's reason, except for errors the app
+has already explained (`_handledGlobally`: a save kept on the device while
+offline, another company opened). A hand-written `onError` that skips that check
+replaces "saved, will sync" with "Save failed", so do not write one. Use plain
+`useMutation` only when a save needs something else, such as an optimistic update,
+an awaited refresh or its own error handling. No check enforces this yet.
+
 These also have one home and are covered by existing checks: API addresses
 (`client/src/lib/api/endpoints.ts`), role checks (`hasRolePermission`), long lists
 (`sendBoundedList`), balances (the balance engine) and Excel exports

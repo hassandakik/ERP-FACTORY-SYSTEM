@@ -1,5 +1,4 @@
 // Extracted from ./usePostOffloadDialogState.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -9,7 +8,11 @@ import type { HistoryRow, MutationResult, PostOffloadCharge, PostOffloadDialogPr
 import { invalidateChargeQueries } from "./postoffloaddialog/utils";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export function usePostOffloadChargeState(container: PostOffloadDialogProps["container"]) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const { toast } = useToast();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
 
@@ -30,7 +33,6 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
 
   // Undo state
   const [undoCharge, setUndoCharge] = useState<HistoryRow | null>(null);
-  const [undoLegacyRate, setUndoLegacyRate] = useState("");
   const [undoResult, setUndoResult] = useState<MutationResult | null>(null);
   const [undoDate, setUndoDate] = useState<string>(() => toIsoLocalDate(new Date()));
 
@@ -75,24 +77,17 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
       setCreateResult(data);
       setNewCharges([]);
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.saveFailed") }),
   });
 
   // ── Edit mutation ────────────────────────────────────────────────────────
   const editMutation = useMutation({
-    mutationFn: async ({ containerId, chargeId, body }: { containerId: number; chargeId: number; body: unknown }) => {
-      const res = await factoryApiRequest(
-        "PATCH",
-        `/api/factory/containers/${containerId}/post-offload-charges/${chargeId}`,
-        body
-      );
-      return res.json();
-    },
+    mutationFn: editRequest,
     onSuccess: (data) => {
       if (container) invalidateChargeQueries(container.id);
       setEditResult(data);
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.updateFailed") }),
   });
 
   // ── Legacy rebuild mutation ──────────────────────────────────────────────
@@ -119,7 +114,7 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
       if (container) invalidateChargeQueries(container.id);
       setEditResult(data);
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.updateFailed") }),
   });
 
   // ── Undo mutation ────────────────────────────────────────────────────────
@@ -135,14 +130,17 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
     onSuccess: (data) => {
       if (container) invalidateChargeQueries(container.id);
       if (data.alreadyUndone) {
-        toast({ title: "Already undone", description: "This charge was already reversed." });
+        toast({
+          title: t("factory-containers.alreadyUndone"),
+          description: t("factory-containers.thisChargeWasAlready"),
+        });
         setUndoCharge(null);
       } else {
         setUndoResult(data);
         setUndoCharge(null);
       }
     },
-    onError: saveErrorToast(toast, { title: "Undo failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.undoFailed") }),
   });
   return {
     toast,
@@ -172,8 +170,6 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
     setEditLegacyRate,
     undoCharge,
     setUndoCharge,
-    undoLegacyRate,
-    setUndoLegacyRate,
     undoResult,
     setUndoResult,
     undoDate,
@@ -188,4 +184,13 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
     rebuildMutation,
     undoMutation,
   };
+}
+
+async function editRequest({ containerId, chargeId, body }: { containerId: number; chargeId: number; body: unknown }) {
+  const res = await factoryApiRequest(
+    "PATCH",
+    `/api/factory/containers/${containerId}/post-offload-charges/${chargeId}`,
+    body
+  );
+  return res.json();
 }

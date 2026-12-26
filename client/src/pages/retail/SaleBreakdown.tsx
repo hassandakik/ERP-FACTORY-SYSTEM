@@ -22,7 +22,7 @@ export function SaleBreakdown({
         <span className="text-end">{t("retail.saleBreakdown.qty")}</span>
         <span className="text-end">
           {t("retail.saleBreakdown.rate")}
-          {sale.taxEnabled ? " (incl. tax)" : ""}
+          {sale.taxEnabled ? ` ${t("retail.inclTax")}` : ""}
         </span>
         <span className="text-end">{t("retail.saleBreakdown.total")}</span>
       </div>
@@ -64,7 +64,7 @@ export function SaleBreakdown({
             <div className="text-end tabular-nums">
               <span className="block text-xs text-muted-foreground @min-[540px]:hidden">
                 {t("retail.saleBreakdown.rate")}
-                {sale.taxEnabled ? " (incl. tax)" : ""}
+                {sale.taxEnabled ? ` ${t("retail.inclTax")}` : ""}
               </span>
               {formatAmount(paidUnit)}
               {Number(item.lineDiscountAmount ?? 0) > 0 && (
@@ -120,7 +120,7 @@ function SaleBreakdownTotals({ sale, formatAmount }: { sale: RetailSale; formatA
       )}
       {sale.taxEnabled && (
         <div className="flex justify-between">
-          <span>{sale.taxLabel || "Tax"}</span>
+          <span>{sale.taxLabel || t("retail.tax")}</span>
           <span>{formatAmount(sale.taxAmount ?? 0)}</span>
         </div>
       )}

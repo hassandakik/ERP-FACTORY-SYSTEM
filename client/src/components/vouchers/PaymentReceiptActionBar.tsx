@@ -3,28 +3,13 @@ import { VoucherActionBar, VoucherOptionalSwitch } from "@/pages/vouchers/Vouche
 import { FormField } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 import { PaymentReceiptHeaderActions } from "@/components/vouchers/PaymentReceiptHeaderActions";
-import type { usePaymentReceiptTabModel } from "./PaymentReceiptTabModel";
-import { type PaymentReceiptTabProps } from "./PaymentReceiptHero";
+import type { PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
+import type { PaymentReceiptTabValues } from "./paymentReceiptTabValues";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
-export function PaymentReceiptActionBar({
-  isEditMode,
-  isPending,
-  m,
-  total,
-  form,
-  handlePrint,
-  handleExportVoucher,
-}: {
-  isEditMode: boolean;
-  isPending: boolean;
-  m: ReturnType<typeof usePaymentReceiptTabModel>;
-  total: number;
-  form: PaymentReceiptTabProps["form"];
-  handlePrint: () => void;
-  handleExportVoucher: ((detailed: boolean) => void) | undefined;
-}) {
+export function PaymentReceiptActionBar({ m, tab }: { m: PaymentReceiptTabModel; tab: PaymentReceiptTabValues }) {
+  const { isEditMode, isPending, total, form, handlePrint, handleExportVoucher } = tab;
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <VoucherActionBar
@@ -55,7 +40,7 @@ export function PaymentReceiptActionBar({
           </div>
         </div>
       }
-      phoneSummary={`${m.validEntryCount} ${m.validEntryCount === 1 ? "line" : "lines"} · ${m.totalLabel}`}
+      phoneSummary={`${m.validEntryCount} ${m.validEntryCount === 1 ? t("vouchers.line") : t("vouchers.linesLabel")} · ${m.totalLabel}`}
       optional={
         <FormField
           control={form.control}
@@ -84,7 +69,7 @@ export function PaymentReceiptActionBar({
   );
 }
 
-function LinesSection({ m }: { m: ReturnType<typeof usePaymentReceiptTabModel> }) {
+function LinesSection({ m }: { m: PaymentReceiptTabModel }) {
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <div className="flex flex-col">

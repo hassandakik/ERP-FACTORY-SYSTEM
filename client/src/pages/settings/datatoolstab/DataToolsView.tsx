@@ -74,7 +74,7 @@ export function DataToolsView({
     );
   }
 
-  const workspaceLabel = appMode === "factory" ? "Factory workspace" : "ERP workspace";
+  const workspaceLabel = appMode === "factory" ? t("settings.factoryWorkspace") : t("settings.erpWorkspace");
 
   const renderLocations = () => (
     <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">

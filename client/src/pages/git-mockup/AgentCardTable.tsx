@@ -7,8 +7,23 @@ import type { AgentCardTableProps } from "./AgentCardTableTypes";
 import { useAgentCardTableState } from "./useAgentCardTableState";
 import { AgentCardTableContent } from "./AgentCardTableContent";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
+
+/** Shown when every container is reconciled. */
+function AllReconciledRow() {
+  const { t } = useModuleTranslation(gitMockupCatalog);
+  return (
+    <tr>
+      <td colSpan={12} className="py-3 px-3 text-center text-success-soft-foreground italic text-xs">
+        {t("git-mockup.allContainersReconciledBy")}
+      </td>
+    </tr>
+  );
+}
 
 export function AgentCardTable(props: AgentCardTableProps) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   const {
     prepaidTransitRows,
@@ -49,7 +64,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                 key={h}
                 className="px-2.5 py-2.5 text-center text-[10px] font-bold uppercase tracking-wide sm:text-[11px]"
               >
-                {h || <span className="sr-only">Actions</span>}
+                {h || <span className="sr-only">{t("git-mockup.actions")}</span>}
               </th>
             ))}
           </tr>
@@ -62,7 +77,9 @@ export function AgentCardTable(props: AgentCardTableProps) {
               </td>
               <td className="py-0.5 px-2 text-center">{r.supplierCode ?? r.supplierName ?? "—"}</td>
               <td className="py-0.5 px-2 font-mono text-center">{r.numberPlate ?? "—"}</td>
-              <td className="py-0.5 px-2 text-center text-muted-foreground italic text-[11px]">In Transit</td>
+              <td className="py-0.5 px-2 text-center text-muted-foreground italic text-[11px]">
+                {t("git-mockup.inTransit")}
+              </td>
               <td className="py-0.5 px-2 text-center">{fmtD(r.borderDate)}</td>
               <td className="py-0.5 px-2 text-center">{r.transporter ?? "—"}</td>
               <td className="py-0.5 px-2 text-center">{r.location ?? "—"}</td>
@@ -71,7 +88,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
               <td className="py-0.5 px-2 text-end font-semibold">{formatUsd(r.dutyFee, 0)}</td>
               <td className="py-0.5 px-2 text-center">
                 <Badge variant="success" className="text-[11px] no-default-active-elevate">
-                  Prepaid
+                  {t("git-mockup.prepaid")}
                 </Badge>
               </td>
               <td className="py-0.5 px-1 text-center">
@@ -83,7 +100,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                         setReplaceAmountWarning(null);
                         setReplaceConfirmDiff(false);
                       }}
-                      title="Replace"
+                      title={t("git-mockup.replace")}
                       data-testid={`button-replace-prepaid-${r.id}`}
                       className="text-muted-foreground hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                     >
@@ -92,7 +109,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                   )}
                   <button
                     onClick={() => setAllPrepaidMutate(effectivePrepaidIds.filter((id) => id !== r.id))}
-                    title="Remove from prepaid"
+                    title={t("git-mockup.removeFromPrepaid")}
                     data-testid={`button-unprepaid-transit-${r.id}`}
                     className="text-muted-foreground hover:text-destructive-soft-foreground transition-colors"
                   >
@@ -104,15 +121,11 @@ export function AgentCardTable(props: AgentCardTableProps) {
           ))}
 
           {isReconciled ? (
-            <tr>
-              <td colSpan={12} className="py-3 px-3 text-center text-success-soft-foreground italic text-xs">
-                All containers reconciled by manual entries — no outstanding balance.
-              </td>
-            </tr>
+            <AllReconciledRow />
           ) : visibleOpenPartial.length === 0 && prepaidTransitRows.length === 0 ? (
             <tr>
               <td colSpan={12} className="py-3 px-3 text-center text-muted-foreground italic text-xs">
-                No open containers — account balance is fully cleared.
+                {t("git-mockup.noOpenContainersAccount")}
               </td>
             </tr>
           ) : visibleOpenPartial.length === 0 && prepaidTransitRows.length > 0 ? null : (
@@ -139,11 +152,11 @@ export function AgentCardTable(props: AgentCardTableProps) {
                 <td className="py-0.5 px-2 text-center">
                   {r.allocationStatus === "Partially Cleared" ? (
                     <Badge variant="warning" className="text-[11px] no-default-active-elevate">
-                      Partial
+                      {t("git-mockup.partial")}
                     </Badge>
                   ) : (
                     <Badge variant="outline" className="text-[11px] no-default-active-elevate">
-                      Open
+                      {t("git-mockup.open")}
                     </Badge>
                   )}
                 </td>
@@ -152,7 +165,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                     <button
                       disabled={rowIdx === 0}
                       onClick={() => moveToTop(r.id)}
-                      title="Top priority"
+                      title={t("git-mockup.topPriority")}
                       data-testid={`button-move-top-${r.id}`}
                       className="disabled:opacity-20 hover:text-warning-soft-foreground text-muted-foreground transition-colors"
                     >
@@ -161,7 +174,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                     <button
                       disabled={rowIdx === 0}
                       onClick={() => moveRow(r.id, "up")}
-                      title="Move up"
+                      title={t("git-mockup.moveUp")}
                       data-testid={`button-move-up-${r.id}`}
                       className="disabled:opacity-20 hover:text-blue-600 dark:hover:text-blue-400 text-muted-foreground transition-colors"
                     >
@@ -170,7 +183,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                     <button
                       disabled={rowIdx === visibleOpenPartial.length - 1}
                       onClick={() => moveRow(r.id, "down")}
-                      title="Move down"
+                      title={t("git-mockup.moveDown")}
                       data-testid={`button-move-down-${r.id}`}
                       className="disabled:opacity-20 hover:text-blue-600 dark:hover:text-blue-400 text-muted-foreground transition-colors"
                     >
@@ -243,11 +256,12 @@ function AgentBalanceRow({
   side: string;
   mergedTrailingCells?: boolean;
 }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <tr className={className}>
       <td colSpan={9} className="py-2 px-3 text-[11px] uppercase tracking-widest font-semibold">
-        Account Balance
+        {t("git-mockup.accountBalance")}
       </td>
       <td className="py-2 px-3 text-end text-sm font-bold tabular-nums" data-label="Balance">
         {formatUsd(amount, 0)}

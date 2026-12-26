@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { SupplierLedgerRow, SupplierWithStats } from "./supplierDisplay";
+import { suppliersText } from "@/i18n/catalog/suppliers";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
 
@@ -11,11 +12,22 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const supplierDirectoryColumns = defineLoadedTableColumns(
   ["supplier", "status", "containers"] as const,
-  { supplier: "Supplier", status: "Status", containers: "Containers" },
+  {
+    get supplier() {
+      return suppliersText("suppliers.supplier");
+    },
+    get status() {
+      return suppliersText("suppliers.status");
+    },
+    get containers() {
+      return suppliersText("suppliers.containers2");
+    },
+  },
   { supplier: "text", status: "text", containers: "number" },
   {
     supplier: (row: SupplierWithStats) => text(row.legalName),
-    status: (row: SupplierWithStats) => (row.active ? "Active" : "Inactive"),
+    status: (row: SupplierWithStats) =>
+      row.active ? suppliersText("suppliers.active") : suppliersText("suppliers.inactive"),
     containers: (row: SupplierWithStats) => String(Number(row.containerCount || 0)),
   }
 );
@@ -29,14 +41,30 @@ export const supplierDirectoryColumns = defineLoadedTableColumns(
  */
 export const supplierLedgerColumns = defineLoadedTableColumns(
   ["date", "company", "destination", "type", "ref"] as const,
-  { date: "Date", company: "Company", destination: "Destination", type: "Type", ref: "Ref" },
+  {
+    get date() {
+      return suppliersText("suppliers.date");
+    },
+    get company() {
+      return suppliersText("suppliers.company");
+    },
+    get destination() {
+      return suppliersText("suppliers.destination");
+    },
+    get type() {
+      return suppliersText("suppliers.type");
+    },
+    get ref() {
+      return suppliersText("suppliers.ref");
+    },
+  },
   { date: "date", company: "text", destination: "text", type: "text", ref: "text" },
   {
     date: (row: SupplierLedgerRow) => text(row.date?.slice(0, 10)),
     company: (row: SupplierLedgerRow) => text(row.companyName),
-    destination: (row: SupplierLedgerRow) => text(row.destinationCompanyName) ?? "Unassigned",
+    destination: (row: SupplierLedgerRow) => text(row.destinationCompanyName) ?? suppliersText("suppliers.unassigned"),
     type: (row: SupplierLedgerRow) =>
-      row.voucherType === "Payment" || row.debit > 0 ? "Payment" : text(row.voucherType),
+      row.voucherType === "Payment" || row.debit > 0 ? suppliersText("suppliers.payment") : text(row.voucherType),
     ref: (row: SupplierLedgerRow) => text(row.containerNumber) ?? text(row.docNumber),
   }
 );

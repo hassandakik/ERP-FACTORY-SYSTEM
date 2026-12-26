@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { DailySummary, GroupingType } from "@/pages/salesreportlegacy/types";
+import { salesReportText } from "@/i18n/catalog/sales-report";
 
 type SalesGroupField = "date" | "type" | "items" | "qty" | "sales";
 const num = (value: number) => (Number.isFinite(value) ? String(value) : null);
@@ -19,11 +20,22 @@ export function salesReportGroupColumns(grouping: GroupingType, multiCompany: bo
     : ["date", "type", "items", "qty", "sales"];
   return defineLoadedTableColumns<DailySummary, SalesGroupField>(
     fields,
-    { date: "Date", type: "Type", items: "Items", qty: "Qty", sales: "Total Sales" },
+    {
+      date: salesReportText("sales-report.date"),
+      type: salesReportText("sales-report.type"),
+      items: salesReportText("sales-report.items"),
+      qty: salesReportText("sales-report.qty"),
+      sales: salesReportText("sales-report.totalSales"),
+    },
     { date: grouping === "daily" ? "date" : "text", type: "text", items: "number", qty: "number", sales: "number" },
     {
       date: (row) => row.dateKey || null,
-      type: (row) => (row.hasMixedSales ? "Credit + Cash" : row.isCreditSale ? "Credit" : "Cash"),
+      type: (row) =>
+        row.hasMixedSales
+          ? salesReportText("sales-report.creditCash")
+          : row.isCreditSale
+            ? salesReportText("sales-report.credit")
+            : salesReportText("sales-report.cash"),
       items: (row) => num(row.itemCount),
       qty: (row) => num(row.totalQty),
       sales: (row) => num(row.totalSales),

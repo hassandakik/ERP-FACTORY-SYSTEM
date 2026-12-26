@@ -1,6 +1,7 @@
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+import { panelsText } from "@/i18n/catalog/panels";
 /**
  * Standalone browser offline mode (Phase 15): which writes a laptop's browser
  * may save while it has no internet, and why every other write must wait.
@@ -43,7 +44,9 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     stream: "payments",
     method: "POST",
     path: OFFLINE_API.paymentReceipt,
-    title: "Payment / Receipt",
+    get title() {
+      return panelsText("panels.paymentReceipt");
+    },
     label: (input) => `${String(input.voucherType ?? "Payment")} ${sumEntries(input.entries)}`.trim(),
   },
   {
@@ -51,7 +54,9 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     stream: "payments",
     method: "POST",
     path: OFFLINE_API.journal,
-    title: "Journal voucher (standard USD ledger)",
+    get title() {
+      return panelsText("panels.journalVoucherStandardUsd");
+    },
     label: (input) => `${lineCount(input.entries)} line(s)`,
   },
   {
@@ -59,24 +64,30 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     stream: "payments",
     method: "POST",
     path: API.customers.list.path,
-    title: "New customer (zero opening balance)",
-    label: () => "New customer",
+    get title() {
+      return panelsText("panels.newCustomerZeroOpening");
+    },
+    label: () => panelsText("panels.newCustomer"),
   },
   {
     kind: "supplier.create.v1",
     stream: "payments",
     method: "POST",
     path: API.suppliers.list.path,
-    title: "New supplier (zero opening balance)",
-    label: () => "New supplier",
+    get title() {
+      return panelsText("panels.newSupplierZeroOpening");
+    },
+    label: () => panelsText("panels.newSupplier"),
   },
   {
     kind: "properties.rent-receipt.v1",
     stream: "payments",
     method: "POST",
     path: OFFLINE_API.queue.propertiesRentReceipt,
-    title: "Properties rent receipt (ordinary USD warehouse lease)",
-    label: () => "Properties rent receipt",
+    get title() {
+      return panelsText("panels.propertiesRentReceiptOrdinary");
+    },
+    label: () => panelsText("panels.propertiesRentReceipt"),
   },
   {
     kind: "receiving.container-offload.v1",
@@ -84,8 +95,10 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     method: "POST",
     // Local capture signature only. There is deliberately no HTTP handler.
     path: OFFLINE_API.queue.containerOffload,
-    title: "Container offload (ordinary ERP)",
-    label: () => "Container offload",
+    get title() {
+      return panelsText("panels.containerOffloadOrdinaryErp");
+    },
+    label: () => panelsText("panels.containerOffload"),
   },
   {
     kind: "factory.request.v1",
@@ -93,23 +106,30 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     method: "POST",
     // The dedicated typed browser handler accepts scans only.
     path: OFFLINE_API.queue.factoryScan,
-    title: "Factory production / truck scan",
-    label: () => "Factory scan",
+    get title() {
+      return panelsText("panels.factoryProductionTruckScan");
+    },
+    label: () => panelsText("panels.factoryScan"),
   },
   {
     kind: "stock.quick-adjust.v1",
     stream: "stock",
     method: "POST",
     path: OFFLINE_API.inventoryQuickAdjust,
-    title: "Stock adjustment",
-    label: (input) => `${input.type === "subtract" ? "Remove" : "Add"} ${amount(input.quantity)}`,
+    get title() {
+      return panelsText("panels.stockAdjustment");
+    },
+    label: (input) =>
+      `${input.type === "subtract" ? panelsText("panels.remove") : panelsText("panels.add")} ${amount(input.quantity)}`,
   },
   {
     kind: "stock.transfer.v1",
     stream: "stock",
     method: "POST",
     path: API.stockTransfers.root.path,
-    title: "Stock transfer",
+    get title() {
+      return panelsText("panels.stockTransfer2");
+    },
     label: (input) => `${lineCount(input.items)} line(s)`,
   },
   {
@@ -117,7 +137,9 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     stream: "stock",
     method: "POST",
     path: API.stockItems.list.path,
-    title: "New stock item",
+    get title() {
+      return panelsText("panels.newStockItem");
+    },
     label: (input) => String(input.code ?? "").slice(0, 50),
   },
   {
@@ -125,7 +147,9 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     stream: "pos",
     method: "POST",
     path: OFFLINE_API.pos.sales,
-    title: "POS sale",
+    get title() {
+      return panelsText("panels.posSale");
+    },
     label: (input) => {
       const total = Array.isArray(input.items)
         ? input.items.reduce(

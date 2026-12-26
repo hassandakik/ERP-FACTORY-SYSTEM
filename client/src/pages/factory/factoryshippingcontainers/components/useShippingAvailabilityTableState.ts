@@ -1,6 +1,5 @@
 // Extracted from ./ShippingAvailabilityTable.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -9,6 +8,9 @@ import type { AvailRow, EditingAvail } from "../types";
 import { AVAIL_KEY } from "../utils";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** Enter follows the Save button: a new row needs its date and shipping company. */
 const isCompleteNewRow = (row: { date: string; shippingCompany: string }) => !!row.date && !!row.shippingCompany.trim();
@@ -33,6 +35,7 @@ function availabilityPayload(row: AvailabilityDraft) {
 }
 
 export function useShippingAvailabilityTableState() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
@@ -77,19 +80,15 @@ export function useShippingAvailabilityTableState() {
       void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
       setNewRow({ date: "", shippingCompany: "", availableContainers: "", note: "", details: "" });
       setAdding(false);
-      toast({ title: "Row added" });
+      toast({ title: t("factory-loading.rowAdded") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to add" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.failedToAdd") }),
   });
 
   const saveMutation = useMutation({
     mutationFn: (row: EditingAvail) => apiRequest("PATCH", `${AVAIL_KEY}/${row.id}`, availabilityPayload(row)),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
-      setEditing(null);
-      toast({ title: "Row saved" });
-    },
-    onError: saveErrorToast(toast, { title: "Failed to save" }),
+    onSuccess: createSaveOnSuccess({ setEditing, toast, t }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.failedToSave") }),
   });
 
   const archiveMutation = useMutation({
@@ -99,21 +98,21 @@ export function useShippingAvailabilityTableState() {
       void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
       if (variables.archived) {
         setEditing(null);
-        toast({ title: "Availability row archived" });
+        toast({ title: t("factory-loading.availabilityRowArchived") });
       } else {
-        toast({ title: "Availability row restored" });
+        toast({ title: t("factory-loading.availabilityRowRestored") });
       }
     },
-    onError: saveErrorToast(toast, { title: "Failed to update archive" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.failedToUpdateArchive") }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `${AVAIL_KEY}/${id}`, undefined),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
-      toast({ title: "Row deleted" });
+      toast({ title: t("factory-loading.rowDeleted") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to delete" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.failedToDelete") }),
   });
 
   function startEdit(row: AvailRow) {
@@ -164,5 +163,21 @@ export function useShippingAvailabilityTableState() {
     startEdit,
     handleAddKey,
     handleEditKey,
+  };
+}
+
+function createSaveOnSuccess({
+  setEditing,
+  toast,
+  t,
+}: {
+  setEditing: Dispatch<SetStateAction<EditingAvail | null>>;
+  toast: ReturnType<typeof useToast>["toast"];
+  t: typeof factoryLoadingText;
+}) {
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
+    setEditing(null);
+    toast({ title: t("factory-loading.rowSaved") });
   };
 }

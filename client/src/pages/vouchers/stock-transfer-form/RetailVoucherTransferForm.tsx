@@ -17,6 +17,8 @@ import { useRetailBarcodeScanner } from "@/pages/pos/useRetailBarcodeScanner";
 import { RetailTransferLocationSelects, type TransferLine, type Location } from "./RetailTransferLocationSelects";
 import { RetailTransferLinesCard, availableQty } from "./RetailTransferLinesCard";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
 
 type Toast = ReturnType<typeof useToast>["toast"];
 type ToastInput = Parameters<Toast>[0];
@@ -31,10 +33,10 @@ async function scanOneBarcode(
     const result = await lookupRetailBarcode(barcode, sourceId);
     if (result.kind === "unknown") {
       scanBeep(false);
-      toast({ title: "Barcode not found", description: barcode, variant: "destructive" });
+      toast({ title: vouchersText("vouchers.barcodeNotFound"), description: barcode, variant: "destructive" });
     } else if (result.kind === "inactive") {
       scanBeep(false);
-      toast({ title: "This variant is archived", description: barcode, variant: "destructive" });
+      toast({ title: vouchersText("vouchers.thisVariantIsArchived"), description: barcode, variant: "destructive" });
     } else {
       addItem(result.item);
       scanBeep(availableQty(result.item) >= 1);
@@ -43,8 +45,8 @@ async function scanOneBarcode(
   } catch (error) {
     scanBeep(false);
     toast({
-      title: "Couldn't scan the item",
-      description: error instanceof Error ? error.message : "Try again.",
+      title: vouchersText("vouchers.couldnTScanThe"),
+      description: error instanceof Error ? error.message : vouchersText("vouchers.tryAgain"),
       variant: "destructive",
     });
   }
@@ -56,18 +58,21 @@ function transferValidationError(
   lines: TransferLine[]
 ): ToastInput | null {
   if (!sourceId || !destinationId || sourceId === destinationId) {
-    return { title: "Select two different locations", variant: "destructive" };
+    return { title: vouchersText("vouchers.selectTwoDifferentLocations"), variant: "destructive" };
   }
   if (!lines.length) {
-    return { title: "Add at least one item to transfer", variant: "destructive" };
+    return { title: vouchersText("vouchers.addAtLeastOne2"), variant: "destructive" };
   }
   const invalid = lines.find(
     (line) => !Number.isInteger(line.quantity) || line.quantity <= 0 || line.quantity > availableQty(line.item)
   );
   if (invalid) {
     return {
-      title: "Check the transfer quantities",
-      description: `${invalid.item.name} has ${availableQty(invalid.item)} available at source.`,
+      title: vouchersText("vouchers.checkTheTransferQuantities"),
+      description: vouchersText("vouchers.hasAvailableAtSource", {
+        name: invalid.item.name,
+        availableQty: availableQty(invalid.item),
+      }),
       variant: "destructive",
     };
   }
@@ -88,6 +93,7 @@ function refreshRetailTransferQueries(companyId: number | undefined) {
 }
 
 export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [sourceId, setSourceId] = useState<number | null>(null);
@@ -128,17 +134,17 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
   });
 
   const addedQty = useMemo(() => lines.reduce((sum, line) => sum + line.quantity, 0), [lines]);
-  const retailSummary = `${lines.length} items · ${addedQty} qty`;
+  const retailSummary = t("vouchers.transferSummary", { count: lines.length, qty: String(addedQty) });
 
   const addItem = useCallback(
     (item: RetailPosItem) => {
       if (!sourceId) {
-        toast({ title: "Choose a source location first", variant: "destructive" });
+        toast({ title: vouchersText("vouchers.chooseASourceLocation2"), variant: "destructive" });
         return;
       }
       const stock = availableQty(item);
       if (stock < 1) {
-        toast({ title: "Out of stock at the selected source", description: item.name, variant: "destructive" });
+        toast({ title: vouchersText("vouchers.outOfStockAt"), description: item.name, variant: "destructive" });
         return;
       }
       setLines((current) => {
@@ -220,13 +226,13 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
       setLines([]);
       setNotes("");
       toast({
-        title: "Transfer saved",
+        title: t("vouchers.transferSaved"),
         description: "RETAIL-TRANSFER-" + result.operationId + " · " + lines.length + " items",
       });
     } catch (error) {
       toast({
-        title: "Transfer not saved",
-        description: error instanceof Error ? error.message : "Please review the transfer and retry.",
+        title: t("vouchers.transferNotSaved"),
+        description: error instanceof Error ? error.message : t("vouchers.pleaseReviewTheTransfer"),
         variant: "destructive",
       });
     } finally {
@@ -250,9 +256,7 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
         setDestinationId={setDestinationId}
       />
       {isPOS ? (
-        <Card className="p-5 text-sm text-muted-foreground">
-          Retail stock transfers require an authorized non-POS user.
-        </Card>
+        <Card className="p-5 text-sm text-muted-foreground">{t("vouchers.retailStockTransfersRequire")}</Card>
       ) : (
         <RetailTransferLinesCard
           lines={lines}

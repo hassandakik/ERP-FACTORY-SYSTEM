@@ -1,10 +1,12 @@
 // Extracted from ./FactorySettingsAdminTools.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { AlertTriangle, CheckCircle, DollarSign, Loader2, Search } from "lucide-react";
 import { useFactorySettingsAdminToolsState } from "./useFactorySettingsAdminToolsState";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
 
 export function FactorySettingsAdminToolsCardFixOcCurrency({
   ocFixMutation,
@@ -15,19 +17,10 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
   ReturnType<typeof useFactorySettingsAdminToolsState>,
   "ocFixMutation" | "ocFixResult" | "ocPreview" | "ocPreviewMutation"
 >) {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   return (
     <Card data-testid="card-fix-oc-currency">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <DollarSign className="h-5 w-5 text-muted-foreground" />
-          Fix Other Charges Currency
-        </CardTitle>
-        <CardDescription>
-          If other charges were accidentally entered in EUR instead of USD, this tool re-posts their accounting entries
-          in USD without reversing the offload. Click "Preview" first to see which containers are affected, then "Apply
-          Fix".
-        </CardDescription>
-      </CardHeader>
+      <FixOtherChargesCurrencyCardHeader />
       <CardContent className="space-y-4">
         <div className="flex items-center gap-2 flex-wrap">
           <Button
@@ -41,7 +34,7 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
             ) : (
               <Search className="h-4 w-4 me-2" />
             )}
-            Preview
+            {t("factory-setup.preview")}
           </Button>
           {ocPreview && ocPreview.length > 0 && (
             <Button
@@ -54,7 +47,7 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
               ) : (
                 <DollarSign className="h-4 w-4 me-2" />
               )}
-              Apply Fix — Re-post as USD ({ocPreview.length} container{ocPreview.length !== 1 ? "s" : ""})
+              {tNode("factory-setup.applyFixRePost", { count: ocPreview.length })}
             </Button>
           )}
         </div>
@@ -64,53 +57,23 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
             <div className="flex items-center gap-2 text-sm text-warning-soft-foreground p-2 bg-warning-soft rounded-md">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>
-                Found <strong>{ocPreview.length}</strong> container{ocPreview.length !== 1 ? "s" : ""} with non-USD
-                other charges. The existing EUR vouchers will be deleted and replaced with USD ones. The offload data is
-                not affected.
+                {tNode("factory-setup.foundContainersWithNon", {
+                  count: ocPreview.length,
+                  count2: <strong>{ocPreview.length}</strong>,
+                })}
               </span>
             </div>
             <div className="border rounded-md overflow-hidden">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>Container</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-end">Amount</TableHead>
-                    <TableHead className="text-center">Current Currency</TableHead>
-                    <TableHead className="text-center">Will Become</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ocPreview.flatMap((container) =>
-                    container.charges.map((charge, chargeIndex) => (
-                      <TableRow
-                        key={`${container.containerId}-${chargeIndex}`}
-                        data-testid={`row-oc-preview-${container.containerId}-${chargeIndex}`}
-                      >
-                        {chargeIndex === 0 && (
-                          <TableCell rowSpan={container.charges.length} className="font-medium align-top">
-                            {container.containerNumber}
-                          </TableCell>
-                        )}
-                        <TableCell className="text-muted-foreground">{charge.description}</TableCell>
-                        <TableCell className="text-end font-mono">
-                          {formatNumber(parseFloat(charge.amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-destructive-soft text-destructive-soft-foreground">
-                            {charge.currencyCode}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-success-soft text-success-soft-foreground">
-                            USD
-                          </span>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+              <DataTable
+                columns={previewColumns()}
+                rows={ocPreview.flatMap((container) =>
+                  container.charges.map((charge, chargeIndex) => ({ container, charge, chargeIndex }))
+                )}
+                rowKey={(row) => `${row.container.containerId}-${row.chargeIndex}`}
+                rowProps={(row) => ({
+                  "data-testid": `row-oc-preview-${row.container.containerId}-${row.chargeIndex}`,
+                })}
+              />
             </div>
           </div>
         )}
@@ -119,12 +82,79 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
           <div className="flex items-center gap-2 p-3 rounded-md bg-muted text-sm" data-testid="text-oc-fix-result">
             <CheckCircle className="h-4 w-4 text-success-soft-foreground shrink-0" />
             <span>
-              Done — {ocFixResult.fixed} container{ocFixResult.fixed !== 1 ? "s" : ""} re-posted in USD. The accounting
-              ledger now shows USD for those other charges.
+              {tNode("factory-setup.doneContainersRePosted", {
+                count: Number(ocFixResult.fixed),
+                fixed: ocFixResult.fixed,
+              })}
             </span>
           </div>
         )}
       </CardContent>
     </Card>
   );
+}
+
+function FixOtherChargesCurrencyCardHeader() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <DollarSign className="h-5 w-5 text-muted-foreground" />
+        {t("factory-setup.fixOtherChargesCurrency")}
+      </CardTitle>
+      <CardDescription>{t("factory-setup.ifOtherChargesWere")}</CardDescription>
+    </CardHeader>
+  );
+}
+
+interface PreviewRow {
+  container: { containerNumber: string; charges: readonly unknown[] };
+  charge: { description: string; amount: string; currencyCode: string };
+  chargeIndex: number;
+}
+
+function previewColumns(): DataTableColumn<PreviewRow>[] {
+  return [
+    {
+      id: "container",
+      header: factorySetupText("factory-setup.container"),
+      className: "font-medium align-top",
+      cell: (row) => row.container.containerNumber,
+      rowSpan: (row) => (row.chargeIndex === 0 ? row.container.charges.length : 0),
+    },
+    {
+      id: "description",
+      header: factorySetupText("factory-setup.description2"),
+      className: "text-muted-foreground",
+      cell: (row) => row.charge.description,
+    },
+    {
+      id: "amount",
+      header: factorySetupText("factory-setup.amount"),
+      numeric: true,
+      className: "font-mono",
+      cell: (row) =>
+        formatNumber(parseFloat(row.charge.amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    },
+    {
+      id: "current",
+      header: factorySetupText("factory-setup.currentCurrency"),
+      align: "center",
+      cell: (row) => (
+        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-destructive-soft text-destructive-soft-foreground">
+          {row.charge.currencyCode}
+        </span>
+      ),
+    },
+    {
+      id: "next",
+      header: factorySetupText("factory-setup.willBecome"),
+      align: "center",
+      cell: () => (
+        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-success-soft text-success-soft-foreground">
+          USD
+        </span>
+      ),
+    },
+  ];
 }

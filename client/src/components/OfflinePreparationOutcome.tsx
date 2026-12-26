@@ -87,6 +87,7 @@ function PreparationFinalStatus({
   progress: NonNullable<ReturnType<typeof useOfflinePrepPanelState>["progress"]>;
   t: ReturnType<typeof useOfflinePrepPanelState>["t"];
 }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const complete = progress.phase === "done" && progress.failedDatasets === 0;
   return (
     <>
@@ -104,7 +105,7 @@ function PreparationFinalStatus({
             {complete
               ? t("offlineReads.preparedDetail")
               : progress.phase === "cancelled"
-                ? "Preparation cancelled. The previous valid offline data was kept."
+                ? mt("offline-workspace.preparationCancelledThePreviou")
                 : t("offlineReads.incompleteDetail")}
           </span>
         </div>

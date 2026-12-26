@@ -1,10 +1,10 @@
 // Extracted from ./DeletedItems.tsx to keep that module under the source-size cap.
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useBulkDeleteMutation, usePermanentDeleteMutation } from "./useDeletedItemsDeletion";
 import { defined } from "@shared/defined";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
@@ -93,33 +93,29 @@ export function useDeletedItemsState() {
     enabled: !!detailItem && detailItem.type === "voucher",
   });
 
-  const restoreMutation = useMutation({
+  const restoreMutation = useSaveAction({
     mutationFn: async ({ type, id }: { type: string; id: number }) => {
       return modeApiRequest("POST", `${API.deletedItems.root.path}/${type}/${id}/restore`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.deletedItems.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockGroups.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.customers.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      toast({ title: t("deleted-items.itemRestored"), description: t("deleted-items.itemRestoredSuccessfully") });
+    invalidate: [
+      [API.deletedItems.root.path],
+      [API.locations.list.path],
+      [API.stockItems.list.path],
+      [API.stockItems.light.path],
+      [API.stockGroups.list.path],
+      [API.ledgerAccounts.list.path],
+      [API.employees.list.path],
+      [API.customers.list.path],
+      [API.vouchers.root.path],
+      [API.suppliers.list.path],
+      [API.bankAccounts.list.path],
+    ],
+    success: { title: t("deleted-items.itemRestored"), description: t("deleted-items.itemRestoredSuccessfully") },
+    onSaved: () => {
       setConfirmDialog({ open: false, action: "restore", item: null });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({
-        title: t("deleted-items.restoreFailed"),
-        description: error.message || t("deleted-items.failedRestoreItem"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("deleted-items.restoreFailed"),
+    errorFallback: t("deleted-items.failedRestoreItem"),
   });
 
   const permanentDeleteMutation = usePermanentDeleteMutation(modeApiRequest, toast, setConfirmDialog);

@@ -5,9 +5,12 @@ import { requiredText } from "@/components/form-dialog/formSchemas";
 import { FormTextareaField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { useCreateTransporter } from "./useCreateTransporter";
 import { useAdminOverride } from "@/hooks/use-admin-override";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 const schema = z.object({ name: requiredText(), phone: z.string(), notes: z.string() });
 const defaults = { name: "", phone: "", notes: "" };
 export function AddTransporterDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const create = useCreateTransporter(onClose);
   const form = useFormDialogForm(schema, defaults);
@@ -19,42 +22,40 @@ export function AddTransporterDialog({ open, onClose }: { open: boolean; onClose
         onOpenChange={(v) => {
           if (!v) onClose();
         }}
-        title="Add Transporter"
+        title={t("factory-loading.addTransporter")}
         resetValues={defaults}
         contentClassName="max-w-md"
         submitTestId="button-create-transporter"
-        submitLabel="Create"
-        pendingLabel="Creating…"
+        submitLabel={t("factory-loading.create")}
+        pendingLabel={t("factory-loading.creating")}
         pending={create.isPending}
         otherErrors="caller"
         confirmDiscard={false}
-        onSubmit={(values) => wrapAdminAction(() => create.mutate(values), "Create Transporter")}
+        onSubmit={(values) => wrapAdminAction(() => create.mutate(values), t("factory-loading.createTransporter"))}
       >
         <FormTextField
           name="name"
           required
-          label="Name"
+          label={t("factory-loading.name")}
           control={form.control}
-          inputProps={{ placeholder: "Transporter name" }}
+          inputProps={{ placeholder: t("factory-loading.transporterName") }}
           testId="input-transporter-name"
         />
         <FormTextField
           name="phone"
-          label="Phone"
+          label={t("factory-loading.phone")}
           control={form.control}
-          inputProps={{ placeholder: "+961 xx xxx xxx" }}
+          inputProps={{ placeholder: t("factory-loading.t961XxXxxXxx") }}
           testId="input-transporter-phone"
         />
         <FormTextareaField
           name="notes"
-          label="Notes"
+          label={t("factory-loading.notes")}
           textareaProps={{ rows: 2 }}
           control={form.control}
           testId="input-transporter-notes"
         />
-        <p className="text-xs text-muted-foreground">
-          A "Transporter Agent" ledger account will be created automatically.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("factory-loading.aTransporterAgentLedger")}</p>
       </FormDialog>
       {AdminDialog}
     </>

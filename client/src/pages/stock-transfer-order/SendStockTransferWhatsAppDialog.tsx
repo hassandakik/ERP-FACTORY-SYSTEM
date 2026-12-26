@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/dialog";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { StockTransferOrderApprovalRequestPanel } from "./StockTransferOrderApprovalRequestPanel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 type Group = { id: number; name: string; chatId: string };
@@ -38,6 +40,7 @@ export function SendStockTransferWhatsAppDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>([]);
@@ -52,7 +55,7 @@ export function SendStockTransferWhatsAppDialog({
   const send = useMutation({
     mutationFn: async () => {
       const destination = model.locations.find((x) => x.id === model.destinationLocationId);
-      if (!destination) throw new Error("Choose a destination first.");
+      if (!destination) throw new Error(t("stock-transfer-order.chooseADestinationFirst"));
       const response = await apiRequest("POST", "/api/stock-transfer-order/send-whatsapp", {
         groupIds: selectedGroupIds,
         transferDate: format(model.transferDate, "yyyy-MM-dd"),
@@ -68,13 +71,20 @@ export function SendStockTransferWhatsAppDialog({
     onSuccess: (data) => {
       setResult(data);
       toast({
-        title: data.failed === 0 ? "Transfer export sent" : "WhatsApp delivery incomplete",
-        description: "Sent to " + data.sent + " group(s); " + data.failed + " unsuccessful.",
+        title:
+          data.failed === 0
+            ? t("stock-transfer-order.transferExportSent")
+            : t("stock-transfer-order.whatsappDeliveryIncomplete"),
+        description: t("stock-transfer-order.sentToSentGroupS", { sent: data.sent, failed: data.failed }),
         variant: data.failed === 0 ? "default" : "destructive",
       });
     },
     onError: (error) =>
-      toast({ title: "WhatsApp send failed", description: getErrorDetails(error).message, variant: "destructive" }),
+      toast({
+        title: t("stock-transfer-order.whatsappSendFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      }),
   });
 
   function setOpen(next: boolean) {
@@ -97,114 +107,160 @@ export function SendStockTransferWhatsAppDialog({
         : previous.filter((x) => x !== id)
     );
   }
-  const renderCheckCircle2 = () => <div className="space-y-3">
-    {!groupsQuery.data?.connected && !groupsQuery.isLoading && (
-      <p className="text-sm text-warning-soft-foreground">The main WhatsApp instance is not connected and enabled.</p>
-    )}
-    {groupsQuery.isLoading ? (
-      <p className="text-sm text-muted-foreground">Loading saved groups…</p>
-    ) : groupsQuery.isError ? (
-      <p className="text-sm text-destructive">Unable to load saved WhatsApp groups.</p>
-    ) : groupsQuery.data?.groups.length ? (
-      <div className="space-y-2 max-h-60 overflow-y-auto">
-        {groupsQuery.data.groups.map((group) => (
-          <label key={group.id} className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-3">
-            <Checkbox
-              checked={selectedGroupIds.includes(group.id)}
-              disabled={send.isPending || (selectedGroupIds.length === 2 && !selectedGroupIds.includes(group.id))}
-              onCheckedChange={(checked) => toggle(group.id, checked === true)}
-              data-testid={"transfer-wa-checkbox-" + group.id}
-            />
-            <div className="min-w-0">
-              <div className="font-medium text-sm">{group.name}</div>
-              <div className="text-xs text-muted-foreground">WhatsApp group</div>
-            </div>
-          </label>
-        ))}
+  const renderCheckCircle2 = () => (
+    <div className="space-y-3">
+      {!groupsQuery.data?.connected && !groupsQuery.isLoading && (
+        <p className="text-sm text-warning-soft-foreground">{t("stock-transfer-order.theMainWhatsappInstance")}</p>
+      )}
+      {groupsQuery.isLoading ? (
+        <p className="text-sm text-muted-foreground">{t("stock-transfer-order.loadingSavedGroups")}</p>
+      ) : groupsQuery.isError ? (
+        <p className="text-sm text-destructive">{t("stock-transfer-order.unableToLoadSaved")}</p>
+      ) : groupsQuery.data?.groups.length ? (
+        <div className="space-y-2 max-h-60 overflow-y-auto">
+          {groupsQuery.data.groups.map((group) => (
+            <label key={group.id} className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-3">
+              <Checkbox
+                checked={selectedGroupIds.includes(group.id)}
+                disabled={send.isPending || (selectedGroupIds.length === 2 && !selectedGroupIds.includes(group.id))}
+                onCheckedChange={(checked) => toggle(group.id, checked === true)}
+                data-testid={"transfer-wa-checkbox-" + group.id}
+              />
+              <GroupLabel group={group} />
+            </label>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("stock-transfer-order.noGroupsConfiguredFor")}</p>
+      )}
+      <div className="text-xs text-muted-foreground">
+        {tNode("stock-transfer-order.selectedOf2Maximum", { count: selectedGroupIds.length })}
       </div>
-    ) : (
-      <p className="text-sm text-muted-foreground">
-        No groups configured for this company. Add groups in Settings → Export Center.
-      </p>
-    )}
-    <div className="text-xs text-muted-foreground">
-      Selected {selectedGroupIds.length} of 2 maximum. This sends only item names, locations and quantities —
-      never rates, prices, amounts or costs.
+      {result && <SendResults result={result} />}
     </div>
-    {result && (
-      <div className="space-y-1 rounded-md border p-3 text-sm">
-        {result.results.map((group) => (
-          <div key={group.groupId} className="flex items-start gap-2">
-            {group.success ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 text-success-soft-foreground" />
-            ) : (
-              <XCircle className="mt-0.5 h-4 w-4 text-destructive" />
-            )}
-            <div>
-              <strong>{group.name}:</strong> {group.success ? "Sent" : group.error || "Failed"}
-            </div>
-          </div>
-        ))}
-      </div>
-    )}
-  </div>;
+  );
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-xl" data-testid="stock-transfer-wa-dialog">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MessageCircle className="h-5 w-5 text-success-soft-foreground" />
-            Send Transfer to WhatsApp
-          </DialogTitle>
-          <DialogDescription>
-            {mode === "approval"
-              ? "Request one full-batch approval for selected saved Stock Transfer Orders. All pending locations are included."
-              : <>Send the Stock Transfer Order Excel export <strong>without cost</strong>. Choose one or two saved groups.</>}
-          </DialogDescription>
-        </DialogHeader>
+        <SendDialogHeader mode={mode} />
         <div className="flex gap-2 border-b pb-3">
-          <Button size="sm" variant={mode === "manual" ? "default" : "outline"} disabled={send.isPending}
-            onClick={() => setMode("manual")} data-testid="sto-wa-tab-manual">Send Excel</Button>
-          <Button size="sm" variant={mode === "approval" ? "default" : "outline"} disabled={send.isPending}
-            onClick={() => setMode("approval")} data-testid="sto-wa-tab-request-approval">Request Approval</Button>
+          <Button
+            size="sm"
+            variant={mode === "manual" ? "default" : "outline"}
+            disabled={send.isPending}
+            onClick={() => setMode("manual")}
+            data-testid="sto-wa-tab-manual"
+          >
+            {t("stock-transfer-order.sendExcel")}
+          </Button>
+          <Button
+            size="sm"
+            variant={mode === "approval" ? "default" : "outline"}
+            disabled={send.isPending}
+            onClick={() => setMode("approval")}
+            data-testid="sto-wa-tab-request-approval"
+          >
+            {t("stock-transfer-order.requestApproval")}
+          </Button>
         </div>
         {mode === "approval" ? (
           <>
             <div className="max-h-[65vh] overflow-y-auto pe-1 max-sm:max-h-none max-sm:overflow-visible">
               <StockTransferOrderApprovalRequestPanel model={model} open={open} />
             </div>
-            <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Close</Button></DialogFooter>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                {t("stock-transfer-order.close")}
+              </Button>
+            </DialogFooter>
           </>
         ) : (
-        <>
-        {renderCheckCircle2()}
-        <DialogFooter>
-          <Button variant="outline" disabled={send.isPending} onClick={() => setOpen(false)}>
-            Close
-          </Button>
-          <Button
-            disabled={
-              send.isPending ||
-              !!result ||
-              selectedGroupIds.length < 1 ||
-              !groupsQuery.data?.connected ||
-              model.orderItems.length === 0 ||
-              !model.destinationLocationId
-            }
-            onClick={() => send.mutate()}
-            data-testid="transfer-wa-send-selected"
-          >
-            {send.isPending ? (
-              <Loader2 className="h-4 w-4 me-2 animate-spin" />
-            ) : (
-              <MessageCircle className="h-4 w-4 me-2" />
-            )}
-            Send to {selectedGroupIds.length || ""} Group{selectedGroupIds.length === 1 ? "" : "s"}
-          </Button>
-        </DialogFooter>
-        </>
+          <>
+            {renderCheckCircle2()}
+            <DialogFooter>
+              <Button variant="outline" disabled={send.isPending} onClick={() => setOpen(false)}>
+                {t("stock-transfer-order.close")}
+              </Button>
+              <Button
+                disabled={
+                  send.isPending ||
+                  !!result ||
+                  selectedGroupIds.length < 1 ||
+                  !groupsQuery.data?.connected ||
+                  model.orderItems.length === 0 ||
+                  !model.destinationLocationId
+                }
+                onClick={() => send.mutate()}
+                data-testid="transfer-wa-send-selected"
+              >
+                {send.isPending ? (
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
+                ) : (
+                  <MessageCircle className="h-4 w-4 me-2" />
+                )}
+                {tNode("stock-transfer-order.sendToGroups", {
+                  count: selectedGroupIds.length,
+                  count2: selectedGroupIds.length || "",
+                })}
+              </Button>
+            </DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SendDialogHeader({ mode }: { mode: "manual" | "approval" }) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <MessageCircle className="h-5 w-5 text-success-soft-foreground" />
+        {t("stock-transfer-order.sendTransferToWhatsapp")}
+      </DialogTitle>
+      <DialogDescription>
+        {mode === "approval" ? (
+          t("stock-transfer-order.requestOneFullBatch")
+        ) : (
+          <>
+            {tNode("stock-transfer-order.sendTheStockTransfer", {
+              strong: <strong>{t("stock-transfer-order.withoutCost")}</strong>,
+            })}
+          </>
+        )}
+      </DialogDescription>
+    </DialogHeader>
+  );
+}
+
+function SendResults({ result }: { result: SendResult }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
+  return (
+    <div className="space-y-1 rounded-md border p-3 text-sm">
+      {result.results.map((group) => (
+        <div key={group.groupId} className="flex items-start gap-2">
+          {group.success ? (
+            <CheckCircle2 className="mt-0.5 h-4 w-4 text-success-soft-foreground" />
+          ) : (
+            <XCircle className="mt-0.5 h-4 w-4 text-destructive" />
+          )}
+          <div>
+            <strong>{group.name}:</strong>{" "}
+            {group.success ? t("stock-transfer-order.sent") : group.error || t("stock-transfer-order.failed")}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function GroupLabel({ group }: { group: { name: string } }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
+  return (
+    <div className="min-w-0">
+      <div className="font-medium text-sm">{group.name}</div>
+      <div className="text-xs text-muted-foreground">{t("stock-transfer-order.whatsappGroup")}</div>
+    </div>
   );
 }

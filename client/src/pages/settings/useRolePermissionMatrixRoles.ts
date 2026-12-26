@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { pendingRoleChanges, roleRulesFor, type RoleRule } from "./rolePermissionMatrixModel";
 import type { useRolePermissionMatrixDraft } from "./useRolePermissionMatrixDraft";
+import { settingsUsersText } from "@/i18n/catalog/settings-users";
 
 type RoleResponse = {
   companyId: number;
@@ -31,7 +32,10 @@ export function useRolePermissionMatrixRoles({
     queryKey: ["/api/permissions-v2/roles", companyId],
     queryFn: async () => {
       const response = await fetch("/api/permissions-v2/roles", { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error(`Shadow policy storage unavailable (HTTP ${response.status})`);
+      if (!response.ok)
+        throw new Error(
+          settingsUsersText("settings-users.shadowPolicyStorageUnavailable", { status: String(response.status) })
+        );
       return response.json() as Promise<RoleResponse>;
     },
     enabled: !!companyId && catalog.isSuccess,

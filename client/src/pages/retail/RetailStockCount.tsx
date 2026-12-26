@@ -76,7 +76,7 @@ export default function RetailStockCount() {
       <PageHeader
         title={t("retail.retailStockCount.physicalStockCount")}
         icon={<ClipboardList className="h-6 w-6" />}
-        subtitle="Snapshot expected quantities, scan or key what is on the shelf, review variances, then finalize — inventory only changes through the movements written at finalization."
+        subtitle={t("retail.snapshotExpectedQuantitiesScan")}
       />
       <RetailStockCountSection3
         createMutation={createMutation}
@@ -187,7 +187,7 @@ export default function RetailStockCount() {
                 onClick={() => finalizeMutation.mutate()}
                 data-testid="stock-count-finalize"
               >
-                {finalizeMutation.isPending ? "Finalizing…" : "Finalize count"}
+                {finalizeMutation.isPending ? t("retail.finalizing") : t("retail.finalizeCount")}
               </Button>
             </div>
           </div>

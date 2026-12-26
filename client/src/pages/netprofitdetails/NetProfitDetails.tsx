@@ -1,5 +1,5 @@
 import { LubumbashiManagementOpening } from "./LubumbashiManagementOpening";
-import { useState } from "react";
+import { type SetStateAction, type Dispatch, useState } from "react";
 import { ErpOperatingReconciliation } from "./ErpOperatingReconciliation";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -14,6 +14,8 @@ import { useNetProfitReportAccess } from "./useNetProfitReportAccess";
 import { buildPositionSummary, isLubumbashiErp } from "./netPositionReportModel";
 import { NetPositionAccounts } from "./NetPositionAccounts";
 import { CurrencyContext, PartnerResults, ProfitComparison } from "./NetPositionReportSections";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netprofitdetailsCatalog } from "@/i18n/catalog/netprofitdetails";
 
 function ReportHeader({
   state,
@@ -22,6 +24,7 @@ function ReportHeader({
   state: ReturnType<typeof useNetProfitDetailsState>;
   refreshReport: ReturnType<typeof useNetProfitDetailsState>["refetch"];
 }) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
   const {
     data,
     clearDates,
@@ -37,9 +40,9 @@ function ReportHeader({
   } = state;
   const reportError = error && (
     <ErrorState
-      title="Could not load net position details"
-      description={data ? "Showing the last loaded net position for this period." : error.message}
-      actionLabel="Retry"
+      title={t("netprofitdetails.couldNotLoadNet")}
+      description={data ? t("netprofitdetails.showingTheLastLoaded") : error.message}
+      actionLabel={t("netprofitdetails.retry")}
       onAction={() => void refreshReport()}
       actionPending={isFetching}
     />
@@ -60,9 +63,9 @@ function ReportHeader({
     <>
       {reportControls}
       {!data && isPending ? (
-        <LoadingState title="Loading net position details…" />
+        <LoadingState title={t("netprofitdetails.loadingNetPositionDetails")} />
       ) : (
-        reportError || (!data && <EmptyState title="No net position details available" />)
+        reportError || (!data && <EmptyState title={t("netprofitdetails.noNetPositionDetails")} />)
       )}
     </>
   );
@@ -101,13 +104,7 @@ export default function NetProfitDetails() {
         report={data}
         formatAmount={formatAmount}
       />
-      {data && (
-        <div className="flex justify-end">
-          <Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>
-            FX Gain & Loss
-          </Button>
-        </div>
-      )}
+      {data && <FxHistoryButton setFxHistorySide={setFxHistorySide} />}
 
       <CurrencyContext data={data} />
       <NetProfitFormulaCard
@@ -168,6 +165,17 @@ export default function NetProfitDetails() {
         formatAmount={formatAmount}
         showPartnerEquity={selectedCompany?.companyType === "supplier_partner"}
       />
+    </div>
+  );
+}
+
+function FxHistoryButton({ setFxHistorySide }: { setFxHistorySide: Dispatch<SetStateAction<"gain" | "loss" | null>> }) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
+  return (
+    <div className="flex justify-end">
+      <Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>
+        {t("netprofitdetails.fxGainLoss")}
+      </Button>
     </div>
   );
 }

@@ -13,6 +13,8 @@ import {
 } from "./useFactoryEmployeeAttendanceTabState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function FactoryEmployeeAttendanceTabCard({
   attendanceMap,
@@ -38,18 +40,14 @@ export function FactoryEmployeeAttendanceTabCard({
   | "setAttendanceMap"
   | "setNotesMap"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <Card className="overflow-hidden rounded-2xl border-slate-200/90 bg-white/95 shadow-sm dark:border-blue-400/25 dark:bg-[hsl(var(--factory-hue)_53%_16%)]/80">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-4 pb-3 pt-5 sm:px-5">
-        <CardTitle className="flex flex-wrap items-center gap-2 text-base font-semibold sm:text-lg">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200">
-            <CalendarDays className="h-5 w-5" />
-          </span>
-          Employees — {formatDate(selectedDate)}
-        </CardTitle>
+        <EmployeesSection selectedDate={selectedDate} />
         {emps.length > 0 && (
           <span className="text-sm text-muted-foreground">
-            {emps.length} employee{emps.length !== 1 ? "s" : ""}
+            {tNode("factory-payroll.employees2", { count: emps.length })}
           </span>
         )}
       </CardHeader>
@@ -61,9 +59,9 @@ export function FactoryEmployeeAttendanceTabCard({
             ))}
           </div>
         ) : isError && !data ? (
-          <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+          <ErrorState onAction={() => void refetch()} actionLabel={t("factory-payroll.tryAgain")} />
         ) : emps.length === 0 ? (
-          <EmptyState icon={User} title="No active employees found." />
+          <EmptyState icon={User} title={t("factory-payroll.noActiveEmployeesFound")} />
         ) : (
           <>
             <div className="hidden overflow-x-auto rounded-xl border border-border sm:block">
@@ -109,7 +107,7 @@ export function FactoryEmployeeAttendanceTabCard({
                         </td>
                         <td className="px-4 py-2">
                           <Input
-                            placeholder="Optional notes"
+                            placeholder={t("factory-payroll.optionalNotes2")}
                             value={notesMap[emp.id] ?? ""}
                             onChange={(e) => setNotesMap((p) => ({ ...p, [emp.id]: e.target.value }))}
                             className="h-9 rounded-lg border-border bg-slate-50/70 text-xs dark:bg-slate-950/30"
@@ -156,7 +154,7 @@ export function FactoryEmployeeAttendanceTabCard({
                       </SelectContent>
                     </Select>
                     <Input
-                      placeholder="Notes (optional)"
+                      placeholder={t("factory-payroll.notesOptional")}
                       value={notesMap[emp.id] ?? ""}
                       onChange={(e) => setNotesMap((p) => ({ ...p, [emp.id]: e.target.value }))}
                       className="h-8 text-xs"
@@ -173,13 +171,30 @@ export function FactoryEmployeeAttendanceTabCard({
 }
 
 function EmployeeAttendanceHeaderRow() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <tr className="border-b border-border bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_43%_23%)]">
       <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-8">#</th>
-      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Employee</th>
-      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Department</th>
-      <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-44">Status</th>
-      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Notes</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">{t("factory-payroll.employee")}</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">{t("factory-payroll.department")}</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-44">{t("factory-payroll.status")}</th>
+      <th className="text-start px-4 py-3 font-semibold text-muted-foreground">{t("factory-payroll.notes")}</th>
     </tr>
+  );
+}
+
+function EmployeesSection({ selectedDate }: { selectedDate: string }) {
+  const { tNode } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <CardTitle className="flex flex-wrap items-center gap-2 text-base font-semibold sm:text-lg">
+      {tNode("factory-payroll.employees", {
+        span: (
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200">
+            <CalendarDays className="h-5 w-5" />
+          </span>
+        ),
+        selectedDate: formatDate(selectedDate),
+      })}
+    </CardTitle>
   );
 }

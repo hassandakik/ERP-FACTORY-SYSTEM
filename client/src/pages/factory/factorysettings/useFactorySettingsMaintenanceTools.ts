@@ -1,11 +1,10 @@
 // Extracted from ./useFactorySettingsModel.ts to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
 import type { FactorySettingsData, RenamePreviewItem } from "./types";
 import { defaultSettings } from "./utils";
 import { factoryRenameDefaults } from "@shared/factoryUiDefaults";
@@ -13,8 +12,27 @@ import { useCompany } from "@/contexts/CompanyContext";
 import type { OcContainer, BaleValidationResult } from "./factorySettingsMaintenanceTypes";
 import { API } from "@/lib/api/endpoints";
 import { uploadBaleProducts } from "../../../lib/factory/factorysettings/uploadBaleProducts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+function excelImportMessage(data: { created: number; updated: number; categoriesCreated: number }) {
+  return {
+    title: factorySetupText("factory-setup.excelImportComplete"),
+    description: factorySetupText("factory-setup.updatedCreated", {
+      updated: String(data.updated),
+      created: String(data.created),
+      value: String(
+        data.categoriesCreated > 0
+          ? factorySetupText("factory-setup.categoriesCreated", { categoriesCreated: String(data.categoriesCreated) })
+          : ""
+      ),
+    }),
+  };
+}
 
 export function useFactorySettingsMaintenanceTools() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
@@ -57,27 +75,32 @@ export function useFactorySettingsMaintenanceTools() {
       setOcPreview(data.containers);
       setOcFixResult(null);
       if (data.containers.length === 0) {
-        toast({ title: "All clear", description: "No other charges found with non-USD currency." });
+        toast({ title: t("factory-setup.allClear"), description: t("factory-setup.noOtherChargesFound") });
       }
     },
-    onError: saveErrorToast(toast, { title: "Preview failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-setup.previewFailed") }),
   });
 
-  const ocFixMutation = useMutation({
+  const ocFixMutation = useSaveAction({
     mutationFn: async (containerIds: number[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/admin/fix-other-charges-currency", { containerIds });
       return res.json() as Promise<{ fixed: number }>;
     },
-    onSuccess: (data) => {
+    invalidate: [
+      ["/api/reports/net-profit-statement"],
+      ["/api/stats/net-profit"],
+      [API.factory.daybook.path],
+      [API.factory.containers.path],
+    ],
+    success: (data) => ({
+      title: t("factory-setup.fixed"),
+      description: t("factory-setup.containerSRePosted", { fixed: String(data.fixed) }),
+    }),
+    onSaved: (data) => {
       setOcFixResult(data);
       setOcPreview(null);
-      toast({ title: "Fixed", description: `${data.fixed} container(s) re-posted in USD.` });
-      void queryClient.invalidateQueries({ queryKey: ["/api/reports/net-profit-statement"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
     },
-    onError: saveErrorToast(toast, { title: "Fix failed" }),
+    errorTitle: t("factory-setup.fixFailed"),
   });
 
   const previewMutation = useMutation({
@@ -93,77 +116,70 @@ export function useFactorySettingsMaintenanceTools() {
       setRenamePreview(data.matches);
       if (data.matches.length === 0) {
         toast({
-          title: "No matches",
-          description: `Found ${data.total} products with code prefix "${codePrefix}" but none have "${findStr}" in their name.`,
+          title: t("factory-setup.noMatches"),
+          description: t("factory-setup.foundProductsWithCode", {
+            total: String(data.total),
+            codePrefix: String(codePrefix),
+            findStr: String(findStr),
+          }),
         });
       }
     },
-    onError: saveErrorToast(toast, { title: "Preview failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-setup.previewFailed") }),
   });
 
-  const applyMutation = useMutation({
+  const applyMutation = useSaveAction({
     mutationFn: async (items: RenamePreviewItem[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/bale-products/bulk-rename-apply", { items });
       return res.json();
     },
-    onSuccess: (data: { updated: number }) => {
-      toast({ title: "Renamed successfully", description: `${data.updated} product name(s) updated.` });
-      setRenamePreview(null);
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-    },
-    onError: saveErrorToast(toast, { title: "Rename failed" }),
+    invalidate: [[API.factory.baleProducts.path]],
+    success: (data: { updated: number }) => ({
+      title: t("factory-setup.renamedSuccessfully"),
+      description: t("factory-setup.productNameSUpdated", { updated: String(data.updated) }),
+    }),
+    onSaved: () => setRenamePreview(null),
+    errorTitle: t("factory-setup.renameFailed"),
   });
 
-  const excelUploadMutation = useMutation({
+  const excelUploadMutation = useSaveAction({
     mutationFn: uploadBaleProducts,
-    onSuccess: (data: { created: number; updated: number; categoriesCreated: number }) => {
+    invalidate: [[API.factory.baleProducts.path]],
+    success: excelImportMessage,
+    onSaved: (data: { created: number; updated: number; categoriesCreated: number }) => {
       setExcelResult(data);
       setExcelFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      toast({
-        title: "Excel import complete",
-        description: `${data.updated} updated, ${data.created} created${data.categoriesCreated > 0 ? `, ${data.categoriesCreated} categories created` : ""}`,
-      });
     },
-    onError: saveErrorToast(toast, { title: "Import error" }),
+    errorTitle: t("factory-setup.importError"),
   });
 
   const baleValidateMutation = useMutation({
-    mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/api/factory/bales/validate-import", {
-        method: "POST",
-        body: formData,
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Validation failed");
-      }
-      return res.json();
-    },
+    mutationFn: createBaleValidateRequest({ t }),
     onSuccess: (data) => {
       setBaleValidationResult(data);
       setBaleImportResult(null);
       if (data.validRows.length === 0) {
         toast({
-          title: "No valid rows",
-          description: `All ${data.totalRows} rows were skipped. Check the details below.`,
+          title: t("factory-setup.noValidRows"),
+          description: t("factory-setup.allRowsWereSkipped", { totalRows: String(data.totalRows) }),
           variant: "destructive",
         });
       } else {
         toast({
-          title: "Validation complete",
-          description: `${data.validRows.length} row(s) ready to import (${data.totalBales} bales, ${data.totalWeight.toFixed(1)} kg)`,
+          title: t("factory-setup.validationComplete"),
+          description: t("factory-setup.rowSReadyTo", {
+            count: String(data.validRows.length),
+            totalBales: String(data.totalBales),
+            totalWeight: String(data.totalWeight.toFixed(1)),
+          }),
         });
       }
     },
-    onError: saveErrorToast(toast, { title: "Validation error" }),
+    onError: saveErrorToast(toast, { title: t("factory-setup.validationError") }),
   });
 
-  const baleImportMutation = useMutation({
+  const baleImportMutation = useSaveAction({
     mutationFn: async (file: File) => {
       const formData = new FormData();
       formData.append("file", file);
@@ -175,22 +191,19 @@ export function useFactorySettingsMaintenanceTools() {
       });
       if (!res.ok) {
         const error = await res.json();
-        throw new Error(error.message || "Upload failed");
+        throw new Error(error.message || t("factory-setup.uploadFailed"));
       }
       return res.json();
     },
-    onSuccess: (data: { totalBalesCreated: number; skippedRows: number; skippedDetails: string[] }) => {
+    invalidate: [{ queryKey: [API.factory.bales.path], refetchType: "active" }],
+    success: createBaleImportSuccess({ t }),
+    onSaved: (data: { totalBalesCreated: number; skippedRows: number; skippedDetails: string[] }) => {
       setBaleImportResult(data);
       setBaleValidationResult(null);
       setBaleImportFile(null);
       if (baleFileInputRef.current) baleFileInputRef.current.value = "";
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-      toast({
-        title: "Bale import complete",
-        description: `${data.totalBalesCreated} bale(s) created${data.skippedRows > 0 ? `, ${data.skippedRows} row(s) skipped` : ""}`,
-      });
     },
-    onError: saveErrorToast(toast, { title: "Import error" }),
+    errorTitle: t("factory-setup.importError"),
   });
   return {
     applyMutation,
@@ -230,4 +243,33 @@ export function useFactorySettingsMaintenanceTools() {
     settings,
     toast,
   };
+}
+
+function createBaleValidateRequest({ t }: { t: typeof factorySetupText }) {
+  return async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch("/api/factory/bales/validate-import", {
+      method: "POST",
+      body: formData,
+      credentials: "include",
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.message || t("factory-setup.validationFailed"));
+    }
+    return res.json();
+  };
+}
+
+function createBaleImportSuccess({ t }: { t: typeof factorySetupText }) {
+  return (data: { totalBalesCreated: number; skippedRows: number; skippedDetails: string[] }) => ({
+    title: t("factory-setup.baleImportComplete"),
+    description: t("factory-setup.baleSCreated", {
+      totalBalesCreated: String(data.totalBalesCreated),
+      value: String(
+        data.skippedRows > 0 ? t("factory-setup.rowSSkipped2", { skippedRows: String(data.skippedRows) }) : ""
+      ),
+    }),
+  });
 }

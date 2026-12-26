@@ -2,6 +2,7 @@
 import type { Sheet as FortuneSheet } from "@fortune-sheet/core";
 import type { ColInfo, RowInfo, WorkSheet as XlsxWorkSheet } from "xlsx-js-style";
 import type { EditorCell, FortuneCellBorder, XlCell, XlsxCellStyleParts } from "./spreadsheetEditorModel";
+import { spreadsheetEditorText } from "@/i18n/catalog/spreadsheet-editor";
 
 // Fortune Sheet REQUIRES celldata (sparse format) for initialization.
 // Its initSheetData() reads celldata, builds an expanded matrix, then
@@ -133,7 +134,7 @@ export function fortuneToXlsx(sheets: FortuneSheet[], XLSX: typeof import("xlsx-
       ws["!autofilter"] = { ref: `${c1}${fs.row[0] + 1}:${c2}${fs.row[1] + 1}` };
     }
 
-    XLSX.utils.book_append_sheet(wb, ws, sheet.name || "Sheet");
+    XLSX.utils.book_append_sheet(wb, ws, sheet.name || spreadsheetEditorText("spreadsheet-editor.sheet"));
   }
   return wb;
 }

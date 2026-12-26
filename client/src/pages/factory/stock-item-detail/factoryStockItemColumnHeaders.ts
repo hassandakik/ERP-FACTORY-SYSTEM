@@ -1,7 +1,10 @@
+import { labelSet } from "@/i18n/labelSet";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import type { BaleProductDetail, LoadedEntry, PressedEntry, SaleEntry } from "./FactoryStockItemCurrentStockCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 type StockLocation = BaleProductDetail["currentStock"]["locations"][number];
 
@@ -20,7 +23,10 @@ const day = (value: string | null | undefined) =>
  */
 export const factoryLocationColumns = defineLoadedTableColumns(
   ["location", "bales", "weight"] as const,
-  { location: "Location", bales: "Bales", weight: "Weight (kg)" },
+  labelSet(
+    { location: "factory-stock.location", bales: "factory-stock.bales2", weight: "factory-stock.weightKg" },
+    factoryStockText
+  ),
   { location: "text", bales: "number", weight: "number" },
   {
     location: (row: StockLocation) => text(row.locationName),
@@ -30,7 +36,10 @@ export const factoryLocationColumns = defineLoadedTableColumns(
 );
 export const factoryPressedColumns = defineLoadedTableColumns(
   ["date", "qty", "weight"] as const,
-  { date: "Date", qty: "Qty", weight: "Weight (kg)" },
+  labelSet(
+    { date: "factory-stock.date", qty: "factory-stock.qty", weight: "factory-stock.weightKg" },
+    factoryStockText
+  ),
   { date: "date", qty: "number", weight: "number" },
   {
     date: (row: PressedEntry) => day(row.date),
@@ -40,7 +49,15 @@ export const factoryPressedColumns = defineLoadedTableColumns(
 );
 export const factorySaleColumns = defineLoadedTableColumns(
   ["date", "customer", "invoice", "qty"] as const,
-  { date: "Date", customer: "Customer", invoice: "Invoice", qty: "Qty" },
+  labelSet(
+    {
+      date: "factory-stock.date",
+      customer: "factory-stock.customer",
+      invoice: "factory-stock.invoice",
+      qty: "factory-stock.qty",
+    },
+    factoryStockText
+  ),
   { date: "date", customer: "text", invoice: "text", qty: "number" },
   {
     date: (row: SaleEntry) => day(row.orderDate),
@@ -51,7 +68,15 @@ export const factorySaleColumns = defineLoadedTableColumns(
 );
 export const factoryLoadedColumns = defineLoadedTableColumns(
   ["invoice", "customer", "container", "qty"] as const,
-  { invoice: "Invoice", customer: "Customer", container: "Container", qty: "Qty" },
+  labelSet(
+    {
+      invoice: "factory-stock.invoice",
+      customer: "factory-stock.customer",
+      container: "factory-stock.container",
+      qty: "factory-stock.qty",
+    },
+    factoryStockText
+  ),
   { invoice: "text", customer: "text", container: "text", qty: "number" },
   {
     invoice: (row: LoadedEntry) => text(row.invoiceNumber),
@@ -68,12 +93,13 @@ export function useFactoryDetailRules<Row, Field extends string>(
   productId: number,
   name: string
 ) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { selectedCompany } = useCompany();
   return useToolbarColumnRules(
     rows,
     columns,
     [selectedCompany?.id ?? "none", productId].join("|"),
     `factory-stock-${name}`,
-    `${name} column filters`
+    t("factory-stock.columnFilters", { name: String(name) })
   );
 }

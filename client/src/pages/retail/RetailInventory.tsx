@@ -149,7 +149,7 @@ function InventoryDetail({ state }: { state: InventoryState }) {
   if (!detailProduct) {
     return (
       <div className="space-y-3 p-6 text-sm text-muted-foreground">
-        <p data-i18n-ui>{detailFailed ? "Retail product not found" : "Loading product…"}</p>
+        <p data-i18n-ui>{detailFailed ? t("retail.retailProductNotFound") : t("retail.loadingProduct")}</p>
         {detailFailed && (
           <Button variant="outline" onClick={() => navigate("/retail/inventory")}>
             <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {t("retail.retailInventory.inventory")}
@@ -198,7 +198,7 @@ function InventoryHeader({
   return (
     <PageHeader
       title={t("retail.retailInventory.retailInventory")}
-      subtitle="Manage products, variants and stock across every location."
+      subtitle={t("retail.manageProductsVariantsAnd")}
       icon={<Boxes className="h-6 w-6" />}
     >
       <Button

@@ -1,8 +1,6 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,6 +14,8 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Company } from "@shared/schema";
 import type { SettingsMessageResult } from "./settingsTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
 
 interface ResetCompanyDataDialogProps {
   open: boolean;
@@ -24,20 +24,20 @@ interface ResetCompanyDataDialogProps {
 }
 
 export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetCompanyDataDialogProps) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<SettingsMessageResult | null>(null);
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (id: number) => {
       const res = await apiRequest("POST", `/api/companies/${id}/reset-data`, {});
       return res.json();
     },
-    onSuccess: (data) => {
+    success: (data) => ({ title: t("settings-system.deleted"), description: data.message }),
+    onSaved: (data) => {
       setResult(data);
-      toast({ title: "Deleted", description: data.message });
     },
-    onError: saveErrorToast(toast, { title: "Reset failed" }),
+    errorTitle: t("settings-system.resetFailed"),
   });
 
   return (
@@ -53,17 +53,15 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Reset Company Data</AlertDialogTitle>
+          <AlertDialogTitle>{t("settings-system.resetCompanyData")}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-4 text-foreground">
               {!result ? (
                 <>
-                  <p className="text-sm text-muted-foreground">
-                    Clear all vouchers and entries for a company. This is IRREVERSIBLE.
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t("settings-system.clearAllVouchersAnd")}</p>
                   <Select value={selected} onValueChange={setSelected}>
-                    <SelectTrigger aria-label="Select company">
-                      <SelectValue placeholder="Select company..." />
+                    <SelectTrigger aria-label={t("settings-system.selectCompany")}>
+                      <SelectValue placeholder={t("settings-system.selectCompany2")} />
                     </SelectTrigger>
                     <CompanyChoices companies={companies} />
                   </Select>
@@ -75,7 +73,7 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Close</AlertDialogCancel>
+          <AlertDialogCancel>{t("settings-system.close")}</AlertDialogCancel>
           {!result && (
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -86,7 +84,7 @@ export function ResetCompanyDataDialog({ open, onOpenChange, companies }: ResetC
                 mutation.mutate(parseInt(selected));
               }}
             >
-              Reset All Data
+              {t("settings-system.resetAllData")}
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

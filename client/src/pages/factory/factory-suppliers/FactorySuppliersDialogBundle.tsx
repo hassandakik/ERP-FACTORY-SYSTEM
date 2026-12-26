@@ -2,6 +2,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SupplierDialogs } from "./SupplierDialogs";
 import { FactorySuppliersMoveContainerDialog } from "./FactorySuppliersMoveContainerDialog";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 
@@ -12,6 +14,7 @@ export function FactorySuppliersDialogBundle({
   model: SuppliersModel;
   includeDeleteConfirm?: boolean;
 }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <>
       <SupplierDialogs
@@ -32,15 +35,12 @@ export function FactorySuppliersDialogBundle({
         paymentDialogSupplier={model.paymentDialogSupplier}
         setPaymentDialogSupplier={model.setPaymentDialogSupplier}
         paymentForm={model.paymentForm}
-        setPaymentForm={model.setPaymentForm}
         ledgerAccounts={model.ledgerAccounts}
         paymentMutation={model.paymentMutation}
         fxConversionOpen={model.fxConversionOpen}
         setFxConversionOpen={model.setFxConversionOpen}
         fxConversionForm={model.fxConversionForm}
-        setFxConversionForm={model.setFxConversionForm}
         fxSourceType={model.fxSourceType}
-        setFxSourceType={model.setFxSourceType}
         fxConversionMutation={model.fxConversionMutation}
         wrapAdminAction={model.wrapAdminAction}
         bulkFxOpen={model.bulkFxOpen}
@@ -69,9 +69,9 @@ export function FactorySuppliersDialogBundle({
             model.pendingDelete?.();
             model.setPendingDelete(null);
           }}
-          title="ARE YOU SURE YOU WANT TO DELETE THIS?"
-          description="This action cannot be undone."
-          confirmText="Delete"
+          title={t("factory-suppliers.areYouSureYou")}
+          description={t("factory-suppliers.thisActionCannotBe")}
+          confirmText={t("factory-suppliers.delete")}
           tone="destructive"
         />
       )}

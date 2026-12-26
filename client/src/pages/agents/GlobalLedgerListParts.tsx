@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import type { GlobalLedgerGroup } from "@shared/globalLedgerPolicy";
 import type { GlobalAccount as Account } from "./useGlobalLedger";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { agentsCatalog } from "@/i18n/catalog/agents";
+import { agentsCatalog, agentsText } from "@/i18n/catalog/agents";
 export { GroupFilterRow } from "./GroupFilterRow";
 
 export type MoveAccount = (accountId: string, groupId: string | null) => Promise<void>;
@@ -146,7 +146,7 @@ export function AccountActionsMenu({
             size="icon"
             disabled={busy}
             className="h-7 w-7 shrink-0 text-muted-foreground"
-            aria-label={"Actions for " + account.name}
+            aria-label={agentsText("agents.actionsForName", { name: account.name })}
             title={t("agents.accountActions")}
             data-testid={"global-ledger-account-actions-" + account.id}
           >
@@ -170,7 +170,7 @@ export function AccountActionsMenu({
         onOpenChange={setRemoveOpen}
         title={t("agents.removeGlobalLedger")}
         description={t("agents.removesAccountShared")}
-        confirmText="Remove"
+        confirmText={t("agents.remove")}
         onConfirm={() => onRemove(account.id)}
       >
         <p className="text-sm font-medium">
@@ -233,7 +233,7 @@ export function ShareLegacySelections({
     <ConfirmDialog
       title={t("agents.sharePreviousAccount")}
       description={t("agents.theseAccounts")}
-      confirmText="Share accounts"
+      confirmText={t("agents.shareAccounts")}
       onConfirm={onImport}
       trigger={
         <Button size="sm" variant="outline" disabled={busy}>
@@ -246,10 +246,11 @@ export function ShareLegacySelections({
 
 function emptyCopy(zeroHidden: boolean, hasAnyAgents: boolean) {
   if (zeroHidden) {
-    return { title: "Zero-balance accounts hidden", description: "Select Show 0 to display the hidden accounts." };
+    return { title: agentsText("agents.zeroBalanceAccountsHidden"), description: agentsText("agents.selectShow0To") };
   }
-  if (hasAnyAgents) return { title: "No results", description: "Try a different search or group." };
-  return { title: "No accounts yet", description: "Use Add Account to select accounts from different companies." };
+  if (hasAnyAgents)
+    return { title: agentsText("agents.noResults"), description: agentsText("agents.tryADifferentSearch2") };
+  return { title: agentsText("agents.noAccountsYet"), description: agentsText("agents.useAddAccountTo2") };
 }
 
 export function EmptyAccounts({ zeroHidden, hasAnyAgents }: { zeroHidden: boolean; hasAnyAgents: boolean }) {

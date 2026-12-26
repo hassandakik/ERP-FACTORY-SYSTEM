@@ -14,8 +14,11 @@ import {
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { useFactoryLoadingDispatchScannerState, type Props } from "./useFactoryLoadingDispatchScannerState";
 import { FactoryLoadingDispatchScannerCardSection } from "./FactoryLoadingDispatchScannerCardSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export default function FactoryLoadingDispatchScanner(props: Props & { embedded?: boolean }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const embedded = Boolean(props.embedded);
   const {
     active,
@@ -60,38 +63,37 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
     writable,
   } = useFactoryLoadingDispatchScannerState(props);
 
-  const renderDialogDescription = () => <DialogContent className="max-w-md">
-    <DialogHeader>
-      <DialogTitle>
-        {bulkMode === "all" ? "Delete all verified scans?" : "Delete selected verified scans?"}
-      </DialogTitle>
-      <DialogDescription>
-        {bulkMode === "all"
-          ? "This removes all " +
-            active.length +
-            " active scans from this dispatch, including scans not currently visible or filtered."
-          : "This removes " + activeSelection.length + " selected active scans from this dispatch."}{" "}
-        The operation is atomic and keeps permanent correction history. It does not remove bales from the main
-        loading.
-      </DialogDescription>
-    </DialogHeader>
-    <DialogFooter>
-      <Button variant="outline" disabled={bulkBusy} onClick={() => setBulkMode(null)}>
-        Cancel
-      </Button>
-      <Button
-        variant="destructive"
-        disabled={
-          bulkBusy || !canCorrect || pendingCount > 0 || (bulkMode === "selected" && activeSelection.length === 0)
-        }
-        onClick={() => void removeBulk()}
-        data-testid="button-confirm-bulk-dispatch-removal"
-      >
-        {bulkBusy && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
-        {bulkMode === "all" ? "Delete all scans" : "Delete selected scans"}
-      </Button>
-    </DialogFooter>
-  </DialogContent>;
+  const renderDialogDescription = () => (
+    <DialogContent className="max-w-md">
+      <DialogHeader>
+        <DeleteAllVerifiedScansDialog bulkMode={bulkMode} />
+        <DialogDescription>
+          {tNode("factory-loading.theOperationIsAtomic", {
+            value:
+              bulkMode === "all"
+                ? t("factory-loading.thisRemovesAllActive", { count: String(active.length) })
+                : t("factory-loading.thisRemovesSelectedActive", { count: String(activeSelection.length) }),
+          })}
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button variant="outline" disabled={bulkBusy} onClick={() => setBulkMode(null)}>
+          {t("factory-loading.cancel")}
+        </Button>
+        <Button
+          variant="destructive"
+          disabled={
+            bulkBusy || !canCorrect || pendingCount > 0 || (bulkMode === "selected" && activeSelection.length === 0)
+          }
+          onClick={() => void removeBulk()}
+          data-testid="button-confirm-bulk-dispatch-removal"
+        >
+          {bulkBusy && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
+          {bulkMode === "all" ? t("factory-loading.deleteAllScans") : t("factory-loading.deleteSelectedScans")}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  );
   return (
     <div className={embedded ? "space-y-3" : "space-y-4"} data-testid="dispatch-verification-scanner">
       <Card
@@ -105,16 +107,14 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="flex items-center gap-2 text-sm font-bold">
-                <ScanLine className="h-5 w-5 text-blue-500" /> Truck barcode verification
+                <ScanLine className="h-5 w-5 text-blue-500" /> {t("factory-loading.truckBarcodeVerification")}
               </h3>
               {!embedded && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Scan the exact reference of each bale entering this truck. This does not change main loading.
-                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{t("factory-loading.scanTheExactReference")}</p>
               )}
             </div>
             <Badge variant="outline" className={writable ? "border-success text-success-soft-foreground" : ""}>
-              {status === "OPEN" ? "Trip open" : "Trip read-only"}
+              {status === "OPEN" ? t("factory-loading.tripOpen") : t("factory-loading.tripReadOnly")}
             </Badge>
           </div>
           {writable && (
@@ -129,7 +129,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  placeholder="Scan bale reference and press Enter"
+                  placeholder={t("factory-loading.scanBaleReferenceAnd")}
                   className="h-12 bg-white ps-10 font-mono dark:bg-[hsl(var(--factory-hue)_61%_10%)]"
                   data-testid="input-dispatch-scan"
                 />
@@ -148,18 +148,15 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
                 }}
                 data-testid="button-submit-dispatch-scan"
               >
-                Verify
+                {t("factory-loading.verify")}
               </Button>
             </div>
           )}
-          {!writable && (
-            <p className="text-sm text-muted-foreground">
-              This trip cannot accept further scans. The permanent verification record remains available below.
-            </p>
-          )}
+          {!writable && <p className="text-sm text-muted-foreground">{t("factory-loading.thisTripCannotAccept")}</p>}
           {pendingCount > 0 && (
             <div className="flex items-center gap-2 text-xs text-blue-600 dark:text-sky-300" role="status">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> {pendingCount} barcode(s) being processed or queued
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />{" "}
+              {tNode("factory-loading.barcodeSBeingProcessed", { pendingCount })}
             </div>
           )}
           <ScanFeedback feedback={feedback} />
@@ -214,15 +211,16 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Correct dispatch verification</DialogTitle>
+            <DialogTitle>{t("factory-loading.correctDispatchVerification")}</DialogTitle>
             <DialogDescription>
-              Remove {correction?.baleReference || "this bale"} from active truck verification? The original scan
-              remains in the permanent audit history. This never removes the bale from main loading.
+              {tNode("factory-loading.removeFromActiveTruck", {
+                baleReference: correction?.baleReference || t("factory-loading.thisBale"),
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" disabled={correcting} onClick={() => setCorrection(null)}>
-              Cancel
+              {t("factory-loading.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -230,12 +228,28 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
               onClick={() => void removeScan()}
               data-testid="button-confirm-dispatch-correction"
             >
-              {correcting && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />} Remove verification
+              {correcting && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}{" "}
+              {t("factory-loading.removeVerification")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function DeleteAllVerifiedScansDialog({
+  bulkMode,
+}: {
+  bulkMode: ReturnType<typeof useFactoryLoadingDispatchScannerState>["bulkMode"];
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <DialogTitle>
+      {bulkMode === "all"
+        ? t("factory-loading.deleteAllVerifiedScans")
+        : t("factory-loading.deleteSelectedVerifiedScans")}
+    </DialogTitle>
   );
 }
 

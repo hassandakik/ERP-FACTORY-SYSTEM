@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./FactoryWorkersRosterPanel.tsx to keep that module under the source-size cap.
 import { useState } from "react";
@@ -7,21 +8,50 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { PeopleFilterChip } from "../people/PeopleRoster";
 import { exportPeopleTablePdf, projectPeopleReport, type PeopleExportColumn } from "../people/peopleExport";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 
-export const SALARY_RANGE_LABELS: Record<string, string> = {
-  "0-500": "Under $500",
-  "500-1000": "$500 – under $1,000",
-  "1000-2000": "$1,000 – under $2,000",
-  "2000-5000": "$2,000 – under $5,000",
-  "5000+": "$5,000 and above",
-};
+export const SALARY_RANGE_LABELS: Record<string, string> = labelSet(
+  {
+    "0-500": "factory-staff.under500",
+    "500-1000": "factory-staff.t500Under1000",
+    "1000-2000": "factory-staff.t1000Under2",
+    "2000-5000": "factory-staff.t2000Under5",
+    "5000+": "factory-staff.t5000AndAbove",
+  },
+  factoryStaffText
+);
 
 export interface FactoryWorkersModelProps {
   model: ReturnType<typeof useFactoryWorkersModel>;
   onOpenCategories?: () => void;
 }
 
+function rosterKpiCards(
+  model: FactoryWorkersModelProps["model"],
+  formatUsd: ReturnType<typeof useDisplayUsdFormatter>
+) {
+  const { workers, activeCount, inactiveCount, totalSalary, totalTransport, totalAdvances, totalRemainingToBePaid } =
+    model;
+  const money = (amount: number) => formatUsd(amount, 0, 2);
+  return [
+    { label: factoryStaffText("factory-staff.total"), value: String(workers?.length ?? 0), icon: Users },
+    { label: factoryStaffText("factory-staff.active"), value: String(activeCount), icon: UserCheck },
+    { label: factoryStaffText("factory-staff.inactive"), value: String(inactiveCount), icon: UserX },
+    { label: factoryStaffText("factory-staff.totalSalary"), value: money(totalSalary), icon: Download },
+    { label: factoryStaffText("factory-staff.transport"), value: money(totalTransport), icon: Bus },
+    { label: factoryStaffText("factory-staff.advances"), value: money(totalAdvances), icon: Banknote },
+    {
+      label: factoryStaffText("factory-staff.totalRemaining"),
+      value: formatUsd(totalRemainingToBePaid, 2),
+      icon: WalletCards,
+      emphasis: true,
+    },
+  ];
+}
+
 export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: FactoryWorkersModelProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const formatUsd = useDisplayUsdFormatter();
   const { toast } = useToast();
   const {
@@ -49,7 +79,6 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
     setCreateOpen,
     importLoading,
     fileInputRef,
-    workers,
     isLoading,
     docCounts,
     amountDue,
@@ -69,68 +98,53 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
     columnMenus,
     rosterRowNumbers,
     filteredWorkers,
-    activeCount,
-    inactiveCount,
     handleExportSalaries,
-    totalSalary,
-    totalTransport,
-    totalAdvances,
-    totalRemainingToBePaid,
     showCategories,
   } = model;
 
-  const money = (amount: number) => formatUsd(amount, 0, 2);
-  const kpiCards = [
-    { label: "Total", value: String(workers?.length ?? 0), icon: Users },
-    { label: "Active", value: String(activeCount), icon: UserCheck },
-    { label: "Inactive", value: String(inactiveCount), icon: UserX },
-    { label: "Total Salary", value: money(totalSalary), icon: Download },
-    { label: "Transport", value: money(totalTransport), icon: Bus },
-    { label: "Advances", value: money(totalAdvances), icon: Banknote },
-    { label: "Total Remaining", value: formatUsd(totalRemainingToBePaid, 2), icon: WalletCards, emphasis: true },
-  ];
+  const kpiCards = rosterKpiCards(model, formatUsd);
 
   const { pdfBusy, exportPdf } = useWorkerRosterPdf(model, toast);
 
   const filterChips = [
     positionFilter !== "all" && {
       key: "position",
-      label: "Position",
+      label: t("factory-staff.position"),
       value: positionFilter,
       onRemove: () => setPositionFilter("all"),
     },
     locationFilter !== "all" && {
       key: "location",
-      label: "Location",
+      label: t("factory-staff.location"),
       value: locationFilter,
       onRemove: () => setLocationFilter("all"),
     },
     nationalityFilter !== "all" && {
       key: "nationality",
-      label: "Nationality",
+      label: t("factory-staff.nationality"),
       value: nationalityFilter,
       onRemove: () => setNationalityFilter("all"),
     },
     salaryTypeFilter !== "all" && {
       key: "salaryType",
-      label: "Type",
+      label: t("factory-staff.type"),
       value: salaryTypeFilter,
       onRemove: () => setSalaryTypeFilter("all"),
     },
     salaryRangeFilter !== "all" && {
       key: "salaryRange",
-      label: "Salary",
+      label: t("factory-staff.salary"),
       value: SALARY_RANGE_LABELS[salaryRangeFilter] ?? salaryRangeFilter,
       onRemove: () => setSalaryRangeFilter("all"),
     },
     transportFilter !== "all" && {
       key: "transport",
-      label: transportFilter === "has" ? "Has transport" : "No transport",
+      label: transportFilter === "has" ? t("factory-staff.hasTransport") : t("factory-staff.noTransport"),
       onRemove: () => setTransportFilter("all"),
     },
     advanceFilter !== "all" && {
       key: "advance",
-      label: advanceFilter === "has" ? "Has advance" : "No advance",
+      label: advanceFilter === "has" ? t("factory-staff.hasAdvance") : t("factory-staff.noAdvance"),
       onRemove: () => setAdvanceFilter("all"),
     },
   ].filter((chip): chip is PeopleFilterChip => Boolean(chip));
@@ -191,6 +205,7 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
 }
 
 function useWorkerRosterPdf(model: FactoryWorkersModelProps["model"], toast: ReturnType<typeof useToast>["toast"]) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { filteredWorkers, rosterRowNumbers, amountDue } = model;
   const exportProjection = useUsdReportProjection();
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -198,14 +213,14 @@ function useWorkerRosterPdf(model: FactoryWorkersModelProps["model"], toast: Ret
   // PDF carries the same columns as the salaries Excel, with the Due Today amounts shown on screen.
   const pdfColumns: PeopleExportColumn<WorkerRow>[] = [
     { header: "#", type: "integer", value: (worker, index) => rosterRowNumbers.get(worker.id) ?? index + 1 },
-    { header: "Code", value: (worker) => worker.employeeCode ?? "" },
-    { header: "Name", value: (worker) => worker.fullName },
-    { header: "Position", value: (worker) => worker.position ?? "" },
-    { header: "Department", value: (worker) => worker.department ?? "" },
-    { header: "Salary Type", value: (worker) => worker.salaryType || "Monthly" },
-    { header: "Base Salary", type: "money", value: (worker) => Number(worker.baseSalary || 0) || 0 },
+    { header: t("factory-staff.code"), value: (worker) => worker.employeeCode ?? "" },
+    { header: t("factory-staff.name"), value: (worker) => worker.fullName },
+    { header: t("factory-staff.position"), value: (worker) => worker.position ?? "" },
+    { header: t("factory-staff.department"), value: (worker) => worker.department ?? "" },
+    { header: t("factory-staff.salaryType"), value: (worker) => worker.salaryType || "Monthly" },
+    { header: t("factory-staff.baseSalary"), type: "money", value: (worker) => Number(worker.baseSalary || 0) || 0 },
     {
-      header: "Due Today",
+      header: t("factory-staff.dueToday"),
       type: "money",
       value: (worker) => {
         const net = amountDue[worker.id]?.net;
@@ -224,19 +239,28 @@ function useWorkerRosterPdf(model: FactoryWorkersModelProps["model"], toast: Ret
       await exportPeopleTablePdf(
         projectPeopleReport(
           {
-            title: "Factory Workers — Salaries",
+            title: t("factory-staff.factoryWorkersSalaries"),
             fileStem: "workers salaries",
             columns: pdfColumns,
             rows: filteredWorkers,
-            footer: [null, "", `Total Workers: ${filteredWorkers.length}`, "", "", "TOTAL", salaryTotal, dueTotal],
+            footer: [
+              null,
+              "",
+              t("factory-staff.totalWorkers2", { count: String(filteredWorkers.length) }),
+              "",
+              "",
+              factoryStaffText("factory-staff.total3"),
+              salaryTotal,
+              dueTotal,
+            ],
           },
           exportProjection
         )
       );
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("factory-staff.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-staff.pleaseTryAgain"),
         variant: "destructive",
       });
     } finally {

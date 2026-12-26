@@ -11,6 +11,8 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { RefSacStockReport } from "@shared/factoryRefSacReports";
 import { RefSacStockReportTable, RefSacSalesReportTable } from "./RefSacReportTables";
 import { StatCard } from "@/components/StatCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 
 type Props = {
   source: "stock-query" | "location-inventory";
@@ -29,6 +31,7 @@ function Metric({ label, value }: { label: string; value: string | number }) {
 }
 
 export function FactoryRefSacReportPanel(props: Props) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [exporting, setExporting] = useState(false);
@@ -55,7 +58,7 @@ export function FactoryRefSacReportPanel(props: Props) {
     enabled: !!companyId && !invalidDates,
     queryFn: async () => {
       const result = (await (await apiRequest("GET", endpoint + "?" + params)).json()) as RefSacStockReport;
-      if (result.companyId !== companyId) throw new Error("Factory company changed. Reload the report.");
+      if (result.companyId !== companyId) throw new Error(t("factory-stock.factoryCompanyChangedReload"));
       return result;
     },
     staleTime: 0,
@@ -70,8 +73,8 @@ export function FactoryRefSacReportPanel(props: Props) {
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("factory-stock.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-stock.pleaseTryAgain"),
         variant: "destructive",
       });
     } finally {
@@ -82,15 +85,13 @@ export function FactoryRefSacReportPanel(props: Props) {
   const renderExportButton = () => (
     <section
       className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm"
-      aria-label="Independent REF SAC stock report"
+      aria-label={t("factory-stock.independentRefSacStock")}
       data-testid="factory-ref-sac-report"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold">Master Bales &amp; REF SAC Stock</h3>
-          <p className="text-sm text-muted-foreground">
-            Independent stock, shown separately from ordinary factory bales.
-          </p>
+          <h3 className="text-lg font-semibold">{t("factory-stock.masterBalesRefSac")}</h3>
+          <p className="text-sm text-muted-foreground">{t("factory-stock.independentStockShownSeparatel")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -99,7 +100,7 @@ export function FactoryRefSacReportPanel(props: Props) {
             disabled={query.isFetching || invalidDates}
             onClick={() => void query.refetch()}
           >
-            Refresh
+            {t("factory-stock.refresh")}
           </Button>
           <ExportButton
             size="sm"
@@ -111,11 +112,11 @@ export function FactoryRefSacReportPanel(props: Props) {
       </div>
       {invalidDates ? (
         <p role="alert" className="text-sm">
-          Select a valid sales date range.
+          {t("factory-stock.selectAValidSales")}
         </p>
       ) : query.isError ? (
         <ErrorText role="alert" className="text-sm text-destructive">
-          {query.error instanceof Error ? query.error.message : "Unable to load the REF SAC report."}
+          {query.error instanceof Error ? query.error.message : t("factory-stock.unableToLoadThe")}
         </ErrorText>
       ) : (
         renderQueryStatus(query, report, params)
@@ -131,53 +132,88 @@ function renderQueryStatus(
 ) {
   return query.isLoading ? (
     <p role="status" className="text-sm">
-      Loading independent stock…
+      <FactoryStockMessage k="factory-stock.loadingIndependentStock" />
     </p>
   ) : (
     report && (
       <>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          <Metric label="Remaining master weight" value={report.totals.remainingKg + " kg"} />
-          <Metric label="Available REF SACs" value={report.totals.availableCount} />
-          <Metric label="Available sack weight" value={report.totals.availableKg + " kg"} />
-          <Metric label="Total physical weight" value={report.totals.physicalKg + " kg"} />
-          <Metric label="Open masters" value={report.totals.openMasterCount} />
-          <Metric label="Currently sold sacks" value={report.totals.soldCount} />
-          <Metric label="Currently sold weight" value={report.totals.soldKg + " kg"} />
-          {report.priceVisible && (
-            <Metric label="Available selling value (USD)" value={"$" + report.totals.availableSellingUsd} />
-          )}
-        </div>
+        <MetricSection report={report} />
         <p className="text-xs text-muted-foreground">
-          Physical stock = remaining master kg + available sack kg. Sold and voided sacks are excluded. Cost is not
-          recorded; selling value is not cost.{" "}
-          {report.totals.nonUsdAvailableCount > 0 && "Non-USD sack prices are excluded from the USD selling total."}
+          <FactoryStockMessage
+            k="factory-stock.physicalStockRemainingMaster"
+            params={{
+              value: report.totals.nonUsdAvailableCount > 0 && (
+                <FactoryStockMessage k="factory-stock.nonUsdSackPrices" />
+              ),
+            }}
+          />
         </p>
         <RefSacStockReportTable key={"stock:" + params} report={report} />
         {report.salesSummary && (
           <>
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-              <Metric label="Completed sales — sacks" value={report.salesSummary.completedCount} />
-              <Metric label="Completed sales — kg" value={report.salesSummary.completedKg} />
+              <Metric
+                label={factoryStockText("factory-stock.completedSalesSacks")}
+                value={report.salesSummary.completedCount}
+              />
+              <Metric
+                label={factoryStockText("factory-stock.completedSalesKg")}
+                value={report.salesSummary.completedKg}
+              />
               {report.priceVisible && (
-                <Metric label="Completed REF SAC revenue (USD)" value={"$" + report.salesSummary.completedRevenueUsd} />
+                <Metric
+                  label={factoryStockText("factory-stock.completedRefSacRevenue")}
+                  value={"$" + report.salesSummary.completedRevenueUsd}
+                />
               )}
-              <Metric label="Reversed sale sacks" value={report.salesSummary.reversedCount} />
+              <Metric
+                label={factoryStockText("factory-stock.reversedSaleSacks")}
+                value={report.salesSummary.reversedCount}
+              />
               {report.priceVisible && (
-                <Metric label="Sales needing review" value={report.salesSummary.reviewSaleCount ?? 0} />
+                <Metric
+                  label={factoryStockText("factory-stock.salesNeedingReview")}
+                  value={report.salesSummary.reviewSaleCount ?? 0}
+                />
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              Sales dates filter original POS sale dates; reversals reflect current status. Only REF SAC lines
-              contribute to REF SAC revenue. Whole sale, daybook and receipt amounts are reconciliation evidence, not
-              extra revenue.{" "}
-              {report.salesExcludedByContainer &&
-                "Container filter excludes REF SAC POS sales because they have no container link."}
+              <FactoryStockMessage
+                k="factory-stock.salesDatesFilterOriginal"
+                params={{
+                  salesExcludedByContainer: report.salesExcludedByContainer && (
+                    <FactoryStockMessage k="factory-stock.containerFilterExcludesRef" />
+                  ),
+                }}
+              />
             </p>
             <RefSacSalesReportTable key={"sales:" + params} report={report} />
           </>
         )}
       </>
     )
+  );
+}
+
+function MetricSection({ report }: { report: NonNullable<RefSacStockReport | undefined> }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <Metric
+        label={factoryStockText("factory-stock.remainingMasterWeight")}
+        value={`${report.totals.remainingKg} kg`}
+      />
+      <Metric label={factoryStockText("factory-stock.availableRefSacs")} value={report.totals.availableCount} />
+      <Metric label={factoryStockText("factory-stock.availableSackWeight")} value={`${report.totals.availableKg} kg`} />
+      <Metric label={factoryStockText("factory-stock.totalPhysicalWeight")} value={`${report.totals.physicalKg} kg`} />
+      <Metric label={factoryStockText("factory-stock.openMasters")} value={report.totals.openMasterCount} />
+      <Metric label={factoryStockText("factory-stock.currentlySoldSacks")} value={report.totals.soldCount} />
+      <Metric label={factoryStockText("factory-stock.currentlySoldWeight")} value={`${report.totals.soldKg} kg`} />
+      {report.priceVisible && (
+        <Metric
+          label={factoryStockText("factory-stock.availableSellingValueUsd")}
+          value={"$" + report.totals.availableSellingUsd}
+        />
+      )}
+    </div>
   );
 }

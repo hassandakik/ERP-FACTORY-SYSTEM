@@ -27,7 +27,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { fiscalPeriodCatalog } from "@/i18n/catalog/fiscal-period";
 
 export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
-  const { t, tNode } = useModuleTranslation(fiscalPeriodCatalog);
+  const { t } = useModuleTranslation(fiscalPeriodCatalog);
   const {
     refetchClosures,
     isClosuresError,
@@ -84,7 +84,11 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
         {isLoadingClosures ? (
           <LoadingState title={t("fiscal-period.loadingClosures")} className="py-8" />
         ) : isClosuresError && closures.length === 0 ? (
-          <ErrorState onAction={() => void refetchClosures()} actionLabel="Try again" className="py-8" />
+          <ErrorState
+            onAction={() => void refetchClosures()}
+            actionLabel={t("fiscal-period.tryAgain")}
+            className="py-8"
+          />
         ) : closures.length === 0 ? (
           <EmptyState title={t("fiscal-period.noFiscalPeriods")} className="py-8" />
         ) : (
@@ -95,7 +99,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
             columns={[
               {
                 id: "period",
-                header: "Period",
+                header: t("fiscal-period.period2"),
                 phone: "title",
                 headerProps: { "data-testid": "header-period" },
                 cellProps: (closure) => ({ "data-testid": `text-period-${closure.id}` }),
@@ -107,28 +111,28 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
               },
               {
                 id: "closed",
-                header: "Closed Date",
+                header: t("fiscal-period.closedDate"),
                 headerProps: { "data-testid": "header-closed-date" },
                 cellProps: (closure) => ({ "data-testid": `text-closed-date-${closure.id}` }),
                 cell: (closure) => formatDisplayDate(closure.createdAt),
               },
               {
                 id: "income",
-                header: "Total Income",
+                header: t("fiscal-period.totalIncome"),
                 headerProps: { "data-testid": "header-total-income" },
                 cellProps: (closure) => ({ "data-testid": `text-total-income-${closure.id}` }),
                 cell: (closure) => `$${closureAmount(closure.totalIncome)}`,
               },
               {
                 id: "expense",
-                header: "Total Expense",
+                header: t("fiscal-period.totalExpense"),
                 headerProps: { "data-testid": "header-total-expense" },
                 cellProps: (closure) => ({ "data-testid": `text-total-expense-${closure.id}` }),
                 cell: (closure) => `$${closureAmount(closure.totalExpense)}`,
               },
               {
                 id: "net",
-                header: "Net Income",
+                header: t("fiscal-period.netIncome"),
                 headerProps: { "data-testid": "header-net-income" },
                 cellProps: (closure) => ({ "data-testid": `text-net-income-${closure.id}` }),
                 className: (closure) =>
@@ -140,7 +144,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
               },
               {
                 id: "status",
-                header: "Status",
+                header: t("fiscal-period.status"),
                 headerProps: { "data-testid": "header-status" },
                 cellProps: (closure) => ({ "data-testid": `text-status-${closure.id}` }),
                 cell: (closure) => (
@@ -155,14 +159,14 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
               },
               {
                 id: "notes",
-                header: "Notes",
+                header: t("fiscal-period.notes2"),
                 headerProps: { "data-testid": "header-notes" },
                 cellProps: (closure) => ({ "data-testid": `text-notes-${closure.id}` }),
                 cell: (closure) => closure.notes || "-",
               },
               canReopen && {
                 id: "actions",
-                header: "Actions",
+                header: t("fiscal-period.actions"),
                 phone: "actions",
                 headerProps: { "data-testid": "header-actions" },
                 cell: (closure, index) =>
@@ -232,24 +236,11 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
               <p>{t("fiscal-period.actionCloseFiscal")}</p>
               <p>{t("fiscal-period.afterClosingBooks")}</p>
               {pendingFormData && (
-                <div className="bg-muted p-4 rounded-lg space-y-2 text-sm">
-                  <div>
-                    <span className="font-medium">{t("fiscal-period.period")}</span>{" "}
-                    {tNode("fiscal-period.to", {
-                      periodStartDate: formatDisplayDate(pendingFormData.periodStartDate),
-                      periodEndDate: formatDisplayDate(pendingFormData.periodEndDate),
-                    })}
-                  </div>
-                  <div>
-                    <span className="font-medium">{t("fiscal-period.retainedEarnings")}</span> {selectedAccount?.name} (
-                    {selectedAccount?.code})
-                  </div>
-                  {pendingFormData.notes && (
-                    <div>
-                      <span className="font-medium">{t("fiscal-period.notes")}</span> {pendingFormData.notes}
-                    </div>
-                  )}
-                </div>
+                <ClosingFigures
+                  formatDisplayDate={formatDisplayDate}
+                  pendingFormData={pendingFormData}
+                  selectedAccount={selectedAccount}
+                />
               )}
               <p className="text-destructive font-medium">{t("fiscal-period.sureWantProceed")}</p>
             </AlertDialogDescription>
@@ -269,6 +260,43 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+function ClosingFigures({
+  formatDisplayDate,
+  pendingFormData,
+  selectedAccount,
+}: {
+  formatDisplayDate: (date: Date | string) => string;
+  pendingFormData: {
+    periodStartDate: string;
+    periodEndDate: string;
+    retainedEarningsAccountId: string;
+    notes?: string | undefined;
+  };
+  selectedAccount: { name: string; code: string } | undefined;
+}) {
+  const { t, tNode } = useModuleTranslation(fiscalPeriodCatalog);
+  return (
+    <div className="bg-muted p-4 rounded-lg space-y-2 text-sm">
+      <div>
+        <span className="font-medium">{t("fiscal-period.period")}</span>{" "}
+        {tNode("fiscal-period.to", {
+          periodStartDate: formatDisplayDate(pendingFormData.periodStartDate),
+          periodEndDate: formatDisplayDate(pendingFormData.periodEndDate),
+        })}
+      </div>
+      <div>
+        <span className="font-medium">{t("fiscal-period.retainedEarnings")}</span> {selectedAccount?.name} (
+        {selectedAccount?.code})
+      </div>
+      {pendingFormData.notes && (
+        <div>
+          <span className="font-medium">{t("fiscal-period.notes")}</span> {pendingFormData.notes}
+        </div>
+      )}
     </div>
   );
 }

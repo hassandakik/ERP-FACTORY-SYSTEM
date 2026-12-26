@@ -18,12 +18,15 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePriorityScanText } from "@/i18n/priorityScanTranslations";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 type InvoicingTab = "proformas" | "invoices" | "loadings" | "pending" | "priority";
 type TabDef = { key: InvoicingTab; label: string };
 const ALL_INVOICING_TABS: readonly InvoicingTab[] = ["proformas", "invoices", "loadings", "pending", "priority"];
 
 export default function FactoryInvoicing() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const { selectedCompany } = useCompany();
   const search = new URLSearchParams(useSearch());
   const compareKind = search.get("compareKind");
@@ -64,9 +67,9 @@ export default function FactoryInvoicing() {
   const showPriority = showPending;
 
   const allTabs: TabDef[] = [
-    { key: "proformas", label: "Proformas" },
-    { key: "invoices", label: "Invoices" },
-    { key: "loadings", label: "Loading" },
+    { key: "proformas", label: t("factory-setup.proformas") },
+    { key: "invoices", label: t("factory-setup.invoices") },
+    { key: "loadings", label: t("factory-setup.loading") },
     { key: "priority", label: priorityScanLabel },
   ];
   const tabs = allTabs.filter((tab) => {
@@ -107,21 +110,12 @@ export default function FactoryInvoicing() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className={pendingSelected ? pendingHeader : standardHeader}>
         <InvoicingHeader activeTab={activeTab} pendingSelected={pendingSelected} />
-        <TabsList className="px-4 pb-2" aria-label="Factory sections">
-          {tabs.map((tab) => {
-            const isActive = tab.key === "loadings" ? loadingSelected : activeTab === tab.key;
-            return (
-              <PillTabButton
-                key={tab.key}
-                selected={isActive}
-                data-testid={`tab-${tab.key}`}
-                onClick={() => setActiveTab(tab.key)}
-              >
-                {tab.label}
-              </PillTabButton>
-            );
-          })}
-        </TabsList>
+        <FactorySectionsSection
+          tabs={tabs}
+          loadingSelected={loadingSelected}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+        />
       </div>
 
       <InvoiceWorkspace
@@ -155,6 +149,7 @@ const pendingHeader =
 const standardHeader = "shrink-0 border-b border-border/70 bg-background";
 
 function InvoicingHeader({ activeTab, pendingSelected }: { activeTab: InvoicingTab; pendingSelected: boolean }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <div
       className={
@@ -169,8 +164,8 @@ function InvoicingHeader({ activeTab, pendingSelected }: { activeTab: InvoicingT
     >
       <div className="[&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-3">
         <PageHeader
-          title="Invoicing"
-          subtitle="Manage proformas, invoices and container shipments"
+          title={t("factory-setup.invoicing")}
+          subtitle={t("factory-setup.manageProformasInvoicesAnd")}
           icon={
             activeTab === "invoices" ? (
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/15">
@@ -223,5 +218,36 @@ function InvoiceWorkspace({
       {scanSelected && <FactoryContainerLoadingScan embedded />}
       {activeTab === "priority" && showPriority && <FactoryPriorityScan />}
     </div>
+  );
+}
+
+function FactorySectionsSection({
+  tabs,
+  loadingSelected,
+  activeTab,
+  setActiveTab,
+}: {
+  tabs: TabDef[];
+  loadingSelected: boolean;
+  activeTab: InvoicingTab;
+  setActiveTab: (nextValue: InvoicingTab) => void;
+}) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <TabsList className="px-4 pb-2" aria-label={t("factory-setup.factorySections")}>
+      {tabs.map((tab) => {
+        const isActive = tab.key === "loadings" ? loadingSelected : activeTab === tab.key;
+        return (
+          <PillTabButton
+            key={tab.key}
+            selected={isActive}
+            data-testid={`tab-${tab.key}`}
+            onClick={() => setActiveTab(tab.key)}
+          >
+            {tab.label}
+          </PillTabButton>
+        );
+      })}
+    </TabsList>
   );
 }

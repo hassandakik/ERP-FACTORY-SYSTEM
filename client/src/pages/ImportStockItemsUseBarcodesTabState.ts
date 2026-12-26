@@ -5,6 +5,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { downloadBlob } from "@/lib/downloadBlob";
 import type { BarcodeRow } from "./useNewItemsTabState";
+import { importStockItemsText as text } from "@/i18n/catalog/import-stock-items";
+import { doneToast, errorToast } from "@/lib/errorToast";
 
 export function useBarcodesTabState() {
   const { toast } = useToast();
@@ -34,7 +36,9 @@ export function useBarcodesTabState() {
     const buf = await wb.xlsx.writeBuffer();
     const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     downloadBlob(blob, "barcode_import_template.xlsx");
-    toast({ title: "Template Downloaded", description: "Fill in Item Code and Barcode columns, then upload" });
+    toast(
+      doneToast(text("import-stock-items.templateDownloaded"), text("import-stock-items.fillInItemCodeAndBarcode"))
+    );
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -52,7 +56,7 @@ export function useBarcodesTabState() {
       const jsonData = utils.sheet_to_json(worksheet);
 
       if (jsonData.length === 0) {
-        toast({ title: "Empty File", description: "The file has no data rows.", variant: "destructive" });
+        toast(errorToast(text("import-stock-items.emptyFile"), text("import-stock-items.theFileHasNo")));
         return;
       }
 
@@ -63,11 +67,7 @@ export function useBarcodesTabState() {
       const barcodeKey = keys.find((k) => k.toLowerCase() === "barcode") ?? keys[1];
 
       if (!itemCodeKey || !barcodeKey) {
-        toast({
-          title: "Column Not Found",
-          description: `Expected "Item Code" and "Barcode" columns. Download the template for the correct format.`,
-          variant: "destructive",
-        });
+        toast(errorToast(text("import-stock-items.columnNotFound"), text("import-stock-items.expectedItemCodeAnd")));
         return;
       }
 
@@ -84,26 +84,16 @@ export function useBarcodesTabState() {
       });
 
       setRows(parsed);
-      const valid = parsed.filter((r) => r.status === "ok").length;
-      const dups = parsed.filter((r) => r.status === "duplicate").length;
-      const empty = parsed.filter((r) => r.status === "empty").length;
-      toast({
-        title: "File Loaded",
-        description: `${valid} valid rows${dups ? `, ${dups} duplicate${dups > 1 ? "s" : ""}` : ""}${empty ? `, ${empty} empty` : ""}`,
-      });
+      toast(doneToast(text("import-stock-items.fileLoaded"), loadedRowsSummary(parsed)));
     } catch {
-      toast({
-        title: "Error Reading File",
-        description: "Please ensure the file is a valid Excel file (.xlsx)",
-        variant: "destructive",
-      });
+      toast(errorToast(text("import-stock-items.errorReadingFile"), text("import-stock-items.pleaseEnsureTheFile")));
     }
   };
 
   const handleImport = async () => {
     const validRows = rows.filter((r) => r.status === "ok");
     if (validRows.length === 0) {
-      toast({ title: "Nothing to Import", description: "No valid rows found.", variant: "destructive" });
+      toast(errorToast(text("import-stock-items.nothingToImport"), text("import-stock-items.noValidRowsFound")));
       return;
     }
     setIsProcessing(true);
@@ -119,12 +109,16 @@ export function useBarcodesTabState() {
       };
       setResult(res);
       toast({
-        title: "Import Complete",
-        description: `${res.imported} barcodes added${res.skipped ? `, ${res.skipped} skipped (already exist)` : ""}${res.notFound ? `, ${res.notFound} item code(s) not found` : ""}`,
+        title: text("import-stock-items.importComplete"),
+        description: text("import-stock-items.barcodesAdded", {
+          imported: res.imported,
+          value: res.skipped ? text("import-stock-items.skippedAlreadyExist", { skipped: res.skipped }) : "",
+          value2: res.notFound ? text("import-stock-items.itemCodeSNot2", { notFound: res.notFound }) : "",
+        }),
         variant: res.notFound > 0 ? "destructive" : "default",
       });
     } catch (error) {
-      toast({ title: "Import Failed", description: getErrorDetails(error).message, variant: "destructive" });
+      toast(errorToast(text("import-stock-items.importFailed"), getErrorDetails(error).message));
     } finally {
       setIsProcessing(false);
     }
@@ -145,4 +139,15 @@ export function useBarcodesTabState() {
     setRows,
     validCount,
   };
+}
+
+function loadedRowsSummary(rows: BarcodeRow[]): string {
+  const count = (status: BarcodeRow["status"]) => rows.filter((row) => row.status === status).length;
+  const duplicates = count("duplicate");
+  const empty = count("empty");
+  return text("import-stock-items.validRows", {
+    valid: count("ok"),
+    value: duplicates ? text("import-stock-items.duplicateRows", { count: duplicates }) : "",
+    value2: empty ? text("import-stock-items.empty3", { empty }) : "",
+  });
 }

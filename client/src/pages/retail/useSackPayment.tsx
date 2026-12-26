@@ -7,6 +7,8 @@ import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { localISODate } from "./retailSupplierImportSpreadsheet";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export type Account = { id: number; name: string; type: "bank" | "cash" };
 export type Payment = {
@@ -61,9 +63,10 @@ function allocatePayment(amounts: Record<string, string>, remaining: Record<stri
 }
 
 function usePaymentPost(canPay: boolean, sackId: number, onSuccess: () => Promise<void>) {
+  const { t } = useModuleTranslation(retailCatalog);
   return useMutation({
     mutationFn: async (action: { path: string; body: Record<string, unknown> }) => {
-      if (!canPay) throw Error("Reopen this sack in its Retail company");
+      if (!canPay) throw Error(t("retail.reopenThisSackIn"));
       return (await apiRequest("POST", erpEndpoints.sackAction(sackId, action.path), action.body)).json();
     },
     onSuccess,

@@ -10,6 +10,9 @@ import { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { CombinedStockGroupRow, CombinedStockItemRow } from "./CombinedStockViewRows";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
+import { type CombinedStockRow } from "@/pages/location-inventory/locationInventoryTypes";
 
 export function CombinedStockViewContent({
   allStockGroupFilter,
@@ -30,6 +33,7 @@ export function CombinedStockViewContent({
     renderColumnHeader: (field: CombinedInventoryField) => ReactNode;
     sortActive: boolean;
   }) {
+  const { tNode } = useModuleTranslation(locationInventoryCatalog);
   const draftColumn = useDraftColumn();
   const mhd = useContext(MhdSales);
   return (
@@ -81,7 +85,7 @@ export function CombinedStockViewContent({
       <tfoot>
         <tr className="bg-muted/50 border-t-2 font-semibold">
           <td className="px-4 py-2.5 whitespace-nowrap sticky start-0 bg-muted/50 z-10">
-            Total ({filteredCombinedRows.length} items)
+            {tNode("location-inventory.totalItems", { count: filteredCombinedRows.length })}
           </td>
           {uniqueCategories.length > 0 && <td className="px-4 py-2.5" />}
           {visibleLocations.map((loc) => {
@@ -98,11 +102,7 @@ export function CombinedStockViewContent({
               </td>
             );
           })}
-          <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap border-s">
-            {filteredCombinedRows
-              .reduce((s, r) => s + r.totalQty, 0)
-              .toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-          </td>
+          <TotalQuantityCell filteredCombinedRows={filteredCombinedRows} />
           <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">—</td>
           <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">
             {formatAmount(sumFinancialInventoryRows(filteredCombinedRows))}
@@ -112,6 +112,16 @@ export function CombinedStockViewContent({
         </tr>
       </tfoot>
     </MobileCardsTable>
+  );
+}
+
+function TotalQuantityCell({ filteredCombinedRows }: { filteredCombinedRows: CombinedStockRow[] }) {
+  return (
+    <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap border-s">
+      {filteredCombinedRows
+        .reduce((s, r) => s + r.totalQty, 0)
+        .toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+    </td>
   );
 }
 

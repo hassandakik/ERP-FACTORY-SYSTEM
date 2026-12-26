@@ -68,7 +68,7 @@ export function RetailStockCountSection3({
           onClick={() => createMutation.mutate()}
           data-testid="stock-count-create"
         >
-          <Play className="me-1 h-4 w-4" /> {createMutation.isPending ? "Creating…" : "New count"}
+          <Play className="me-1 h-4 w-4" /> {createMutation.isPending ? t("retail.creating") : t("retail.newCount")}
         </Button>
       )}
     </div>

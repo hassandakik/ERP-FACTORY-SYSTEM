@@ -1800,17 +1800,11 @@
         "functions": 97,
         "branches": 67
       },
-      "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormEntryState.ts": {
+      "client/src/pages/vouchers/stock-transfer-form/transferSaveRequests.ts": {
         "lines": 97,
-        "statements": 95,
+        "statements": 97,
         "functions": 97,
-        "branches": 94
-      },
-      "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormMutations.ts": {
-        "lines": 90,
-        "statements": 86,
-        "functions": 83,
-        "branches": 60
+        "branches": 90
       },
       "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormQueries.ts": {
         "lines": 97,
@@ -1818,17 +1812,47 @@
         "functions": 97,
         "branches": 79
       },
-      "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormState.ts": {
-        "lines": 97,
-        "statements": 97,
-        "functions": 97,
-        "branches": 72
-      },
       "client/src/pages/vouchers/stock-transfer-form/useTransferFormDerived.ts": {
         "lines": 97,
         "statements": 91,
         "functions": 89,
         "branches": 78
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useTransferHydration.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 80
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useTransferImportMutations.ts": {
+        "lines": 97,
+        "statements": 94,
+        "functions": 97,
+        "branches": 89
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useTransferLineLookup.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useTransferLines.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useTransferRevisionApproval.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useTransferSaveMutation.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 91
       },
       "client/src/pages/retail/ProductVariantCard.tsx": {
         "lines": 94,

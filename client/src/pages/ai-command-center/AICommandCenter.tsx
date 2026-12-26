@@ -47,7 +47,7 @@ export default function AICommandCenter() {
       <div className="shrink-0 bg-background sm:px-6 sm:pt-4">
         <PageHeader
           title={t("ai-command-center.aiCommandCenter")}
-          subtitle="Plan tasks, review drafts, and approve actions"
+          subtitle={t("ai-command-center.planTasksReviewDrafts")}
           icon={<Bot className="h-5 w-5 text-primary" />}
         />
       </div>
@@ -68,11 +68,10 @@ export default function AICommandCenter() {
               <CardContent className="space-y-3">
                 <Textarea
                   placeholder={t("ai-command-center.describeWhatWantAi", {
-                    value: String(
+                    value:
                       typeof navigator !== "undefined" && /Mac|iPod|iPhone|iPad/.test(navigator.platform)
                         ? t("ai-command-center.return")
-                        : t("ai-command-center.ctrlEnter")
-                    ),
+                        : t("ai-command-center.ctrlEnter"),
                   })}
                   value={instruction}
                   onChange={(e) => setInstruction(e.target.value)}

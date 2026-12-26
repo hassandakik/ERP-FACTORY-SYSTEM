@@ -3,6 +3,8 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Badge } from "@/components/ui/badge";
 import { fmtD } from "./helpers";
 import { useAgentCardTableState } from "./useAgentCardTableState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
 
 export function AgentCardTableContent({
   clearedRows,
@@ -10,6 +12,7 @@ export function AgentCardTableContent({
   openAndPartial,
   showCleared,
 }: Pick<ReturnType<typeof useAgentCardTableState>, "clearedRows" | "isReconciled" | "openAndPartial" | "showCleared">) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <>
@@ -31,7 +34,7 @@ export function AgentCardTableContent({
                 variant="outline"
                 className="text-[11px] text-muted-foreground border-border no-default-active-elevate"
               >
-                Cleared
+                {t("git-mockup.cleared")}
               </Badge>
             </td>
             <td />
@@ -55,7 +58,7 @@ export function AgentCardTableContent({
             <td className="py-0.5 px-2 text-end text-muted-foreground">—</td>
             <td className="py-0.5 px-2 text-center">
               <Badge variant="info" className="text-[11px] no-default-active-elevate">
-                Manual
+                {t("git-mockup.manual")}
               </Badge>
             </td>
             <td />

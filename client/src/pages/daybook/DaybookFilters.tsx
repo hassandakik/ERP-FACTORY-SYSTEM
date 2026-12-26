@@ -82,7 +82,7 @@ export function DaybookFilters({
       ? [
           {
             id: "status",
-            label: filters.statusFilter === "active" ? "Exclude optional" : "Only optional",
+            label: filters.statusFilter === "active" ? t("daybook.excludeOptional") : t("daybook.onlyOptional"),
             onRemove: () => setFilters({ ...filters, statusFilter: "all" }),
             testId: "chip-status",
           },
@@ -128,7 +128,7 @@ export function DaybookFilters({
       scopeKey={`daybook:${selectedCompany?.id}:${selectedCompany?.companyType}`}
       search={filters.searchQuery}
       onSearchChange={(value) => setFilters({ ...filters, searchQuery: value })}
-      searchPlaceholder="Voucher # or description..."
+      searchPlaceholder={t("daybook.voucherOrDescription")}
       activeCount={activeFilterCount}
       chips={chips}
       hasActiveFilters={!!hasActiveFilters || hasActiveNonPeriodFilters}

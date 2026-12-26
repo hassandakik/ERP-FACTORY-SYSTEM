@@ -1,6 +1,8 @@
 import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useUnmountSafeTimeout } from "@/hooks/use-unmount-safe-timeout";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function AdjustmentItemCell({
   activeAdjustmentRow,
@@ -46,15 +48,8 @@ export function AdjustmentItemCell({
   adjustmentHighlightedIndex: number;
   adjustmentFields: { model: StockAdjustmentFormModel }["model"]["adjustmentFields"];
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const later = useUnmountSafeTimeout(); // blur/Enter focus work is dropped if the row unmounts first
-  function moveDown() {
-    if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0)
-      setAdjustmentHighlightedIndex(Math.min(filteredAdjustmentItems.length - 1, adjustmentHighlightedIndex + 1));
-    else if (index < adjustmentFields.length - 1) {
-      const next = document.querySelector(`[data-testid="input-adjustment-item-${index + 1}"]`) as HTMLInputElement;
-      next?.focus();
-    }
-  }
   function selectHighlightedItem() {
     if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0) {
       const item = filteredAdjustmentItems[adjustmentHighlightedIndex];
@@ -115,7 +110,13 @@ export function AdjustmentItemCell({
             );
           } else if (e.key === "ArrowDown" && !e.shiftKey) {
             e.preventDefault();
-            moveDown();
+            moveAdjustmentDown(setAdjustmentHighlightedIndex, {
+              sidebarOpen: showAdjustmentSidebar,
+              itemCount: filteredAdjustmentItems.length,
+              highlighted: adjustmentHighlightedIndex,
+              index,
+              rowCount: adjustmentFields.length,
+            });
             return;
           }
           if (e.key === "Enter") {
@@ -129,7 +130,7 @@ export function AdjustmentItemCell({
             qty?.select();
           }
         }}
-        placeholder="Type to search..."
+        placeholder={t("vouchers.typeToSearch")}
         className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20"
         data-testid={`input-adjustment-item-${index}`}
       />
@@ -155,5 +156,17 @@ function applySidebarAdjustment(
   else if (index > 0) {
     const prev = document.querySelector(`[data-testid="input-adjustment-item-${index - 1}"]`) as HTMLInputElement;
     if (prev) prev.focus();
+  }
+}
+
+function moveAdjustmentDown(
+  setHighlighted: Dispatch<SetStateAction<number>>,
+  at: { sidebarOpen: boolean; itemCount: number; highlighted: number; index: number; rowCount: number }
+) {
+  const { sidebarOpen, itemCount, highlighted, index, rowCount } = at;
+  if (sidebarOpen && itemCount > 0) setHighlighted(Math.min(itemCount - 1, highlighted + 1));
+  else if (index < rowCount - 1) {
+    const next = document.querySelector(`[data-testid="input-adjustment-item-${index + 1}"]`) as HTMLInputElement;
+    next?.focus();
   }
 }

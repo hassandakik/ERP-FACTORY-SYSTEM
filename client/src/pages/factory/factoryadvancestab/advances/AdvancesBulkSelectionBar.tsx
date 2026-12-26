@@ -6,6 +6,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { CashAccount } from "@/pages/factory/factoryadvancestab/types";
 import type { useAdvancesPanelState } from "./useAdvancesPanelState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function AdvancesBulkSelectionBar({
   selectedIds,
@@ -24,13 +26,14 @@ export function AdvancesBulkSelectionBar({
   setBulkCashAccountId: Dispatch<SetStateAction<string>>;
   bulkUpdateCashAccountMutation: ReturnType<typeof useAdvancesPanelState>["bulkUpdateCashAccountMutation"];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/60 px-4 py-3">
       <span className="text-sm font-medium">
-        {selectedIds.size} advance{selectedIds.size !== 1 ? "s" : ""} selected
+        {tNode("factory-payroll.advancesSelected", { count: selectedIds.size })}
       </span>
       <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())} data-testid="button-clear-selection">
-        Clear
+        {t("factory-payroll.clear")}
       </Button>
       {canChangeExistingRecords && (
         <div className="flex items-center gap-2 ms-auto flex-wrap">
@@ -38,7 +41,7 @@ export function AdvancesBulkSelectionBar({
             options={(cashAccounts || []).map((a) => ({ value: String(a.id), name: a.name }))}
             value={bulkCashAccountId}
             onChange={setBulkCashAccountId}
-            placeholder={"Select cash account…"}
+            placeholder={t("factory-payroll.selectCashAccount")}
             testId={"select-bulk-cash-account"}
             className="w-52"
           />
@@ -48,7 +51,7 @@ export function AdvancesBulkSelectionBar({
             data-testid="button-bulk-update-cash-account"
           >
             {bulkUpdateCashAccountMutation.isPending && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
-            Update Cash Account
+            {t("factory-payroll.updateCashAccount")}
           </Button>
         </div>
       )}

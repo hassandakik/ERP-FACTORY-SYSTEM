@@ -1,5 +1,4 @@
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useParams } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -9,11 +8,13 @@ import { z } from "zod";
 import { queryClient } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
-import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { type ExistingRecordChangeAccess, useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { SpContainerDetailResponse } from "../containers/types";
 
 import { formatUsd } from "@/lib/moneyDisplay";
 import { API } from "@/lib/api/endpoints";
+import { containerDetailPageText } from "@/i18n/catalog/container-detail-page";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export function fmt2(v: number | string | null | undefined) {
   const n = parseFloat(String(v ?? "0"));
   return isNaN(n) ? "$0.00" : formatUsd(n, 2);
@@ -21,11 +22,11 @@ export function fmt2(v: number | string | null | undefined) {
 
 const editSchema = z.object({
   supplierId: z.number().optional(),
-  supplierName: z.string().min(1, "Required"),
+  supplierName: z.string().min(1, { error: () => containerDetailPageText("container-detail-page.required") }),
   containerNumber: z.string().optional(),
-  invoiceNumber: z.string().min(1, "Required"),
-  invoiceDate: z.string().min(1, "Required"),
-  invoiceTotalUsd: z.string().min(1, "Required"),
+  invoiceNumber: z.string().min(1, { error: () => containerDetailPageText("container-detail-page.required") }),
+  invoiceDate: z.string().min(1, { error: () => containerDetailPageText("container-detail-page.required") }),
+  invoiceTotalUsd: z.string().min(1, { error: () => containerDetailPageText("container-detail-page.required") }),
   discountPct: z.string().optional(),
   freightEstimateUsd: z.string().optional(),
   notes: z.string().optional(),
@@ -77,27 +78,17 @@ export function useSpContainerDetailViewState() {
   });
 
   const editMutation = useMutation({
-    mutationFn: async (data: EditForm) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await fetch(`/api/sp/containers/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(data),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to update container");
-      }
-      return res.json();
-    },
+    mutationFn: async (data: EditForm) => sendItemEdit(recordChanges, id, data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [`/api/sp/containers/${id}`] });
       void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
-      toast({ title: "Container updated", description: "Accounting voucher has been regenerated." });
+      toast({
+        title: containerDetailPageText("container-detail-page.containerUpdated"),
+        description: containerDetailPageText("container-detail-page.accountingVoucherHasBeen"),
+      });
       setShowEditDialog(false);
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: containerDetailPageText("container-detail-page.updateFailed") }),
   });
 
   const openEdit = () => {
@@ -133,4 +124,19 @@ export function useSpContainerDetailViewState() {
     suppliers,
     toast,
   };
+}
+
+async function sendItemEdit(recordChanges: ExistingRecordChangeAccess, id: string, data: EditForm) {
+  if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+  const res = await fetch(`/api/sp/containers/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.message || containerDetailPageText("container-detail-page.failedToUpdateContainer"));
+  }
+  return res.json();
 }

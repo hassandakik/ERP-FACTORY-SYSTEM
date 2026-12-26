@@ -19,6 +19,7 @@ import type {
 } from "../daybook/types";
 import { entryBalanceUrl, selectBalanceDisplayEntries, selectCashAccountId } from "../daybook/voucherBalanceSelection";
 import { API } from "@/lib/api/endpoints";
+import { optionalVouchersText } from "@/i18n/catalog/optional-vouchers";
 
 interface OptionalVoucherDetailsDialogProps {
   voucher: Voucher | null;
@@ -38,7 +39,7 @@ function isStockTransferType(voucher: Voucher | null): boolean {
 
 async function fetchTransferRevisions(voucherId: number) {
   const response = await apiRequest("GET", `/api/stock-transfers/by-voucher/${voucherId}/revisions`);
-  if (!response.ok) throw new Error("Could not load revision history");
+  if (!response.ok) throw new Error(optionalVouchersText("optional-vouchers.couldNotLoadRevision"));
   const data = await response.json();
   return Array.isArray(data) ? data : (data?.revisions ?? []);
 }

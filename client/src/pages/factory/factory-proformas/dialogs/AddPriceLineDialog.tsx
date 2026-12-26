@@ -14,6 +14,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { BookOpen, PenLine } from "lucide-react";
 import { AddPriceLineItemFields } from "./AddPriceLineItemFields";
 import { PRICE_PER_BALE_INPUT, QUANTITY_INPUT } from "@/pages/factory/shared/proformaA11y";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function AddPriceLineDialog({
   addLineMode,
@@ -46,6 +48,7 @@ export function AddPriceLineDialog({
   setIsAddLineOpen: FactoryProformasModel["setIsAddLineOpen"];
   setNewLine: FactoryProformasModel["setNewLine"];
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <Dialog
       open={isAddLineOpen}
@@ -59,7 +62,7 @@ export function AddPriceLineDialog({
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add Price Line</DialogTitle>
+          <DialogTitle>{t("factory-sales.addPriceLine")}</DialogTitle>
         </DialogHeader>
 
         {/* Mode toggle */}
@@ -80,7 +83,7 @@ export function AddPriceLineDialog({
             data-testid="button-mode-catalog"
           >
             <BookOpen className="h-4 w-4" />
-            From Catalog
+            {t("factory-sales.fromCatalog")}
           </button>
           <button
             className={`flex-1 flex items-center justify-center gap-2 py-2 text-sm font-medium transition-colors ${addLineMode === "manual" ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover-elevate"}`}
@@ -92,7 +95,7 @@ export function AddPriceLineDialog({
             data-testid="button-mode-manual"
           >
             <PenLine className="h-4 w-4" />
-            Manual Entry
+            {t("factory-sales.manualEntry")}
           </button>
         </div>
 
@@ -103,7 +106,7 @@ export function AddPriceLineDialog({
               {!catalogSelectedItem ? (
                 <div className="space-y-2">
                   <SearchField
-                    placeholder="Search by name or article code..."
+                    placeholder={t("factory-sales.searchByNameOr")}
                     value={catalogSearch}
                     onValueChange={setCatalogSearch}
                     autoFocus
@@ -111,7 +114,9 @@ export function AddPriceLineDialog({
                   />
                   <div className="border rounded-md overflow-hidden max-h-64 overflow-y-auto">
                     {allStockItems.length === 0 ? (
-                      <p className="text-sm text-muted-foreground text-center py-6">Loading items...</p>
+                      <p className="text-sm text-muted-foreground text-center py-6">
+                        {t("factory-sales.loadingItems")}
+                      </p>
                     ) : (
                       (() => {
                         const q = catalogSearch.toLowerCase().trim();
@@ -123,7 +128,7 @@ export function AddPriceLineDialog({
                         if (filtered.length === 0)
                           return (
                             <p className="text-sm text-muted-foreground text-center py-6">
-                              No items match "{catalogSearch}"
+                              {tNode("factory-sales.noItemsMatch", { catalogSearch })}
                             </p>
                           );
                         return filtered.map((item) => (
@@ -160,7 +165,9 @@ export function AddPriceLineDialog({
                       })()
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">{allStockItems.length} items in catalog</p>
+                  <p className="text-xs text-muted-foreground">
+                    {tNode("factory-sales.itemsInCatalog", { count: allStockItems.length })}
+                  </p>
                 </div>
               ) : (
                 <AddPriceLineItemFields
@@ -177,18 +184,13 @@ export function AddPriceLineDialog({
             /* Manual mode — existing form */
             <>
               <div>
-                <label className="text-sm font-medium mb-1 block">Article Code</label>
-                <Input
-                  placeholder="e.g. 101"
-                  value={newLine.articleCode}
-                  onChange={(e) => setNewLine({ ...newLine, articleCode: e.target.value })}
-                  data-testid="input-line-article-code"
-                />
+                <label className="text-sm font-medium mb-1 block">{t("factory-sales.articleCode")}</label>
+                <LineArticleCodeSection newLine={newLine} setNewLine={setNewLine} />
               </div>
               <div>
-                <label className="text-sm font-medium mb-1 block">Product Name</label>
+                <label className="text-sm font-medium mb-1 block">{t("factory-sales.productName")}</label>
                 <Input
-                  placeholder="e.g. Mixed Cotton"
+                  placeholder={t("factory-sales.eGMixedCotton")}
                   value={newLine.productName}
                   onChange={(e) => setNewLine({ ...newLine, productName: e.target.value })}
                   data-testid="input-line-product-name"
@@ -196,7 +198,7 @@ export function AddPriceLineDialog({
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium mb-1 block">Quantity</label>
+                  <label className="text-sm font-medium mb-1 block">{t("factory-sales.quantity")}</label>
                   <Input
                     {...QUANTITY_INPUT}
                     value={newLine.quantity}
@@ -208,7 +210,7 @@ export function AddPriceLineDialog({
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-1 block">Price per Bale</label>
+                  <label className="text-sm font-medium mb-1 block">{t("factory-sales.pricePerBale")}</label>
                   <Input
                     {...PRICE_PER_BALE_INPUT}
                     value={newLine.pricePerBale}
@@ -225,7 +227,7 @@ export function AddPriceLineDialog({
 
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="outline" onClick={() => setIsAddLineOpen(false)} data-testid="button-cancel-add-line">
-              Cancel
+              {t("factory-sales.cancel")}
             </Button>
             <Button
               onClick={handleAddLine}
@@ -239,11 +241,28 @@ export function AddPriceLineDialog({
               }
               data-testid="button-confirm-add-line"
             >
-              {addLineMutation.isPending ? "Adding..." : "Add Line"}
+              {addLineMutation.isPending ? t("factory-sales.adding") : t("factory-sales.addLine")}
             </Button>
           </div>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function LineArticleCodeSection({
+  newLine,
+  setNewLine,
+}: {
+  newLine: FactoryProformasModel["newLine"];
+  setNewLine: FactoryProformasModel["setNewLine"];
+}) {
+  return (
+    <Input
+      placeholder="e.g. 101"
+      value={newLine.articleCode}
+      onChange={(e) => setNewLine({ ...newLine, articleCode: e.target.value })}
+      data-testid="input-line-article-code"
+    />
   );
 }

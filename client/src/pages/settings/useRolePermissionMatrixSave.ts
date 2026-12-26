@@ -5,11 +5,13 @@ import { apiRequest } from "@/lib/queryClient";
 import { matrixActions, matrixResources, readableResource, type RoleChange } from "./rolePermissionMatrixModel";
 import type { useRolePermissionMatrixDraft } from "./useRolePermissionMatrixDraft";
 import type { useRolePermissionMatrixRoles } from "./useRolePermissionMatrixRoles";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
 
 type SaveResponse = { revision: number; applied: number; mode: string };
 
 export function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : "Permission request failed.";
+  return error instanceof Error ? error.message : settingsUsersText("settings-users.permissionRequestFailed");
 }
 
 export const MAX_BATCH = 100;
@@ -31,6 +33,7 @@ export function useRolePermissionMatrixSave({
   "group" | "search" | "companyId" | "catalog" | "reason" | "role" | "setShowReview" | "setNotice" | "queryClient"
 > &
   Pick<ReturnType<typeof useRolePermissionMatrixRoles>, "roles" | "changes">) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const visibleResources = useMemo(
     () =>
       matrixResources.filter(
@@ -63,13 +66,13 @@ export function useRolePermissionMatrixSave({
     onSuccess: async (result) => {
       setShowReview(false);
       setNotice(
-        `Saved ${result.applied} shadow rules at revision ${result.revision}. Live user access was not changed.`
+        t("settings-users.savedShadowRulesAt", { applied: String(result.applied), revision: String(result.revision) })
       );
       await queryClient.invalidateQueries({ queryKey: ["/api/permissions-v2/roles", companyId] });
     },
     onError: async (error) => {
       setShowReview(false);
-      setNotice(`Save failed: ${errorText(error)}. Refresh the page to recheck current revision before trying again.`);
+      setNotice(t("settings-users.saveFailedRefreshThe", { errorText: String(errorText(error)) }));
       await queryClient.invalidateQueries({ queryKey: ["/api/permissions-v2/roles", companyId] });
     },
   });

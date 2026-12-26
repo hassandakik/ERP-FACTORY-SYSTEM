@@ -1,6 +1,6 @@
 // The delete confirmation for the checked items. The hook owns the dialog state and request.
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,11 +11,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 import { STOCK_ITEMS_PATHS } from "@/lib/api/stockItemsReads";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { StockItemSelection } from "./stockItemsFeatureTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
 
 export function invalidateStockItemLists() {
   void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
@@ -23,23 +24,17 @@ export function invalidateStockItemLists() {
 }
 
 export function useDeleteStockItemsDialog(selection: StockItemSelection, singleOnly = false) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const [open, setOpen] = useState(false);
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (ids: number[]) => deleteStockItemsRequest(ids, singleOnly),
-    onSuccess: () => {
+    success: { title: t("stock-items.deleted"), description: t("stock-items.stockItemsDeletedSuccessfully") },
+    onSaved: () => {
       invalidateStockItemLists();
       selection.clear();
-      toast({ title: "Deleted", description: "Stock items deleted successfully" });
     },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Delete failed",
-        description: error.message || "Failed to delete stock items",
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("stock-items.deleteFailed2"),
+    errorFallback: t("stock-items.failedToDeleteStock"),
   });
   return {
     open: () => setOpen(true),
@@ -61,23 +56,24 @@ export function DeleteStockItemsDialog({
   count,
   onConfirm,
 }: ReturnType<typeof useDeleteStockItemsDialog>["dialogProps"]) {
+  const { t, tNode } = useModuleTranslation(stockItemsCatalog);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent data-testid="dialog-confirm-delete">
         <AlertDialogHeader>
-          <AlertDialogTitle>Confirm Deletion</AlertDialogTitle>
+          <AlertDialogTitle>{t("stock-items.confirmDeletion")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to delete {count} stock {count === 1 ? "item" : "items"}? This cannot be undone.
+            {tNode("stock-items.areYouSureYou", { count: Number(count), count2: count })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+          <AlertDialogCancel data-testid="button-cancel-delete">{t("stock-items.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             className="bg-destructive hover:bg-destructive/90"
             data-testid="button-confirm-delete"
           >
-            Delete
+            {t("stock-items.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -87,6 +83,6 @@ export function DeleteStockItemsDialog({
 
 function deleteStockItemsRequest(ids: number[], singleOnly: boolean) {
   if (!singleOnly) return apiRequest("POST", STOCK_ITEMS_PATHS.bulkDelete, { ids });
-  if (ids.length !== 1) throw new Error("Select one stock item for verified deletion.");
+  if (ids.length !== 1) throw new Error(stockItemsText("stock-items.selectOneStockItem"));
   return apiRequest("DELETE", API.stockItems.list.path + "/" + ids[0]);
 }

@@ -1,5 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchScanner.tsx to keep that module under the source-size cap.
-import { type KeyboardEvent, useCallback, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { CameraScanFeedback } from "@/components/MobileBarcodeScanner";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -16,6 +16,8 @@ import {
   type Props,
 } from "./useFactoryLoadingDispatchScannerStateHelpers";
 import { verifiedScanFeedback, type VerifiedDispatchScan } from "./dispatchScanFeedback";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 export { PAGE_CHUNK, fmtCount, type Props } from "./useFactoryLoadingDispatchScannerStateHelpers";
 
 export function useFactoryLoadingDispatchScannerState({
@@ -26,6 +28,7 @@ export function useFactoryLoadingDispatchScannerState({
   role,
   onChanged,
 }: Props) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   const { formatDisplayDateTime } = useDateFormat();
   const baseUrl = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/" + dispatchId;
@@ -56,7 +59,7 @@ export function useFactoryLoadingDispatchScannerState({
       const res = await fetch(scansUrl, { credentials: "include" });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || "Unable to load dispatch scan history");
+        throw new Error(body.message || t("factory-loading.unableToLoadDispatch3"));
       }
       return res.json() as Promise<ScanHistoryResponse>;
     },
@@ -89,15 +92,7 @@ export function useFactoryLoadingDispatchScannerState({
       else next.delete(id);
       return next;
     });
-  const selectAllFiltered = (checked: boolean) =>
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      filtered.forEach((scan) => {
-        if (checked) next.add(String(scan.id));
-        else next.delete(String(scan.id));
-      });
-      return next;
-    });
+  const selectAllFiltered = createSelectAllFiltered({ setSelectedIds, filtered });
 
   const removeBulk = async () => {
     if (!bulkMode || !canCorrect || bulkBusy || pendingCount > 0) return;
@@ -119,13 +114,13 @@ export function useFactoryLoadingDispatchScannerState({
       void queryClient.invalidateQueries({ queryKey: loadingListKey });
       onChanged();
       toast({
-        title: result.count + " scan" + (result.count === 1 ? "" : "s") + " removed",
-        description: "Scans remain in correction history. Main loading and inventory are unchanged.",
+        title: t("factory-loading.scansRemoved", { count: Number(result.count), count2: String(result.count) }),
+        description: t("factory-loading.scansRemainInCorrection"),
       });
     } catch (error) {
       toast({
-        title: "Unable to remove dispatch scans",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: t("factory-loading.unableToRemoveDispatch"),
+        description: error instanceof Error ? error.message : t("factory-loading.unknownError"),
         variant: "destructive",
       });
     } finally {
@@ -153,7 +148,11 @@ export function useFactoryLoadingDispatchScannerState({
           const resolved = scanError(error);
           setFeedback({ type: resolved.type, referenceNumber: code, message: resolved.message });
           if (resolved.type !== "duplicate") {
-            toast({ title: "Bale not verified", description: resolved.message, variant: "destructive" });
+            toast({
+              title: factoryLoadingText("factory-loading.baleNotVerified"),
+              description: resolved.message,
+              variant: "destructive",
+            });
           }
           if ((error as DispatchScanError)?.code === "DISPATCH_NOT_OPEN") {
             pendingRef.current = [];
@@ -178,7 +177,7 @@ export function useFactoryLoadingDispatchScannerState({
         setFeedback({
           type: "error",
           referenceNumber: value.slice(0, 120),
-          message: "Bale barcode exceeds 120 characters",
+          message: factoryLoadingText("factory-loading.baleBarcodeExceeds120"),
         });
         return;
       }
@@ -186,7 +185,7 @@ export function useFactoryLoadingDispatchScannerState({
         setFeedback({
           type: "warn",
           referenceNumber: value,
-          message: "Scanner queue full. Check network connectivity.",
+          message: factoryLoadingText("factory-loading.scannerQueueFullCheck"),
         });
         return;
       }
@@ -221,11 +220,14 @@ export function useFactoryLoadingDispatchScannerState({
       void queryClient.invalidateQueries({ queryKey: scanKey });
       void queryClient.invalidateQueries({ queryKey: loadingListKey });
       onChanged();
-      toast({ title: "Dispatch scan corrected", description: "The previous scan stays in permanent history." });
+      toast({
+        title: t("factory-loading.dispatchScanCorrected"),
+        description: t("factory-loading.thePreviousScanStays"),
+      });
     } catch (error) {
       toast({
-        title: "Unable to correct scan",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: t("factory-loading.unableToCorrectScan"),
+        description: error instanceof Error ? error.message : t("factory-loading.unknownError"),
         variant: "destructive",
       });
     } finally {
@@ -274,4 +276,22 @@ export function useFactoryLoadingDispatchScannerState({
     visibleScans,
     writable,
   };
+}
+
+function createSelectAllFiltered({
+  setSelectedIds,
+  filtered,
+}: {
+  setSelectedIds: Dispatch<SetStateAction<Set<string>>>;
+  filtered: DispatchScan[];
+}) {
+  return (checked: boolean) =>
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      filtered.forEach((scan) => {
+        if (checked) next.add(String(scan.id));
+        else next.delete(String(scan.id));
+      });
+      return next;
+    });
 }

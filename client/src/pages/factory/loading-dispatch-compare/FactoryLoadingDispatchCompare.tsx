@@ -12,8 +12,11 @@ import { Button } from "@/components/ui/button";
 import { printNumber } from "./FactoryLoadingDispatchCompareParts";
 import { useFactoryLoadingDispatchCompareState2 } from "./FactoryLoadingDispatchCompareCardSection";
 import { FactoryLoadingDispatchCompareContent } from "./FactoryLoadingDispatchCompareContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export default function FactoryLoadingDispatchCompare() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const {
     allTripsEnded,
     canReconcile,
@@ -47,7 +50,7 @@ export default function FactoryLoadingDispatchCompare() {
   } = useFactoryLoadingDispatchCompareState2();
 
   if (!valid) {
-    return <div className="p-6 text-sm text-destructive">Invalid loading or dispatch number.</div>;
+    return <div className="p-6 text-sm text-destructive">{t("factory-loading.invalidLoadingOrDispatch")}</div>;
   }
 
   return (
@@ -90,16 +93,12 @@ export default function FactoryLoadingDispatchCompare() {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Confirm missing-bale removal</DialogTitle>
-            <DialogDescription>
-              Remove {selectedCurrent.length} unscanned bale(s), totalling {printNumber(selectedKg, 3)} kg, from Pending
-              Loading? They will return to stock using the existing loading correction process. Dispatch scan history
-              remains unchanged.
-            </DialogDescription>
+            <DialogTitle>{t("factory-loading.confirmMissingBaleRemoval")}</DialogTitle>
+            <RemoveUnscannedBaleSDialog selectedCurrent={selectedCurrent} selectedKg={selectedKg} />
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" disabled={removing} onClick={() => setRemoveOpen(false)}>
-              Cancel
+              {t("factory-loading.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -108,11 +107,29 @@ export default function FactoryLoadingDispatchCompare() {
               data-testid="button-confirm-remove-missing-bales"
             >
               {removing && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              Confirm
+              {t("factory-loading.confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function RemoveUnscannedBaleSDialog({
+  selectedCurrent,
+  selectedKg,
+}: {
+  selectedCurrent: ReturnType<typeof useFactoryLoadingDispatchCompareState2>["selectedCurrent"];
+  selectedKg: ReturnType<typeof useFactoryLoadingDispatchCompareState2>["selectedKg"];
+}) {
+  const { tNode } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <DialogDescription>
+      {tNode("factory-loading.removeUnscannedBaleS", {
+        count: selectedCurrent.length,
+        printNumber: printNumber(selectedKg, 3),
+      })}
+    </DialogDescription>
   );
 }

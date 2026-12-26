@@ -1,7 +1,9 @@
 // Extracted from ./ProductionTabPanelCardSummaryBar.tsx
-import { Minus,TrendingDown,TrendingUp } from "lucide-react";
-import { getProductionSummaryFormulas,ProductionSummaryMetric } from "./ProductionSummaryMetric";
+import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { getProductionSummaryFormulas, ProductionSummaryMetric } from "./ProductionSummaryMetric";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export type SummaryState = ReturnType<typeof useProductionTabPanelState>;
 export type SummaryFormulas = ReturnType<typeof getProductionSummaryFormulas>;
@@ -15,12 +17,13 @@ export function ProductionMoneySummary({
 }: Pick<SummaryState, "isOwner" | "productionProfitMarginPct" | "productionProfitValue" | "valuationMode"> & {
   formulas: SummaryFormulas;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="production-premium-metrics">
       {!isOwner && (
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {valuationMode === "selling" ? "Selling Value" : "Cost Value"}
+            {valuationMode === "selling" ? t("factory-production.sellingValue") : t("factory-production.costValue")}
           </span>
           <ProductionSummaryMetric
             className="text-base font-bold text-primary"
@@ -35,7 +38,9 @@ export function ProductionMoneySummary({
         <>
           <div className="w-px h-5 bg-border" />
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Weight Cost</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("factory-production.weightCost")}
+            </span>
             <ProductionSummaryMetric
               className="text-base font-bold"
               testId="text-weight-cost"
@@ -48,7 +53,9 @@ export function ProductionMoneySummary({
           <ProductionProfitMetric productionProfitValue={productionProfitValue} formula={formulas.profit} />
           <div className="w-px h-5 bg-border" />
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Margin</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("factory-production.margin")}
+            </span>
             <ProductionSummaryMetric
               className="text-base font-bold tabular-nums"
               testId="text-profit-margin"
@@ -70,9 +77,12 @@ function ProductionProfitMetric({
   productionProfitValue: number;
   formula: SummaryFormulas["profit"];
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Profit</span>
+      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {t("factory-production.profit")}
+      </span>
       <ProductionSummaryMetric
         className={`text-base font-bold px-3 py-0.5 rounded-md ${
           productionProfitValue > 0

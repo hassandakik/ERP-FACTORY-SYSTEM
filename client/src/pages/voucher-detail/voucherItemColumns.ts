@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { VoucherItem } from "./VoucherDetailParts";
+import { voucherListsText } from "@/i18n/catalog/voucher-lists";
 
 /*
  * /api/voucher-detail/:voucherId returns every line of a voucher of the active
@@ -9,7 +10,14 @@ import type { VoucherItem } from "./VoucherDetailParts";
  */
 export const voucherItemColumns = defineLoadedTableColumns(
   ["item", "qty"] as const,
-  { item: "Name of Item", qty: "Quantity" },
+  {
+    get item() {
+      return voucherListsText("voucher-lists.nameOfItem");
+    },
+    get qty() {
+      return voucherListsText("voucher-lists.quantity");
+    },
+  },
   { item: "text", qty: "number" },
   {
     item: (row: VoucherItem) => (row.stockItemName?.trim() ? row.stockItemName.trim() : null),

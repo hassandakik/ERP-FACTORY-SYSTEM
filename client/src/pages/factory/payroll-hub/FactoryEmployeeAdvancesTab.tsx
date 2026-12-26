@@ -19,8 +19,11 @@ import { useFactoryEmployeeAdvancesTabState } from "./useFactoryEmployeeAdvances
 import { FactoryEmployeeAdvancesTabSection } from "./FactoryEmployeeAdvancesTabSection";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { FactoryEmployeeAdvancesTabDialog } from "./FactoryEmployeeAdvancesTabDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export default function FactoryEmployeeAdvancesTab() {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const fmtUsd = useDisplayUsdFormatter();
   const fmt = fmtUsd;
   const {
@@ -56,11 +59,11 @@ export default function FactoryEmployeeAdvancesTab() {
       {/* Filter + actions row */}
       <div className="flex flex-wrap items-center gap-3">
         <Select value={empFilter} onValueChange={setEmpFilter}>
-          <SelectTrigger className="w-44" aria-label="Employee" data-testid="select-emp-filter">
-            <SelectValue placeholder="All employees" />
+          <SelectTrigger className="w-44" aria-label={t("factory-payroll.employee")} data-testid="select-emp-filter">
+            <SelectValue placeholder={t("factory-payroll.allEmployees")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Employees</SelectItem>
+            <SelectItem value="all">{t("factory-payroll.allEmployees2")}</SelectItem>
             {employees.map((e) => (
               <SelectItem key={e.id} value={String(e.id)}>
                 {e.firstName} {e.lastName}
@@ -72,7 +75,7 @@ export default function FactoryEmployeeAdvancesTab() {
           value={statusFilter}
           onValueChange={(v) => setStatusFilter(v as React.SetStateAction<"open" | "all" | "paid">)}
         >
-          <SelectTrigger className="w-36" aria-label="Status" data-testid="select-status-filter">
+          <SelectTrigger className="w-36" aria-label={t("factory-payroll.status")} data-testid="select-status-filter">
             <SelectValue />
           </SelectTrigger>
           <AdvanceStatusOptions />
@@ -80,33 +83,15 @@ export default function FactoryEmployeeAdvancesTab() {
         {!isLoading && advances.some((a) => !a.fullyPaid) && (
           <div className="flex items-center gap-2 rounded-lg border bg-warning-soft border-warning-soft-border px-3 py-1.5 text-sm">
             <Banknote className="h-4 w-4 text-warning-soft-foreground shrink-0" />
-            <span className="text-muted-foreground">Outstanding</span>
+            <span className="text-muted-foreground">{t("factory-payroll.outstanding")}</span>
             <span className="font-semibold font-mono text-warning-soft-foreground">{fmtUsd(totalOutstanding)}</span>
           </div>
         )}
         <div className="ms-auto flex flex-wrap items-center gap-2">
-          <RowsExportMenu
-            title="Employee Advances"
-            rows={advances}
-            columns={[
-              { header: "Employee", value: (adv) => `${adv.firstName} ${adv.lastName}` },
-              { header: "Date", value: (adv) => adv.advanceDate },
-              { header: "Amount (USD)", value: (adv) => parseFloat(String(adv.amount ?? 0)), type: "number" },
-              {
-                header: "Remaining (USD)",
-                value: (adv) => (adv.fullyPaid ? null : parseFloat(String(adv.remainingBalance ?? 0))),
-                type: "number",
-              },
-              { header: "Status", value: (adv) => (adv.fullyPaid ? "Paid" : "Open") },
-              { header: "Notes", value: (adv) => adv.notes },
-            ]}
-            resource="factory.payroll"
-            size="default"
-            data-testid="button-export-employee-advances"
-          />
+          <EmployeeAdvancesSection advances={advances} />
           {recordChanges.canCreate("POST", "/api/factory/employee-advances") && (
             <Button onClick={() => setAddOpen(true)} data-testid="button-add-advance">
-              <Plus className="h-4 w-4 me-2" /> Add Advance
+              <Plus className="h-4 w-4 me-2" /> {t("factory-payroll.addAdvance")}
             </Button>
           )}
         </div>
@@ -139,15 +124,19 @@ export default function FactoryEmployeeAdvancesTab() {
       <Dialog open={!!repayOpen} onOpenChange={(o) => !o && setRepayOpen(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Record Repayment</DialogTitle>
+            <DialogTitle>{t("factory-payroll.recordRepayment")}</DialogTitle>
             <DialogDescription>
-              {repayOpen && `Advance of ${fmt(repayOpen.amount)} — Remaining: ${fmt(repayOpen.remainingBalance)}`}
+              {repayOpen &&
+                t("factory-payroll.advanceOfRemaining", {
+                  fmt: String(fmt(repayOpen.amount)),
+                  fmt2: String(fmt(repayOpen.remainingBalance)),
+                })}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <div>
-                <Label htmlFor="input-repay-date">Date</Label>
+                <Label htmlFor="input-repay-date">{t("factory-payroll.date")}</Label>
                 <Input
                   id="input-repay-date"
                   type="date"
@@ -157,7 +146,7 @@ export default function FactoryEmployeeAdvancesTab() {
                 />
               </div>
               <div>
-                <Label htmlFor="input-repay-amount">Amount</Label>
+                <Label htmlFor="input-repay-amount">{t("factory-payroll.amount")}</Label>
                 <NumericInput
                   id="input-repay-amount"
                   placeholder="0.00"
@@ -168,20 +157,20 @@ export default function FactoryEmployeeAdvancesTab() {
               </div>
             </div>
             <div>
-              <Label>Cash Account</Label>
+              <Label>{t("factory-payroll.cashAccount")}</Label>
               <UnifiedAccountPicker
                 options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
                 value={repayForm.cashAccountId}
                 onChange={(v) => setRepayForm((f) => ({ ...f, cashAccountId: v }))}
-                placeholder="Select account"
+                placeholder={t("factory-payroll.selectAccount")}
                 testId="select-repay-cash-account"
               />
             </div>
             <div>
-              <Label htmlFor="input-repay-notes">Notes</Label>
+              <Label htmlFor="input-repay-notes">{t("factory-payroll.notes")}</Label>
               <Textarea
                 id="input-repay-notes"
-                placeholder="Optional notes..."
+                placeholder={t("factory-payroll.optionalNotes")}
                 value={repayForm.notes}
                 onChange={(e) => setRepayForm((f) => ({ ...f, notes: e.target.value }))}
                 rows={2}
@@ -191,7 +180,7 @@ export default function FactoryEmployeeAdvancesTab() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRepayOpen(null)}>
-              Cancel
+              {t("factory-payroll.cancel")}
             </Button>
             <Button
               onClick={() => repayMutation.mutate()}
@@ -199,7 +188,7 @@ export default function FactoryEmployeeAdvancesTab() {
               data-testid="button-confirm-repay"
             >
               {repayMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-              Record Repayment
+              {t("factory-payroll.recordRepayment")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -208,15 +197,18 @@ export default function FactoryEmployeeAdvancesTab() {
       <Dialog open={!!deleteConfirm} onOpenChange={(o) => !o && setDeleteConfirm(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Advance</DialogTitle>
+            <DialogTitle>{t("factory-payroll.deleteAdvance")}</DialogTitle>
             <DialogDescription>
-              This will permanently delete the advance of {deleteConfirm && fmt(deleteConfirm.amount)} for{" "}
-              {deleteConfirm?.firstName} {deleteConfirm?.lastName} along with all repayments. This cannot be undone.
+              {tNode("factory-payroll.thisWillPermanentlyDelete", {
+                deleteConfirm: deleteConfirm && fmt(deleteConfirm.amount),
+                firstName: deleteConfirm?.firstName,
+                lastName: deleteConfirm?.lastName,
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteConfirm(null)}>
-              Cancel
+              {t("factory-payroll.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -225,7 +217,7 @@ export default function FactoryEmployeeAdvancesTab() {
               data-testid="button-confirm-delete-advance"
             >
               {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-              Delete
+              {t("factory-payroll.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -235,11 +227,48 @@ export default function FactoryEmployeeAdvancesTab() {
 }
 
 function AdvanceStatusOptions() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <SelectContent>
-      <SelectItem value="all">All</SelectItem>
-      <SelectItem value="open">Open</SelectItem>
-      <SelectItem value="paid">Fully Paid</SelectItem>
+      <SelectItem value="all">{t("factory-payroll.all")}</SelectItem>
+      <SelectItem value="open">{t("factory-payroll.open")}</SelectItem>
+      <SelectItem value="paid">{t("factory-payroll.fullyPaid")}</SelectItem>
     </SelectContent>
+  );
+}
+
+function EmployeeAdvancesSection({
+  advances,
+}: {
+  advances: ReturnType<typeof useFactoryEmployeeAdvancesTabState>["advances"];
+}) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <RowsExportMenu
+      title={t("factory-payroll.employeeAdvances")}
+      rows={advances}
+      columns={[
+        { header: t("factory-payroll.employee"), value: (adv) => `${adv.firstName} ${adv.lastName}` },
+        { header: t("factory-payroll.date"), value: (adv) => adv.advanceDate },
+        {
+          header: t("factory-payroll.amountUsd"),
+          value: (adv) => parseFloat(String(adv.amount ?? 0)),
+          type: "number",
+        },
+        {
+          header: t("factory-payroll.remainingUsd"),
+          value: (adv) => (adv.fullyPaid ? null : parseFloat(String(adv.remainingBalance ?? 0))),
+          type: "number",
+        },
+        {
+          header: t("factory-payroll.status"),
+          value: (adv) => (adv.fullyPaid ? t("factory-payroll.paid2") : t("factory-payroll.open")),
+        },
+        { header: t("factory-payroll.notes"), value: (adv) => adv.notes },
+      ]}
+      resource="factory.payroll"
+      size="default"
+      data-testid="button-export-employee-advances"
+    />
   );
 }

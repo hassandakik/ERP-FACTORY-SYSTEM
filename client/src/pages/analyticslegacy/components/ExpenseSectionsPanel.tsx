@@ -11,7 +11,7 @@ import { formatSignedSmartCurrency } from "../accountMath";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { analyticsCatalog } from "@/i18n/catalog/analytics";
+import { analyticsCatalog, analyticsText } from "@/i18n/catalog/analytics";
 
 export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const { t } = useModuleTranslation(analyticsCatalog);
@@ -167,7 +167,11 @@ function ExpenseReconciliation({ analytics, report }: { analytics: AnalyticsLega
 function expenseHeading(activeSection: string) {
   const isAll = activeSection === "expenses";
   const isDirect = activeSection === "direct-expenses";
-  const title = isAll ? "All Expense Accounts" : isDirect ? "Direct Expense Accounts" : "Indirect Expense Accounts";
+  const title = isAll
+    ? analyticsText("analytics.allExpenseAccounts")
+    : isDirect
+      ? analyticsText("analytics.directExpenseAccounts")
+      : analyticsText("analytics.indirectExpenseAccounts");
   const Icon = isAll ? TrendingDown : isDirect ? DollarSign : FileText;
   const iconClasses = isAll
     ? "bg-destructive/10 text-destructive"

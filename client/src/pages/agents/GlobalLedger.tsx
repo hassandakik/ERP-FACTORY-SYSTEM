@@ -1,4 +1,4 @@
-import { useState, Suspense } from "react";
+import { useState, Suspense, type ReactNode } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";
@@ -47,7 +47,7 @@ export default function GlobalLedger() {
       <ErrorState
         title={t("agents.unableOpenGlobal")}
         description={access.error.message}
-        actionLabel="Retry"
+        actionLabel={t("agents.retry")}
         onAction={() => void access.refetch()}
       />
     );
@@ -138,20 +138,11 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
         onChangeGroup={actions.changeGroup}
       />
     ) : null;
-  if (phone)
-    return (
-      <div className="flex min-w-0 flex-col gap-3 bg-background">
-        {detail ?? list}
-        {dialog}
-        {groupsDialog}
-      </div>
-    );
   return (
-    <>
-      {renderGlobalLedgerSplitPane(access, list, detail)}
+    <GlobalLedgerLayout userId={access.userId} phone={phone} list={list} detail={detail}>
       {dialog}
       {groupsDialog}
-    </>
+    </GlobalLedgerLayout>
   );
 
   function renderLedgerList() {
@@ -163,7 +154,7 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
           loading={ledger.loading}
           loadError={
             ledger.loadError ? (
-              <ErrorState title={t("agents.unableLoadSome")} actionLabel="Retry" onAction={ledger.retry} />
+              <ErrorState title={t("agents.unableLoadSome")} actionLabel={t("agents.retry")} onAction={ledger.retry} />
             ) : undefined
           }
           {...accountSelection}
@@ -185,15 +176,34 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   }
 }
 
-function renderGlobalLedgerSplitPane(
-  access: GlobalLedgerAccess,
-  list: React.JSX.Element,
-  detail: React.JSX.Element | null
-) {
+/** A phone shows the list or the open account; wider screens show both side by side. */
+function GlobalLedgerLayout({
+  userId,
+  phone,
+  list,
+  detail,
+  children,
+}: {
+  userId: GlobalLedgerAccess["userId"];
+  phone: boolean;
+  list: ReactNode;
+  detail: ReactNode;
+  children: ReactNode;
+}) {
+  if (phone)
+    return (
+      <div className="flex min-w-0 flex-col gap-3 bg-background">
+        {detail ?? list}
+        {children}
+      </div>
+    );
   return (
-    <GlobalLedgerSplitPane userId={access.userId} list={list}>
-      {detail ?? <GlobalLedgerEmptyDetail />}
-    </GlobalLedgerSplitPane>
+    <>
+      <GlobalLedgerSplitPane userId={userId} list={list}>
+        {detail ?? <GlobalLedgerEmptyDetail />}
+      </GlobalLedgerSplitPane>
+      {children}
+    </>
   );
 }
 

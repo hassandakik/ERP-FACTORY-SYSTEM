@@ -3,11 +3,13 @@ const PAY_FROM_LEDGER_TYPES = new Set(["Cash", "Bank", "Loans"]);
 import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { Supplier, Customer, FixedAsset } from "./voucherTypes";
+import type { Supplier, Customer, FixedAsset, Employee } from "./voucherTypes";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { Account } from "@/components/AccountSidebar";
 import { useVoucherAccountQueries, type UseVoucherQueriesProps } from "./useVoucherAccountQueries";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function useVoucherQueries({
   selectedCompany,
@@ -18,6 +20,7 @@ export function useVoucherQueries({
   activeTab,
   isPOS,
 }: UseVoucherQueriesProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const {
     liveAccountSearch,
     setLiveAccountSearch,
@@ -64,7 +67,7 @@ export function useVoucherQueries({
       const res = await fetch(`/api/suppliers?search=${encodeURIComponent(debouncedAccountSearch)}&limit=50`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to search suppliers");
+      if (!res.ok) throw new Error(t("vouchers.failedToSearchSuppliers"));
       return res.json();
     },
   });
@@ -77,7 +80,7 @@ export function useVoucherQueries({
       const res = await fetch(`/api/customers?search=${encodeURIComponent(debouncedAccountSearch)}&limit=50`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to search customers");
+      if (!res.ok) throw new Error(t("vouchers.failedToSearchCustomers"));
       return res.json();
     },
   });
@@ -99,7 +102,7 @@ export function useVoucherQueries({
     enabled: loadVoucherAccountData && !!voucherIdToEdit,
     queryFn: async () => {
       const res = await fetch(`/api/vouchers/${voucherIdToEdit}`);
-      if (!res.ok) throw new Error("Failed to fetch voucher");
+      if (!res.ok) throw new Error(t("vouchers.failedToFetchVoucher"));
       return res.json();
     },
   });
@@ -124,13 +127,7 @@ export function useVoucherQueries({
       ...supplierSearchResults
         .filter((s) => !suppliers.find((p) => p.id === s.id))
         .map((s) => ({ type: "supplier" as const, id: s.id, name: s.legalName, code: s.code })),
-      ...employees.map((e) => ({
-        type: "employee" as const,
-        id: e.id,
-        name: `${e.firstName} ${e.lastName}`,
-        code: e.code,
-        openingBalance: e.openingBalance,
-      })),
+      ...employees.map((e) => employeeAccount(e)),
       ...fixedAssets.map((f) => ({
         type: "fixedAsset" as const,
         id: f.id,
@@ -205,5 +202,21 @@ export function useVoucherQueries({
     needsStockData,
     liveAccountSearch,
     setLiveAccountSearch,
+  };
+}
+
+function employeeAccount(e: Employee): {
+  type: "employee";
+  id: number;
+  name: string;
+  code: string;
+  openingBalance: string | undefined;
+} {
+  return {
+    type: "employee" as const,
+    id: e.id,
+    name: `${e.firstName} ${e.lastName}`,
+    code: e.code,
+    openingBalance: e.openingBalance,
   };
 }

@@ -11,8 +11,11 @@ import {
 } from "./FactoryPriorityScanTypes";
 import { useFactoryPriorityScanSession } from "./useFactoryPriorityScanSession";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function useFactoryPriorityScanState() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const {
     recordChanges,
     tr,
@@ -37,39 +40,7 @@ export function useFactoryPriorityScanState() {
     resolvePriorityRoute,
   } = useFactoryPriorityScanSession();
 
-  const allocatePriorityScan = async (referenceNumber: string): Promise<PriorityScanAllocation> => {
-    const maxAttempts = Math.max(3, activeQueue.length + 1);
-
-    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      const route = await resolvePriorityRoute(referenceNumber);
-      try {
-        const allocationResponse = await apiRequest(
-          "POST",
-          `/api/factory/customer-orders/${route.target.orderId}/bales`,
-          {
-            scanCode: route.referenceNumber,
-            locationId: route.locationId,
-            priorityScan: true,
-          }
-        );
-        const allocation = (await allocationResponse.json()) as {
-          priorityScanAdvance?: PriorityScanAdvanceResult | null;
-        };
-        return {
-          ...route,
-          advance: allocation.priorityScanAdvance ?? null,
-        };
-      } catch (error) {
-        const requestError = error as PriorityScanRequestError;
-        const routeMayHaveChanged =
-          requestError.code === "PRIORITY_SCAN_ROUTE_CHANGED" ||
-          (requestError.status === 400 && (requestError.overloaded === true || requestError.notInProforma === true));
-        if (!routeMayHaveChanged || attempt === maxAttempts - 1) throw error;
-      }
-    }
-
-    throw new Error(tr("noDestination"));
-  };
+  const allocatePriorityScan = createAllocatePriorityScan({ activeQueue, resolvePriorityRoute, tr });
 
   const handleScan = async (code = scanInput) => {
     const referenceNumber = code.trim().toUpperCase();
@@ -138,7 +109,7 @@ export function useFactoryPriorityScanState() {
             type: dailyScanRecorded ? "warn" : "error",
             referenceNumber,
             message: dailyScanRecorded
-              ? `${requestError.message} It was still marked as scanned in Daily Scan.`
+              ? t("factory-loading.itWasStillMarked", { message: String(requestError.message) })
               : requestError.message,
           });
         }
@@ -200,4 +171,48 @@ function describeLoadingProgress(
         priority: routed.target.priority,
         orderId: routed.target.orderId,
       });
+}
+
+function createAllocatePriorityScan({
+  activeQueue,
+  resolvePriorityRoute,
+  tr,
+}: {
+  activeQueue: ReturnType<typeof useFactoryPriorityScanSession>["activeQueue"];
+  resolvePriorityRoute: ReturnType<typeof useFactoryPriorityScanSession>["resolvePriorityRoute"];
+  tr: ReturnType<typeof useFactoryPriorityScanSession>["tr"];
+}) {
+  return async (referenceNumber: string): Promise<PriorityScanAllocation> => {
+    const maxAttempts = Math.max(3, activeQueue.length + 1);
+
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const route = await resolvePriorityRoute(referenceNumber);
+      try {
+        const allocationResponse = await apiRequest(
+          "POST",
+          `/api/factory/customer-orders/${route.target.orderId}/bales`,
+          {
+            scanCode: route.referenceNumber,
+            locationId: route.locationId,
+            priorityScan: true,
+          }
+        );
+        const allocation = (await allocationResponse.json()) as {
+          priorityScanAdvance?: PriorityScanAdvanceResult | null;
+        };
+        return {
+          ...route,
+          advance: allocation.priorityScanAdvance ?? null,
+        };
+      } catch (error) {
+        const requestError = error as PriorityScanRequestError;
+        const routeMayHaveChanged =
+          requestError.code === "PRIORITY_SCAN_ROUTE_CHANGED" ||
+          (requestError.status === 400 && (requestError.overloaded === true || requestError.notInProforma === true));
+        if (!routeMayHaveChanged || attempt === maxAttempts - 1) throw error;
+      }
+    }
+
+    throw new Error(tr("noDestination"));
+  };
 }

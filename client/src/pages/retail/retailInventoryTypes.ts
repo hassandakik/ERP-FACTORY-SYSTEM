@@ -1,4 +1,5 @@
 import { formatNumber } from "@/lib/format/numbers";
+import { retailText } from "@/i18n/catalog/retail";
 export const DEFAULT_RETAIL_STOCK_STATUS = "in";
 
 export type RetailPriceStatus = "all" | "priced" | "unpriced";
@@ -137,7 +138,9 @@ export interface ProductDraft {
 
 /** Use the active company's Main location, never a hard-coded database ID. */
 export function getDefaultRetailStockLocationId(locations: Location[]): DraftStock["locationId"] {
-  return locations.find((location) => location.active !== false && location.name.trim().toLowerCase() === "main")?.id ?? "";
+  return (
+    locations.find((location) => location.active !== false && location.name.trim().toLowerCase() === "main")?.id ?? ""
+  );
 }
 
 export const blankVariant = (defaultLocationId: DraftStock["locationId"] = ""): DraftVariant => ({
@@ -168,7 +171,7 @@ export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> 
   const response = await fetch(url, { credentials: "include", signal });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.message || `Request failed (${response.status})`);
+    throw new Error(body.message || retailText("retail.requestFailed", { status: response.status }));
   }
   return response.json();
 }

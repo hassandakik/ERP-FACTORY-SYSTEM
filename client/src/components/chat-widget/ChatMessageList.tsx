@@ -243,7 +243,7 @@ function renderPendingMessage(isPending: boolean) {
 function PendingTransfersNote({ count }: { count: number }) {
   return (
     <p className="text-xs text-muted-foreground px-1">
-      {count} pending transfer draft{count > 1 ? "s" : ""} — review each below.
+      <ChatMessage k="chat.pendingTransferDrafts" params={{ count }} />
     </p>
   );
 }

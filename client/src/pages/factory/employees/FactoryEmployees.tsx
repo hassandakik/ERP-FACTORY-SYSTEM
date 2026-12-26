@@ -20,8 +20,11 @@ import { FactoryEmployeesTable } from "./FactoryEmployeesTable";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { employeeDirectoryExportSpec } from "./employeeDirectoryExportSpec";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export default function FactoryEmployees() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const exportProjection = useUsdReportProjection();
   const fmt = useDisplayUsdFormatter();
   const {
@@ -118,8 +121,8 @@ export default function FactoryEmployees() {
       else await exportPeopleTablePdf(exportSpec());
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("factory-staff.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-staff.pleaseTryAgain"),
         variant: "destructive",
       });
     } finally {
@@ -141,10 +144,15 @@ export default function FactoryEmployees() {
         loading={isLoading}
         data-testid="employees-summary"
         cards={[
-          { label: "Total", value: String(employees.length), icon: Users },
-          { label: "Active", value: String(totalActive), icon: UserCheck2 },
-          { label: "Inactive", value: String(totalInactive), icon: UserMinus },
-          { label: "Monthly Payroll", value: fmt(totalMonthlySalary), icon: DollarSign, emphasis: true },
+          { label: t("factory-staff.total"), value: String(employees.length), icon: Users },
+          { label: t("factory-staff.active"), value: String(totalActive), icon: UserCheck2 },
+          { label: t("factory-staff.inactive"), value: String(totalInactive), icon: UserMinus },
+          {
+            label: t("factory-staff.monthlyPayroll"),
+            value: fmt(totalMonthlySalary),
+            icon: DollarSign,
+            emphasis: true,
+          },
         ]}
       />
 
@@ -167,24 +175,17 @@ export default function FactoryEmployees() {
       {filtersOpen && (
         <PeopleFilterPanel>
           <PeopleFilterSelect
-            label="Department"
+            label={t("factory-staff.department")}
             value={departmentFilter}
             onChange={setDepartmentFilter}
-            allLabel="All departments"
+            allLabel={t("factory-staff.allDepartments")}
             options={departments.map((value) => ({ value, label: value }))}
             testId="select-employee-department"
           />
         </PeopleFilterPanel>
       )}
 
-      <PeopleFilterChips
-        chips={
-          departmentFilter !== "all"
-            ? [{ key: "department", label: "Department", value: departmentFilter, onRemove: clearFilters }]
-            : []
-        }
-        resultCount={filtered.length}
-      />
+      <DepartmentSection departmentFilter={departmentFilter} clearFilters={clearFilters} filtered={filtered} />
 
       {/* Table */}
       <FactoryEmployeesTable
@@ -207,8 +208,8 @@ export default function FactoryEmployees() {
         onOpenChange={(open) => {
           if (!open) closeForm();
         }}
-        title={editingEmployee ? "Edit Employee" : "Add Employee"}
-        description={editingEmployee ? "Update employee details" : "Fill in the employee details below"}
+        title={editingEmployee ? t("factory-staff.editEmployee") : t("factory-staff.addEmployee")}
+        description={editingEmployee ? t("factory-staff.updateEmployeeDetails") : t("factory-staff.fillInTheEmployee")}
         onSave={() => {
           if (editingEmployee) {
             updateMutation.mutate({ id: editingEmployee.id, data: formData });
@@ -235,5 +236,34 @@ export default function FactoryEmployees() {
         setEndingContractEmployee={setEndingContractEmployee}
       />
     </div>
+  );
+}
+
+function DepartmentSection({
+  departmentFilter,
+  clearFilters,
+  filtered,
+}: {
+  departmentFilter: ReturnType<typeof useFactoryEmployeesState>["departmentFilter"];
+  clearFilters: () => void;
+  filtered: Employee[];
+}) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <PeopleFilterChips
+      chips={
+        departmentFilter !== "all"
+          ? [
+              {
+                key: "department",
+                label: t("factory-staff.department"),
+                value: departmentFilter,
+                onRemove: clearFilters,
+              },
+            ]
+          : []
+      }
+      resultCount={filtered.length}
+    />
   );
 }

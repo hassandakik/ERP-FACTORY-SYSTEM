@@ -6,9 +6,12 @@ import { cn } from "@/lib/utils";
 import { STATUS_LABELS } from "../utils";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
 export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { linkDialog, setLinkDialog, linkSelected, setLinkSelected, unlinkedQuery, linkMut } = model;
   return (
     <Dialog
@@ -21,25 +24,19 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
       }}
     >
       <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Link2 className="h-4 w-4 text-muted-foreground" />
-            Link Existing Container
-          </DialogTitle>
-        </DialogHeader>
+        <LinkExistingContainerDialogHeader />
 
         {linkDialog && (
           <div className="flex flex-col gap-4 py-1">
             <p className="text-sm text-muted-foreground">
-              Linking to <span className="font-semibold text-foreground">{linkDialog.proformaName}</span>.
+              {tNode("factory-sales.linkingTo", {
+                proformaName: <span className="font-semibold text-foreground">{linkDialog.proformaName}</span>,
+              })}
             </p>
 
             <div className="flex items-start gap-2 bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
               <AlertTriangle className="h-4 w-4 text-warning-soft-foreground shrink-0 mt-0.5" />
-              <p className="text-xs text-warning-soft-foreground">
-                Only link containers that truly belong to this proforma. Expected quantities will be set from this
-                proforma's lines and container progress will appear in Stock Allocation V5.
-              </p>
+              <p className="text-xs text-warning-soft-foreground">{t("factory-sales.onlyLinkContainersThat")}</p>
             </div>
 
             {unlinkedQuery.isLoading ? (
@@ -47,18 +44,18 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : unlinkedQuery.isError ? (
-              <p className="text-sm text-destructive">Failed to load unlinked containers.</p>
+              <p className="text-sm text-destructive">{t("factory-sales.failedToLoadUnlinked")}</p>
             ) : (unlinkedQuery.data?.orders ?? []).length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-4 italic">
-                No unlinked LOADING containers found.
+                {t("factory-sales.noUnlinkedLoadingContainers")}
               </p>
             ) : (
               <div className="rounded-md border overflow-hidden max-h-72 overflow-y-auto">
                 <div className="grid grid-cols-[20px_1fr_80px_64px_56px] bg-muted px-3 py-2 gap-2 text-xs font-medium text-muted-foreground border-b sticky top-0">
                   <span />
-                  <span>Container / Customer</span>
-                  <span className="text-end">Loaded</span>
-                  <span className="text-end">Date</span>
+                  <span>{t("factory-sales.containerCustomer")}</span>
+                  <span className="text-end">{t("factory-sales.loaded")}</span>
+                  <span className="text-end">{t("factory-sales.date")}</span>
                   <span />
                 </div>
                 {(unlinkedQuery.data?.orders ?? []).map((order) => {
@@ -99,12 +96,14 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
                         <div className="font-medium truncate">{order.containerNumber}</div>
                         <div className="text-muted-foreground truncate">{order.customerName}</div>
                         {customerMismatch && (
-                          <div className="text-destructive text-[11px]">Customer mismatch — cannot link</div>
+                          <div className="text-destructive text-[11px]">
+                            {t("factory-sales.customerMismatchCannotLink")}
+                          </div>
                         )}
                       </div>
                       <div className="text-end font-mono tabular-nums">
                         <span className="text-blue-600 dark:text-blue-400">{order.loadedBaleCount}</span>
-                        <span className="text-muted-foreground ms-0.5">bales</span>
+                        <span className="text-muted-foreground ms-0.5">{t("factory-sales.bales3")}</span>
                       </div>
                       <div className="text-end text-muted-foreground tabular-nums">
                         {new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
@@ -131,7 +130,7 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
             }}
             data-testid="button-v5-link-cancel"
           >
-            Cancel
+            {t("factory-sales.cancel")}
           </Button>
           <Button
             onClick={() =>
@@ -143,7 +142,7 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
             {linkMut.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                Linking…
+                {t("factory-sales.linking")}
               </>
             ) : (
               `Link ${linkSelected.size > 0 ? linkSelected.size + " " : ""}Container${linkSelected.size !== 1 ? "s" : ""}`
@@ -152,5 +151,17 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function LinkExistingContainerDialogHeader() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <Link2 className="h-4 w-4 text-muted-foreground" />
+        {t("factory-sales.linkExistingContainer")}
+      </DialogTitle>
+    </DialogHeader>
   );
 }

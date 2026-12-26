@@ -3,6 +3,8 @@ import * as React from "react";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsText, panelsCatalog } from "@/i18n/catalog/panels";
 
 export interface DataTableToolbarProps {
   search?: string;
@@ -37,12 +39,14 @@ export function DataTableToolbar({
   filters,
   actions,
   mobileFilters = false,
-  filterLabel = "Table filters",
+  filterLabel = panelsText("panels.tableFilters"),
   activeFilterCount = 0,
   onResetFilters,
   className,
   "data-testid": testId,
 }: DataTableToolbarProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(panelsCatalog);
   const searchControl = onSearchChange ? (
     <SearchField
       value={search ?? ""}

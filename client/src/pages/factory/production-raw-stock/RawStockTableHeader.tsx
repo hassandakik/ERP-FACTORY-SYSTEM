@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Eye, EyeOff } from "lucide-react";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export interface RawStockRow {
   supplierName: string;
@@ -37,23 +39,22 @@ export function RawStockTableHeader({
   zeroBalanceCount: number;
   setShowZeroBalance: Dispatch<SetStateAction<boolean>>;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-0.5">
       <p className="text-xs text-muted-foreground">
-        {showZeroBalance
-          ? "Showing all sources, including empty balances."
-          : "Sources with no free balance are hidden."}
+        {showZeroBalance ? t("factory-raw.showingAllSourcesIncluding") : t("factory-raw.sourcesWithNoFree")}
       </p>
       <RowsExportMenu
-        title="Raw Stock"
+        title={t("factory-raw.rawStock3")}
         rows={categories.flatMap((cat) => groupedStock[cat])}
         columns={[
-          { header: "Category", value: (row) => row.categoryName || "Uncategorized" },
-          { header: "Source / Supplier", value: (row) => row.supplierName },
-          { header: "Total Received (kg)", value: (row) => parseFloat(row.receivedKg), type: "number" },
-          { header: "Total Used (kg)", value: (row) => parseFloat(row.usedKg), type: "number" },
-          { header: "Available (Free) (kg)", value: (row) => parseFloat(row.freeKg || "0"), type: "number" },
-          { header: "Value (USD)", value: (row) => parseFloat(row.valueRemainingUsd), type: "number" },
+          { header: t("factory-raw.category"), value: (row) => row.categoryName || t("factory-raw.uncategorized") },
+          { header: t("factory-raw.sourceSupplier"), value: (row) => row.supplierName },
+          { header: t("factory-raw.totalReceivedKg"), value: (row) => parseFloat(row.receivedKg), type: "number" },
+          { header: t("factory-raw.totalUsedKg"), value: (row) => parseFloat(row.usedKg), type: "number" },
+          { header: t("factory-raw.availableFreeKg"), value: (row) => parseFloat(row.freeKg || "0"), type: "number" },
+          { header: t("factory-raw.valueUsd"), value: (row) => parseFloat(row.valueRemainingUsd), type: "number" },
         ]}
         resource="factory.raw_stock"
         className="ms-auto h-9"
@@ -69,7 +70,9 @@ export function RawStockTableHeader({
           data-testid="button-toggle-zero-balance"
         >
           {showZeroBalance ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-          {showZeroBalance ? "Hide 0 Balance" : `Show 0 Balance (${zeroBalanceCount})`}
+          {showZeroBalance
+            ? t("factory-raw.hide0Balance")
+            : t("factory-raw.show0Balance", { zeroBalanceCount: String(zeroBalanceCount) })}
         </Button>
       )}
     </div>

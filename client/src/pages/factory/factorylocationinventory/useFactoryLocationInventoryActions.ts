@@ -8,6 +8,7 @@ import { groupInventoryByCategory, toProformaSelection } from "./inventoryModelH
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { useFactoryLocationInventoryEditModeEffects } from "./useFactoryLocationInventoryEditModeEffects";
 import { useFactoryLocationInventoryProformaMutations } from "./useFactoryLocationInventoryProformaMutations";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export function useFactoryLocationInventoryActions({
   activeInventoryData,
@@ -33,10 +34,6 @@ export function useFactoryLocationInventoryActions({
   setCategoryFilter,
   setDeleteDialogOpen,
   setDeleteProduct,
-  setDeleteQty,
-  setDeleteReason,
-  setDeleteSupervisorPass,
-  setDeleteSupervisorUser,
   setEditModeInitialized,
   setEditProformaLines,
   setEditingProformaId,
@@ -81,10 +78,6 @@ export function useFactoryLocationInventoryActions({
   | "setCategoryFilter"
   | "setDeleteDialogOpen"
   | "setDeleteProduct"
-  | "setDeleteQty"
-  | "setDeleteReason"
-  | "setDeleteSupervisorPass"
-  | "setDeleteSupervisorUser"
   | "setEditModeInitialized"
   | "setEditProformaLines"
   | "setEditingProformaId"
@@ -114,10 +107,6 @@ export function useFactoryLocationInventoryActions({
       selectedLocation,
       setDeleteDialogOpen,
       setDeleteProduct,
-      setDeleteQty,
-      setDeleteReason,
-      setDeleteSupervisorPass,
-      setDeleteSupervisorUser,
       setRenameDialogOpen,
       setSavedProformaId,
       setSelectedLocation,
@@ -160,7 +149,9 @@ export function useFactoryLocationInventoryActions({
           { name: p.productName, nameAr: p.productNameAr, articleCode: p.articleCode },
           productSearch
         );
-        const matchesCat = categoryFilter.length === 0 || categoryFilter.includes(p.category ?? "Uncategorized");
+        const matchesCat =
+          categoryFilter.length === 0 ||
+          categoryFilter.includes(p.category ?? factoryStockText("factory-stock.uncategorized"));
         const hideZero = proformaMode ? hideZeroAvailable : !showZeroStock;
         if (hideZero && p.baleCount - (p.loadingCount ?? 0) <= 0) return false;
         if (proformaMode && showSelectedOnly) return matchesSearch && matchesCat && selections.has(p.productId);

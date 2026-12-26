@@ -1,5 +1,6 @@
 // Extracted from ./SupplierStatement.tsx: balances and currency cards derived from a loaded statement.
 import type { SupplierStatementProps } from "./SupplierStatement";
+import { FactorySuppliersMessage } from "@/i18n/catalog/factory-suppliers";
 
 export function deriveSupplierStatementView({
   statementData,
@@ -36,7 +37,10 @@ export function deriveSupplierStatementView({
         >
           {isSettled ? (
             <>
-              {ccPrefix}— <span className="text-sm font-normal">Settled</span>
+              {ccPrefix}—{" "}
+              <span className="text-sm font-normal">
+                <FactorySuppliersMessage k="factory-suppliers.settled" />
+              </span>
             </>
           ) : isOverpaid ? (
             <>
@@ -52,8 +56,10 @@ export function deriveSupplierStatementView({
         </div>
         {freight && freight > 0.005 && (
           <div className="text-xs text-warning-soft-foreground mt-1">
-            incl. {ccPrefix}
-            {formatNum(String(freight.toFixed(2)))} freight
+            <FactorySuppliersMessage
+              k="factory-suppliers.inclFreight"
+              params={{ ccPrefix, freight: formatNum(String(freight.toFixed(2))) }}
+            />
           </div>
         )}
       </div>

@@ -6,10 +6,19 @@ import {
   defaultChristmasVisuals,
   type ChristmasVisualSettings,
 } from "@/hooks/useChristmasMode";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog, settingsPreferencesText } from "@/i18n/catalog/settings-preferences";
 
 type ChristmasDraft = { enabled: boolean; userIds: string[]; visuals: ChristmasVisualSettings };
 
+/** Who will see the effects. */
+const accessSavedMessage = () => ({
+  title: settingsPreferencesText("settings-preferences.christmasModeAccessSaved"),
+  description: settingsPreferencesText("settings-preferences.onlySelectedUsersWill"),
+});
+
 export function useChristmasModeSettingsCardState() {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const { toast } = useToast();
   const { configQuery, saveConfig } = useChristmasModeConfiguration();
   const [search, setSearch] = useState("");
@@ -54,15 +63,12 @@ export function useChristmasModeSettingsCardState() {
       {
         onSuccess: () => {
           setDraft(null);
-          toast({
-            title: "Christmas Mode access saved",
-            description: "Only selected users will receive the effects when the master switch is ON.",
-          });
+          toast(accessSavedMessage());
         },
         onError: (error) =>
           toast({
-            title: "Unable to update Christmas Mode",
-            description: error.message || "Your changes were not saved.",
+            title: t("settings-preferences.unableToUpdateChristmas"),
+            description: error.message || t("settings-preferences.yourChangesWereNot"),
             variant: "destructive",
           }),
       }

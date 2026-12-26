@@ -8,6 +8,8 @@ import { FACTORY_V5_ALLOCATION_BASE } from "@/lib/factoryAllocationReadModel";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { V5Data, V5Row } from "./types";
 import { useFactoryStockAllocationV5DataModel } from "./useFactoryStockAllocationV5DataModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export function isGarbageOrWipers(row: V5Row) {
   if (row.isGarbageOrWipers) return true;
@@ -31,6 +33,7 @@ function categoryNames(rows: V5Row[]) {
 }
 
 export function useFactoryStockAllocationV5Rows() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const hs = useFactoryStockAllocationV5DataModel();
 
   /* ── Cancel-Container dialog state ──────────────────────────────────────── */
@@ -46,13 +49,11 @@ export function useFactoryStockAllocationV5Rows() {
     mutationFn: ({ orderId }: { orderId: number }) =>
       apiRequest("POST", `/api/factory/customer-orders/${orderId}/cancel`, {}),
     onSuccess: () => {
-      hs.toast({ title: "Container cancelled." });
+      hs.toast({ title: t("factory-sales.containerCancelled") });
       setCancelDialog(null);
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
-    onError: (err: ClientErrorLike) => {
-      hs.toast({ title: "Cancel failed", description: err.message ?? "Unknown error", variant: "destructive" });
-    },
+    onError: createCancelContainerOnError({ hs, t }),
   });
 
   /* ── Query ──────────────────────────────────────────────────────────────── */
@@ -74,7 +75,7 @@ export function useFactoryStockAllocationV5Rows() {
       const res = await fetch(`/api/factory/v5/stock-allocation?${params}`, { credentials: "include" });
       if (!res.ok) {
         const e = await res.json();
-        throw new Error(e.message || "Failed");
+        throw new Error(e.message || t("factory-sales.failed"));
       }
       return res.json();
     },
@@ -174,5 +175,21 @@ export function useFactoryStockAllocationV5Rows() {
     totals,
     handleRefresh,
     toggleRow,
+  };
+}
+
+function createCancelContainerOnError({
+  hs,
+  t,
+}: {
+  hs: ReturnType<typeof useFactoryStockAllocationV5DataModel>;
+  t: typeof factorySalesText;
+}) {
+  return (err: ClientErrorLike) => {
+    hs.toast({
+      title: t("factory-sales.cancelFailed"),
+      description: err.message ?? t("factory-sales.unknownError"),
+      variant: "destructive",
+    });
   };
 }

@@ -11,7 +11,7 @@ import { type AgentStatementPanelProps } from "./AgentStatementPanelTypes";
 import { AgentStatementPanelHeader } from "./AgentStatementPanelHeader";
 import { AgentStatementLedger } from "./AgentStatementLedger";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { agentsCatalog } from "@/i18n/catalog/agents";
+import { agentsCatalog, agentsText } from "@/i18n/catalog/agents";
 import { AgentStatementPrintHeader } from "./AgentStatementPrintHeader";
 
 export function AgentStatementPanel({
@@ -40,14 +40,16 @@ export function AgentStatementPanel({
     const hasEnd = !!periodFilter.toDate;
     if (hasStart && hasEnd)
       return `${formatDisplayDate(periodFilter.fromDate)} → ${formatDisplayDate(periodFilter.toDate)}`;
-    if (hasStart) return `From ${formatDisplayDate(periodFilter.fromDate)}`;
+    if (hasStart) return agentsText("agents.from", { fromDate: formatDisplayDate(periodFilter.fromDate) });
     if (hasEnd) return `Up to ${formatDisplayDate(periodFilter.toDate)}`;
-    return "All dates";
+    return agentsText("agents.allDates");
   }, [periodFilter, formatDisplayDate]);
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,
-    documentTitle: selectedAccount ? `Agent Statement - ${selectedAccount.name}` : "Agent Statement",
+    documentTitle: selectedAccount
+      ? t("agents.agentStatement", { name: selectedAccount.name })
+      : t("agents.agentStatement2"),
   });
 
   return (
@@ -80,7 +82,7 @@ export function AgentStatementPanel({
       {statementError && (
         <ErrorState
           title={statementError}
-          actionLabel="Retry"
+          actionLabel={t("agents.retry")}
           onAction={retryStatement}
           actionPending={retryingStatement}
         />
@@ -164,16 +166,7 @@ function AgentStatementBody({
         <div
           className={`relative space-y-2 overflow-hidden rounded-2xl border p-4 shadow-sm ${closingSide.toLowerCase() === "cr" ? "border-destructive-soft-border bg-red-50/70 dark:bg-red-950/30" : "border-success-soft-border bg-green-50/70 dark:bg-green-950/30"}`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <p className={`text-xs font-bold uppercase tracking-wider ${drCrClass(closingSide)}`}>
-              {t("agents.closing")}
-            </p>
-            <span
-              className={`rounded-xl p-2 ${closingSide.toLowerCase() === "cr" ? "bg-destructive-soft" : "bg-success-soft"} ${drCrClass(closingSide)}`}
-            >
-              <Flag className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </div>
+          <ClosingTileHeading closingSide={closingSide} />
           <p
             className={`break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums ${drCrClass(closingSide)}`}
           >
@@ -196,6 +189,20 @@ function AgentStatementBody({
         <AgentStatementPrintHeader {...{ fxWallet, companyName, selectedAccount, periodLabel, formatDisplayDate }} />
       </AgentStatementLedger>
     </>
+  );
+}
+
+function ClosingTileHeading({ closingSide }: { closingSide: string }) {
+  const { t } = useModuleTranslation(agentsCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <p className={`text-xs font-bold uppercase tracking-wider ${drCrClass(closingSide)}`}>{t("agents.closing")}</p>
+      <span
+        className={`rounded-xl p-2 ${closingSide.toLowerCase() === "cr" ? "bg-destructive-soft" : "bg-success-soft"} ${drCrClass(closingSide)}`}
+      >
+        <Flag className="h-4 w-4" aria-hidden="true" />
+      </span>
+    </div>
   );
 }
 
@@ -225,7 +232,7 @@ function AgentNativeFxWallet({ fxWallet }: { fxWallet: NonNullable<AgentStatemen
         <span>
           {t("agents.usdEquivalent")}{" "}
           {fxWallet.currentUsd == null
-            ? "FX rate missing"
+            ? t("agents.fxRateMissing")
             : Number(fxWallet.currentUsd).toLocaleString(undefined, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,

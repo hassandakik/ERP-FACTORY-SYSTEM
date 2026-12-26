@@ -209,7 +209,7 @@ export function ProductVariantCard({
             {tNode("retail.productVariantCard.variant", { value: variantIndex + 1 })}
           </span>
           <span className="truncate text-xs text-muted-foreground">
-            {variant.color || "Color"} · {variant.size || "Size not set"}
+            {variant.color || t("retail.color")} · {variant.size || t("retail.sizeNotSet")}
           </span>
         </div>
         {draft.variants.length > 1 && !variant.id && (

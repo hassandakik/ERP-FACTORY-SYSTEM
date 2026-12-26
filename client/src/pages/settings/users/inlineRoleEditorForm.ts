@@ -5,6 +5,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Location, UserCompanyRole } from "@shared/schema";
+import { settingsUsersText } from "@/i18n/catalog/settings-users";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
@@ -50,8 +51,8 @@ async function loadPosLocationAssignments(editingRole: UserCompanyRole, setters:
     setters.setSelectedLocationIds([]);
     setters.setLocationCashAccounts({});
     toast({
-      title: "Could not load this user's locations",
-      description: "Close and reopen this role before changing its locations.",
+      title: settingsUsersText("settings-users.couldNotLoadThis"),
+      description: settingsUsersText("settings-users.closeAndReopenThis"),
       variant: "destructive",
     });
   }
@@ -121,9 +122,11 @@ function assertPosCashAccounts(input: RoleSaveInput) {
     if (missing.length > 0) {
       const locNames = missing.map((id) => {
         const loc = locations.find((l) => l.id === id);
-        return loc?.name || `Location #${id}`;
+        return loc?.name || settingsUsersText("settings-users.location", { id: String(id) });
       });
-      throw new Error(`Cash account required for: ${locNames.join(", ")}`);
+      throw new Error(
+        settingsUsersText("settings-users.cashAccountRequiredFor", { locNames: String(locNames.join(", ")) })
+      );
     }
   }
 }

@@ -1,7 +1,7 @@
 // Extracted from ./useAdvancesTabState.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -10,7 +10,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { format } from "date-fns";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { queryClient } from "@/lib/queryClient";
 import { readCompleteWorkerDeductions } from "@/lib/readCompleteWorkerDeductions";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -24,7 +23,7 @@ import {
   salaryAdvanceSchema,
 } from "./payrollSchemas";
 import { emptyWorkerDeduction, workerDeductionSchema, type WorkerDeductionFormData } from "./AddWorkerDeductionDialog";
-import { payrollText as t } from "@/i18n/catalog/payroll";
+import { payrollText } from "@/i18n/catalog/payroll";
 
 interface AdvanceRepayment {
   id: number;
@@ -65,7 +64,7 @@ async function fetchWorkerDeductions({
     signal,
   });
   if (!res.ok || res.headers.get("X-Has-More") === "true")
-    throw new Error("Complete worker deductions are unavailable");
+    throw new Error(payrollText("payroll.completeWorkerDeductionsAre"));
   return res.json();
 }
 
@@ -153,7 +152,7 @@ export function useAdvancesTabData() {
     defaultValues: emptyWorkerDeduction(),
   });
 
-  const advanceMutation = useMutation({
+  const advanceMutation = useSaveAction({
     mutationFn: async (data: SalaryAdvanceFormData) => {
       return await modeApiRequest("POST", "/api/salary-advances", {
         employeeId: parseInt(data.employeeId),
@@ -164,14 +163,13 @@ export function useAdvancesTabData() {
         isOpeningBalance: data.isOpeningBalance,
       });
     },
-    onSuccess: () => {
-      toast({ title: t("payroll.created"), description: t("payroll.salaryAdvanceCreated") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+    invalidate: [["/api/salary-advances", selectedCompany?.id], ["/api/stats/net-profit"]],
+    success: { title: payrollText("payroll.created"), description: payrollText("payroll.salaryAdvanceCreated") },
+    onSaved: () => {
       setAdvanceDialogOpen(false);
       advanceForm.reset();
     },
-    onError: saveErrorToast(toast, { title: t("payroll.saveFailed") }),
+    errorTitle: payrollText("payroll.saveFailed"),
   });
   const advancePermissions = { recordChanges, canCreateAdvance, canReassignAdvance };
   return {

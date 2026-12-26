@@ -9,8 +9,25 @@ import { WorkbookLegend, RealWorkbookBlock } from "./WorkbookBlock";
 import { SearchField } from "@/components/ui/search-field";
 import { GitDetailFlatTable } from "./GitDetailFlatTable";
 import { useTabDetailState } from "./useTabDetailState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
+
+/** Says why the container details did not load. */
+function ContainerLoadError({ error }: { error: Error | null }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
+  return (
+    <div className="rounded-md border border-destructive-soft-border bg-destructive-soft px-4 py-3 flex gap-3 items-start text-sm text-destructive-soft-foreground">
+      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+      <div>
+        <div className="font-semibold">{t("git-mockup.failedToLoadContainer")}</div>
+        <div className="text-xs mt-0.5">{(error as Error)?.message ?? t("git-mockup.networkOrServerError")}</div>
+      </div>
+    </div>
+  );
+}
 
 export function TabDetail() {
+  const { t, tNode } = useModuleTranslation(gitMockupCatalog);
   const {
     view,
     setView,
@@ -42,13 +59,7 @@ export function TabDetail() {
     return (
       <div className="space-y-3">
         {modeSelector}
-        <div className="rounded-md border border-destructive-soft-border bg-destructive-soft px-4 py-3 flex gap-3 items-start text-sm text-destructive-soft-foreground">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-          <div>
-            <div className="font-semibold">Failed to load container data</div>
-            <div className="text-xs mt-0.5">{(error as Error)?.message ?? "Network or server error."}</div>
-          </div>
-        </div>
+        <ContainerLoadError error={error} />
       </div>
     );
 
@@ -59,12 +70,12 @@ export function TabDetail() {
       <TrackingSummaryCards summaryCards={summaryCards} />
 
       {allContainers.length === 0 ? (
-        <EmptyState icon={FileX} title="No active containers found" className="rounded-md px-6 py-10" />
+        <EmptyState icon={FileX} title={t("git-mockup.noActiveContainersFound")} className="rounded-md px-6 py-10" />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-card/80 p-3 shadow-sm">
             <SearchField
-              placeholder="Search container, company, truck, agent…"
+              placeholder={t("git-mockup.searchContainerCompanyTruck")}
               wrapperClassName="flex-1 max-w-sm max-sm:basis-full max-sm:max-w-none"
               className="h-9 rounded-lg border-border/70 bg-background/80 shadow-inner shadow-black/5"
               value={search}
@@ -72,7 +83,7 @@ export function TabDetail() {
               data-testid="input-git-detail-search"
             />
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums text-muted-foreground">
-              {filtered.length} {view === "flat" ? "rows before column filters" : "rows"}
+              {filtered.length} {view === "flat" ? t("git-mockup.rowsBeforeColumnFilters") : t("git-mockup.rows")}
             </span>
             <div className="ms-auto flex items-center gap-1 rounded-xl bg-muted/65 p-1">
               <Button
@@ -86,7 +97,7 @@ export function TabDetail() {
                 data-testid="button-view-workbook"
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
-                Workbook
+                {t("git-mockup.workbook")}
               </Button>
               <Button
                 size="sm"
@@ -99,7 +110,7 @@ export function TabDetail() {
                 data-testid="button-view-flat"
               >
                 <List className="h-3.5 w-3.5" />
-                Flat Table
+                {t("git-mockup.flatTable")}
               </Button>
             </div>
           </div>
@@ -121,16 +132,16 @@ export function TabDetail() {
               })}
               {filtered.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/40 bg-blue-600 px-4 py-3 text-xs font-bold text-white shadow-md shadow-violet-500/10">
-                  <span>TOTAL — ALL COMPANIES ({filtered.length} containers)</span>
+                  <span>{tNode("git-mockup.totalAllCompaniesContainers", { count: filtered.length })}</span>
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
                     <span>
-                      CTR COST: <ViewUsd value={totals.amount} />
+                      {t("git-mockup.ctrCost")} <ViewUsd value={totals.amount} />
                     </span>
                     <span>
-                      TRANSPORT: <ViewUsd value={totals.fee} precision={0} />
+                      {t("git-mockup.transport")} <ViewUsd value={totals.fee} precision={0} />
                     </span>
                     <span>
-                      DUTY: <ViewUsd value={totals.duty} precision={0} />
+                      {t("git-mockup.duty3")} <ViewUsd value={totals.duty} precision={0} />
                     </span>
                   </div>
                 </div>
@@ -146,8 +157,9 @@ export function TabDetail() {
 }
 
 function TrackingSummaryCards({ summaryCards }: Pick<ReturnType<typeof useTabDetailState>, "summaryCards">) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Container tracking summary">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label={t("git-mockup.containerTrackingSummary")}>
       {summaryCards.map((card) => {
         const Icon = card.icon;
         return (

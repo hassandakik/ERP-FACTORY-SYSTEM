@@ -13,6 +13,7 @@ import type { AuthMe } from "@shared/apiTypes";
 import { readLedgerVoucherPeriod } from "./ledgerVoucherHeaders";
 import { getInitialPeriodValue, type LedgerVouchersData } from "./LedgerVouchersHelpers";
 import { API } from "@/lib/api/endpoints";
+import { voucherListsText } from "@/i18n/catalog/voucher-lists";
 
 export function useLedgerVouchersState() {
   const [, navigate] = useLocation();
@@ -58,31 +59,7 @@ export function useLedgerVouchersState() {
       readScope,
       routePrefix,
     ],
-    queryFn: async ({ signal }) => {
-      if (!companyId || !accountId || !year || !month) throw new Error("Invalid ledger month scope");
-      const snapshot = captureCompanyReadSnapshot();
-      if (snapshot.companyId !== companyId) throw companyReadAbortError();
-      assertCompanyReadSnapshot(snapshot);
-      const searchParams = new URLSearchParams({
-        startDate: periodFilter.fromDate,
-        endDate: periodFilter.toDate,
-      });
-      const response = await fetch(`/api/reports/ledger-vouchers/${accountId}/${year}/${month}?${searchParams}`, {
-        credentials: "include",
-        signal,
-      });
-      if (!response.ok) throw new Error("Failed to fetch ledger vouchers");
-      const body: unknown = await response.json();
-      assertCompanyReadSnapshot(snapshot);
-      return readLedgerVoucherPeriod(body, {
-        companyId,
-        accountId,
-        year,
-        month,
-        startDate: periodFilter.fromDate,
-        endDate: periodFilter.toDate,
-      });
-    },
+    queryFn: async ({ signal }) => loadLedgerVouchers({ companyId, accountId, year, month, periodFilter, signal }),
     enabled: !!actor && !!companyId && !!accountId && !!year && !!month,
   });
 
@@ -106,4 +83,45 @@ export function useLedgerVouchersState() {
     refetch: () => (identity.isError ? identity.refetch() : refetch()),
     handleVoucherClick,
   };
+}
+
+async function loadLedgerVouchers({
+  companyId,
+  accountId,
+  year,
+  month,
+  periodFilter,
+  signal,
+}: {
+  companyId: number | undefined;
+  accountId: number | null;
+  year: number | null;
+  month: number | null;
+  periodFilter: PeriodFilterValue;
+  signal: AbortSignal;
+}) {
+  if (!companyId || !accountId || !year || !month)
+    throw new Error(voucherListsText("voucher-lists.invalidLedgerMonthScope"));
+  const snapshot = captureCompanyReadSnapshot();
+  if (snapshot.companyId !== companyId) throw companyReadAbortError();
+  assertCompanyReadSnapshot(snapshot);
+  const searchParams = new URLSearchParams({
+    startDate: periodFilter.fromDate,
+    endDate: periodFilter.toDate,
+  });
+  const response = await fetch(`/api/reports/ledger-vouchers/${accountId}/${year}/${month}?${searchParams}`, {
+    credentials: "include",
+    signal,
+  });
+  if (!response.ok) throw new Error(voucherListsText("voucher-lists.failedToFetchLedger"));
+  const body: unknown = await response.json();
+  assertCompanyReadSnapshot(snapshot);
+  return readLedgerVoucherPeriod(body, {
+    companyId,
+    accountId,
+    year,
+    month,
+    startDate: periodFilter.fromDate,
+    endDate: periodFilter.toDate,
+  });
 }

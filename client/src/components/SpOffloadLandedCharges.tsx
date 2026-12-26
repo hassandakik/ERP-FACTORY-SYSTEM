@@ -13,7 +13,7 @@ import type { SpOffloadContainer } from "./spOffloadDialogTypes";
 import type { deriveSpOffloadDialogView } from "./SpOffloadDialogModel";
 import type { useSpOffloadDialogModel } from "./SpOffloadDialogModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { offloadCatalog } from "@/i18n/catalog/offload";
+import { offloadCatalog, offloadText } from "@/i18n/catalog/offload";
 
 export function fmt2(v: string | number | null | undefined) {
   const n = parseFloat(String(v ?? "0"));
@@ -21,16 +21,56 @@ export function fmt2(v: string | number | null | undefined) {
 }
 
 const CHARGE_TYPES = [
-  { value: "prepaid_used", label: "Prepaid Used" },
-  { value: "paid_now", label: "Paid Now (Cash/Bank)" },
-  { value: "unpaid_payable", label: "Unpaid Payable (Accrual)" },
-  { value: "invoice_freight", label: "Invoice Freight (Cost Clearing)" },
-  { value: "other", label: "Other (Any Account)" },
-  { value: "parent_agent", label: "Agent via HADI L'SHI" },
+  {
+    value: "prepaid_used",
+    get label() {
+      return offloadText("offload.prepaidUsed");
+    },
+  },
+  {
+    value: "paid_now",
+    get label() {
+      return offloadText("offload.paidNowCashBank");
+    },
+  },
+  {
+    value: "unpaid_payable",
+    get label() {
+      return offloadText("offload.unpaidPayableAccrual");
+    },
+  },
+  {
+    value: "invoice_freight",
+    get label() {
+      return offloadText("offload.invoiceFreightCostClearing");
+    },
+  },
+  {
+    value: "other",
+    get label() {
+      return offloadText("offload.otherAnyAccount");
+    },
+  },
+  {
+    value: "parent_agent",
+    get label() {
+      return offloadText("offload.agentViaHadiL");
+    },
+  },
 ];
 
-const TYPE_TRIGGER = { "aria-label": "Type", className: "h-8 text-xs mt-1" };
-const PREPAID_TRIGGER = { "aria-label": "Prepaid", className: "h-8 text-xs" };
+const TYPE_TRIGGER = {
+  get "aria-label"() {
+    return offloadText("offload.type");
+  },
+  className: "h-8 text-xs mt-1",
+};
+const PREPAID_TRIGGER = {
+  get "aria-label"() {
+    return offloadText("offload.prepaid");
+  },
+  className: "h-8 text-xs",
+};
 
 export function SpOffloadLandedCharges({
   costs,

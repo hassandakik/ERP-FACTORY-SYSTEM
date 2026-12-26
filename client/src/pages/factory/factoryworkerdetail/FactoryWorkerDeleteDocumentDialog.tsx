@@ -9,12 +9,15 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import type { useFactoryWorkerDetailModel } from "./useFactoryWorkerDetailModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export interface FactoryWorkerDetailModelProps {
   model: ReturnType<typeof useFactoryWorkerDetailModel>;
 }
 
 export function FactoryWorkerDeleteDocumentDialog({ model }: { model: FactoryWorkerDetailModelProps["model"] }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Dialog
       open={model.pendingDeleteDocId !== null}
@@ -24,10 +27,8 @@ export function FactoryWorkerDeleteDocumentDialog({ model }: { model: FactoryWor
     >
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Delete Document?</DialogTitle>
-          <DialogDescription>
-            This will permanently remove the uploaded document. This cannot be undone.
-          </DialogDescription>
+          <DialogTitle>{t("factory-staff.deleteDocument")}</DialogTitle>
+          <DialogDescription>{t("factory-staff.thisWillPermanentlyRemove")}</DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
           <Button
@@ -35,7 +36,7 @@ export function FactoryWorkerDeleteDocumentDialog({ model }: { model: FactoryWor
             onClick={() => model.setPendingDeleteDocId(null)}
             disabled={model.deleteDocMutation.isPending}
           >
-            Cancel
+            {t("factory-staff.cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -46,11 +47,11 @@ export function FactoryWorkerDeleteDocumentDialog({ model }: { model: FactoryWor
                   model.deleteDocMutation.mutate(model.pendingDeleteDocId);
                   model.setPendingDeleteDocId(null);
                 }
-              }, "Delete Document")
+              }, t("factory-staff.deleteDocument2"))
             }
             data-testid="button-confirm-delete-doc"
           >
-            {model.deleteDocMutation.isPending ? "Deleting..." : "Delete Document"}
+            {model.deleteDocMutation.isPending ? t("factory-staff.deleting") : t("factory-staff.deleteDocument2")}
           </Button>
         </DialogFooter>
       </DialogContent>

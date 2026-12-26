@@ -1,3 +1,4 @@
+import { retailText } from "@/i18n/catalog/retail";
 export function printLabel(
   ready: boolean,
   busy: boolean,
@@ -6,14 +7,14 @@ export function printLabel(
   totalLabels: number
 ) {
   return ready
-    ? "Print now"
+    ? retailText("retail.printNow")
     : busy || printing
       ? "Preparing…"
       : receiptMode
         ? totalLabels
-          ? `Print next batch (${totalLabels})`
-          : "Select labels"
-        : `Print labels (${totalLabels})`;
+          ? retailText("retail.printNextBatch", { totalLabels })
+          : retailText("retail.selectLabels")
+        : retailText("retail.printLabels", { totalLabels });
 }
 
 export function isPrintDisabled(

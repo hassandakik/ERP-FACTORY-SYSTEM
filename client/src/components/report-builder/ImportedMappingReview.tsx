@@ -96,8 +96,8 @@ function CompleteReviewControl({ definition, apply }: Pick<Props, "definition" |
         disabled={!importReviewReady(definition) || definition.importReview === "reviewed"}
         onClick={() => {
           void confirmAction({
-            title: "Complete mapping review?",
-            description: "Confirm all visible worksheet mappings and omitted features have been reviewed.",
+            title: t("report-builder.completeMappingReview"),
+            description: t("report-builder.confirmAllVisibleWorksheet"),
           }).then((ok) => {
             if (ok) apply({ kind: "complete-import-review" });
           });
@@ -137,7 +137,7 @@ export function ImportedMappingReview({ definition, sheet, sectionKey, disabled,
       const formatting = buildImportedFormatting({ sheet, section, draft: editing.draft });
       if (apply({ kind: "set-formatting", sheetKey: sheet.key, formatting })) setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Invalid source style sample");
+      setError(e instanceof Error ? e.message : t("report-builder.invalidSourceStyleSample"));
     }
   }
   return (

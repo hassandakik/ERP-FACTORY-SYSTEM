@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { NetProfitData } from "./NetProfitDetailsTypes";
 import type { AccountItem } from "./NetPositionSidePanel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netprofitdetailsCatalog } from "@/i18n/catalog/netprofitdetails";
 
 type Side = "assets" | "liabilities" | "equity";
 type CustomRow = AccountItem & { key: string };
@@ -52,8 +54,13 @@ function CustomSide({
   total: number;
   formatAmount: (n: number) => string;
 }) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
   const title =
-    side === "assets" ? "What We Have" : side === "liabilities" ? "What We Owe" : "Partner Capital / Equity";
+    side === "assets"
+      ? t("netprofitdetails.whatWeHave")
+      : side === "liabilities"
+        ? t("netprofitdetails.whatWeOwe")
+        : t("netprofitdetails.partnerCapitalEquity");
   const Icon = side === "assets" ? Plus : side === "liabilities" ? Minus : Scale;
   const color =
     side === "assets"
@@ -75,7 +82,7 @@ function CustomSide({
           <button
             key={row.key}
             type="button"
-            aria-label={`Include ${row.name} in custom net position`}
+            aria-label={t("netprofitdetails.includeInCustomNet", { name: row.name })}
             aria-pressed={!excluded}
             onClick={() => toggle(row.key)}
             className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md text-sm text-start hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-opacity ${excluded ? "opacity-50" : ""}`}
@@ -117,6 +124,7 @@ export function ErpCustomNetPositionView({
   data: Pick<NetProfitData, "forUs" | "onUs" | "equity" | "netPosition" | "forUsTotal" | "onUsTotal">;
   formatAmount: (n: number) => string;
 }) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
   // The parent keys this component by company so selections cannot leak across companies.
   const storageKey = `erp_netpos_details_custom_view_hidden:${companyId}`;
   const [hidden, setHidden] = useState(() => loadHidden(storageKey));
@@ -163,9 +171,7 @@ export function ErpCustomNetPositionView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <CardTitle className="text-base">{uiLabel("customNetPositionView")}</CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Toggle accounts to calculate an adjusted position for this period. Official Net Position is unchanged.
-            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t("netprofitdetails.toggleAccountsToCalculate")}</p>
           </div>
           <div className="flex items-center flex-wrap gap-2">
             <Button
@@ -176,7 +182,7 @@ export function ErpCustomNetPositionView({
               onClick={() => setHidden(new Set())}
             >
               <Eye className="h-3.5 w-3.5 me-1.5" aria-hidden="true" />
-              Show All
+              {t("netprofitdetails.showAll")}
             </Button>
             <Button
               type="button"
@@ -186,7 +192,7 @@ export function ErpCustomNetPositionView({
               onClick={() => setHidden((previous) => new Set([...previous, ...allRows.map((row) => row.key)]))}
             >
               <EyeOff className="h-3.5 w-3.5 me-1.5" aria-hidden="true" />
-              Hide All
+              {t("netprofitdetails.hideAll")}
             </Button>
             <div
               aria-live="polite"
@@ -199,8 +205,7 @@ export function ErpCustomNetPositionView({
         </div>
         {unreconciled && (
           <p role="status" className="text-xs text-warning-soft-foreground">
-            The listed account balances do not fully reconcile to the official totals. This custom view uses only the
-            listed accounts.
+            {t("netprofitdetails.theListedAccountBalances")}
           </p>
         )}
       </CardHeader>

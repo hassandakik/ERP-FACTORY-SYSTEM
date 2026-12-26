@@ -11,13 +11,28 @@ import {
   type BrowserPushAccount,
 } from "@/lib/browserPushAccount";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { panelsCatalog } from "@/i18n/catalog/panels";
+import { panelsCatalog, panelsText } from "@/i18n/catalog/panels";
 
 type Preferences = { muteAll: boolean; muteErp: boolean; muteFactory: boolean };
 const CONTROLS = [
-  { key: "muteAll", label: "Mute all phone and desktop push" },
-  { key: "muteErp", label: "Mute ERP push" },
-  { key: "muteFactory", label: "Mute Factory push" },
+  {
+    key: "muteAll",
+    get label() {
+      return panelsText("panels.muteAllPhoneAnd");
+    },
+  },
+  {
+    key: "muteErp",
+    get label() {
+      return panelsText("panels.muteErpPush");
+    },
+  },
+  {
+    key: "muteFactory",
+    get label() {
+      return panelsText("panels.muteFactoryPush");
+    },
+  },
 ] as const;
 
 export function NotificationPushPreferencesControl() {
@@ -31,11 +46,11 @@ export function NotificationPushPreferencesControl() {
     queryKey,
     enabled: !!companyId && !!account,
     queryFn: async () => {
-      if (!account) throw new Error("Could not load push preferences");
+      if (!account) throw new Error(t("panels.couldNotLoadPush"));
       const response = await fetchBrowserPush(account, "/api/notifications/push/preferences", {
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Could not load push preferences");
+      if (!response.ok) throw new Error(t("panels.couldNotLoadPush"));
       const preferences = (await response.json()) as Preferences;
       assertBrowserPushAccount(account);
       return preferences;
@@ -55,7 +70,7 @@ export function NotificationPushPreferencesControl() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(preferences),
       });
-      if (!response.ok) throw new Error("Could not save preferences");
+      if (!response.ok) throw new Error(t("panels.couldNotSavePreferences"));
       const saved = (await response.json()) as Preferences;
       assertBrowserPushAccount(actionAccount);
       return saved;

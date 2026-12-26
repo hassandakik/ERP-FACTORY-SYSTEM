@@ -26,6 +26,8 @@ import { MergeHistoryTable } from "./MergeHistoryTable";
 import { RestoreMergedItemDialog } from "./RestoreMergedItemDialog";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
 
 function UnmergeConfirmDialog({
   unmergeTarget,
@@ -38,6 +40,7 @@ function UnmergeConfirmDialog({
   isUnmerging: boolean;
   onConfirm: () => Promise<void>;
 }) {
+  const { t, tNode } = useModuleTranslation(settingsDataToolsCatalog);
   return (
     <AlertDialog
       open={!!unmergeTarget}
@@ -47,35 +50,33 @@ function UnmergeConfirmDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Unmerge this item?</AlertDialogTitle>
+          <AlertDialogTitle>{t("settings-data-tools.unmergeThisItem")}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
               <p>
-                This will restore <strong>{unmergeTarget?.mergedItemName}</strong> as a separate active item and revert
-                inventory quantities back to the pre-merge state.
+                {tNode("settings-data-tools.thisWillRestoreAs", {
+                  mergedItemName: <strong>{unmergeTarget?.mergedItemName}</strong>,
+                })}
               </p>
               <Alert>
                 <AlertTriangle className="h-4 w-4" />
-                <AlertDescription>
-                  Any selling prices that were deleted during the merge (because the kept item already had a price for
-                  that location) cannot be recovered automatically. You may need to re-enter them manually.
-                </AlertDescription>
+                <AlertDescription>{t("settings-data-tools.anySellingPricesThat")}</AlertDescription>
               </Alert>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isUnmerging} data-testid="button-unmerge-cancel">
-            Cancel
+            {t("settings-data-tools.cancel")}
           </AlertDialogCancel>
           <AlertDialogAction onClick={voidAsync(onConfirm)} disabled={isUnmerging} data-testid="button-unmerge-confirm">
             {isUnmerging ? (
               <>
                 <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                Unmerging…
+                {t("settings-data-tools.unmerging")}
               </>
             ) : (
-              "Yes, unmerge it"
+              settingsDataToolsText("settings-data-tools.yesUnmerge")
             )}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -84,7 +85,43 @@ function UnmergeConfirmDialog({
   );
 }
 
+/** What restoring the item does. */
+function RestoreItemHeading({ historicalRestoreTarget }: { historicalRestoreTarget: MergeLogEntry | null }) {
+  const { t, tNode } = useModuleTranslation(settingsDataToolsCatalog);
+  return (
+    <AlertDialogHeader>
+      <AlertDialogTitle>{t("settings-data-tools.restoreThisItem")}</AlertDialogTitle>
+      <AlertDialogDescription asChild>
+        <div className="space-y-3">
+          <p>
+            {tNode("settings-data-tools.thisWillRestoreAs2", {
+              mergedItemName: <strong>{historicalRestoreTarget?.mergedItemName}</strong>,
+              mergedItemCode: historicalRestoreTarget?.mergedItemCode,
+            })}
+          </p>
+          <p className="text-sm">
+            {tNode("settings-data-tools.theItemWillReappear", {
+              keptItemName: <strong>{historicalRestoreTarget?.keptItemName}</strong>,
+            })}
+          </p>
+          <Alert>
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              {tNode("settings-data-tools.becauseThisMergeHappened", {
+                strong: <strong>{t("settings-data-tools.cannotBeRestoredAutomatically")}</strong>,
+                mergedItemName: <strong>{historicalRestoreTarget?.mergedItemName}</strong>,
+                keptItemName: <strong>{historicalRestoreTarget?.keptItemName}</strong>,
+              })}
+            </AlertDescription>
+          </Alert>
+        </div>
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+  );
+}
+
 export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
   const { toast } = useToast();
   const [unmergeTarget, setUnmergeTarget] = useState<MergeLogEntry | null>(null);
   const [isUnmerging, setIsUnmerging] = useState(false);
@@ -114,14 +151,18 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
     try {
       const res = await apiRequest("POST", `/api/stock-items/merge-logs/${unmergeTarget.id}/unmerge`, {});
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Unmerge failed");
-      toast({ title: "Unmerge complete", description: data.message });
+      if (!res.ok) throw new Error(data.message || settingsDataToolsText("settings-data-tools.unmergeFailed"));
+      toast({ title: t("settings-data-tools.unmergeComplete"), description: data.message });
       setUnmergeTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs"] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     } catch (err) {
-      toast({ title: "Unmerge failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("settings-data-tools.unmergeFailed"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setIsUnmerging(false);
     }
@@ -136,14 +177,18 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
         keptItemId: historicalRestoreTarget.keptItemId,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Restore failed");
-      toast({ title: "Item restored", description: data.message });
+      if (!res.ok) throw new Error(data.message || settingsDataToolsText("settings-data-tools.restoreFailed"));
+      toast({ title: t("settings-data-tools.itemRestored"), description: data.message });
       setHistoricalRestoreTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs/historical"] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     } catch (err) {
-      toast({ title: "Restore failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("settings-data-tools.restoreFailed"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setIsHistoricalRestoring(false);
     }
@@ -190,12 +235,9 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <RotateCcw className="h-4 w-4" />
-          Merge History
+          {t("settings-data-tools.mergeHistory")}
         </CardTitle>
-        <CardDescription>
-          View recent item merges and reverse them if needed. Inventory quantities and values are restored exactly from
-          the pre-merge snapshot. Location prices deleted during merge cannot be recovered.
-        </CardDescription>
+        <CardDescription>{t("settings-data-tools.viewRecentItemMerges")}</CardDescription>
       </CardHeader>
       <CardContent>{historyContent}</CardContent>
 
@@ -215,34 +257,10 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Restore this item?</AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-3">
-                <p>
-                  This will restore <strong>{historicalRestoreTarget?.mergedItemName}</strong> (
-                  {historicalRestoreTarget?.mergedItemCode}) as a separate active item.
-                </p>
-                <p className="text-sm">
-                  The item will reappear in your stock list with its original name and code. Its code alias (which was
-                  redirecting scans to <strong>{historicalRestoreTarget?.keptItemName}</strong>) will be removed.
-                </p>
-                <Alert>
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription>
-                    Because this merge happened before history tracking was added, inventory quantities{" "}
-                    <strong>cannot be restored automatically</strong>. The item will come back with zero stock. You will
-                    need to manually adjust quantities between{" "}
-                    <strong>{historicalRestoreTarget?.mergedItemName}</strong> and{" "}
-                    <strong>{historicalRestoreTarget?.keptItemName}</strong>.
-                  </AlertDescription>
-                </Alert>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+          <RestoreItemHeading historicalRestoreTarget={historicalRestoreTarget} />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isHistoricalRestoring} data-testid="button-hist-restore-cancel">
-              Cancel
+              {t("settings-data-tools.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={voidAsync(handleHistoricalRestore)}
@@ -252,10 +270,10 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
               {isHistoricalRestoring ? (
                 <>
                   <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                  Restoring…
+                  {t("settings-data-tools.restoring")}
                 </>
               ) : (
-                "Yes, restore it"
+                settingsDataToolsText("settings-data-tools.yesRestore")
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

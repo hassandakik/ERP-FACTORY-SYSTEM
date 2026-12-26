@@ -2,6 +2,8 @@
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import type { useWorkerAdvanceRepayment } from "../factoryadvancestab/useWorkerAdvanceRepayment";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function FactoryWorkerRepaymentActions({
   onClose,
@@ -28,6 +30,7 @@ export function FactoryWorkerRepaymentActions({
   repayCashAccountId: string;
   repayNotes: string;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const amount = Number(repayAmount);
   const valid =
     /^\d*\.?\d{0,2}$/.test(repayAmount) &&
@@ -35,7 +38,8 @@ export function FactoryWorkerRepaymentActions({
     amount <= maxRepay &&
     Boolean(repayDate && repayDate >= advanceDate) &&
     (!accountRequired || Boolean(repayCashAccountId));
-  const submitLabel = repayCashAccountId || accountRequired ? "Post Receipt" : "Record Repayment";
+  const submitLabel =
+    repayCashAccountId || accountRequired ? t("factory-staff.postReceipt") : t("factory-staff.recordRepayment");
   return (
     <DialogFooter>
       <Button
@@ -44,7 +48,7 @@ export function FactoryWorkerRepaymentActions({
         disabled={repaymentMutation.isPending}
         data-testid="button-cancel-repay"
       >
-        Cancel
+        {t("factory-staff.cancel")}
       </Button>
       <Button
         onClick={() =>
@@ -64,7 +68,7 @@ export function FactoryWorkerRepaymentActions({
         disabled={!valid || repaymentMutation.isPending}
         data-testid="button-submit-repay"
       >
-        {repaymentMutation.isPending ? "Saving..." : submitLabel}
+        {repaymentMutation.isPending ? t("factory-staff.saving2") : submitLabel}
       </Button>
     </DialogFooter>
   );

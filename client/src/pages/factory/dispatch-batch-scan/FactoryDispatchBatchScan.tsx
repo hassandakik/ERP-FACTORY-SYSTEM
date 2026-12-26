@@ -15,6 +15,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, Truck, ArrowLeft } from "lucide-react";
 import { useFactoryDispatchBatchScanState } from "./useFactoryDispatchBatchScanState";
 import { FactoryDispatchBatchScanSummary } from "./FactoryDispatchBatchScanSummary";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 const FLASH_COLORS = {
   success: "bg-success-soft border-success text-success-soft-foreground",
@@ -22,9 +24,17 @@ const FLASH_COLORS = {
   warn: "bg-warning-soft border-warning text-warning-soft-foreground",
 };
 
-const BACK_BUTTON = { variant: "ghost", size: "icon", "data-testid": "button-back", "aria-label": "Back" } as const;
+const BACK_BUTTON = {
+  variant: "ghost",
+  size: "icon",
+  "data-testid": "button-back",
+  get "aria-label"() {
+    return factoryLoadingText("factory-loading.back");
+  },
+} as const;
 
 export default function FactoryDispatchBatchScan() {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const {
     batch,
     batchData,
@@ -72,12 +82,12 @@ export default function FactoryDispatchBatchScan() {
     return (
       <div className="flex flex-col items-center gap-3 p-3 py-16 text-muted-foreground sm:p-6">
         <AlertTriangle className="w-8 h-8" />
-        <p>Ride or batch not found</p>
+        <p>{t("factory-loading.rideOrBatchNot")}</p>
         <Button
           variant="outline"
           onClick={() => navigate(batchId ? `/factory/dispatch-batches/${batchId}` : "/factory/dispatch-batches")}
         >
-          <ArrowLeft className="w-4 h-4 me-1 rtl:-scale-x-100" /> Back
+          <ArrowLeft className="w-4 h-4 me-1 rtl:-scale-x-100" /> {t("factory-loading.back")}
         </Button>
       </div>
     );
@@ -95,7 +105,7 @@ export default function FactoryDispatchBatchScan() {
             <span className="text-muted-foreground">·</span>
             <span className="wrap-break-word text-sm text-muted-foreground">{batchData.customerName}</span>
             <span className="text-muted-foreground">·</span>
-            <span className="text-sm">Ride #{thisRide.rideNumber}</span>
+            <span className="text-sm">{tNode("factory-loading.ride2", { rideNumber: thisRide.rideNumber })}</span>
             {thisRide.truckPlate && <span className="text-muted-foreground text-sm">({thisRide.truckPlate})</span>}
             <Badge
               className={
@@ -120,7 +130,7 @@ export default function FactoryDispatchBatchScan() {
             className="w-full sm:w-auto"
             data-testid="button-dispatch-ride"
           >
-            <Truck className="w-4 h-4 me-1.5" /> Mark Dispatched
+            <Truck className="w-4 h-4 me-1.5" /> {t("factory-loading.markDispatched")}
           </Button>
         )}
       </div>
@@ -149,21 +159,18 @@ export default function FactoryDispatchBatchScan() {
       <AlertDialog open={dispatchOpen} onOpenChange={setDispatchOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Mark Truck as Dispatched?</AlertDialogTitle>
+            <AlertDialogTitle>{t("factory-loading.markTruckAsDispatched")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Ride #{thisRide.rideNumber} has <strong>{rideScans.length}</strong> bales ({formatNumber(totalWeight)}{" "}
-              kg). After dispatching, scanning will be locked for this ride.
+              {tNode("factory-loading.rideHasBalesKg", {
+                rideNumber: thisRide.rideNumber,
+                count: <strong>{rideScans.length}</strong>,
+                totalWeight: formatNumber(totalWeight),
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => dispatchMutation.mutate()}
-              disabled={dispatchMutation.isPending}
-              data-testid="button-confirm-dispatch-ride"
-            >
-              {dispatchMutation.isPending ? "Dispatching..." : "Mark Dispatched"}
-            </AlertDialogAction>
+            <AlertDialogCancel>{t("factory-loading.cancel")}</AlertDialogCancel>
+            <DispatchingSection dispatchMutation={dispatchMutation} />
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -176,24 +183,39 @@ export default function FactoryDispatchBatchScan() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Bale?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This bale will be removed from the scan list and returned to IN_STOCK.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("factory-loading.removeBale")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("factory-loading.thisBaleWillBe")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep</AlertDialogCancel>
+            <AlertDialogCancel>{t("factory-loading.keep")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => removeScanId && removeMutation.mutate(removeScanId)}
               disabled={removeMutation.isPending}
               className="bg-destructive text-destructive-foreground"
               data-testid="button-confirm-remove-scan"
             >
-              {removeMutation.isPending ? "Removing..." : "Remove Bale"}
+              {removeMutation.isPending ? t("factory-loading.removing") : t("factory-loading.removeBale2")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function DispatchingSection({
+  dispatchMutation,
+}: {
+  dispatchMutation: ReturnType<typeof useFactoryDispatchBatchScanState>["dispatchMutation"];
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <AlertDialogAction
+      onClick={() => dispatchMutation.mutate()}
+      disabled={dispatchMutation.isPending}
+      data-testid="button-confirm-dispatch-ride"
+    >
+      {dispatchMutation.isPending ? t("factory-loading.dispatching") : t("factory-loading.markDispatched")}
+    </AlertDialogAction>
   );
 }

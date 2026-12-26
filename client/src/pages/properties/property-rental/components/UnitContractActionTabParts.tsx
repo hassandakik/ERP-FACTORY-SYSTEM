@@ -13,6 +13,8 @@ import { LedgerView } from "./LedgerView";
 import { RentalUnitDocuments } from "./RentalUnitDocuments";
 import type { UnitActionDetail } from "./UnitContractActionTabs";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 
 export type UnitContractActionTabsProps = {
   unit: Unit;
@@ -42,16 +44,17 @@ export function UnitContractActionTabList({
   UnitContractActionTabsProps,
   "testIdPrefix" | "showPaymentTab" | "showFormerTenants" | "recordChangesAllowed" | "recordChangeReason"
 >) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
-    <TabsList aria-label="Rental unit actions">
+    <TabsList aria-label={t("property-rental.rentalUnitActions")}>
       {showPaymentTab && (
         <TabsTrigger value="payment" data-testid={`tab-${testIdPrefix}-payment`}>
           <DollarSign className="h-4 w-4 me-1" />
-          Payment
+          {t("property-rental.payment")}
         </TabsTrigger>
       )}
       <TabsTrigger value="ledger" data-testid={`tab-${testIdPrefix}-ledger`}>
-        Statement
+        {t("property-rental.statement")}
       </TabsTrigger>
       <TabsTrigger
         value="edit"
@@ -60,7 +63,7 @@ export function UnitContractActionTabList({
         data-testid={`tab-${testIdPrefix}-edit`}
       >
         <UserCog className="h-4 w-4 me-1" />
-        Edit Info
+        {t("property-rental.editInfo")}
       </TabsTrigger>
       <TabsTrigger
         value="modify"
@@ -69,7 +72,7 @@ export function UnitContractActionTabList({
         data-testid={`tab-${testIdPrefix}-modify`}
       >
         <FileEdit className="h-4 w-4 me-1" />
-        Modify Rent
+        {t("property-rental.modifyRent")}
       </TabsTrigger>
       <TabsTrigger
         value="guarantee"
@@ -78,7 +81,7 @@ export function UnitContractActionTabList({
         data-testid={`tab-${testIdPrefix}-guarantee`}
       >
         <Send className="h-4 w-4 me-1" />
-        Guarantee
+        {t("property-rental.guarantee")}
       </TabsTrigger>
       <TabsTrigger
         value="end"
@@ -87,12 +90,12 @@ export function UnitContractActionTabList({
         data-testid={`tab-${testIdPrefix}-end`}
       >
         <XCircle className="h-4 w-4 me-1" />
-        End Contract
+        {t("property-rental.endContract")}
       </TabsTrigger>
       <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
-        Documents
+        {t("property-rental.documents")}
       </TabsTrigger>
-      {showFormerTenants && <TabsTrigger value="former-tenants">Former Tenants</TabsTrigger>}
+      {showFormerTenants && <TabsTrigger value="former-tenants">{t("property-rental.formerTenants")}</TabsTrigger>}
     </TabsList>
   );
 }
@@ -139,7 +142,12 @@ export function UnitContractStatementPanels({
       </TabsContent>
       {showFormerTenants && companyId && (
         <TabsContent value="former-tenants">
-          <FormerTenantHistory key={`${companyId}-${unit.id}`} unitId={unit.id} companyId={companyId} contracts={detail?.pastContracts} />
+          <FormerTenantHistory
+            key={`${companyId}-${unit.id}`}
+            unitId={unit.id}
+            companyId={companyId}
+            contracts={detail?.pastContracts}
+          />
         </TabsContent>
       )}
       <TabsContent value="documents">

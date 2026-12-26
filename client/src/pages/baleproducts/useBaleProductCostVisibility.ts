@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
-import { apiGet,apiGetFresh,isApiError } from "@/lib/api/request";
+import { apiGet, apiGetFresh, isApiError } from "@/lib/api/request";
 import type { FactoryCatalogLanguage } from "@shared/factoryBilingualContract";
 import { type TranslationFilter } from "../bale-products-bilingual/BaleProductsBilingualHelpers";
-import { captureCompanyReadSnapshot,assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import { baleproductsText } from "@/i18n/catalog/baleproducts";
 
 export type CatalogView = { language: FactoryCatalogLanguage; search: string; translationFilter: TranslationFilter };
 
@@ -16,9 +17,12 @@ export async function fetchLanguageCatalog<T>(
   signal: AbortSignal
 ): Promise<T[]> {
   const scope = captureCompanyReadSnapshot();
-  const data = await apiGetFresh(path, "Could not load catalog", { query: { lang: language }, signal });
+  const data = await apiGetFresh(path, baleproductsText("baleproducts.couldNotLoadCatalog"), {
+    query: { lang: language },
+    signal,
+  });
   assertCompanyReadSnapshot(scope);
-  if (!Array.isArray(data)) throw new Error("Invalid catalog response");
+  if (!Array.isArray(data)) throw new Error(baleproductsText("baleproducts.invalidCatalogResponse"));
   return data as T[];
 }
 

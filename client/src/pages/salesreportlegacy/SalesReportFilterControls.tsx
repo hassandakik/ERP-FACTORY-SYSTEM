@@ -10,6 +10,8 @@ import type { ApiListRow } from "@shared/apiTypes";
 
 import type { GroupingType, ProfitFilter } from "./types";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
@@ -114,6 +116,7 @@ export function SalesReportFilterControls({
   setSelectedStockGroups,
   showSeparator = false,
 }: SalesReportFilterControlsProps) {
+  const { t } = useModuleTranslation(salesReportCatalog);
   return (
     <>
       {/* Company toggle */}
@@ -135,22 +138,16 @@ export function SalesReportFilterControls({
         data-testid="button-toggle-multi-company"
       >
         <Building2 className="w-4 h-4" />
-        {isMultiCompanyMode ? "All Companies" : "Current Company"}
+        {isMultiCompanyMode ? t("sales-report.allCompanies") : t("sales-report.currentCompany")}
       </Button>
 
       {/* Company filter (multi-company only) */}
       {isMultiCompanyMode && companyFilterOptions.length > 0 && (
         <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className="gap-1.5" data-testid="button-company-filter">
-              <Building2 className="w-4 h-4" />
-              {selectedCompanies.length === 0 ? "All Companies" : `${selectedCompanies.length} co.`}
-              <ChevronDown className="w-3 h-3" />
-            </Button>
-          </PopoverTrigger>
+          <CompanyFilterTrigger selectedCompanies={selectedCompanies} />
           <PopoverContent className="w-52 p-2" align="start">
             <FilterOptionList
-              allLabel="All Companies"
+              allLabel={t("sales-report.allCompanies")}
               allTestId="option-all-companies"
               options={companyFilterOptions.map(([code, name]) => ({
                 value: code,
@@ -173,9 +170,9 @@ export function SalesReportFilterControls({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="daily">Daily</SelectItem>
-          <SelectItem value="monthly">Monthly</SelectItem>
-          <SelectItem value="yearly">Yearly</SelectItem>
+          <SelectItem value="daily">{t("sales-report.daily")}</SelectItem>
+          <SelectItem value="monthly">{t("sales-report.monthly")}</SelectItem>
+          <SelectItem value="yearly">{t("sales-report.yearly")}</SelectItem>
         </SelectContent>
       </Select>
 
@@ -185,9 +182,9 @@ export function SalesReportFilterControls({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Profits</SelectItem>
-          <SelectItem value="positive">Positive Only</SelectItem>
-          <SelectItem value="negative">Negative Only</SelectItem>
+          <SelectItem value="all">{t("sales-report.allProfits")}</SelectItem>
+          <SelectItem value="positive">{t("sales-report.positiveOnly")}</SelectItem>
+          <SelectItem value="negative">{t("sales-report.negativeOnly")}</SelectItem>
         </SelectContent>
       </Select>
 
@@ -200,7 +197,7 @@ export function SalesReportFilterControls({
         data-testid="button-merge-view"
       >
         <GitMerge className="w-4 h-4" />
-        Merged
+        {t("sales-report.merged")}
       </Button>
 
       {/* Locations multi-select */}
@@ -214,14 +211,14 @@ export function SalesReportFilterControls({
             disabled={isMultiCompanyMode}
           >
             {selectedLocations.length === 0
-              ? "All Locations"
-              : `${selectedLocations.length} Location${selectedLocations.length !== 1 ? "s" : ""}`}
+              ? t("sales-report.allLocations")
+              : t("sales-report.locations", { count: selectedLocations.length, count2: selectedLocations.length })}
             <ChevronDown className="w-3 h-3" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-52 p-2" align="start">
           <FilterOptionList
-            allLabel="All Locations"
+            allLabel={t("sales-report.allLocations")}
             options={locations.map((loc) => ({
               value: String(loc.id),
               label: loc.name,
@@ -239,14 +236,14 @@ export function SalesReportFilterControls({
         <PopoverTrigger asChild>
           <Button variant="outline" size="sm" className="gap-1.5" data-testid="button-group-filter">
             {selectedStockGroups.length === 0
-              ? "All Groups"
-              : `${selectedStockGroups.length} Group${selectedStockGroups.length !== 1 ? "s" : ""}`}
+              ? t("sales-report.allGroups")
+              : t("sales-report.groups", { count: selectedStockGroups.length, count2: selectedStockGroups.length })}
             <ChevronDown className="w-3 h-3" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-52 p-2" align="start">
           <FilterOptionList
-            allLabel="All Groups"
+            allLabel={t("sales-report.allGroups")}
             options={stockGroups.map((g) => ({
               value: String(g.id),
               label: g.name,
@@ -259,5 +256,20 @@ export function SalesReportFilterControls({
         </PopoverContent>
       </Popover>
     </>
+  );
+}
+
+function CompanyFilterTrigger({ selectedCompanies }: { selectedCompanies: string[] }) {
+  const { t } = useModuleTranslation(salesReportCatalog);
+  return (
+    <PopoverTrigger asChild>
+      <Button variant="outline" size="sm" className="gap-1.5" data-testid="button-company-filter">
+        <Building2 className="w-4 h-4" />
+        {selectedCompanies.length === 0
+          ? t("sales-report.allCompanies")
+          : t("sales-report.co", { count: String(selectedCompanies.length) })}
+        <ChevronDown className="w-3 h-3" />
+      </Button>
+    </PopoverTrigger>
   );
 }

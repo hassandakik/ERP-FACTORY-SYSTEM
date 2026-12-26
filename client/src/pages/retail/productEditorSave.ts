@@ -10,6 +10,7 @@ import {
   type RetailProduct,
 } from "./retailInventoryTypes";
 import type { useProductEditorDraft } from "./useProductEditorDraft";
+import { retailText } from "@/i18n/catalog/retail";
 
 type Draft = ReturnType<typeof useProductEditorDraft>["draft"];
 
@@ -28,8 +29,8 @@ export function checkVariantImages(
   if (remaining <= 0) {
     return {
       rejection: {
-        title: "Variant image limit reached",
-        description: `You can upload up to ${MAX_VARIANT_IMAGES} images per variant.`,
+        title: retailText("retail.variantImageLimitReached"),
+        description: retailText("retail.youCanUploadUp", { MAX_VARIANT_IMAGES }),
       },
     };
   }
@@ -39,8 +40,8 @@ export function checkVariantImages(
   if (invalidType) {
     return {
       rejection: {
-        title: "Unsupported image",
-        description: "Use JPG, PNG, WEBP or GIF images.",
+        title: retailText("retail.unsupportedImage"),
+        description: retailText("retail.useJpgPngWebp"),
         variant: "destructive",
       },
     };
@@ -49,8 +50,8 @@ export function checkVariantImages(
   if (tooLarge) {
     return {
       rejection: {
-        title: "Image too large",
-        description: `${tooLarge.name} is larger than 10 MB.`,
+        title: retailText("retail.imageTooLarge"),
+        description: retailText("retail.isLargerThan10", { name: tooLarge.name }),
         variant: "destructive",
       },
     };
@@ -70,7 +71,8 @@ export async function uploadVariantFiles(selected: File[]): Promise<string[]> {
       credentials: "include",
     });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok || !body.id) throw new Error(body.message || `Could not upload ${file.name}`);
+    if (!response.ok || !body.id)
+      throw new Error(body.message || retailText("retail.couldNotUpload", { name: file.name }));
     uploadedUrls.push(`/api/retail/media/${body.id}`);
   }
   return uploadedUrls;
@@ -103,7 +105,8 @@ function variantPayload(variant: Draft["variants"][number], hideInitialStock: bo
 function productPayload(draft: Draft, brands: Brand[], variants: ReturnType<typeof variantPayload>[]) {
   const selectedBrandName =
     draft.brandId === "" ? NO_BRAND : brands.find((brand) => brand.id === Number(draft.brandId))?.name || NO_BRAND;
-  const name = draft.name.trim() || draft.category.trim() || (selectedBrandName !== NO_BRAND ? selectedBrandName : "Retail item");
+  const name =
+    draft.name.trim() || draft.category.trim() || (selectedBrandName !== NO_BRAND ? selectedBrandName : "Retail item");
   const internalCode = draft.code.trim() || buildInternalProductCode(name, selectedBrandName);
   return {
     code: internalCode,
@@ -133,9 +136,9 @@ export async function saveProduct({
 }) {
   const variants = draft.variants.map((variant) => variantPayload(variant, hideInitialStock));
 
-  if (product && !draft.name.trim()) throw new Error("Item name is required");
+  if (product && !draft.name.trim()) throw new Error(retailText("retail.itemNameIsRequired"));
   if (!variants.length || variants.some((variant) => !variant.color || !variant.size)) {
-    throw new Error("Every variant needs a color and size");
+    throw new Error(retailText("retail.everyVariantNeedsA"));
   }
 
   const payload = productPayload(draft, brands, variants);

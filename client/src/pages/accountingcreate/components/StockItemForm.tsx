@@ -16,12 +16,12 @@ import { useQuery } from "@tanstack/react-query";
 import { FormButtons } from "./FormButtons";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountingcreateText, accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
 
-const STOCK_ITEM_FORM_DESCRIPTION =
-  "Create the item first; stock quantity and cost are recorded when stock is received.";
+const stockItemFormDescription = () => accountingcreateText("accountingcreate.createTheItemFirstStock");
 
-const STOCK_ITEM_CREATION_NOTE =
-  "Quantity, opening value and reorder settings are not part of item creation. Stock starts at zero.";
+const stockItemCreationNote = () => accountingcreateText("accountingcreate.quantityOpeningValueAndReorder");
 
 export // Stock Item Form Component
 function StockItemForm({
@@ -35,12 +35,13 @@ function StockItemForm({
   onCancel: () => void;
   isPending: boolean;
 }) {
+  const { t } = useModuleTranslation(accountingcreateCatalog);
   const { data: stockGroups = [] } = useQuery<StockGroupOption[]>({
     queryKey: [API.stockGroups.list.path],
   });
 
   return (
-    <CreateFormShell icon={Package} title="New stock item" description={STOCK_ITEM_FORM_DESCRIPTION}>
+    <CreateFormShell icon={Package} title={t("accountingcreate.newStockItem")} description={stockItemFormDescription()}>
       <Form {...form}>
         <form
           noValidate
@@ -53,9 +54,9 @@ function StockItemForm({
               name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Code *</FormLabel>
+                  <FormLabel>{t("accountingcreate.code")}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="ITEM001" data-testid="input-code" />
+                    <Input {...field} placeholder={t("accountingcreate.item001")} data-testid="input-code" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -67,51 +68,25 @@ function StockItemForm({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name *</FormLabel>
+                  <FormLabel>{t("accountingcreate.name")}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Premium Cotton Bale" data-testid="input-name" />
+                    <Input {...field} placeholder={t("accountingcreate.premiumCottonBale")} data-testid="input-name" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="stockGroupId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Stock Group</FormLabel>
-                  <Select
-                    onValueChange={(v) => field.onChange(v ? parseInt(v) : undefined)}
-                    value={field.value?.toString() || ""}
-                  >
-                    <FormControl>
-                      <SelectTrigger data-testid="select-stock-group">
-                        <SelectValue placeholder="None" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {stockGroups.map((grp) => (
-                        <SelectItem key={grp.id} value={grp.id.toString()}>
-                          {grp.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <StockGroupField form={form} stockGroups={stockGroups} />
 
             <FormField
               control={form.control}
               name="uom"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Unit of Measure *</FormLabel>
+                  <FormLabel>{t("accountingcreate.unitOfMeasure")}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="e.g. Pcs, Kg, Bale" data-testid="input-uom" />
+                    <Input {...field} placeholder={t("accountingcreate.eGPcsKg")} data-testid="input-uom" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -123,7 +98,7 @@ function StockItemForm({
               name="sellingPrice"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Selling Price</FormLabel>
+                  <FormLabel>{t("accountingcreate.sellingPrice")}</FormLabel>
                   <FormControl>
                     <NumericInput {...field} step="0.01" placeholder="0.00" data-testid="input-selling-price" />
                   </FormControl>
@@ -140,14 +115,14 @@ function StockItemForm({
                   <FormControl>
                     <Checkbox checked={field.value} onCheckedChange={field.onChange} data-testid="checkbox-active" />
                   </FormControl>
-                  <FormLabel className="mt-0!">Active</FormLabel>
+                  <FormLabel className="mt-0!">{t("accountingcreate.active")}</FormLabel>
                 </FormItem>
               )}
             />
           </div>
 
-          <p className="text-xs text-muted-foreground">{STOCK_ITEM_CREATION_NOTE}</p>
-          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create item" />
+          <p className="text-xs text-muted-foreground">{stockItemCreationNote()}</p>
+          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel={t("accountingcreate.createItem")} />
         </form>
       </Form>
     </CreateFormShell>
@@ -155,3 +130,36 @@ function StockItemForm({
 }
 
 // Reusable Form Buttons Component
+
+function StockGroupField({ form, stockGroups }: { form: AccountingForm; stockGroups: StockGroupOption[] }) {
+  const { t } = useModuleTranslation(accountingcreateCatalog);
+  return (
+    <FormField
+      control={form.control}
+      name="stockGroupId"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t("accountingcreate.stockGroup")}</FormLabel>
+          <Select
+            onValueChange={(v) => field.onChange(v ? parseInt(v) : undefined)}
+            value={field.value?.toString() || ""}
+          >
+            <FormControl>
+              <SelectTrigger data-testid="select-stock-group">
+                <SelectValue placeholder={t("accountingcreate.none")} />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {stockGroups.map((grp) => (
+                <SelectItem key={grp.id} value={grp.id.toString()}>
+                  {grp.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}

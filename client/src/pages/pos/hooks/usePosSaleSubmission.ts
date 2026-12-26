@@ -14,7 +14,7 @@ import {
   usePinnedCorrectionRevision,
 } from "./posSaleSubmissionEffects";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog, type PosMessageKey } from "@/i18n/catalog/pos";
+import { posCatalog, type PosMessageKey, posText } from "@/i18n/catalog/pos";
 
 /** A saved sale as the screen needs it. */
 export interface PosSaleSaved {
@@ -79,7 +79,7 @@ export function usePosSaleSubmission({
         isKnownOffline() &&
         (editVoucherId || isSpCompany || isGoldenCoastPhase6 || saleData.shiftId != null)
       ) {
-        throw new Error("This sale requires a live connection to verify its shift, company or original receipt.");
+        throw new Error(posText("pos.thisSaleRequiresA"));
       }
       return await submitPosSale({
         writesDisabled,
@@ -127,13 +127,20 @@ export function usePosSaleSubmission({
         });
         return;
       }
-      toast({
-        title: t("pos.usePosMutations.saveFailed"),
-        description: error.message || `Failed to ${editVoucherId ? "update" : "save"} sale`,
-        variant: "destructive",
-      });
+      toast(saveFailedMessage(error, editVoucherId));
     },
   });
+}
+
+function saveFailedMessage(
+  error: ClientErrorLike,
+  editVoucherId: string | undefined
+): { title: string; description?: string; variant?: "destructive" | "default" } {
+  return {
+    title: posText("pos.usePosMutations.saveFailed"),
+    description: error.message || (editVoucherId ? posText("pos.failedToUpdateSale") : posText("pos.failedToSaveSale")),
+    variant: "destructive",
+  };
 }
 
 function announceSavedSale(

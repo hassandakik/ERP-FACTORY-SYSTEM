@@ -1,21 +1,15 @@
-import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
 // Extracted from ./AccountStatementView.tsx to keep that module under the source-size cap.
-import { useMemo } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import { fxEurStatementUrl } from "./FxAgentEurStatement";
 import type { AccountStatementViewProps } from "./AccountStatementViewTypes";
 import { useAccountStatementViewOptions } from "./useAccountStatementViewOptions";
+import { useAccountStatementSharing } from "./useAccountStatementSharing";
+import { useAccountStatementTotals } from "./useAccountStatementTotals";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { accountStatementColumns } from "./accountStatementColumnHeaders";
-import { accountsText as t } from "@/i18n/catalog/accounts";
 
 export function useAccountStatementViewState({
   selectedAccount,
   onClose,
-  periodFilter,
-  setPeriodFilter,
-  onPeriodNavigate,
+  period,
   vouchersWithBalance,
   statementCustomerId,
   closingBalance,
@@ -42,7 +36,7 @@ export function useAccountStatementViewState({
   transactionError,
   statementScope,
 }: AccountStatementViewProps) {
-  const { toast } = useToast();
+  const { periodFilter } = period;
   const {
     canChangeExistingRecords,
     formatTransactionAmount,
@@ -76,86 +70,26 @@ export function useAccountStatementViewState({
     appMode,
     toggleVoucherSelection,
   });
-  const exportExcel = () => {
-    if (isEurTab && fxWalletId) {
-      void downloadStatementExcel(
-        fxEurStatementUrl(fxWalletId, periodFilter, ".xlsx"),
-        `account statement EUR ${selectedAccount.name}`
-      );
-      return;
-    }
-    const typeMap: Record<string, string> = {
-      ledger: "ledger",
-      bank: "bank",
-      "bank-account": "bank",
-      supplier: "supplier",
-      employee: "employee",
-    };
-    const serverType = typeMap[selectedAccount.type] || "ledger";
-    const params = new URLSearchParams({
-      accountType: serverType,
-      accountId: String(selectedAccount.accountId),
-    });
-    if (periodFilter?.fromDate) params.set("startDate", periodFilter.fromDate);
-    if (periodFilter?.toDate) params.set("endDate", periodFilter.toDate);
-    void downloadStatementExcel(
-      `/api/accounts/statement/export-excel?${params.toString()}`,
-      `account statement ${selectedAccount.name}`
-    );
-  };
-  const sendWaStatement = () => {
-    sendWaStatementMutation.mutate({
-      accountId: selectedAccount.accountId,
-      startDate: periodFilter.fromDate || null,
-      endDate: periodFilter.toDate || null,
-    });
-  };
-  const openPdf = async (lang: "en" | "fr" | "ar") => {
-    const url = buildPdfUrl(lang);
-    if (!url) return;
-    try {
-      await downloadFromUrl(url, {
-        fileName: exportFileName(`account statement ${selectedAccount.name} ${isEurTab ? "EUR" : lang}`, "pdf", {
-          from: periodFilter?.fromDate,
-          to: periodFilter?.toDate,
-        }),
-      });
-    } catch (error) {
-      toast({
-        title: t("accounts.exportFailed"),
-        description: error instanceof Error ? error.message : t("accounts.pleaseTryAgain"),
-        variant: "destructive",
-      });
-    }
-  };
-  // Rule changes and statement sends are business writes; read-only roles do not see them.
-  const showWhatsApp =
-    canChangeExistingRecords &&
-    !!normalizeWhatsAppStatementAccountType(selectedAccount.type) &&
-    (appMode === "factory" || appMode === "erp");
+  const { exportExcel, openPdf, whatsApp } = useAccountStatementSharing({
+    buildPdfUrl,
+    downloadStatementExcel,
+    eurWalletId: isEurTab ? fxWalletId : undefined,
+    isEurTab,
+    openWaRuleDialog,
+    periodFilter,
+    selectedAccount,
+    sendWaStatementMutation,
+    waRule,
+    canUseWhatsApp: canChangeExistingRecords && (appMode === "factory" || appMode === "erp"),
+  });
   // The phone header's one-tap PDF follows the interface language; other languages stay in the menu.
   const phonePdfLanguage: "en" | "fr" | "ar" = language === "ar" || language === "fr" ? language : "en";
 
-  const totalDebit = useMemo(
-    () =>
-      Number.isFinite(statementMetadata?.periodDebitTotal)
-        ? Number(statementMetadata?.periodDebitTotal)
-        : vouchersWithBalance.reduce((s, v) => s + (v.totalDebit || 0), 0),
-    [statementMetadata?.periodDebitTotal, vouchersWithBalance]
-  );
-  const totalCredit = useMemo(
-    () =>
-      Number.isFinite(statementMetadata?.periodCreditTotal)
-        ? Number(statementMetadata?.periodCreditTotal)
-        : vouchersWithBalance.reduce((s, v) => s + (v.totalCredit || 0), 0),
-    [statementMetadata?.periodCreditTotal, vouchersWithBalance]
-  );
-  const transactionCount = Number.isFinite(statementMetadata?.total)
-    ? Number(statementMetadata?.total)
-    : vouchersWithBalance.length;
-
   const balSide = (val: number) => (val >= 0 ? "Dr" : "Cr");
-  const openingSide = balSide(openingBalance);
+  const totals = {
+    ...useAccountStatementTotals(vouchersWithBalance, statementMetadata),
+    openingSide: balSide(openingBalance),
+  };
   const showNativeBalance = !!nativeWallet?.synchronized;
   const columnHeaders = useLoadedTableColumnMenus(
     vouchersWithBalance,
@@ -192,36 +126,27 @@ export function useAccountStatementViewState({
     nativeWallet,
     onClose,
     openPdf,
-    openWaRuleDialog,
     openingBalance,
-    openingSide,
     pdfLang,
-    periodFilter,
+    period,
     phonePdfLanguage,
     printRef,
     selectedAccount,
     selectedVoucherIds,
-    sendWaStatement,
-    sendWaStatementMutation,
     setFxTabChoice,
     setPdfLang,
-    setPeriodFilter,
-    onPeriodNavigate,
     setShowBulkDeleteConfirm,
     setShowDeletedVouchers,
     showCustomerDestination,
     showDeletedVouchers,
     showNativeBalance,
-    showWhatsApp,
     toggleSelectAll,
     toggleVoucherSelection,
-    totalCredit,
-    totalDebit,
-    transactionCount,
+    totals,
     transactionError,
     transactionsLoading,
     vouchersWithBalance,
-    waRule,
+    whatsApp,
     columnHeaders,
   };
 }

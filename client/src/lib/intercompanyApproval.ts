@@ -12,6 +12,7 @@
  * confirmation without one.
  */
 import { asRecord, isNonEmptyString } from "@shared/typeGuards";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export interface IntercompanyApprovalResult {
   voucherNumber: string | null;
@@ -24,5 +25,7 @@ export function parseIntercompanyApproval(payload: unknown): IntercompanyApprova
 
 /** The confirmation message shown once a request has been approved. */
 export function intercompanyApprovalMessage(result: IntercompanyApprovalResult): string {
-  return result.voucherNumber ? `Mirror voucher ${result.voucherNumber} created.` : "Mirror voucher created.";
+  return result.voucherNumber
+    ? panelsText("panels.mirrorVoucherCreated", { voucherNumber: result.voucherNumber })
+    : panelsText("panels.mirrorVoucherCreated2");
 }

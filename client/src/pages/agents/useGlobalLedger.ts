@@ -15,6 +15,7 @@ import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { withPartyDisplayBalance, type Account } from "./agentStatementMath";
 import { useGlobalLedgerStatement } from "./useGlobalLedgerStatement";
 import { storedLegacyPins } from "./storedLegacyPins";
+import { agentsText } from "@/i18n/catalog/agents";
 
 type CatalogAccount = Account & { subType?: string | null; parentId?: number | null };
 export interface LedgerCompany {
@@ -123,7 +124,7 @@ function useSharedLedgerMutation() {
                 groupId: change.groupId,
               })
             : await apiSend<{ success: boolean }>("PUT", GROUPS_URL, change.change);
-      if (!result?.success) throw new Error("The shared selection was not confirmed by the server.");
+      if (!result?.success) throw new Error(agentsText("agents.theSharedSelectionWas"));
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [PINS_URL] });
@@ -208,14 +209,14 @@ function useSharedLedgerChanges(
   }
 
   async function updatePin(id: string, add: boolean, groupId: string | null = null) {
-    if (!parseGlobalLedgerAccountKey(id)) throw new Error("Invalid account.");
+    if (!parseGlobalLedgerAccountKey(id)) throw new Error(agentsText("agents.invalidAccount"));
     await mutation.mutateAsync({ kind: "pin", accountKey: id, pinned: add, groupId });
     forgetLegacyPin(id);
   }
 
   const importablePins = legacyPins.filter((id) => mutableCompanies.has(Number(id.split(":")[0])));
   async function importPreviousSelections() {
-    if (!canManage) throw new Error("You cannot change shared selections.");
+    if (!canManage) throw new Error(agentsText("agents.youCannotChangeShared"));
     // Publish previous private selections only after an explicit user action.
     // Already-shared keys are not re-added or moved into another group.
     for (const id of importablePins) {

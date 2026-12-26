@@ -9,6 +9,8 @@ import { ContainerDetailDialog } from "./ContainerDetailDialog";
 import { PostOffloadDialog } from "./PostOffloadDialog";
 import { BulkDeleteDialog, SingleDeleteDialog, ReverseOffloadDialog } from "./ContainerDialogs";
 import { useFactoryContainersState } from "./useFactoryContainersState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 function ViewModeButton({
   viewMode,
@@ -19,6 +21,7 @@ function ViewModeButton({
   showList: () => void;
   showSummary: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   return viewMode === "summary" ? (
     <Button
       variant="outline"
@@ -27,7 +30,7 @@ function ViewModeButton({
       data-testid="button-view-list"
       className="gap-2 rounded-lg border-border/80 bg-background/70 shadow-sm hover:border-blue-500/40 hover:bg-blue-500/5"
     >
-      <AlertCircle className="h-4 w-4" /> All Containers
+      <AlertCircle className="h-4 w-4" /> {t("factory-containers.allContainers")}
     </Button>
   ) : (
     <Button
@@ -37,12 +40,13 @@ function ViewModeButton({
       data-testid="button-view-summary"
       className="gap-2 rounded-lg border-border/80 bg-background/70 shadow-sm hover:border-blue-500/40 hover:bg-blue-500/5"
     >
-      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> Factory Containers
+      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> {t("factory-containers.factoryContainers")}
     </Button>
   );
 }
 
 export default function FactoryContainers() {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const {
     bulkDeleteOpen,
     containers,
@@ -100,8 +104,8 @@ export default function FactoryContainers() {
         />
         <div className="relative">
           <PageHeader
-            title="Factory Containers"
-            subtitle="Track incoming containers (separate from ERP containers)"
+            title={t("factory-containers.factoryContainers")}
+            subtitle={t("factory-containers.trackIncomingContainersSeparat")}
             backTarget="/factory/production-report"
             icon={
               <span className="flex size-11 items-center justify-center rounded-xl border border-violet-400/25 bg-blue-500/20 text-violet-600 shadow-sm dark:text-violet-300">
@@ -117,7 +121,7 @@ export default function FactoryContainers() {
                   data-testid="button-delete-selected"
                 >
                   <Trash2 className="me-2 h-4 w-4" />
-                  Delete Selected ({selectedIds.size})
+                  {tNode("factory-containers.deleteSelected", { size: selectedIds.size })}
                 </Button>
               )}
               <ViewModeButton
@@ -128,26 +132,18 @@ export default function FactoryContainers() {
                   setViewMode("summary");
                 }}
               />
-              {!recordChanges.isCreateOnly && (
-                <Button
-                  onClick={() => navigate("/factory/containers/new")}
-                  data-testid="button-add-factory-container"
-                  className="gap-2 rounded-lg bg-blue-600 text-white shadow-sm shadow-blue-700/20 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
-                >
-                  <Plus className="h-4 w-4" /> Add Container
-                </Button>
-              )}
+              {!recordChanges.isCreateOnly && <AddContainerButton navigate={navigate} />}
             </div>
           </PageHeader>
         </div>
       </section>
 
-      {isPending && <LoadingState title="Loading factory containers…" />}
+      {isPending && <LoadingState title={t("factory-containers.loadingFactoryContainers")} />}
       {isError && (
         <ErrorState
-          title="Could not load factory containers"
-          description={showContainers ? "Showing the last loaded factory containers." : error?.message}
-          actionLabel="Retry"
+          title={t("factory-containers.couldNotLoadFactory")}
+          description={showContainers ? t("factory-containers.showingTheLastLoaded") : error?.message}
+          actionLabel={t("factory-containers.retry")}
           onAction={() => void refetch()}
           actionPending={isFetching}
         />
@@ -186,7 +182,6 @@ export default function FactoryContainers() {
           onDelete={setPendingDeleteId}
           onPostOffload={setPostOffloadContainer}
           onReverseOffload={setReversingContainer}
-          onNavigateOffload={() => navigate("/factory/raw-stock")}
           columnControls={listColumnControls}
         />
       )}
@@ -228,5 +223,18 @@ export default function FactoryContainers() {
 
       <ReverseOffloadDialog container={reversingContainer} onClose={() => setReversingContainer(null)} />
     </div>
+  );
+}
+
+function AddContainerButton({ navigate }: { navigate: ReturnType<typeof useFactoryContainersState>["navigate"] }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <Button
+      onClick={() => navigate("/factory/containers/new")}
+      data-testid="button-add-factory-container"
+      className="gap-2 rounded-lg bg-blue-600 text-white shadow-sm shadow-blue-700/20 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
+    >
+      <Plus className="h-4 w-4" /> {t("factory-containers.addContainer")}
+    </Button>
   );
 }

@@ -1,9 +1,10 @@
+import { useAttendanceApproval } from "../factoryattendance/useAttendanceApproval";
 // Extracted from ./FactoryAttendance.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -32,10 +33,14 @@ import {
   canSkipAttendanceApproval,
 } from "../factoryattendance/attendanceEditPolicy";
 import type { AttendanceWhatsappSettings } from "./factoryAttendanceTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 // ── Per Worker View ────────────────────────────────────────────────────────────
 
 export function useFactoryAttendanceData() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   // View Only / Create Only roles read attendance but never save or bulk-mark it.
@@ -54,9 +59,8 @@ export function useFactoryAttendanceData() {
 
   // ── Daily attendance state ────────────────────────────────────
   const [selectedDate, setSelectedDate] = useState<string>(attendanceToday);
-  const [approvalOpen, setApprovalOpen] = useState(false);
-  const [approvalDates, setApprovalDates] = useState<string[]>([]);
-  const [pendingApprovalRecords, setPendingApprovalRecords] = useState<AttendanceBulkRecord[] | null>(null);
+  const { approvalDialog, pendingApprovalRecords, requestApproval, closeApproval } =
+    useAttendanceApproval<AttendanceBulkRecord>();
   // Shift is no longer user-selectable on this screen. Keep an empty value for existing save/export payloads.
   const shift = "";
 
@@ -81,7 +85,7 @@ export function useFactoryAttendanceData() {
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch(`/api/factory/attendance?date=${selectedDate}`, { credentials: "include" });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to fetch attendance");
+      if (!res.ok) throw new Error((await res.json()).message || t("factory-staff.failedToFetchAttendance"));
       return res.json();
     },
   });
@@ -107,7 +111,7 @@ export function useFactoryAttendanceData() {
 
   const sendWhatsappImageMutation = useMutation({
     mutationFn: async () => {
-      if (!attendanceReportRef.current) throw new Error("Attendance image is not ready");
+      if (!attendanceReportRef.current) throw new Error(t("factory-staff.attendanceImageIsNot"));
 
       const html2canvas = (await import("html2canvas")).default;
       const canvas = await html2canvas(attendanceReportRef.current, {
@@ -116,7 +120,7 @@ export function useFactoryAttendanceData() {
         logging: false,
       });
 
-      const title = `Attendance Report — ${selectedDate}`;
+      const title = t("factory-staff.attendanceReport2", { selectedDate: String(selectedDate) });
       const res = await factoryApiRequest("POST", "/api/factory/send-mix-batch-image-whatsapp", {
         imageBase64: canvas.toDataURL("image/png"),
         date: selectedDate,
@@ -128,26 +132,28 @@ export function useFactoryAttendanceData() {
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Attendance image sent to WhatsApp" });
+      toast({ title: t("factory-staff.attendanceImageSentTo") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to send WhatsApp image" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.failedToSendWhatsapp") }),
   });
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: (payload: { records: AttendanceBulkRecord[]; credentials?: AttendanceAdminCredentials }) =>
       apiRequest("POST", "/api/factory/attendance/bulk", {
         records: payload.records,
         ...payload.credentials,
       }),
-    onSuccess: () => {
-      setApprovalOpen(false);
-      setPendingApprovalRecords(null);
-      void queryClient.invalidateQueries({
+    invalidate: [
+      {
         queryKey: companyQueryKey("/api/factory/attendance", selectedCompany?.id, selectedDate),
-      });
-      toast({ title: "Attendance saved", description: `Saved for ${selectedDate}` });
+      },
+    ],
+    success: {
+      title: t("factory-staff.attendanceSaved"),
+      description: t("factory-staff.savedFor", { selectedDate: String(selectedDate) }),
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onSaved: closeApproval,
+    errorTitle: t("factory-staff.saveFailed"),
   });
 
   const handleSave = useCallback(() => {
@@ -163,13 +169,11 @@ export function useFactoryAttendanceData() {
       }));
     const priorDates = attendancePastDates(records.map((record) => record.attendanceDate));
     if (priorDates.length && !canEditPastWithoutPassword(priorDates)) {
-      setApprovalDates(priorDates);
-      setPendingApprovalRecords(records);
-      setApprovalOpen(true);
+      requestApproval(priorDates, records);
     } else {
       saveMutation.mutate({ records });
     }
-  }, [data, selectedDate, shift, attendanceMap, notesMap, saveMutation, canEditPastWithoutPassword]);
+  }, [data, selectedDate, shift, attendanceMap, notesMap, saveMutation, canEditPastWithoutPassword, requestApproval]);
 
   const approveAttendanceSave = (credentials: AttendanceAdminCredentials) => {
     if (pendingApprovalRecords) saveMutation.mutate({ records: pendingApprovalRecords, credentials });
@@ -202,8 +206,8 @@ export function useFactoryAttendanceData() {
     if (!rangeStart || !rangeEnd) return;
     if (rangeStart > rangeEnd) {
       toast({
-        title: "Invalid date range",
-        description: "The From date must be before or the same as the To date.",
+        title: t("factory-staff.invalidDateRange"),
+        description: t("factory-staff.theFromDateMust"),
         variant: "destructive",
       });
       return;
@@ -214,7 +218,7 @@ export function useFactoryAttendanceData() {
       const res = await fetch(`/api/factory/attendance/range?startDate=${rangeStart}&endDate=${rangeEnd}`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to fetch range data");
+      if (!res.ok) throw new Error(t("factory-staff.failedToFetchRange"));
       const { workers: rangeWorkers, attendance: rangeAttendance } = await res.json();
       const dates = generateDateRange(rangeStart, rangeEnd);
       if (mode === "excel") {
@@ -228,7 +232,7 @@ export function useFactoryAttendanceData() {
       }
     } catch (err) {
       toast({
-        title: mode === "print" ? "Print failed" : "Export failed",
+        title: mode === "print" ? t("factory-staff.printFailed") : t("factory-staff.exportFailed"),
         description: getErrorDetails(err).message,
         variant: "destructive",
       });
@@ -243,10 +247,9 @@ export function useFactoryAttendanceData() {
     printDocument(html, { onBlocked: () => toast(POPUP_BLOCKED_TOAST) });
   };
   return {
+    ...approvalDialog,
     attendanceFailed: attendanceFailed && !data,
     reloadAttendance,
-    approvalDates,
-    approvalOpen,
     approveAttendanceSave,
     attendanceMap,
     attendanceReportRef,
@@ -270,7 +273,6 @@ export function useFactoryAttendanceData() {
     saveMutation,
     selectedDate,
     sendWhatsappImageMutation,
-    setApprovalOpen,
     setNotes,
     setPrintDialog,
     setRangeEnd,

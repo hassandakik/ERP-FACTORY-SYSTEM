@@ -12,6 +12,7 @@ import { useAccountDisplayOrder } from "@/hooks/useAccountDisplayOrder";
 import type { InlineOrderActions } from "@/components/accounts/InlineOrderButtons";
 import { differenceNetProfitSection } from "./differenceNetProfitSection";
 import { todayStr, type NetProfitData } from "./NetProfitDetailsTypes";
+import { netprofitdetailsText } from "@/i18n/catalog/netprofitdetails";
 
 export function useNetProfitDetailsState(
   companyId: number | undefined,
@@ -34,8 +35,8 @@ export function useNetProfitDetailsState(
       await downloadFromUrl(url, { fileName });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: netprofitdetailsText("netprofitdetails.exportFailed"),
+        description: error instanceof Error ? error.message : netprofitdetailsText("netprofitdetails.pleaseTryAgain"),
         variant: "destructive",
       });
     }
@@ -131,6 +132,6 @@ function differenceNetProfitSnapshots(closing: NetProfitData, opening: NetProfit
     // The realized-profit tile always presents the month containing periodEnd,
     // independently of the balance-sheet custom From date.
     spPosProfit: closing.spPosProfit ?? 0,
-    netPositionLabel: "Net Position Change (selected period)",
+    netPositionLabel: netprofitdetailsText("netprofitdetails.netPositionChangeSelected"),
   };
 }

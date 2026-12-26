@@ -10,19 +10,26 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
-export default function FactoryAdvancesTab() {
-  const { selectedCompany } = useCompany();
-  const [subTab, setSubTab] = useState<"advances" | "repayments" | "deductions">("advances");
-
-  const { data: settings } = useQuery({
-    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+function useAdvancesTabSettings(companyId: number | undefined) {
+  return useQuery({
+    queryKey: companyQueryKey(API.factory.settings.path, companyId),
     queryFn: async () => {
       const r = await fetch(API.factory.settings.path);
       return r.ok ? r.json() : {};
     },
     staleTime: 60000,
-    enabled: Boolean(selectedCompany?.id),
+    enabled: Boolean(companyId),
   });
+}
+
+export default function FactoryAdvancesTab() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  const { selectedCompany } = useCompany();
+  const [subTab, setSubTab] = useState<"advances" | "repayments" | "deductions">("advances");
+
+  const { data: settings } = useAdvancesTabSettings(selectedCompany?.id);
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
@@ -50,28 +57,28 @@ export default function FactoryAdvancesTab() {
   }, [activeTab, subTab]);
 
   if (!activeTab) {
-    return <div className="p-4 text-sm text-muted-foreground">No Advances tabs are available for this user.</div>;
+    return <div className="p-4 text-sm text-muted-foreground">{t("factory-staff.noAdvancesTabsAre")}</div>;
   }
 
   return (
     <Tabs value={activeTab} onValueChange={(value) => setSubTab(value as "advances" | "repayments" | "deductions")}>
-      <TabsList className="mb-4" aria-label="Factory advances and deductions">
+      <TabsList className="mb-4" aria-label={t("factory-staff.factoryAdvancesAndDeductions")}>
         {showAdvances && (
           <TabsTrigger value="advances" data-testid="subtab-advances">
             <Banknote className="h-4 w-4 me-2" />
-            Advances
+            {t("factory-staff.advances")}
           </TabsTrigger>
         )}
         {showRepayments && (
           <TabsTrigger value="repayments" data-testid="subtab-repayments">
             <RotateCcw className="h-4 w-4 me-2" />
-            Repayments
+            {t("factory-staff.repayments")}
           </TabsTrigger>
         )}
         {showDeductions && (
           <TabsTrigger value="deductions" data-testid="subtab-deductions">
             <Scissors className="h-4 w-4 me-2" />
-            Deductions
+            {t("factory-staff.deductions")}
           </TabsTrigger>
         )}
       </TabsList>

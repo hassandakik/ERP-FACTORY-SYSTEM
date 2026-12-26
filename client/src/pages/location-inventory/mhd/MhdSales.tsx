@@ -5,6 +5,8 @@ import { createContext, useContext, useState, useRef, useEffect } from "react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { MhdMatches, MhdPerformance } from "@shared/mhdInventory";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryText, locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export type Comparison = {
   companies: { id: number; name: string }[];
@@ -50,20 +52,21 @@ function Metrics({ m }: { m: MhdPerformance }) {
   );
 }
 function Panel({ view, id, name }: { view: Comparison; id: number; name: string }) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   const d = details(view, id);
   return (
     <>
       <strong>{name}</strong>
-      <p className="text-muted-foreground">{view.label} · USD per unit</p>
+      <p className="text-muted-foreground">{tNode("location-inventory.usdPerUnit", { label: view.label })}</p>
       <div className="overflow-auto max-h-[45vh] my-2">
         <MobileCardsTable mobileLayout="scroll" className="w-full text-end tabular-nums [&_td]:p-1 [&_th]:p-1">
           <thead>
             <tr>
-              <th className="text-start">Company</th>
-              <th>Avg low</th>
-              <th>Avg high</th>
-              <th>Sold</th>
-              <th>Stock</th>
+              <th className="text-start">{t("location-inventory.company")}</th>
+              <th>{t("location-inventory.avgLow")}</th>
+              <th>{t("location-inventory.avgHigh")}</th>
+              <th>{t("location-inventory.sold")}</th>
+              <th>{t("location-inventory.stock")}</th>
             </tr>
           </thead>
           <tbody>
@@ -73,7 +76,9 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
                 {r.metrics ? (
                   <Metrics m={r.metrics} />
                 ) : (
-                  <td colSpan={4}>{r.conflict ? "Conflicting codes" : "No match"}</td>
+                  <td colSpan={4}>
+                    {r.conflict ? t("location-inventory.conflictingCodes") : t("location-inventory.noMatch")}
+                  </td>
                 )}
               </tr>
             ))}
@@ -81,7 +86,9 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
           {d.sold !== null && (
             <tfoot>
               <tr className="border-t font-semibold">
-                <td className="text-start">{d.partial ? "Matched" : "Total"}</td>
+                <td className="text-start">
+                  {d.partial ? t("location-inventory.matched") : t("location-inventory.total")}
+                </td>
                 <td />
                 <td />
                 <td>{formatQuantity(d.sold)}</td>
@@ -93,11 +100,16 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
       </div>
       {d.sold !== null && d.daily !== null && (
         <p>
-          {formatQuantity(d.daily)} sold/day ·{" "}
-          {d.daily > 0 ? Math.max(0, d.stock / d.daily).toFixed(1) + " days of stock" : "No positive net sales"}
+          {tNode("location-inventory.soldDay", {
+            daily: formatQuantity(d.daily),
+            value:
+              d.daily > 0
+                ? t("location-inventory.stockDaysLeft", { days: Math.max(0, d.stock / d.daily).toFixed(1) })
+                : t("location-inventory.noPositiveNetSales"),
+          })}
         </p>
       )}
-      <p className="text-muted-foreground">Lows and highs averaged across selling locations. Sold includes returns.</p>
+      <p className="text-muted-foreground">{t("location-inventory.lowsAndHighsAveraged")}</p>
     </>
   );
 }
@@ -146,7 +158,7 @@ export function MhdName({ id, name }: { id: number; name: string }) {
         </span>
       </PopoverAnchor>
       <PopoverContent
-        aria-label={name + " sales"}
+        aria-label={locationInventoryText("location-inventory.nameSales", { name })}
         className="w-[96vw] sm:w-[460px] max-w-[96vw] p-3 text-xs"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
@@ -161,14 +173,16 @@ export function MhdName({ id, name }: { id: number; name: string }) {
 }
 
 export function SoldHeader() {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const view = useContext(MhdSales);
   return view ? (
     <th className="px-3 text-end whitespace-nowrap" title={view.label}>
-      Sold
+      {t("location-inventory.sold")}
     </th>
   ) : null;
 }
 export function SoldCell({ id }: { id?: number }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const view = useContext(MhdSales);
   if (!view) return null;
   if (!id) return <td />;
@@ -184,7 +198,10 @@ export function SoldCell({ id }: { id?: number }) {
   }
   const d = { sold: matched ? sold : null, partial: matched < view.companies.length };
   return (
-    <td className="text-end px-3 font-semibold tabular-nums" title={d.partial ? "Matched companies only" : view.label}>
+    <td
+      className="text-end px-3 font-semibold tabular-nums"
+      title={d.partial ? t("location-inventory.matchedCompaniesOnly") : view.label}
+    >
       {d.sold === null ? "—" : formatQuantity(d.sold) + (d.partial ? "*" : "")}
     </td>
   );

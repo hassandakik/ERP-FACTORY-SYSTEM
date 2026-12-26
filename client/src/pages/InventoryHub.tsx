@@ -9,16 +9,40 @@ import StockOTW from "@/pages/stockotw/StockOTW";
 import Containers from "@/pages/containers-page/ContainersPage";
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog, locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 const TABS = [
-  { value: "by-location", label: "By Location", icon: MapPin, featureKey: "location_inventory" as const },
-  { value: "on-the-way", label: "On The Way", icon: Ship, featureKey: "stock_otw" as const },
-  { value: "containers", label: "Containers", icon: Package, featureKey: "containers" as const },
+  {
+    value: "by-location",
+    get label() {
+      return locationInventoryText("location-inventory.byLocation");
+    },
+    icon: MapPin,
+    featureKey: "location_inventory" as const,
+  },
+  {
+    value: "on-the-way",
+    get label() {
+      return locationInventoryText("location-inventory.onTheWay");
+    },
+    icon: Ship,
+    featureKey: "stock_otw" as const,
+  },
+  {
+    value: "containers",
+    get label() {
+      return locationInventoryText("location-inventory.containers");
+    },
+    icon: Package,
+    featureKey: "containers" as const,
+  },
 ] as const;
 
 const TAB_VALUES = TABS.map((tab) => tab.value);
 
 export default function InventoryHub({ access }: { access?: ErpFeatureAccess }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const { selectedCompany } = useCompany();
   const visibleTabs = TABS.filter(
     (tab) =>
@@ -50,7 +74,7 @@ export default function InventoryHub({ access }: { access?: ErpFeatureAccess }) 
 
   return (
     <Tabs value={activeTab} onValueChange={(value) => setTab(value as (typeof TAB_VALUES)[number])} className="min-w-0">
-      <TabsList className="mb-5" aria-label="Inventory sections">
+      <TabsList className="mb-5" aria-label={t("location-inventory.inventorySections")}>
         {visibleTabs.map(({ value, label, icon: Icon }) => (
           <TabsTrigger key={value} value={value} data-testid={`tab-${value}`}>
             <Icon className="h-4 w-4 shrink-0" />
@@ -59,13 +83,13 @@ export default function InventoryHub({ access }: { access?: ErpFeatureAccess }) 
         ))}
       </TabsList>
       {showStockShortcut && (
-        <nav aria-label="Related inventory tools" className="mb-3 flex justify-end">
+        <nav aria-label={t("location-inventory.relatedInventoryTools")} className="mb-3 flex justify-end">
           <Link
             href={stockHref}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
             data-testid="link-inventory-stock-hub"
           >
-            Open Stock workspace <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            {t("location-inventory.openStockWorkspace")} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </nav>
       )}

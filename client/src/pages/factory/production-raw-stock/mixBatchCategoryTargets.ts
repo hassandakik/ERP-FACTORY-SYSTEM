@@ -1,3 +1,4 @@
+import { factoryRawText } from "@/i18n/catalog/factory-raw";
 /**
  * Non-financial presentation only. Batch costs are the saved historical source
  * values. Never reprice sources from current raw materials or touch the ledger.
@@ -94,7 +95,11 @@ export function buildMixBatchCategoryReport(
     // Fixed Production Planner's "cat:uncategorized" pool instead.
     const isUncategorizedSupplier = cat === null && s.sourceBatchId == null && s.supplierId != null;
     const id = cat !== null ? `cat:${cat}` : isUncategorizedSupplier ? "cat:uncategorized" : "unmapped";
-    const name = knownName ?? (isUncategorizedSupplier ? "Uncategorized" : "Existing Batch / Unmapped");
+    const name =
+      knownName ??
+      (isUncategorizedSupplier
+        ? factoryRawText("factory-raw.uncategorized")
+        : factoryRawText("factory-raw.existingBatchUnmapped"));
     const row = grouped.get(id) ?? { id, name, weightKg: 0, totalCost: 0 };
     row.weightKg += num(s.weightKg);
     row.totalCost += num(s.totalCost);
@@ -103,7 +108,12 @@ export function buildMixBatchCategoryReport(
   if (allocations !== null) {
     const uncategorizedTarget = mixBatchCategoryTargetKg("uncategorized", selectedTons, allocations, suppliers);
     if (uncategorizedTarget !== null && uncategorizedTarget > 0 && !grouped.has("cat:uncategorized")) {
-      grouped.set("cat:uncategorized", { id: "cat:uncategorized", name: "Uncategorized", weightKg: 0, totalCost: 0 });
+      grouped.set("cat:uncategorized", {
+        id: "cat:uncategorized",
+        name: factoryRawText("factory-raw.uncategorized"),
+        weightKg: 0,
+        totalCost: 0,
+      });
     }
     for (const cat of categories) {
       const target = mixBatchCategoryTargetKg(cat.id, selectedTons, allocations, suppliers);

@@ -15,7 +15,8 @@
   "edit-supplier.supplierDetails": "تفاصيل المورد",
   "edit-supplier.supplierNotFound": "لم يتم العثور على المورد",
   "edit-supplier.supplierUpdated": "تم تحديث المورد \"{legalName}\" بنجاح",
+  "edit-supplier.updated": "تم التحديث",
   "edit-supplier.updateFailed": "فشل التحديث",
   "edit-supplier.updateSupplier": "حدّث معلومات المورد أدناه",
-  "edit-supplier.updated": "تم التحديث"
+  "edit-supplier.updateSupplierInformationAnd": "تحديث بيانات المورد والرصيد الافتتاحي"
 }

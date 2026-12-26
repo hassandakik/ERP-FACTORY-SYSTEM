@@ -1,7 +1,8 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { ActionsTableHead } from "@/pages/factory/shared/ActionsTableHead";
+import { useSaveAction } from "@/hooks/use-save-action";
+import type { DataTableColumn } from "@/components/ui/data-table";
+
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
@@ -10,12 +11,22 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Loader2, Plus, Trash2, TrendingUp } from "lucide-react";
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { canEditExchangeRates } from "@/lib/exchangeRateEditors";
 import { confirmAction } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog, settingsPreferencesText } from "@/i18n/catalog/settings-preferences";
+
+type FxRatesRow = {
+  id: number;
+  currencyCode: string;
+  rateToUsd: string;
+  effectiveDate: string;
+};
 
 /** A saved or removed rate can post or replace wallet revaluation journals. */
 function invalidateFxRateDependents() {
@@ -39,7 +50,35 @@ function invalidateFxRateDependents() {
   });
 }
 
+const CURRENCY_TO_LAST_UPDATED_COLUMNS: DataTableColumn<FxRatesRow>[] = [
+  {
+    id: "currency",
+    get header() {
+      return settingsPreferencesText("settings-preferences.currency");
+    },
+    className: "font-mono font-semibold",
+    cell: (r) => r.currencyCode,
+  },
+  {
+    id: "rateToUsd",
+    get header() {
+      return settingsPreferencesText("settings-preferences.rateToUsd");
+    },
+    className: "font-mono",
+    cell: (r) => parseFloat(r.rateToUsd).toFixed(4),
+  },
+  {
+    id: "lastUpdated",
+    get header() {
+      return settingsPreferencesText("settings-preferences.lastUpdated");
+    },
+    className: "text-muted-foreground text-sm",
+    cell: (r) => r.effectiveDate,
+  },
+];
+
 export function FxRatesCard() {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const { toast } = useToast();
   const [newCurrency, setNewCurrency] = useState("");
   const [newRate, setNewRate] = useState("");
@@ -56,57 +95,57 @@ export function FxRatesCard() {
     queryKey: ["/api/factory/fx-rates"],
   });
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async ({ currencyCode, rateToUsd }: { currencyCode: string; rateToUsd: string }) => {
       const res = await apiRequest("POST", "/api/factory/fx-rates", { currencyCode, rateToUsd });
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: "Rate saved" });
+    success: t("settings-preferences.rateSaved"),
+    onSaved: () => {
       invalidateFxRateDependents();
       setNewCurrency("");
       setNewRate("");
     },
-    onError: saveErrorToast(toast, { title: "Failed to save rate" }),
+    errorTitle: t("settings-preferences.failedToSaveRate"),
   });
 
   // Records today's external market rate (server-fetched, audited). Lookups only
   // suggest a fetched rate; it is used as a confirmed rate once it is saved here.
-  const saveFetchedMutation = useMutation({
+  const saveFetchedMutation = useSaveAction({
     mutationFn: async (currencyCode: string) => {
       const res = await apiRequest("POST", "/api/factory/fx-rates/fetched", { currencyCode });
       return res.json() as Promise<{ created: boolean }>;
     },
-    onSuccess: (data) => {
-      toast({ title: data.created ? "Market rate saved" : "A market rate is already saved for today" });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
-    },
-    onError: saveErrorToast(toast, { title: "Failed to save market rate" }),
+    invalidate: [["/api/factory/fx-rates"]],
+    success: (data) =>
+      data.created ? t("settings-preferences.marketRateSaved") : t("settings-preferences.aMarketRateIs"),
+    errorTitle: t("settings-preferences.failedToSaveMarket"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (rateId: number) => {
       const res = await apiRequest("DELETE", `/api/factory/fx-rates/row/${rateId}`);
       return res.json() as Promise<{ id: number; archived: boolean }>;
     },
-    onSuccess: (data) => {
-      toast({
-        title: "Rate removed from settings",
-        description: data.archived
-          ? "This rate was used by documents, so its historical record was archived. New transactions will not use it."
-          : "Unused rate deleted.",
-      });
+    success: (data) => ({
+      title: t("settings-preferences.rateRemovedFromSettings"),
+      description: data.archived
+        ? t("settings-preferences.thisRateWasUsed")
+        : t("settings-preferences.unusedRateDeleted"),
+    }),
+    onSaved: () => {
       invalidateFxRateDependents();
     },
-    onError: saveErrorToast(toast, { title: "Failed to remove rate" }),
+    errorTitle: t("settings-preferences.failedToRemoveRate"),
   });
 
   const handleAdd = () => {
     const cc = newCurrency.trim().toUpperCase();
     const rate = parseFloat(newRate);
     if (!cc || cc.length < 2 || cc.length > 6)
-      return toast({ title: "Enter a valid currency code (2–6 letters)", variant: "destructive" });
-    if (isNaN(rate) || rate <= 0) return toast({ title: "Enter a positive rate", variant: "destructive" });
+      return toast({ title: t("settings-preferences.enterAValidCurrency"), variant: "destructive" });
+    if (isNaN(rate) || rate <= 0)
+      return toast({ title: t("settings-preferences.enterAPositiveRate"), variant: "destructive" });
     saveMutation.mutate({ currencyCode: cc, rateToUsd: newRate });
   };
 
@@ -115,80 +154,76 @@ export function FxRatesCard() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <TrendingUp className="h-5 w-5 text-muted-foreground" />
-          FX Rates
+          {t("settings-preferences.fxRates")}
         </CardTitle>
-        <CardDescription>
-          Set the exchange rates used to convert foreign-currency supplier balances to USD in Net Position and on
-          supplier cards. For example: EUR = 1.18 means 1 EUR = 1.18 USD.
-        </CardDescription>
+        <CardDescription>{t("settings-preferences.setTheExchangeRates")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {isLoading ? (
           <LoadingState />
         ) : isError && rates.length === 0 ? (
-          <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+          <ErrorState onAction={() => void refetch()} actionLabel={t("settings-preferences.tryAgain")} />
         ) : rates.length === 0 ? (
-          <EmptyState title="No rates configured yet. Add one below." />
+          <EmptyState title={t("settings-preferences.noRatesConfiguredYet")} />
         ) : (
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Currency</TableHead>
-                <TableHead>Rate to USD</TableHead>
-                <TableHead>Last Updated</TableHead>
-                <ActionsTableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rates.map((r) => (
-                <TableRow key={r.id} data-testid={`row-fxrate-${r.id}`}>
-                  <TableCell className="font-mono font-semibold">{r.currencyCode}</TableCell>
-                  <TableCell className="font-mono">{parseFloat(r.rateToUsd).toFixed(4)}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm">{r.effectiveDate}</TableCell>
-                  <TableCell>
-                    {canEdit && (
+          <DataTable
+            columns={[
+              ...CURRENCY_TO_LAST_UPDATED_COLUMNS,
+              {
+                id: "actions",
+                header: "",
+                label: t("settings-preferences.actions"),
+                phone: "actions",
+                cell: (r) => {
+                  return (
+                    canEdit && (
                       <Button
                         size="icon"
                         variant="ghost"
                         onClick={voidAsync(async () => {
                           const confirmed = await confirmAction({
-                            title: "Remove this exchange rate?",
+                            title: t("settings-preferences.removeThisExchangeRate"),
                             details: [
-                              { label: "Currency", value: r.currencyCode },
-                              { label: "Rate to USD", value: parseFloat(r.rateToUsd).toFixed(4) },
-                              { label: "Effective date", value: r.effectiveDate },
+                              { label: t("settings-preferences.currency"), value: r.currencyCode },
+                              { label: t("settings-preferences.rateToUsd"), value: parseFloat(r.rateToUsd).toFixed(4) },
+                              { label: t("settings-preferences.effectiveDate"), value: r.effectiveDate },
                             ],
-                            description:
-                              "Historical document rates will be preserved, but new FX calculations may use a different rate.",
-                            confirmText: "Remove",
+                            description: t("settings-preferences.historicalDocumentRatesWill"),
+                            confirmText: t("settings-preferences.remove"),
                             tone: "destructive",
                           });
                           if (confirmed) deleteMutation.mutate(r.id);
                         })}
                         disabled={deleteMutation.isPending}
-                        aria-label={`Remove ${r.currencyCode} rate dated ${r.effectiveDate}`}
+                        aria-label={t("settings-preferences.removeRateDated", {
+                          currencyCode: String(r.currencyCode),
+                          effectiveDate: String(r.effectiveDate),
+                        })}
                         data-testid={`button-delete-fxrate-${r.id}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                    )
+                  );
+                },
+              },
+            ]}
+            rows={rates}
+            rowKey={(r) => r.id}
+            rowProps={(r) => ({ "data-testid": `row-fxrate-${r.id}` })}
+          />
         )}
         {canEdit && (
           <div className="flex items-center gap-2 flex-wrap">
             <Input
-              placeholder="Currency (e.g. EUR)"
+              placeholder={t("settings-preferences.currencyEGEur")}
               value={newCurrency}
               onChange={(e) => setNewCurrency(e.target.value.toUpperCase())}
               className="w-36"
               data-testid="input-fxrate-currency"
             />
             <NumericInput
-              placeholder="Rate to USD (e.g. 1.18)"
+              placeholder={t("settings-preferences.rateToUsdE")}
               value={newRate}
               onChange={(e) => setNewRate(e.target.value)}
               className="w-48"
@@ -202,21 +237,21 @@ export function FxRatesCard() {
               ) : (
                 <Plus className="h-4 w-4 me-2" />
               )}
-              Add / Update Rate
+              {t("settings-preferences.addUpdateRate")}
             </Button>
             <Button
               variant="outline"
               onClick={() => {
                 const cc = newCurrency.trim().toUpperCase();
                 if (!/^[A-Z]{3}$/.test(cc))
-                  return toast({ title: "Enter a valid currency code (2–6 letters)", variant: "destructive" });
+                  return toast({ title: t("settings-preferences.enterAValidCurrency"), variant: "destructive" });
                 saveFetchedMutation.mutate(cc);
               }}
               disabled={saveFetchedMutation.isPending}
               data-testid="button-save-fetched-fxrate"
             >
               {saveFetchedMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
-              Save today's market rate
+              {t("settings-preferences.saveTodaySMarket")}
             </Button>
           </div>
         )}

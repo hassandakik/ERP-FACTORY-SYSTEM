@@ -1,5 +1,5 @@
-// Extracted from ./PropertiesQuickCutoverReview.tsx: presentational review sections.
 import { ErrorText } from "@/components/error-help/ErrorText";
+// Extracted from ./PropertiesQuickCutoverReview.tsx: presentational review sections.
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +14,23 @@ import {
   type Draft,
   type Supplier,
 } from "./propertiesQuickCutoverModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
+
+/** Saves the evidence of the review as a file. */
+function DownloadReviewEvidenceButton({ baseline }: { baseline: Baseline }) {
+  const { t } = useModuleTranslation(poimportCatalog);
+  return (
+    <Button
+      variant="outline"
+      type="button"
+      size="sm"
+      onClick={() => saveJson("properties-compact-review-evidence.json", baseline)}
+    >
+      {t("poimport.downloadReviewEvidence")}
+    </Button>
+  );
+}
 
 export function QuickCutoverEvidenceDetails({
   baseline,
@@ -26,57 +43,60 @@ export function QuickCutoverEvidenceDetails({
   suppliers: Supplier[];
   name: (id: number) => string;
 }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   return (
     <>
       <details className="rounded border p-2">
         <summary className="cursor-pointer text-sm font-medium">
-          Supplier decisions and original credit pairs ({suppliers.length} suppliers)
+          {tNode("poimport.supplierDecisionsAndOriginal", { count: suppliers.length })}
         </summary>
         <div className="max-h-64 overflow-auto text-sm">
           {suppliers.map((s) => (
             <p key={s.sourceSupplierId}>
-              {s.sourceName} #{s.sourceSupplierId} · {s.signedClosing ?? "Unresolved"} ·{" "}
-              {s.proposedAction === "create" ? "Create separately" : "Hold"} {s.identityReviewReasons.join("; ")}{" "}
-              {s.financialHolds.join("; ")}
+              {s.sourceName} #{s.sourceSupplierId} · {s.signedClosing ?? t("poimport.unresolved")} ·{" "}
+              {s.proposedAction === "create" ? t("poimport.createSeparately") : t("poimport.hold")}{" "}
+              {s.identityReviewReasons.join("; ")} {s.financialHolds.join("; ")}
             </p>
           ))}
           {data.phase2Review.creditReview.map((r) => {
             const b = data.creditBalances.find((x) => x.companyId === r.companyId);
             return (
               <p key={r.companyId}>
-                {name(r.companyId)}: child #{r.childCreditAccountId ?? "—"} ({b?.childBalance ?? "—"}) ↔ former parent #
-                {r.originalParentReceivableAccountId ?? "—"} ({b?.parentBalance ?? "—"}) {r.heldReasons.join("; ")}
+                {tNode("poimport.childFormerParent", {
+                  name: name(r.companyId),
+                  childCreditAccountId: r.childCreditAccountId ?? "—",
+                  childBalance: b?.childBalance ?? "—",
+                  originalParentReceivableAccountId: r.originalParentReceivableAccountId ?? "—",
+                  parentBalance: b?.parentBalance ?? "—",
+                  heldReasons: r.heldReasons.join("; "),
+                })}
               </p>
             );
           })}
         </div>
-        <Button
-          variant="outline"
-          type="button"
-          size="sm"
-          onClick={() => saveJson("properties-compact-review-evidence.json", baseline)}
-        >
-          Download review evidence
-        </Button>
+        <DownloadReviewEvidenceButton baseline={baseline} />
       </details>
       <details className="rounded border p-2">
         <summary className="cursor-pointer text-sm font-medium">
-          OTW costs and original journal matches ({data.containers.length} containers)
+          {tNode("poimport.otwCostsAndOriginal", { count: data.containers.length })}
         </summary>
         <div className="max-h-64 overflow-auto text-sm">
           {data.containers.map((c) => {
             const p = data.phase2Review.parentReview.find((r) => r.containerId === c.containerId);
             return (
               <p key={c.containerId}>
-                {c.containerNumber} · {name(c.companyId)} · USD {c.cost ?? "Unresolved"}{" "}
-                {p ? "· Parent journal #" + (p.parentVoucherId ?? "unresolved") : ""} {p?.heldReasons.join("; ")}
+                {tNode("poimport.usd", {
+                  containerNumber: c.containerNumber,
+                  name: name(c.companyId),
+                  cost: c.cost ?? t("poimport.unresolved"),
+                  value: p ? "· Parent journal #" + (p.parentVoucherId ?? "unresolved") : "",
+                  heldReasons: p?.heldReasons.join("; "),
+                })}
               </p>
             );
           })}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Use detailed review for the complete underlying accounting export.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("poimport.useDetailedReviewFor")}</p>
       </details>
     </>
   );
@@ -99,11 +119,12 @@ export function QuickCutoverExceptions({
   edit: (patch: Partial<Draft>) => void;
   setExtra: Dispatch<SetStateAction<string[]>>;
 }) {
+  const { t } = useModuleTranslation(poimportCatalog);
   return (
     <div className="space-y-2">
-      <h4 className="font-medium text-sm">Exceptions only</h4>
+      <h4 className="font-medium text-sm">{t("poimport.exceptionsOnly")}</h4>
       {!visibleExceptions.length && (
-        <p className="text-sm text-muted-foreground">No manual parent-journal exception currently identified.</p>
+        <p className="text-sm text-muted-foreground">{t("poimport.noManualParentJournal")}</p>
       )}
       {visibleExceptions.map((c) => (
         <QuickCutoverExceptionCard
@@ -117,7 +138,7 @@ export function QuickCutoverExceptions({
         />
       ))}
       <label className="text-sm">
-        Add another parent-journal exception
+        {t("poimport.addAnotherParentJournal")}
         <select
           value=""
           className="ms-2 max-w-full rounded border bg-background p-2"
@@ -126,7 +147,7 @@ export function QuickCutoverExceptions({
             if (e.target.value) setExtra((old) => [...new Set([...old, e.target.value])]);
           }}
         >
-          <option value="">Choose container (optional)</option>
+          <option value="">{t("poimport.chooseContainerOptional")}</option>
           {exceptionCandidates
             .filter((c) => !visibleExceptions.some((v) => v.containerId === c.containerId))
             .map((c) => (
@@ -141,29 +162,35 @@ export function QuickCutoverExceptions({
 }
 
 export function QuickCutoverPreviewSummary({ v, clear }: { v: CompactPreview; clear: boolean }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   return (
     <div className="space-y-2 rounded border p-3 text-sm">
       <p className="font-medium">
-        {clear ? "All non-provisioning review checks passed." : "Review holds require attention."}
+        {clear ? t("poimport.allNonProvisioningReview") : t("poimport.reviewHoldsRequireAttention")}
       </p>
       <p>
-        {v.containerIds.length} containers · {v.supplierCount} supplier identities to transfer · signed supplier total
-        USD {v.signedSupplierTotal}.
+        {tNode("poimport.containersSupplierIdentitiesTo", {
+          count: v.containerIds.length,
+          supplierCount: v.supplierCount,
+          signedSupplierTotal: v.signedSupplierTotal,
+        })}
       </p>
       <p>
-        Proposed dedicated setup: {v.plannedSetup.ledgers} trading ledgers, {v.plannedSetup.suppliers} partner
-        suppliers, {v.plannedSetup.relationships} relationships; separate new parent-credit and clearing pairs are
-        created during the authorized transaction.
+        {tNode("poimport.proposedDedicatedSetupTrading", {
+          ledgers: v.plannedSetup.ledgers,
+          suppliers: v.plannedSetup.suppliers,
+          relationships: v.plannedSetup.relationships,
+        })}
       </p>
       {!!v.retainedPartnerSuppliers.length && (
         <p>
-          Confirmed retained supplier identities:{" "}
+          {t("poimport.confirmedRetainedSupplierIdent")}{" "}
           {v.retainedPartnerSuppliers.map((r) => "#" + r.sourceSupplierId).join(", ")}
         </p>
       )}
       {!!v.heldSupplierIds.length && (
         <ErrorText role="alert" className="text-destructive">
-          Held supplier IDs: {v.heldSupplierIds.join(", ")}
+          {tNode("poimport.heldSupplierIds", { heldSupplierIds: v.heldSupplierIds.join(", ") })}
         </ErrorText>
       )}
       {[...v.groupHolds, ...v.parentHolds].map((h, i) => (
@@ -177,7 +204,7 @@ export function QuickCutoverPreviewSummary({ v, clear }: { v: CompactPreview; cl
         </p>
       ))}
       <details>
-        <summary className="cursor-pointer">Exact reviewed account pairs</summary>
+        <summary className="cursor-pointer">{t("poimport.exactReviewedAccountPairs")}</summary>
         {v.pairRows.map((r) => (
           <p key={r.companyId}>
             {r.companyName}: #{r.oldCreditAccountId ?? "—"} ({r.oldCreditBalance ?? "—"}) ↔ #
@@ -191,7 +218,7 @@ export function QuickCutoverPreviewSummary({ v, clear }: { v: CompactPreview; cl
         size="sm"
         onClick={() => saveJson("properties-quick-review-plan.json", v)}
       >
-        Download review summary
+        {t("poimport.downloadReviewSummary")}
       </Button>
     </div>
   );
@@ -212,12 +239,17 @@ function QuickCutoverExceptionCard({
   edit: (patch: Partial<Draft>) => void;
   setExtra: Dispatch<SetStateAction<string[]>>;
 }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const key = keyFor(c),
     p = draft.proofs[key] ?? emptyProof;
   return (
     <div className="rounded border p-3 space-y-2">
       <p className="text-sm font-medium">
-        {c.containerNumber} · {name(c.companyId)} · PO #{c.poIds.join(", ")}
+        {tNode("poimport.po", {
+          containerNumber: c.containerNumber,
+          name: name(c.companyId),
+          poIds: c.poIds.join(", "),
+        })}
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {proofFields.map((f) => (
@@ -245,7 +277,7 @@ function QuickCutoverExceptionCard({
           setExtra((old) => old.filter((x) => x !== key));
         }}
       >
-        Clear exception
+        {t("poimport.clearException")}
       </Button>
     </div>
   );

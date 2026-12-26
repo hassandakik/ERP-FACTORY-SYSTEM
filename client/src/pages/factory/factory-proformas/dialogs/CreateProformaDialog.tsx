@@ -10,6 +10,8 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type FactoryProformasModel = ReturnType<typeof useFactoryProformasModel>;
 
@@ -26,16 +28,17 @@ export function CreateProformaDialog({
   createProformaMutation: FactoryProformasModel["createProformaMutation"];
   handleCreateProforma: FactoryProformasModel["handleCreateProforma"];
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const form = useFormDialogForm(createSchema, { name: "", destination: "" });
   return (
     <FormDialog
       open={isCreateOpen}
       onOpenChange={setIsCreateOpen}
       form={form}
-      title="Create New Proforma"
+      title={t("factory-sales.createNewProforma")}
       onSubmit={(values) => handleCreateProforma(values)}
       pending={createProformaMutation.isPending}
-      submitLabel="Create Proforma"
+      submitLabel={t("factory-sales.createProforma")}
       otherErrors="caller"
       contentClassName="max-w-md"
       submitTestId="button-confirm-create"
@@ -44,18 +47,18 @@ export function CreateProformaDialog({
       <FormTextField
         control={form.control}
         name="name"
-        label="Proforma Name"
+        label={t("factory-sales.proformaName")}
         required
         testId="input-proforma-name"
-        inputProps={{ placeholder: "e.g. Summer 2024 Pricing" }}
+        inputProps={{ placeholder: t("factory-sales.eGSummer2024") }}
       />
       <FormTextField
         control={form.control}
         name="destination"
-        label="Destination"
+        label={t("factory-sales.destination2")}
         required
         testId="input-proforma-destination"
-        inputProps={{ placeholder: "e.g. L'SHI, MALI, KINSHASA", list: "factory-proforma-destinations" }}
+        inputProps={{ placeholder: t("factory-sales.eGLShi"), list: "factory-proforma-destinations" }}
       />
       <datalist id="factory-proforma-destinations">
         <option value="L'SHI" />

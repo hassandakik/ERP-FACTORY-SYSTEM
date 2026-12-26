@@ -52,7 +52,7 @@ export function PropertiesWhatsAppStatement({
   } = statementState;
   const busy = settingsLoading || saveMutation.isPending || sendMutation.isPending;
   const recipient = chats.find((chat) => chat.id === draft.chatId);
-  const recipientLabel = recipient?.name || draft.chatId || "No recipient selected";
+  const recipientLabel = recipient?.name || draft.chatId || t("accounts.noRecipientSelected");
   const setField = <K extends keyof PropertiesWaSettings>(key: K, value: PropertiesWaSettings[K]) =>
     setDraft((prev) => ({ ...prev, [key]: value }));
 

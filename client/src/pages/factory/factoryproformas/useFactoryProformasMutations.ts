@@ -1,9 +1,12 @@
+import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryProformasDataModel } from "./useFactoryProformasDataModel";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryProformasMutations({
   customerId,
@@ -45,12 +48,13 @@ export function useFactoryProformasMutations({
   | "setTransferTargetCustomerId"
   | "toast"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const toggleActiveMutation = useRecordChangeMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
       return await modeApiRequest("PUT", `/api/factory/customer-proformas/${id}`, { isActive });
     },
     onSuccess: (_, vars) => {
-      toast({ title: vars.isActive ? "Proforma activated" : "Proforma deactivated" });
+      toast({ title: vars.isActive ? t("factory-sales.proformaActivated") : t("factory-sales.proformaDeactivated") });
       void invalidateCustomerProformas();
     },
     onError: (error: Error) => {
@@ -58,10 +62,8 @@ export function useFactoryProformasMutations({
       const msg = error.message || "";
       const isStockError = msg.includes("insufficient") || msg.includes("free stock") || msg.includes("needs");
       toast({
-        title: isStockError ? "Cannot activate — insufficient stock" : "Error",
-        description: isStockError
-          ? "One or more articles don't have enough available stock to fulfil this proforma."
-          : msg.slice(0, 200),
+        title: isStockError ? t("factory-sales.cannotActivateInsufficientStoc") : t("factory-sales.error"),
+        description: isStockError ? t("factory-sales.oneOrMoreArticles") : msg.slice(0, 200),
         variant: "destructive",
       });
     },
@@ -72,10 +74,10 @@ export function useFactoryProformasMutations({
       return await modeApiRequest("DELETE", `/api/factory/customer-proformas/${id}`);
     },
     onSuccess: () => {
-      toast({ title: "Deleted", description: "Proforma deleted" });
+      toast({ title: t("factory-sales.deleted"), description: t("factory-sales.proformaDeleted") });
       void invalidateCustomerProformas();
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.deleteFailed") }),
   });
 
   // Header-only update: linking an older proforma must never save/reprice its lines.
@@ -87,13 +89,13 @@ export function useFactoryProformasMutations({
     onSuccess: () => {
       void invalidateCustomerProformas();
       toast({
-        title: "Destination linked",
-        description: "Only the proforma destination was updated. Item prices are unchanged.",
+        title: t("factory-sales.destinationLinked"),
+        description: t("factory-sales.onlyTheProformaDestination"),
       });
       setDestinationProforma(null);
       setDestinationValue("");
     },
-    onError: saveErrorToast(toast, { title: "Failed to assign destination" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.failedToAssignDestination") }),
   });
 
   const renameProformaMutation = useRecordChangeMutation({
@@ -101,12 +103,12 @@ export function useFactoryProformasMutations({
       return await modeApiRequest("PUT", `/api/factory/customer-proformas/${id}`, { name });
     },
     onSuccess: () => {
-      toast({ title: "Renamed", description: "Proforma renamed successfully" });
+      toast({ title: t("factory-sales.renamed"), description: t("factory-sales.proformaRenamedSuccessfully") });
       void invalidateCustomerProformas();
       setRenamingProforma(null);
       setRenameValue("");
     },
-    onError: saveErrorToast(toast, { title: "Rename failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.renameFailed") }),
   });
 
   const transferProformaMutation = useRecordChangeMutation({
@@ -117,7 +119,10 @@ export function useFactoryProformasMutations({
       return (await res.json()) as { targetCustomerName?: string };
     },
     onSuccess: (data: { targetCustomerName?: string }) => {
-      toast({ title: "Proforma transferred", description: `Proforma moved to ${data.targetCustomerName}` });
+      toast({
+        title: t("factory-sales.proformaTransferred"),
+        description: t("factory-sales.proformaMovedTo", { targetCustomerName: String(data.targetCustomerName) }),
+      });
       void invalidateCustomerProformas();
       // Both the source and destination customer may have new balances.
       // Refresh the list and any open statement immediately in this tab.
@@ -125,21 +130,13 @@ export function useFactoryProformasMutations({
       setTransferProforma(null);
       setTransferTargetCustomerId("");
     },
-    onError: saveErrorToast(toast, { title: "Transfer failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.transferFailed") }),
   });
 
   const addLineMutation = useRecordChangeMutation({
-    mutationFn: async (data: {
-      proformaId: number;
-      articleCode: string;
-      productName: string;
-      quantity: number;
-      pricePerBale: string;
-    }) => {
-      return await modeApiRequest("POST", "/api/factory/customer-proforma-lines", data);
-    },
+    mutationFn: createAddLineRequest({ modeApiRequest }),
     onSuccess: () => {
-      toast({ title: "Added", description: "Line added" });
+      toast({ title: t("factory-sales.added"), description: t("factory-sales.lineAdded") });
       void invalidateCustomerProformas();
       void queryClient.invalidateQueries({ queryKey: [`/api/factory/customer-price-lists/${customerId}`, customerId] });
       setIsAddLineOpen(false);
@@ -148,7 +145,7 @@ export function useFactoryProformasMutations({
       setCatalogSelectedItem(null);
       setCatalogSearch("");
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
   });
 
   const editLineMutation = useRecordChangeMutation({
@@ -167,12 +164,12 @@ export function useFactoryProformasMutations({
       });
     },
     onSuccess: () => {
-      toast({ title: "Updated", description: "Line updated" });
+      toast({ title: t("factory-sales.updated"), description: t("factory-sales.lineUpdated") });
       void invalidateCustomerProformas();
       void queryClient.invalidateQueries({ queryKey: [`/api/factory/customer-price-lists/${customerId}`, customerId] });
       setEditingLine(null);
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
   });
 
   const deleteLineMutation = useRecordChangeMutation({
@@ -180,10 +177,10 @@ export function useFactoryProformasMutations({
       return await modeApiRequest("DELETE", `/api/factory/customer-proforma-lines/${id}`);
     },
     onSuccess: () => {
-      toast({ title: "Deleted", description: "Line deleted" });
+      toast({ title: t("factory-sales.deleted"), description: t("factory-sales.lineDeleted") });
       void invalidateCustomerProformas();
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.deleteFailed") }),
   });
 
   const inlineQtyMutation = useRecordChangeMutation({
@@ -196,7 +193,7 @@ export function useFactoryProformasMutations({
     },
     onError: (error: Error) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+      toast({ title: t("factory-sales.updateFailed"), description: error.message, variant: "destructive" });
       setInlineQtyLineId(null);
     },
   });
@@ -215,10 +212,10 @@ export function useFactoryProformasMutations({
     const updated = updatedAt ? new Date(updatedAt) : null;
     const fmt = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
     if (updated && created && updated.getTime() - created.getTime() > 60_000) {
-      return { label: "Edited", value: fmt(updated) };
+      return { label: t("factory-sales.edited"), value: fmt(updated) };
     }
     if (created) {
-      return { label: "Created", value: fmt(created) };
+      return { label: t("factory-sales.created"), value: fmt(created) };
     }
     return { label: "", value: "" };
   };
@@ -234,5 +231,17 @@ export function useFactoryProformasMutations({
     renameProformaMutation,
     toggleActiveMutation,
     transferProformaMutation,
+  };
+}
+
+function createAddLineRequest({ modeApiRequest }: { modeApiRequest: RequestDelegate }) {
+  return async (data: {
+    proformaId: number;
+    articleCode: string;
+    productName: string;
+    quantity: number;
+    pricePerBale: string;
+  }) => {
+    return await modeApiRequest("POST", "/api/factory/customer-proforma-lines", data);
   };
 }

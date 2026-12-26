@@ -1,3 +1,4 @@
+import { gitContainersText } from "@/i18n/catalog/git-containers";
 export interface EnrichedContainerRow {
   id: number;
   containerNumber: string;
@@ -99,41 +100,155 @@ export interface GitContainersResponse {
 }
 
 export const OTW_COLS = [
-  { id: "supplier", label: "Supplier" },
-  { id: "company", label: "Company" },
-  { id: "shopName", label: "Shop Name" },
+  {
+    id: "supplier",
+    get label() {
+      return gitContainersText("git-containers.supplier");
+    },
+  },
+  {
+    id: "company",
+    get label() {
+      return gitContainersText("git-containers.company");
+    },
+  },
+  {
+    id: "shopName",
+    get label() {
+      return gitContainersText("git-containers.shopName");
+    },
+  },
   { id: "eta", label: "ETA" },
-  { id: "cost", label: "Cost" },
-  { id: "freight", label: "Freight" },
-  { id: "truckNo", label: "Truck #" },
-  { id: "location", label: "Location" },
-  { id: "borderDate", label: "Border Date" },
-  { id: "maxOffload", label: "Max Offload" },
-  { id: "delayed", label: "Delayed" },
-  { id: "docs", label: "Docs" },
-  { id: "docsSent", label: "Docs Sent" },
-  { id: "transporter", label: "Transporter" },
-  { id: "transportFee", label: "Transport Fee" },
-  { id: "agent", label: "Agent" },
-  { id: "dutyFee", label: "Duty Fee" },
-  { id: "notes", label: "Notes" },
-  { id: "blDocs", label: "BL Docs" },
+  {
+    id: "cost",
+    get label() {
+      return gitContainersText("git-containers.cost2");
+    },
+  },
+  {
+    id: "freight",
+    get label() {
+      return gitContainersText("git-containers.freight");
+    },
+  },
+  {
+    id: "truckNo",
+    get label() {
+      return gitContainersText("git-containers.truck2");
+    },
+  },
+  {
+    id: "location",
+    get label() {
+      return gitContainersText("git-containers.location");
+    },
+  },
+  {
+    id: "borderDate",
+    get label() {
+      return gitContainersText("git-containers.borderDate");
+    },
+  },
+  {
+    id: "maxOffload",
+    get label() {
+      return gitContainersText("git-containers.maxOffload");
+    },
+  },
+  {
+    id: "delayed",
+    get label() {
+      return gitContainersText("git-containers.delayed");
+    },
+  },
+  {
+    id: "docs",
+    get label() {
+      return gitContainersText("git-containers.docs");
+    },
+  },
+  {
+    id: "docsSent",
+    get label() {
+      return gitContainersText("git-containers.docsSent");
+    },
+  },
+  {
+    id: "transporter",
+    get label() {
+      return gitContainersText("git-containers.transporter");
+    },
+  },
+  {
+    id: "transportFee",
+    get label() {
+      return gitContainersText("git-containers.transportFee2");
+    },
+  },
+  {
+    id: "agent",
+    get label() {
+      return gitContainersText("git-containers.agent");
+    },
+  },
+  {
+    id: "dutyFee",
+    get label() {
+      return gitContainersText("git-containers.dutyFee2");
+    },
+  },
+  {
+    id: "notes",
+    get label() {
+      return gitContainersText("git-containers.notes");
+    },
+  },
+  {
+    id: "blDocs",
+    get label() {
+      return gitContainersText("git-containers.blDocs");
+    },
+  },
 ] as const;
 
 /** The column title of each field that can be edited in its row. */
 const TRACKING_FIELD_LABELS: Record<string, string> = {
-  shopName: "Shop Name",
-  numberPlate: "Truck #",
-  trackingLocation: "Location",
-  borderDate: "Border Date",
-  docReceived: "Docs",
-  docsSentDate: "Docs Sent",
-  transporter: "Transporter",
-  transportFee: "Transport Fee",
-  agent: "Agent",
-  dutyFee: "Duty Fee",
-  trackingDescription: "Notes",
-  blDocs: "BL Docs",
+  get shopName() {
+    return gitContainersText("git-containers.shopName");
+  },
+  get numberPlate() {
+    return gitContainersText("git-containers.truck2");
+  },
+  get trackingLocation() {
+    return gitContainersText("git-containers.location");
+  },
+  get borderDate() {
+    return gitContainersText("git-containers.borderDate");
+  },
+  get docReceived() {
+    return gitContainersText("git-containers.docs");
+  },
+  get docsSentDate() {
+    return gitContainersText("git-containers.docsSent");
+  },
+  get transporter() {
+    return gitContainersText("git-containers.transporter");
+  },
+  get transportFee() {
+    return gitContainersText("git-containers.transportFee2");
+  },
+  get agent() {
+    return gitContainersText("git-containers.agent");
+  },
+  get dutyFee() {
+    return gitContainersText("git-containers.dutyFee2");
+  },
+  get trackingDescription() {
+    return gitContainersText("git-containers.notes");
+  },
+  get blDocs() {
+    return gitContainersText("git-containers.blDocs");
+  },
 };
 export const trackingFieldLabel = (field: string) => TRACKING_FIELD_LABELS[field] ?? field;
 

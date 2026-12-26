@@ -3,6 +3,12 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Value } from "./UnifiedAccountingDashboardTypes";
 import { Details, type useUnifiedAccountingDashboardState } from "./useUnifiedAccountingDashboardState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  unifiedAccountingDashboardCatalog,
+  unifiedAccountingDashboardText,
+  UnifiedAccountingDashboardMessage,
+} from "@/i18n/catalog/unified-accounting-dashboard";
 
 type Dashboard = ReturnType<typeof useUnifiedAccountingDashboardState>;
 type AccountingData = NonNullable<Dashboard["x"]>;
@@ -12,33 +18,41 @@ export function renderAccountingControls({ tab, x, nav }: Pick<Dashboard, "tab" 
       <TabsContent value="controls">
         <Card>
           <CardHeader>
-            <CardTitle>Reconciliation and accounting controls</CardTitle>
+            <CardTitle>
+              <UnifiedAccountingDashboardMessage k="unified-accounting-dashboard.reconciliationAndAccountingCon" />
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <Value label="Trial balance difference" value={x.financialPosition.trialBalanceDifferenceUsd} />
               <Value
-                label="Assets − liabilities − equity (before unclassified)"
+                label={unifiedAccountingDashboardText("unified-accounting-dashboard.trialBalanceDifference")}
+                value={x.financialPosition.trialBalanceDifferenceUsd}
+              />
+              <Value
+                label={unifiedAccountingDashboardText("unified-accounting-dashboard.assetsLiabilitiesEquityBefore")}
                 value={x.financialPosition.reportedBalanceSheetDifferenceUsd}
               />
-              <Value label="Remaining ledger residual" value={x.financialPosition.unexplainedDifferenceUsd} />
               <Value
-                label="Cash-flow classification difference"
+                label={unifiedAccountingDashboardText("unified-accounting-dashboard.remainingLedgerResidual")}
+                value={x.financialPosition.unexplainedDifferenceUsd}
+              />
+              <Value
+                label={unifiedAccountingDashboardText("unified-accounting-dashboard.cashFlowClassificationDifferen")}
                 value={x.performance.cashFlowClassificationDifferenceUsd}
               />
               <div>
-                <p className="text-xs text-muted-foreground">Inventory posting cutover globally ready</p>
-                <p className="font-semibold">{x.controls.perpetualPostingGloballyReady ? "Yes" : "No"}</p>
+                <p className="text-xs text-muted-foreground">
+                  <UnifiedAccountingDashboardMessage k="unified-accounting-dashboard.inventoryPostingCutoverGloball" />
+                </p>
+                <p className="font-semibold">
+                  {x.controls.perpetualPostingGloballyReady ? (
+                    <UnifiedAccountingDashboardMessage k="unified-accounting-dashboard.yes" />
+                  ) : (
+                    <UnifiedAccountingDashboardMessage k="unified-accounting-dashboard.no" />
+                  )}
+                </p>
               </div>
-              <div className="col-span-2 sm:col-span-4 text-sm">
-                Historical FX compatibility check:{" "}
-                {x.historicalFx.legacyCompatibilityMode
-                  ? "Legacy compatibility only — historical USD conversion is NOT verified"
-                  : x.historicalFx.ready
-                    ? "No tracked missing rows (not certified)"
-                    : x.historicalFx.unresolvedEntryCount + " source line(s) missing historical USD base"}
-                .<p className="text-xs text-muted-foreground">{x.historicalFx.caveat}</p>
-              </div>
+              <HistoricalFxStatus historicalFx={x.historicalFx} />
             </div>
             {x.controls.blockers.map((w, i) => (
               <p key={i} className="text-sm text-destructive">
@@ -50,22 +64,15 @@ export function renderAccountingControls({ tab, x, nav }: Pick<Dashboard, "tab" 
                 {w}
               </p>
             ))}
-            <Details title="Largest recognized assets" rows={x.drilldown.topAssetAccounts} />
-            <Details title="Largest recognized liabilities" rows={x.drilldown.topLiabilities} />
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => nav("/accounting/fiscal-review")}>
-                Fiscal closing controls
-              </Button>
-              <Button variant="outline" onClick={() => nav("/accounting/history")}>
-                Historical accounting
-              </Button>
-              <Button variant="outline" onClick={() => nav("/accounting/statements")}>
-                Detailed statement
-              </Button>
-              <Button variant="outline" onClick={() => nav("/accounting/consolidation")}>
-                Intercompany workpaper
-              </Button>
-            </div>
+            <Details
+              title={unifiedAccountingDashboardText("unified-accounting-dashboard.largestRecognizedAssets")}
+              rows={x.drilldown.topAssetAccounts}
+            />
+            <Details
+              title={unifiedAccountingDashboardText("unified-accounting-dashboard.largestRecognizedLiabilities")}
+              rows={x.drilldown.topLiabilities}
+            />
+            <AccountingControlLinks nav={nav} />
             <AccountingDisclosures data={x} />
           </CardContent>
         </Card>
@@ -74,15 +81,57 @@ export function renderAccountingControls({ tab, x, nav }: Pick<Dashboard, "tab" 
   );
 }
 
+function AccountingControlLinks({ nav }: { nav: (url: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" onClick={() => nav("/accounting/fiscal-review")}>
+        <UnifiedAccountingDashboardMessage k="unified-accounting-dashboard.fiscalClosingControls" />
+      </Button>
+      <Button variant="outline" onClick={() => nav("/accounting/history")}>
+        <UnifiedAccountingDashboardMessage k="unified-accounting-dashboard.historicalAccounting" />
+      </Button>
+      <Button variant="outline" onClick={() => nav("/accounting/statements")}>
+        <UnifiedAccountingDashboardMessage k="unified-accounting-dashboard.detailedStatement" />
+      </Button>
+      <Button variant="outline" onClick={() => nav("/accounting/consolidation")}>
+        <UnifiedAccountingDashboardMessage k="unified-accounting-dashboard.intercompanyWorkpaper" />
+      </Button>
+    </div>
+  );
+}
+
 function AccountingDisclosures({ data }: { data: AccountingData }) {
+  const { t } = useModuleTranslation(unifiedAccountingDashboardCatalog);
   return (
     <div className="space-y-2 border-t pt-3">
-      <h3 className="font-semibold">Accounting source disclosures</h3>
+      <h3 className="font-semibold">{t("unified-accounting-dashboard.accountingSourceDisclosures")}</h3>
       {data.disclosures.map((line, i) => (
         <p key={i} className="text-xs text-muted-foreground">
           {line}
         </p>
       ))}
+    </div>
+  );
+}
+
+function HistoricalFxStatus({ historicalFx }: Pick<AccountingData, "historicalFx">) {
+  return (
+    <div className="col-span-2 sm:col-span-4 text-sm">
+      <UnifiedAccountingDashboardMessage
+        k="unified-accounting-dashboard.historicalFxCompatibilityCheck"
+        params={{
+          value: historicalFx.legacyCompatibilityMode ? (
+            <UnifiedAccountingDashboardMessage k="unified-accounting-dashboard.legacyCompatibilityOnlyHistori" />
+          ) : historicalFx.ready ? (
+            <UnifiedAccountingDashboardMessage k="unified-accounting-dashboard.noTrackedMissingRows" />
+          ) : (
+            unifiedAccountingDashboardText("unified-accounting-dashboard.unresolvedentrycountSourceLineSMissing", {
+              unresolvedEntryCount: historicalFx.unresolvedEntryCount,
+            })
+          ),
+        }}
+      />
+      <p className="text-xs text-muted-foreground">{historicalFx.caveat}</p>
     </div>
   );
 }

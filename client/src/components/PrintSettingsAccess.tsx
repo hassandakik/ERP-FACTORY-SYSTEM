@@ -113,7 +113,7 @@ function PrintSettingsAccessSession({
         description={t("printing.enterAuthorizedAdmin")}
         icon={ShieldAlert}
         tone="warning"
-        confirmText="Authorize"
+        confirmText={t("printing.authorize")}
         loading={checking}
         confirmDisabled={!username.trim() || !password || !available}
         onConfirm={async () => {

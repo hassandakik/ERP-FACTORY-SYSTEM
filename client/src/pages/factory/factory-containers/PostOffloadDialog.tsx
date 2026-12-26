@@ -18,10 +18,17 @@ import { usePostOffloadDialogState } from "./usePostOffloadDialogState";
 import { PostOffloadDialogDialogSection } from "./PostOffloadDialogDialogSection";
 import { PostOffloadUndoChargeDialog } from "./PostOffloadUndoChargeDialog";
 import { PostOffloadEditChargeFields } from "./PostOffloadEditChargeFields";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  factoryContainersCatalog,
+  factoryContainersText,
+  FactoryContainersMessage,
+} from "@/i18n/catalog/factory-containers";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export function PostOffloadDialog(props: PostOffloadDialogProps) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const {
     AdminDialog,
     activeCharges,
@@ -60,13 +67,11 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
     setTxDate,
     setUndoCharge,
     setUndoDate,
-    setUndoLegacyRate,
     setUndoResult,
     startEdit,
     txDate,
     undoCharge,
     undoDate,
-    undoLegacyRate,
     undoMutation,
     undoResult,
     undoneCharges,
@@ -82,10 +87,7 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
         handleClose={handleClose}
         undoCharge={undoCharge}
         isLegacy={isLegacy}
-        undoLegacyRate={undoLegacyRate}
-        setUndoLegacyRate={setUndoLegacyRate}
         undoDate={undoDate}
-        setUndoDate={setUndoDate}
         setUndoCharge={setUndoCharge}
         handleConfirmUndo={handleConfirmUndo}
         undoMutation={undoMutation}
@@ -106,21 +108,14 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
         >
           <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
             <DialogHeader>
-              <DialogTitle>Charge Undone</DialogTitle>
+              <DialogTitle>{t("factory-containers.chargeUndone")}</DialogTitle>
             </DialogHeader>
             <div className="flex-1 overflow-y-auto py-2">
               <MutationResultPanel result={undoResult} />
             </div>
             <DialogFooter className="pt-2 border-t">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setUndoResult(null);
-                }}
-              >
-                Back
-              </Button>
-              <Button onClick={handleClose}>Close</Button>
+              <BackButton setUndoResult={setUndoResult} />
+              <Button onClick={handleClose}>{t("factory-containers.close")}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -134,26 +129,28 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
     const isLegacy = editingCharge.supplierLockedRateBefore === null;
     const isBusy = editMutation.isPending || rebuildMutation.isPending;
 
-    const renderDialogFooter = () => <DialogFooter className="gap-2 pt-2 border-t flex-wrap">
-      <Button
-        variant="outline"
-        onClick={() => {
-          setEditingCharge(null);
-          setEditResult(null);
-        }}
-      >
-        {editResult ? "Back" : "Cancel"}
-      </Button>
-      {!editResult && (
-        <>
-          {renderLegacyRateAction(isLegacy, editLegacyRate, handleLegacyRebuild, isBusy, rebuildMutation)}
-          <Button onClick={handleSaveEdit} disabled={isBusy || !editAmount || parseFloat(editAmount) <= 0}>
-            {editMutation.isPending ? "Saving..." : "Save Edit"}
-          </Button>
-        </>
-      )}
-      {editResult && <Button onClick={handleClose}>Close</Button>}
-    </DialogFooter>;
+    const renderDialogFooter = () => (
+      <DialogFooter className="gap-2 pt-2 border-t flex-wrap">
+        <Button
+          variant="outline"
+          onClick={() => {
+            setEditingCharge(null);
+            setEditResult(null);
+          }}
+        >
+          {editResult ? t("factory-containers.back") : t("factory-containers.cancel")}
+        </Button>
+        {!editResult && (
+          <>
+            {renderLegacyRateAction(isLegacy, editLegacyRate, handleLegacyRebuild, isBusy, rebuildMutation)}
+            <Button onClick={handleSaveEdit} disabled={isBusy || !editAmount || parseFloat(editAmount) <= 0}>
+              {editMutation.isPending ? t("factory-containers.saving2") : t("factory-containers.saveEdit")}
+            </Button>
+          </>
+        )}
+        {editResult && <Button onClick={handleClose}>{t("factory-containers.close")}</Button>}
+      </DialogFooter>
+    );
     return (
       <>
         <Dialog
@@ -165,10 +162,13 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
           <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Pencil className="h-5 w-5 text-blue-500" /> Edit Post-Offload Charge
+                <Pencil className="h-5 w-5 text-blue-500" /> {t("factory-containers.editPostOffloadCharge")}
               </DialogTitle>
               <DialogDescription>
-                Container <strong>{container?.containerNumber}</strong> — editing charge #{editingCharge.id}
+                {tNode("factory-containers.containerEditingCharge", {
+                  containerNumber: <strong>{container?.containerNumber}</strong>,
+                  id: editingCharge.id,
+                })}
               </DialogDescription>
             </DialogHeader>
 
@@ -180,12 +180,9 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
                   {isLegacy && (
                     <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 space-y-2">
                       <p className="text-warning-soft-foreground font-medium flex items-center gap-1.5 text-sm">
-                        <AlertTriangle className="h-4 w-4" /> Legacy charge — original supplier rate required
+                        <AlertTriangle className="h-4 w-4" /> {t("factory-containers.legacyChargeOriginalSupplier")}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        This charge was created before supplier-rate snapshots were stored. Enter the supplier locked
-                        rate that was in effect immediately before this charge. For CYPRUS MODA, enter 0.607861.
-                      </p>
+                      <p className="text-xs text-muted-foreground">{t("factory-containers.thisChargeWasCreated")}</p>
                       <NumericInput
                         step="0.000001"
                         value={editLegacyRate}
@@ -212,20 +209,30 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
                   {/* Snapshot info */}
                   {(editingCharge.supplierLockedRateBefore || editingCharge.supplierInventoryValueDeltaUsd) && (
                     <div className="rounded-md border px-3 py-2 text-xs text-muted-foreground space-y-1">
-                      <p className="font-medium text-foreground text-sm">Stored snapshots</p>
-                      <RateCell label="Rate before" value={editingCharge.supplierLockedRateBefore} />
-                      <RateCell label="Rate after" value={editingCharge.supplierLockedRateAfter} />
+                      <p className="font-medium text-foreground text-sm">{t("factory-containers.storedSnapshots")}</p>
+                      <RateCell
+                        label={t("factory-containers.rateBefore")}
+                        value={editingCharge.supplierLockedRateBefore}
+                      />
+                      <RateCell
+                        label={t("factory-containers.rateAfter")}
+                        value={editingCharge.supplierLockedRateAfter}
+                      />
                       {editingCharge.supplierRemainingKgAtApply && (
                         <div className="flex justify-between">
-                          <span>Supplier remaining at apply</span>
+                          <span>{t("factory-containers.supplierRemainingAtApply")}</span>
                           <span className="font-mono">
-                            {formatNumber(parseFloat(editingCharge.supplierRemainingKgAtApply))} kg
+                            {tNode("factory-containers.kg5", {
+                              supplierRemainingKgAtApply: formatNumber(
+                                parseFloat(editingCharge.supplierRemainingKgAtApply)
+                              ),
+                            })}
                           </span>
                         </div>
                       )}
                       {editingCharge.supplierInventoryValueDeltaUsd && (
                         <div className="flex justify-between">
-                          <span>Inventory value applied</span>
+                          <span>{t("factory-containers.inventoryValueApplied")}</span>
                           <span className="font-mono">
                             ${parseFloat(editingCharge.supplierInventoryValueDeltaUsd).toFixed(6)}
                           </span>
@@ -263,7 +270,6 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
         setTxDate={setTxDate}
         setUndoCharge={setUndoCharge}
         setUndoDate={setUndoDate}
-        setUndoLegacyRate={setUndoLegacyRate}
         startEdit={startEdit}
         txDate={txDate}
         undoneCharges={undoneCharges}
@@ -271,6 +277,24 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
       />
       {AdminDialog}
     </>
+  );
+}
+
+function BackButton({
+  setUndoResult,
+}: {
+  setUndoResult: ReturnType<typeof usePostOffloadDialogState>["setUndoResult"];
+}) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        setUndoResult(null);
+      }}
+    >
+      {t("factory-containers.back")}
+    </Button>
   );
 }
 
@@ -288,9 +312,13 @@ function renderLegacyRateAction(
         variant="outline"
         onClick={handleLegacyRebuild}
         disabled={isBusy}
-        title="Fix supplier rate using the legacy baseline without changing the charge amount or accounting"
+        title={factoryContainersText("factory-containers.fixSupplierRateUsing")}
       >
-        {rebuildMutation.isPending ? "Rebuilding..." : "Rebuild Rate Only"}
+        {rebuildMutation.isPending ? (
+          <FactoryContainersMessage k="factory-containers.rebuilding" />
+        ) : (
+          <FactoryContainersMessage k="factory-containers.rebuildRateOnly" />
+        )}
       </Button>
     )
   );

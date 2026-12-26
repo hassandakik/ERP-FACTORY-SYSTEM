@@ -1,0 +1,17 @@
+{
+  "form-dialog.cancel": "إلغاء",
+  "form-dialog.checkTheHighlightedFields": "راجع الحقول المميّزة.",
+  "form-dialog.couldNotSave": "تعذر الحفظ.",
+  "form-dialog.discard": "تجاهل",
+  "form-dialog.discardUnsavedChanges": "تجاهل التغييرات غير المحفوظة؟",
+  "form-dialog.enterADifferentValue": "أدخل قيمة مختلفة.",
+  "form-dialog.enterANumber": "أدخل رقمًا.",
+  "form-dialog.enterANumberGreater": "أدخل رقمًا أكبر من الصفر.",
+  "form-dialog.enterAWholeNumber": "أدخل رقمًا صحيحًا.",
+  "form-dialog.enterZeroOrA": "أدخل صفرًا أو رقمًا موجبًا.",
+  "form-dialog.keepEditing": "متابعة التعديل",
+  "form-dialog.save": "حفظ",
+  "form-dialog.selectAnOption": "اختر خيارًا.",
+  "form-dialog.theChangesYouMade": "ستُفقد التغييرات التي أجريتها في هذا النموذج.",
+  "form-dialog.thisFieldIsRequired": "هذا الحقل مطلوب."
+}

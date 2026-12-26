@@ -3,7 +3,7 @@ import { retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { cn } from "@/lib/utils";
 import { money, retailItemBrandCategory, type RetailPosItem, type ScanOutcome } from "./retailPosTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 export function RetailItemImage({
   item,
@@ -49,10 +49,10 @@ type ItemScanOutcome = Extract<ScanOutcome, { status: "added" | "out" | "inactiv
 
 function scanHeadline(outcome: ItemScanOutcome): string {
   const { item } = outcome;
-  if (outcome.status === "added") return outcome.warning ? "Added — check stock" : "Added to cart";
-  if (outcome.status === "inactive") return "Archived item — not sold";
-  if (outcome.cartQuantity && item.quantity > 0) return "All available stock is already in the cart";
-  return item.otherLocations?.length ? "Not in stock at this location" : "Out of stock";
+  if (outcome.status === "added") return outcome.warning ? posText("pos.addedCheckStock") : posText("pos.addedToCart");
+  if (outcome.status === "inactive") return posText("pos.archivedItemNotSold");
+  if (outcome.cartQuantity && item.quantity > 0) return posText("pos.allAvailableStockIs");
+  return item.otherLocations?.length ? posText("pos.notInStockAt") : posText("pos.outOfStock");
 }
 
 /** Large "last scan" panel: what was scanned, whether it went into the cart, and why not. */
@@ -72,7 +72,7 @@ export function RetailScanFeedback({ outcome }: { outcome: ScanOutcome | null })
         <HelpCircle className="h-8 w-8 shrink-0 text-destructive" />
         <div className="min-w-0">
           <div className="font-semibold" data-i18n-ui>
-            {outcome.status === "unknown" ? "Unknown barcode" : "Scan failed"}
+            {outcome.status === "unknown" ? t("pos.unknownBarcode2") : t("pos.scanFailed")}
           </div>
           <div className="truncate font-mono text-sm">{outcome.barcode}</div>
           {outcome.status === "error" && <div className="text-sm">{outcome.message}</div>}

@@ -3,6 +3,7 @@ import type { CommandResultView } from "./useRemoteMouseControlSession";
 import { Loader2, LockKeyhole, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export function renderControlToggle(
   controlEnabled: boolean,
@@ -76,7 +77,13 @@ export function renderCommandForm(
 
 export function resolveControlStatus(lastResult: CommandResultView | null, t: (value: string) => string) {
   const statusLabel = lastResult
-    ? t(lastResult.status === "executed" ? "Executed" : lastResult.status === "blocked" ? "Blocked" : "Ignored")
+    ? t(
+        lastResult.status === "executed"
+          ? panelsText("panels.executed")
+          : lastResult.status === "blocked"
+            ? panelsText("panels.blocked")
+            : panelsText("panels.ignored")
+      )
     : null;
   return statusLabel;
 }

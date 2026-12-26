@@ -170,7 +170,7 @@ export default function Agents() {
             <ErrorState
               title={t("agents.unableLoadSomeAgent")}
               description={agentAccounts.length > 0 ? t("agents.showingLastLoaded") : undefined}
-              actionLabel="Retry"
+              actionLabel={t("agents.retry")}
               onAction={() => {
                 if (accountsError) void retryAccounts();
                 if (agentsError) void retryAgents();

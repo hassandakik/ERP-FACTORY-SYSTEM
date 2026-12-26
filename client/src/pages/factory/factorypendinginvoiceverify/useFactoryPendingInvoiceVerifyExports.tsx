@@ -4,6 +4,7 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { CheckCircle } from "lucide-react";
 import type { ComparisonItem } from "./types";
 import { useFactoryPendingInvoiceVerifyData } from "./useFactoryPendingInvoiceVerifyData";
+import { factorySalesText, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 
 export function useFactoryPendingInvoiceVerifyExports({
   orderDetail,
@@ -24,8 +25,8 @@ export function useFactoryPendingInvoiceVerifyExports({
       await downloadFromUrl(url, { fileName });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: factorySalesText("factory-sales.exportFailed"),
+        description: error instanceof Error ? error.message : factorySalesText("factory-sales.pleaseTryAgain"),
         variant: "destructive",
       });
     }
@@ -76,32 +77,32 @@ export function useFactoryPendingInvoiceVerifyExports({
       case "LOADED_NOT_IN_PROFORMA":
         return (
           <Badge variant="destructive" data-testid="badge-loaded-not-in-proforma">
-            Not in Proforma
+            <FactorySalesMessage k="factory-sales.notInProforma" />
           </Badge>
         );
       case "MISSING_FROM_LOADED":
         return (
           <Badge variant="destructive" data-testid="badge-missing-from-loaded">
-            Missing
+            <FactorySalesMessage k="factory-sales.missing" />
           </Badge>
         );
       case "UNDER_LOADED":
         return (
           <Badge variant="warning" data-testid="badge-under-loaded">
-            Under Loaded
+            <FactorySalesMessage k="factory-sales.underLoaded2" />
           </Badge>
         );
       case "OVER_LOADED":
         return (
           <Badge variant="success" data-testid="badge-over-loaded">
-            Over Loaded
+            <FactorySalesMessage k="factory-sales.overLoaded" />
           </Badge>
         );
       case "MATCH":
         return (
           <Badge variant="success" data-testid="badge-match">
             <CheckCircle className="h-3 w-3 me-1" />
-            Match
+            <FactorySalesMessage k="factory-sales.match" />
           </Badge>
         );
       default:

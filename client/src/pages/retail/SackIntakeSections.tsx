@@ -46,7 +46,7 @@ function FactoryReservationFields({ model }: { model: SackManagementModel }) {
           <option value="">{t("retail.sackIntakeSections.selectAReservation")}</option>
           {availableReservations?.map((r) => (
             <option key={r.reservationId} value={r.reservationId}>
-              {r.sackReference} — USD {r.totalCost}
+              {t("retail.usd", { sackReference: r.sackReference, totalCost: r.totalCost })}
             </option>
           ))}
         </select>
@@ -121,10 +121,10 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
       <Button disabled={!valid || disabled} onClick={() => save.mutate()}>
         <Plus className="me-2 h-4 w-4" />
         {save.isPending
-          ? "Saving…"
+          ? t("retail.saving")
           : invoiceMode
-            ? `Import ${invoiceBatch.sacks.length} separate sacks`
-            : "Import sack / save draft"}
+            ? t("retail.importSeparateSacks", { count: String(invoiceBatch.sacks.length) })
+            : t("retail.importSackSaveDraft")}
       </Button>
       {importNotice && (
         <p role="status" className="text-sm">
@@ -161,7 +161,7 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
           columns={[
             {
               id: "reference",
-              header: "Reference",
+              header: t("retail.reference"),
               cell: (row) => (
                 <Button
                   variant="ghost"
@@ -173,21 +173,26 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
                 </Button>
               ),
             },
-            { id: "name", header: "Sack name", cell: (row) => row.baleType || row.articleCode || "—" },
-            { id: "status", header: "Status", className: "capitalize", cell: (row) => row.status.replaceAll("_", " ") },
-            { id: "supplier", header: "Supplier", cell: (row) => supplierName(row.supplierId) },
-            { id: "location", header: "Location", cell: (row) => locationName(row.locationId) },
+            { id: "name", header: t("retail.sackName"), cell: (row) => row.baleType || row.articleCode || "—" },
+            {
+              id: "status",
+              header: t("retail.status"),
+              className: "capitalize",
+              cell: (row) => row.status.replaceAll("_", " "),
+            },
+            { id: "supplier", header: t("retail.supplier2"), cell: (row) => supplierName(row.supplierId) },
+            { id: "location", header: t("retail.location"), cell: (row) => locationName(row.locationId) },
             {
               id: "productionCost",
-              header: "Factory cost + charges",
+              header: t("retail.factoryCostCharges"),
               cell: (row) => renderSavedSackProductionCost(model, row),
             },
-            { id: "cost", header: "Booked cost", cell: (row) => `${row.currency} ${row.totalCost}` },
-            { id: "voucher", header: "Voucher", cell: (row) => row.voucherId ?? "Not posted" },
+            { id: "cost", header: t("retail.bookedCost"), cell: (row) => `${row.currency} ${row.totalCost}` },
+            { id: "voucher", header: t("retail.voucher"), cell: (row) => row.voucherId ?? t("retail.notPosted") },
           ]}
           rows={list.data?.rows ?? []}
           rowKey={(row) => row.operationId}
-          emptyMessage="No sack intakes yet."
+          emptyMessage={t("retail.noSackIntakesYet")}
         />
       )}
       <div className="flex gap-2">

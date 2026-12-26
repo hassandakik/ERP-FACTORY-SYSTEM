@@ -86,7 +86,7 @@ export function POSCustomersSection({
           )}
           <span style={{ float: "right" }}>
             {mt("pos.pOSCustomersSection.balance")} <strong>{formatCashAmount(statementCustomer?.balance || 0)}</strong>{" "}
-            <strong>{statementCustomer?.balanceSide || "Dr"}</strong>
+            <strong>{statementCustomer?.balanceSide || mt("pos.dr")}</strong>
           </span>
         </div>
         <MobileCardsTable>
@@ -130,7 +130,7 @@ export function POSCustomersSection({
                     <td style={{ textAlign: "right" }}>{dr > 0 ? formatAmount(dr) : ""}</td>
                     <td style={{ textAlign: "right" }}>{cr > 0 ? formatAmount(cr) : ""}</td>
                     <td style={{ textAlign: "right" }}>
-                      {formatAmount(Math.abs(r))} {r >= 0 ? "Dr" : "Cr"}
+                      {formatAmount(Math.abs(r))} {r >= 0 ? mt("pos.dr") : mt("pos.cr")}
                     </td>
                   </tr>
                 );
@@ -143,7 +143,7 @@ export function POSCustomersSection({
               <td style={{ textAlign: "right" }}>{formatAmount(totalDr)}</td>
               <td style={{ textAlign: "right" }}>{formatAmount(totalCr)}</td>
               <td style={{ textAlign: "right" }}>
-                {formatAmount(Math.abs(closingBalance))} {statementCustomer?.balanceSide || "Dr"}
+                {formatAmount(Math.abs(closingBalance))} {statementCustomer?.balanceSide || mt("pos.dr")}
               </td>
             </tr>
           </tfoot>

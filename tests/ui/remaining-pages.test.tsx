@@ -17,6 +17,7 @@
 import { defined } from "@shared/defined";
 import React from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
+import { settingsSectionImports } from "@/pages/settings/settingsSectionImports";
 import { renderWithProviders } from "./helpers";
 import { pageState, resetPageState, stubFetchRoutes, stubSeededFetch } from "./pageMocks";
 
@@ -120,7 +121,19 @@ const PAGES: PageCase[] = [
     landmark: "tab-transfers",
     sweep: true,
   },
-  { name: "Settings", load: () => import("@/pages/settings/Settings"), landmark: "button-add-user", sweep: true },
+  {
+    name: "Settings",
+    // The open section's code is fetched beside the page, as lazyPages.ts does.
+    load: async () => {
+      const [page] = await Promise.all([
+        import("@/pages/settings/Settings"),
+        settingsSectionImports["users-permissions"](),
+      ]);
+      return page;
+    },
+    landmark: "button-add-user",
+    sweep: true,
+  },
   {
     name: "SmartStockTransferOrderPage",
     load: () => import("@/pages/stock-transfer-order/SmartStockTransferOrderPage"),

@@ -4,9 +4,9 @@ import React, { type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StockTransferFormData } from "@/pages/vouchers/stocktransferform/types";
-import type { useStockTransferFormMutations as UseMutations } from "@/pages/vouchers/stock-transfer-form/useStockTransferFormMutations";
+import { loadTransferWriteHooks, type TransferWriteInputs } from "./stockTransferWriteHooks";
 
-type Inputs = Parameters<typeof UseMutations>[0];
+type Inputs = TransferWriteInputs;
 
 const data: StockTransferFormData = {
   voucherDate: new Date(2026, 11, 18),
@@ -37,8 +37,7 @@ const data: StockTransferFormData = {
 let setKnownOffline: (offline: boolean) => void;
 
 async function mount(overrides: Partial<Inputs> = {}) {
-  const { useStockTransferFormMutations } =
-    await import("@/pages/vouchers/stock-transfer-form/useStockTransferFormMutations");
+  const useTransferWrites = await loadTransferWriteHooks();
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const request = vi.fn(async (_method: string, _url: string, _payload?: unknown) => Response.json({ id: 42 }));
   const toast = vi.fn();
@@ -72,9 +71,9 @@ async function mount(overrides: Partial<Inputs> = {}) {
   const hook = renderHook(
     () => {
       const stockTransferForm = useForm<StockTransferFormData>({ defaultValues: data });
-      return { ...useStockTransferFormMutations({ ...inputs, stockTransferForm }), stockTransferForm };
+      return { ...useTransferWrites({ ...inputs, stockTransferForm }), stockTransferForm };
     },
-    { wrapper },
+    { wrapper }
   );
   return { ...hook, request, toast, inputs };
 }
@@ -124,13 +123,13 @@ describe("offline stock transfer mutations", () => {
       });
       await act(async () => {
         await expect(result.current.stockTransferMutation.mutateAsync(data)).rejects.toThrow(
-          "Reconnect to revise a transfer.",
+          "Reconnect to revise a transfer."
         );
       });
       expect(request).not.toHaveBeenCalled();
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Save failed", variant: "destructive" }));
       expect(result.current.stockTransferForm.getValues("destinationLocationId")).toBe(5);
-    },
+    }
   );
   it("creates the voucher header then its transfer only when online", async () => {
     setKnownOffline(false);
@@ -146,7 +145,7 @@ describe("offline stock transfer mutations", () => {
         description: "Stock transfer to Destination",
         totalAmount: "12",
         optional: false,
-      }),
+      })
     );
     expect(request).toHaveBeenNthCalledWith(
       2,
@@ -155,7 +154,7 @@ describe("offline stock transfer mutations", () => {
       expect.objectContaining({
         voucherId: 42,
         destinationLocationId: 5,
-      }),
+      })
     );
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Stock transfer created successfully" }));
   });
@@ -176,17 +175,17 @@ describe("offline stock transfer mutations", () => {
         1,
         "PATCH",
         "/api/vouchers/12",
-        expect.objectContaining({ description: "Revised", totalAmount: "12" }),
+        expect.objectContaining({ description: "Revised", totalAmount: "12" })
       );
       expect(request).toHaveBeenNthCalledWith(
         2,
         hasTransfer ? "PUT" : "POST",
         hasTransfer ? "/api/stock-transfers/19" : "/api/stock-transfers",
-        expect.objectContaining({ destinationLocationId: 5 }),
+        expect.objectContaining({ destinationLocationId: 5 })
       );
       expect(request).toHaveBeenNthCalledWith(3, "POST", "/api/vouchers/12/finalize", {});
       expect(inputs.setLocation).toHaveBeenCalledWith("/erp/daybook");
-    },
+    }
   );
 
   it("keeps an edited transfer optional and avoids navigation during a revision save", async () => {
@@ -202,7 +201,7 @@ describe("offline stock transfer mutations", () => {
       1,
       "PATCH",
       "/api/vouchers/12",
-      expect.objectContaining({ optional: true }),
+      expect.objectContaining({ optional: true })
     );
     expect(request).toHaveBeenCalledTimes(2);
     expect(inputs.setLocation).not.toHaveBeenCalled();

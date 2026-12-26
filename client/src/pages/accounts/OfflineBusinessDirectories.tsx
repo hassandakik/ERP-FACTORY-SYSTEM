@@ -31,7 +31,11 @@ function BalanceDirectory({
           <p className="text-sm text-muted-foreground">
             {tNode("accounts.saved", { cachedAt: formatDateTime(saved.cachedAt) })}
           </p>
-          <ErpListTable companyId={companyId} pageKey={`offline-balance-${title}`} scrollLabel={`Saved ${title}`}>
+          <ErpListTable
+            companyId={companyId}
+            pageKey={`offline-balance-${title}`}
+            scrollLabel={t("accounts.saved2", { title })}
+          >
             <TableHeader>
               <TableRow>
                 <TableHead>{uiLabel("code")}</TableHead>
@@ -76,7 +80,11 @@ function Directory({
           <p className="text-sm text-muted-foreground">
             {tNode("accounts.saved", { cachedAt: formatDateTime(saved.cachedAt) })}
           </p>
-          <ErpListTable companyId={companyId} pageKey={`offline-${title}`} scrollLabel={`Saved ${title}`}>
+          <ErpListTable
+            companyId={companyId}
+            pageKey={`offline-${title}`}
+            scrollLabel={t("accounts.saved2", { title })}
+          >
             <TableHeader>
               <TableRow>
                 <TableHead>{uiLabel("code")}</TableHead>

@@ -1,4 +1,5 @@
 import { printingText } from "@/i18n/catalog/printing";
+import { panelsText, PanelsMessage } from "@/i18n/catalog/panels";
 import { ToastAction } from "@/components/ui/toast";
 import { toast as defaultToast } from "@/hooks/use-toast";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
@@ -18,6 +19,32 @@ function closePreOpened(preOpened?: PrintWindows | null): void {
   for (const win of [preOpened?.a4, preOpened?.sticker]) if (win && !win.closed) win.close();
 }
 
+const printButtonText = (job: LabelPrintJob) =>
+  job.format === "sticker" ? panelsText("panels.printSeparateSticker") : panelsText("panels.printPaperLabel");
+
+/** Shows a paper label and its sticker together. False when the browser blocked the windows. */
+function openLabelPair(
+  paper: LabelPrintJob,
+  sticker: LabelPrintJob,
+  [w1, w2]: [Window | null, Window | null],
+  onError: (message: string) => void,
+  manual: boolean
+): boolean {
+  if (!manual) return writeBaleLabelPair(w1, w2, paper.render, sticker.render, onError);
+  const pendingWindow = w1 ?? w2;
+  if (!pendingWindow) return false;
+  // Uncertain printer acknowledgment: show both pending jobs for human
+  // inspection, but never auto-print a possible duplicate.
+  const [first, second] = w1 ? [paper, sticker] : [sticker, paper];
+  writeBaleLabelWindow(pendingWindow, first.render, onError, {
+    autoPrint: false,
+    current: { label: printButtonText(first), render: first.render },
+    alternate: { label: printButtonText(second), render: second.render },
+  });
+  if (w1 && w2 && w1 !== w2) writeBaleLabelWindow(w2, sticker.render, onError, { autoPrint: false });
+  return true;
+}
+
 function openBrowserJobs(
   jobs: LabelPrintJob[],
   notify: Toast,
@@ -26,7 +53,7 @@ function openBrowserJobs(
 ): LabelPrintJob[] {
   const failed: LabelPrintJob[] = [];
   const onError = (message: string) =>
-    notify({ title: "Label printing failed", description: message, variant: "destructive" });
+    notify({ title: panelsText("panels.labelPrintingFailed"), description: message, variant: "destructive" });
   const paper = jobs.find((job) => job.format !== "sticker");
   const sticker = jobs.find((job) => job.format === "sticker");
   const open = (job: LabelPrintJob) => {
@@ -35,31 +62,8 @@ function openBrowserJobs(
   };
   if (!paper && preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
   if (!sticker && preOpened?.sticker && !preOpened.sticker.closed) preOpened.sticker.close();
-  if (paper && sticker) {
-    const w1 = open(paper),
-      w2 = open(sticker);
-    const pendingWindow = w1 ?? w2;
-    if (!manual) {
-      if (!writeBaleLabelPair(w1, w2, paper.render, sticker.render, onError)) failed.push(paper, sticker);
-    } else if (pendingWindow) {
-      // Uncertain printer acknowledgment: show both pending jobs for human
-      // inspection, but never auto-print a possible duplicate.
-      const first = w1 ? paper : sticker,
-        second = w1 ? sticker : paper;
-      writeBaleLabelWindow(pendingWindow, first.render, onError, {
-        autoPrint: false,
-        current: {
-          label: first.format === "sticker" ? "Print separate sticker" : "Print paper label",
-          render: first.render,
-        },
-        alternate: {
-          label: second.format === "sticker" ? "Print separate sticker" : "Print paper label",
-          render: second.render,
-        },
-      });
-      if (w1 && w2 && w1 !== w2) writeBaleLabelWindow(w2, sticker.render, onError, { autoPrint: false });
-    } else failed.push(paper, sticker);
-  }
+  if (paper && sticker && !openLabelPair(paper, sticker, [open(paper), open(sticker)], onError, manual))
+    failed.push(paper, sticker);
   for (const job of jobs) {
     if (paper && sticker && (job === paper || job === sticker)) continue;
     const win = open(job);
@@ -86,14 +90,13 @@ function showBlockedFallbacks(scope: Scope, notify: Toast): void {
   const state = pendingFallbacks(scope);
   if (!state.batches.length) return;
   notify({
-    title: "Print popups blocked",
-    description:
-      state.batches.length + " batch(es) waiting for manual fallback. No stock or scan assignment will be recreated.",
+    title: panelsText("panels.printPopupsBlocked"),
+    description: panelsText("panels.countBatchEsWaitingFor", { count: state.batches.length }),
     variant: "destructive",
     duration: 60000,
     action: (
       <ToastAction
-        altText="Open remaining print windows"
+        altText={panelsText("panels.openRemainingPrintWindows")}
         onClick={() => {
           if (scope !== labelBannerCompanyScope() || scope.transitioning || state !== blockedFallbacks) return;
           const batch = state.batches.shift();
@@ -103,7 +106,7 @@ function showBlockedFallbacks(scope: Scope, notify: Toast): void {
           showBlockedFallbacks(scope, notify);
         }}
       >
-        Open print fallback
+        <PanelsMessage k="panels.openPrintFallback" />
       </ToastAction>
     ),
   });
@@ -151,7 +154,10 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
       return;
     }
     if (result.pending.length === 0) {
-      notify({ title: "Labels sent to assigned printers", description: "Check the printer queues for completion." });
+      notify({
+        title: panelsText("panels.labelsSentToAssigned"),
+        description: panelsText("panels.checkThePrinterQueues"),
+      });
       showBlockedFallbacks(scope, notify);
       return;
     }
@@ -175,8 +181,8 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
       return;
     }
     notify({
-      title: "Label printing failed",
-      description: error instanceof Error ? error.message : "Retry printing.",
+      title: panelsText("panels.labelPrintingFailed"),
+      description: error instanceof Error ? error.message : panelsText("panels.retryPrinting"),
       variant: "destructive",
     });
     showBlockedFallbacks(scope, notify);

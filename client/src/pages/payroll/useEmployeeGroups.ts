@@ -66,7 +66,7 @@ export function useEmployeeGroups(env: PayrollActionEnv): {
       setNewGroupName("");
       setNewGroupDescription("");
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(t("payroll.saveFailed")),
   });
 
   const groupMembers = useGroupMembers(selectedGroupForMembers, membersKey);
@@ -77,7 +77,7 @@ export function useEmployeeGroups(env: PayrollActionEnv): {
       return env.apiRequest("POST", `/api/employee-groups/${groupId}/members/${employeeId}`, undefined);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: membersKey }),
-    onError: env.showError("Update failed"),
+    onError: env.showError(t("payroll.updateFailed")),
   });
 
   const removeWorkerFromGroupMutation = useMutation({
@@ -86,7 +86,7 @@ export function useEmployeeGroups(env: PayrollActionEnv): {
       return env.apiRequest("DELETE", `/api/employee-groups/${groupId}/members/${employeeId}`, undefined);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: membersKey }),
-    onError: env.showError("Update failed"),
+    onError: env.showError(t("payroll.updateFailed")),
   });
 
   return {

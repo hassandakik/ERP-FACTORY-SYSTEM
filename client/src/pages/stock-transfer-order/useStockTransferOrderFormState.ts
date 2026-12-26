@@ -1,23 +1,17 @@
 // Extracted from ./useStockTransferOrderQueries.ts
 import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
-import { defined } from "@shared/defined";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useToast } from "@/hooks/use-toast";
-import type {
-  ExistingStockTransfer,
-  Location,
-  OrderItem,
-  QuantityPickerState,
-  StockItemData,
-} from "../stocktransferorder/types";
+import type { ExistingStockTransfer, Location, OrderItem, QuantityPickerState } from "../stocktransferorder/types";
 import { SESSION_STATE_KEY, STORAGE_KEY } from "../stocktransferorder/utils";
+import { useStockMovementDialogs } from "./useStockMovementDialogs";
 import { useStockTransferDraftState } from "./useStockTransferDraftState";
 import { API } from "@/lib/api/endpoints";
+import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 function readEditVoucherId(): number | null {
   const params = new URLSearchParams(window.location.search);
@@ -57,7 +51,7 @@ async function fetchExistingTransfer(editVoucherId: number | null) {
   const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}&chargeDetails=1`, {
     credentials: "include",
   });
-  if (!response.ok) throw new Error("Failed to fetch transfer");
+  if (!response.ok) throw new Error(stockTransferOrderText("stock-transfer-order.failedToFetchTransfer"));
   const data = (await response.json()) as ExistingStockTransfer | ExistingStockTransfer[];
   return Array.isArray(data) ? data[0] : data;
 }
@@ -110,83 +104,9 @@ export function useStockTransferOrderFormState() {
   const [mobileQty, setMobileQty] = useState("");
   const [mobileSelectedItemId, setMobileSelectedItemId] = useState<number | null>(null);
 
-  const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
-  const [historyItem, setHistoryItem] = useState<StockItemData | null>(null);
-  const [historyLocation, setHistoryLocation] = useState<Location | null>(null);
-  const [historyPeriod, setHistoryPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("this_year"));
-
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [detailYear, setDetailYear] = useState(new Date().getFullYear());
-  const [detailMonth, setDetailMonth] = useState(0);
-  const [detailMonthName, setDetailMonthName] = useState("");
-  const [detailDirection, setDetailDirection] = useState<"in" | "out">("out");
+  const stockMovement = useStockMovementDialogs(selectedCompany);
 
   const { data: locations = [] } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
-
-  const {
-    data: loadedHistoryData,
-    isLoading: historyPending,
-    isFetching: historyFetching,
-    isError: historyError,
-  } = useQuery<unknown>({
-    queryKey: [
-      API.locations.list.path,
-      historyLocation?.id,
-      "stock-items",
-      historyItem?.id,
-      "monthly-summary",
-      {
-        companyId: selectedCompany?.id,
-        role: selectedCompany?.role,
-        startDate: historyPeriod.fromDate,
-        endDate: historyPeriod.toDate,
-      },
-    ],
-    queryFn: async ({ signal }) => {
-      const response = await fetch(
-        `/api/locations/${defined(historyLocation, "history location").id}/stock-items/${defined(historyItem, "history item").id}/monthly-summary?startDate=${historyPeriod.fromDate}&endDate=${historyPeriod.toDate}`,
-        { credentials: "include", signal }
-      );
-      if (!response.ok) throw new Error("Failed to fetch history");
-      return response.json();
-    },
-    enabled: !!selectedCompany?.id && historyDialogOpen && !!historyItem && !!historyLocation,
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
-
-  const {
-    data: loadedDetailData,
-    isLoading: detailPending,
-    isFetching: detailFetching,
-    isError: detailError,
-  } = useQuery<unknown>({
-    queryKey: [
-      API.locations.list.path,
-      historyLocation?.id,
-      "stock-items",
-      historyItem?.id,
-      "monthly-detail",
-      { companyId: selectedCompany?.id, role: selectedCompany?.role, year: detailYear, month: detailMonth },
-    ],
-    queryFn: async ({ signal }) => {
-      const response = await fetch(
-        `/api/locations/${defined(historyLocation, "history location").id}/stock-items/${defined(historyItem, "history item").id}/monthly-detail?year=${detailYear}&month=${detailMonth}`,
-        { credentials: "include", signal }
-      );
-      if (!response.ok) throw new Error("Failed to fetch detail");
-      return response.json();
-    },
-    enabled: !!selectedCompany?.id && detailOpen && !!historyItem && !!historyLocation && detailMonth > 0,
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
-
-  // Do not offer facets over stale sensitive history while reauthorizing or after a failed read.
-  const historyData = selectedCompany?.id && !historyError && !historyFetching ? loadedHistoryData : undefined;
-  const detailData = selectedCompany?.id && !detailError && !detailFetching ? loadedDetailData : undefined;
-  const historyLoading = historyPending || historyFetching;
-  const detailLoading = detailPending || detailFetching;
 
   const { data: existingTransfer } = useEditSourceQuery<ExistingStockTransfer | undefined>({
     queryKey: [API.stockTransfers.root.path, editVoucherId, "chargeDetails", selectedCompany?.id],
@@ -242,29 +162,8 @@ export function useStockTransferOrderFormState() {
     setMobileQty,
     mobileSelectedItemId,
     setMobileSelectedItemId,
-    historyDialogOpen,
-    setHistoryDialogOpen,
-    historyItem,
-    setHistoryItem,
-    historyLocation,
-    setHistoryLocation,
-    historyPeriod,
-    setHistoryPeriod,
-    detailOpen,
-    setDetailOpen,
-    detailYear,
-    setDetailYear,
-    detailMonth,
-    setDetailMonth,
-    detailMonthName,
-    setDetailMonthName,
-    detailDirection,
-    setDetailDirection,
     locations,
-    historyData,
-    historyLoading,
-    detailData,
-    detailLoading,
+    stockMovement,
     existingTransfer,
   };
 }

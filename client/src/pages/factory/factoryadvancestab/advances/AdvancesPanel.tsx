@@ -26,8 +26,11 @@ import { AdvancesPanelSection } from "./AdvancesPanelSection";
 import { AdvancesToolbar } from "./AdvancesToolbar";
 import { AdvancesStatsCards } from "./AdvancesStatsCards";
 import { AdvancesBulkSelectionBar } from "./AdvancesBulkSelectionBar";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel> }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const [repayTarget, setRepayTarget] = useState<AdvanceRecord | null>(null);
   const model = useAdvancesPanelState(props);
   const { canChangeExistingRecords, deleteMutation, deleteTarget, selectedIds, setDeleteTarget } = model;
@@ -56,15 +59,12 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
       <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Advance</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete this advance of {formatUsdOrZero(deleteTarget?.amount)} for{" "}
-              {deleteTarget?.workerName}?
-            </DialogDescription>
+            <DialogTitle>{t("factory-payroll.deleteAdvance")}</DialogTitle>
+            <AreYouSureYouSection deleteTarget={deleteTarget} />
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteTarget(null)} data-testid="button-cancel-delete">
-              Cancel
+              {t("factory-payroll.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -72,7 +72,7 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteMutation.isPending ? t("factory-payroll.deleting") : t("factory-payroll.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -98,5 +98,17 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
       {/* Reconcile confirmation dialog */}
       <ReconcileBalancesDialog {...model} />
     </div>
+  );
+}
+
+function AreYouSureYouSection({ deleteTarget }: { deleteTarget: AdvanceRecord | null }) {
+  const { tNode } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <DialogDescription>
+      {tNode("factory-payroll.areYouSureYou", {
+        amount: formatUsdOrZero(deleteTarget?.amount),
+        workerName: deleteTarget?.workerName,
+      })}
+    </DialogDescription>
   );
 }

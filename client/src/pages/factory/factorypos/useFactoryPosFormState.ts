@@ -21,8 +21,11 @@ import type {
 import { emptyRow } from "./utils";
 import { loadFactoryPosSalesHistory, type FactoryPosSalesHistory } from "./factoryPosSalesHistory";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function useFactoryPosFormState() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -68,12 +71,7 @@ export function useFactoryPosFormState() {
   const { locations, allCustomers } = usePosDirectories(selectedCompany);
   const { data: inventory, isLoading: invLoading } = useQuery<InventoryItem[]>({
     queryKey: companyQueryKey("/api/factory/location-inventory", selectedCompany?.id, saleHeader.locationId),
-    queryFn: async () => {
-      if (!saleHeader.locationId) return [];
-      const res = await fetch(`/api/factory/location-inventory/${saleHeader.locationId}`, { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
-    },
+    queryFn: createQueryFn({ saleHeader }),
     enabled: !!saleHeader.locationId && Boolean(selectedCompany?.id),
   });
   // Factory POS needs cash and deduction options even when the user has no
@@ -118,7 +116,7 @@ export function useFactoryPosFormState() {
     queryFn: async () => {
       if (!editSaleId) return null;
       const res = await fetch(`/api/factory/pos/sales/${editSaleId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Sale not found");
+      if (!res.ok) throw new Error(t("factory-sales.saleNotFound"));
       return res.json();
     },
     enabled: !!editSaleId && Boolean(selectedCompany?.id),
@@ -257,15 +255,25 @@ function useSaleHeader() {
   };
 }
 function usePaymentAccounts(selectedCompany: ReturnType<typeof useCompany>["selectedCompany"]) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return useQuery<PosLedgerAccount[]>({
     queryKey: ["/api/factory/pos/account-options", selectedCompany?.id],
     queryFn: async () => {
       const response = await fetch("/api/factory/pos/account-options", { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load Factory POS payment accounts");
+      if (!response.ok) throw new Error(t("factory-sales.failedToLoadFactory"));
       return (await response.json()) as PosLedgerAccount[];
     },
     enabled: !!selectedCompany?.id,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
+}
+
+function createQueryFn({ saleHeader }: { saleHeader: ReturnType<typeof useSaleHeader> }) {
+  return async () => {
+    if (!saleHeader.locationId) return [];
+    const res = await fetch(`/api/factory/location-inventory/${saleHeader.locationId}`, { credentials: "include" });
+    if (!res.ok) return [];
+    return res.json();
+  };
 }

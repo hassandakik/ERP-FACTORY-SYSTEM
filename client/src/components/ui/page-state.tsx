@@ -4,6 +4,8 @@ import { AlertCircle, CheckCircle2, Inbox, Loader2, type LucideIcon } from "luci
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { WorkspaceActions } from "@/components/ui/workspace-layout";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellText, shellCatalog } from "@/i18n/catalog/shell";
 
 type PageStateProps = React.HTMLAttributes<HTMLDivElement> & {
   icon?: LucideIcon | null;
@@ -97,11 +99,13 @@ const PageState = React.forwardRef<HTMLDivElement, PageStateProps>(
 PageState.displayName = "PageState";
 
 export function LoadingState({
-  title = "Loading",
-  description = "Please wait while the latest information is loaded.",
+  title = shellText("shell.loading2"),
+  description = shellText("shell.pleaseWaitWhileThe"),
   className,
   ...props
 }: Omit<PageStateProps, "icon" | "title" | "description"> & { title?: string; description?: string }) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(shellCatalog);
   return (
     <PageState
       {...props}
@@ -121,10 +125,12 @@ export function EmptyState(props: Omit<PageStateProps, "icon"> & { icon?: Lucide
 }
 
 export function ErrorState({
-  title = "Something went wrong",
-  description = "The information could not be loaded. Please try again.",
+  title = shellText("shell.somethingWentWrong2"),
+  description = shellText("shell.theInformationCouldNot"),
   ...props
 }: Omit<PageStateProps, "icon" | "title"> & { title?: string }) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(shellCatalog);
   return (
     <PageState
       icon={AlertCircle}
@@ -138,10 +144,12 @@ export function ErrorState({
 }
 
 export function SuccessState({
-  title = "Completed successfully",
-  description = "Your changes have been saved.",
+  title = shellText("shell.completedSuccessfully"),
+  description = shellText("shell.yourChangesHaveBeen"),
   ...props
 }: Omit<PageStateProps, "icon" | "title"> & { title?: string }) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(shellCatalog);
   return <PageState icon={CheckCircle2} title={title} description={description} aria-live="polite" {...props} />;
 }
 

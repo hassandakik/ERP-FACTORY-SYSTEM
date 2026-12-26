@@ -1,15 +1,22 @@
 // Extracted from ./StockReportSection.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import type { SettingsMessageResult } from "./settingsTypes";
 import { scheduleLabel, type Company, type Recipient, type StockSettings } from "./StockReportSectionHelpers";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog, settingsWhatsappText } from "@/i18n/catalog/settings-whatsapp";
+
+/** What the server said about the sent reports. */
+const reportsSentMessage = (data: SettingsMessageResult) => ({
+  title: settingsWhatsappText("settings-whatsapp.reportsSent"),
+  description: data.message || settingsWhatsappText("settings-whatsapp.done"),
+});
 
 export function useStockReportSectionState() {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   const [expanded, setExpanded] = useState(false);
 
   const { data: companies = [] } = useQuery<Company[]>({
@@ -54,17 +61,15 @@ export function useStockReportSectionState() {
     ...patch,
   });
 
-  const saveSettings = useMutation({
+  const saveSettings = useSaveAction({
     mutationFn: (patch?: Partial<StockSettings>) =>
       apiRequest("PUT", "/api/whatsapp/stock-settings", buildPayload(patch)),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/stock-settings"] });
-      toast({ title: "Stock report settings saved" });
-    },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    invalidate: [["/api/whatsapp/stock-settings"]],
+    success: t("settings-whatsapp.stockReportSettingsSaved"),
+    errorTitle: t("settings-whatsapp.saveFailed"),
   });
 
-  const sendNow = useMutation({
+  const sendNow = useSaveAction({
     mutationFn: async (): Promise<SettingsMessageResult> => {
       const res = await apiRequest("POST", "/api/whatsapp/send-stock-report", {
         companyId: rCompanyId,
@@ -72,8 +77,8 @@ export function useStockReportSectionState() {
       });
       return res.json();
     },
-    onSuccess: (data) => toast({ title: "Reports sent", description: data.message || "Done" }),
-    onError: saveErrorToast(toast, { title: "Send failed" }),
+    success: (data) => reportsSentMessage(data),
+    errorTitle: t("settings-whatsapp.sendFailed"),
   });
 
   const canSend = !!(rCompanyId && rRecipientId);

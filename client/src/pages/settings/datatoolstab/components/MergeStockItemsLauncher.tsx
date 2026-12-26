@@ -12,8 +12,11 @@ import { ArrowLeftRight } from "lucide-react";
 import { MergeStockItemsCard } from "./MergeStockItemsCard";
 import { BulkMergeStockItemsCard } from "./BulkMergeStockItemsCard";
 import { MergeHistoryCard } from "./MergeHistoryCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog } from "@/i18n/catalog/settings-data-tools";
 
 export function MergeStockItemsLauncher() {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState("single");
 
@@ -25,9 +28,11 @@ export function MergeStockItemsLauncher() {
             <ArrowLeftRight className="h-5 w-5" />
           </div>
           <div className="space-y-1">
-            <CardTitle className="text-base tracking-tight">Merge duplicate stock items</CardTitle>
+            <CardTitle className="text-base tracking-tight">
+              {t("settings-data-tools.mergeDuplicateStockItems2")}
+            </CardTitle>
             <CardDescription className="text-sm leading-5">
-              Merge items individually, run an Excel batch, or review and reverse past merges.
+              {t("settings-data-tools.mergeItemsIndividuallyRun")}
             </CardDescription>
           </div>
         </CardHeader>
@@ -42,7 +47,7 @@ export function MergeStockItemsLauncher() {
             data-testid="button-open-merge-launcher"
           >
             <ArrowLeftRight className="h-4 w-4 me-2" />
-            Open Merge Tool
+            {t("settings-data-tools.openMergeTool")}
           </Button>
         </CardContent>
       </Card>
@@ -50,22 +55,20 @@ export function MergeStockItemsLauncher() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Merge Duplicate Stock Items</DialogTitle>
-            <DialogDescription>
-              Choose a merge method below. Quantities and values are preserved exactly to the cent.
-            </DialogDescription>
+            <DialogTitle>{t("settings-data-tools.mergeDuplicateStockItems")}</DialogTitle>
+            <DialogDescription>{t("settings-data-tools.chooseAMergeMethod")}</DialogDescription>
           </DialogHeader>
 
           <Tabs value={tab} onValueChange={setTab} className="mt-2">
-            <TabsList aria-label="Dialog sections">
+            <TabsList aria-label={t("settings-data-tools.dialogSections")}>
               <TabsTrigger value="single" data-testid="tab-merge-single">
-                Single Item
+                {t("settings-data-tools.singleItem")}
               </TabsTrigger>
               <TabsTrigger value="bulk" data-testid="tab-merge-bulk">
-                Bulk via Excel
+                {t("settings-data-tools.bulkViaExcel")}
               </TabsTrigger>
               <TabsTrigger value="history" data-testid="tab-merge-history">
-                History
+                {t("settings-data-tools.history")}
               </TabsTrigger>
             </TabsList>
             <TabsContent value="single" className="mt-4">

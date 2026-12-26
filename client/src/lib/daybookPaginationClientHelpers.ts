@@ -2,6 +2,7 @@
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "./companyCacheScope";
 import { type PaginationEnvelope } from "./progressivePagination";
 import { API } from "@/lib/api/endpoints";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export const ENDPOINT = API.factory.daybook.path;
 
@@ -85,11 +86,11 @@ export async function fetchAllDaybookEntries(
     const response = await fetch(actionUrl(baseParams, page), fetchOptions);
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
-      throw new Error(body?.message || `Failed to load daybook page ${page}`);
+      throw new Error(body?.message || panelsText("panels.failedToLoadDaybook", { page }));
     }
     const data = (await response.json()) as DaybookPage;
     if (!Array.isArray(data.items) || (data.page != null && data.page !== page)) {
-      throw new Error(`Incomplete daybook response on page ${page}`);
+      throw new Error(panelsText("panels.incompleteDaybookResponseOn", { page }));
     }
     if (expectedTotal !== null && data.total !== expectedTotal) {
       throw new Error("Daybook changed while loading; refresh to get a consistent list");

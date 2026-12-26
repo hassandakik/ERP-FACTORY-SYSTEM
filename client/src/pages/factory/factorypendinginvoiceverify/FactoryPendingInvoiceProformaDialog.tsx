@@ -1,11 +1,51 @@
 // Extracted from ./FactoryPendingInvoiceVerify.tsx
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/page-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { fmtNum } from "./utils";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
+
+type PendingInvoiceProformaRow = {
+  articleCode: string;
+  productName: string;
+  quantity: number;
+  pricePerBale: string;
+};
+
+const PENDING_INVOICE_PROFORMA_DIALOG_COLUMNS: DataTableColumn<PendingInvoiceProformaRow>[] = [
+  {
+    id: "article",
+    header: <FactorySalesMessage k="factory-sales.article" />,
+    className: "font-mono text-sm",
+    cell: (line) => line.articleCode,
+  },
+  {
+    id: "product",
+    header: <FactorySalesMessage k="factory-sales.product" />,
+    className: "text-sm",
+    cell: (line) => line.productName,
+  },
+  {
+    id: "expectedQty",
+    header: <FactorySalesMessage k="factory-sales.expectedQty" />,
+    align: "end",
+    className: "text-sm",
+    cell: (line) => line.quantity,
+  },
+  {
+    id: "priceBale",
+    header: <FactorySalesMessage k="factory-sales.priceBale" />,
+    align: "end",
+    className: "text-sm font-medium",
+    cell: (line) => <>${fmtNum(parseFloat(line.pricePerBale) || 0)}</>,
+  },
+];
 
 export function FactoryPendingInvoiceProformaDialog({
   showViewProformaDialog,
@@ -27,46 +67,36 @@ export function FactoryPendingInvoiceProformaDialog({
     | undefined;
   proformaLines: { articleCode: string; productName: string; quantity: number; pricePerBale: string }[];
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <Dialog open={showViewProformaDialog} onOpenChange={setShowViewProformaDialog}>
       <DialogContent className="max-w-lg" data-testid="dialog-view-proforma">
         <DialogHeader>
-          <DialogTitle>{activeProformaName ? `Proforma: ${activeProformaName}` : "Linked Proforma"}</DialogTitle>
+          <DialogTitle>
+            {activeProformaName
+              ? t("factory-sales.proforma2", { activeProformaName: String(activeProformaName) })
+              : t("factory-sales.linkedProforma")}
+          </DialogTitle>
         </DialogHeader>
         {!activeProformaId ? (
           <p className="text-sm text-muted-foreground italic" data-testid="text-no-proforma-linked">
-            No proforma is linked to this order.
+            {t("factory-sales.noProformaIsLinked")}
           </p>
         ) : !viewedMasterProforma ? (
-          <LoadingState title="Loading original proforma..." />
+          <LoadingState title={t("factory-sales.loadingOriginalProforma")} />
         ) : proformaLines.length === 0 ? (
           <p className="text-sm text-muted-foreground italic" data-testid="text-proforma-no-lines">
-            This proforma has no lines.
+            {t("factory-sales.thisProformaHasNo")}
           </p>
         ) : (
           <div className="overflow-auto max-h-[60vh] max-sm:max-h-none max-sm:overflow-visible">
-            <Table mobileLayout="cards" data-testid="table-view-proforma">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Article</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead className="text-end">Expected Qty</TableHead>
-                  <TableHead className="text-end">Price / Bale</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {proformaLines.map((line, idx) => (
-                  <TableRow key={idx} data-testid={`row-view-proforma-${line.articleCode}`}>
-                    <TableCell className="font-mono text-sm">{line.articleCode}</TableCell>
-                    <TableCell className="text-sm">{line.productName}</TableCell>
-                    <TableCell className="text-end text-sm">{line.quantity}</TableCell>
-                    <TableCell className="text-end text-sm font-medium">
-                      ${fmtNum(parseFloat(line.pricePerBale) || 0)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={PENDING_INVOICE_PROFORMA_DIALOG_COLUMNS}
+              rows={proformaLines}
+              rowKey={(_line, idx) => idx}
+              rowProps={(line) => ({ "data-testid": `row-view-proforma-${line.articleCode}` })}
+              data-testid="table-view-proforma"
+            />
           </div>
         )}
         <div className="flex justify-end">
@@ -75,7 +105,7 @@ export function FactoryPendingInvoiceProformaDialog({
             onClick={() => setShowViewProformaDialog(false)}
             data-testid="button-close-view-proforma"
           >
-            Close
+            {t("factory-sales.close2")}
           </Button>
         </div>
       </DialogContent>

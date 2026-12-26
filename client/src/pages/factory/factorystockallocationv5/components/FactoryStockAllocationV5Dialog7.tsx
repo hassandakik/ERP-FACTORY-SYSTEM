@@ -10,9 +10,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
 export function FactoryStockAllocationV5Dialog7({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { cancelDialog, setCancelDialog, cancelContainerMut } = model;
   return (
     <AlertDialog
@@ -25,24 +28,25 @@ export function FactoryStockAllocationV5Dialog7({ model }: { model: Model }) {
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2 text-destructive">
             <X className="h-4 w-4" />
-            Cancel Loading Container?
+            {t("factory-sales.cancelLoadingContainer")}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="flex flex-col gap-3 pt-1">
               <p>
-                You are about to cancel{" "}
-                <span className="font-semibold text-foreground">{cancelDialog?.containerName}</span>, which is actively
-                loading.
+                {tNode("factory-sales.youAreAboutTo2", {
+                  containerName: <span className="font-semibold text-foreground">{cancelDialog?.containerName}</span>,
+                })}
               </p>
               <p className="text-xs bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
-                All scanned bale links will be removed and bales returned to stock. You can restore this container
-                within 30 days using the "Restore Cancelled" button.
+                {t("factory-sales.allScannedBaleLinks")}
               </p>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2">
-          <AlertDialogCancel data-testid="button-v5-cancel-ct-dismiss">Keep Container</AlertDialogCancel>
+          <AlertDialogCancel data-testid="button-v5-cancel-ct-dismiss">
+            {t("factory-sales.keepContainer")}
+          </AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             onClick={() => cancelDialog && cancelContainerMut.mutate({ orderId: cancelDialog.orderId })}
@@ -52,7 +56,7 @@ export function FactoryStockAllocationV5Dialog7({ model }: { model: Model }) {
             {cancelContainerMut.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                Cancelling…
+                {t("factory-sales.cancelling")}
               </>
             ) : (
               "Yes, Cancel It"

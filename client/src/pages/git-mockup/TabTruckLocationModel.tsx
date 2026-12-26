@@ -17,6 +17,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { isCompleteGitReport } from "./gitReportScope";
 import { truckHeaderFields, truckHeaderKinds, truckHeaderLabels, truckHeaderValues } from "./gitTruckHeaders";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog, gitMockupText } from "@/i18n/catalog/git-mockup";
 
 const truckColumns = defineLoadedTableColumns(
   truckHeaderFields,
@@ -35,9 +37,10 @@ function CompanyModeSelector({
   setCompanyMode: (mode: CompanyViewMode) => void;
   restrictedViewer: boolean;
 }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:h-auto max-sm:[&>button]:whitespace-normal max-sm:[&>button]:py-2">
-      <span className="me-1 hidden text-xs font-medium text-muted-foreground sm:inline">Viewing</span>
+      <span className="me-1 hidden text-xs font-medium text-muted-foreground sm:inline">{t("git-mockup.viewing")}</span>
       <Button
         size="sm"
         variant={companyMode === "session" ? "default" : "outline"}
@@ -50,7 +53,7 @@ function CompanyModeSelector({
         data-testid="btn-truck-mode-session"
       >
         <Building2 className="me-1.5 h-3.5 w-3.5" />
-        My Company
+        {t("git-mockup.myCompany")}
       </Button>
       {!restrictedViewer && (
         <Button
@@ -65,7 +68,7 @@ function CompanyModeSelector({
           data-testid="btn-truck-mode-all"
         >
           <Layers3 className="me-1.5 h-3.5 w-3.5" />
-          All Accessible Companies
+          {t("git-mockup.allAccessibleCompanies")}
         </Button>
       )}
     </div>
@@ -178,7 +181,7 @@ export function useTabTruckLocationModel() {
     isPending,
     isError: isError || invalidScope,
     isFetching,
-    error: invalidScope ? new Error("The server did not return the complete selected report.") : error,
+    error: invalidScope ? new Error(gitMockupText("git-mockup.theServerDidNot")) : error,
     hasData,
     refetch,
     allContainers,

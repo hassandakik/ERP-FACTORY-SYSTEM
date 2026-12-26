@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BalePrefixCard } from "./BalePrefixCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,8 +18,11 @@ import { FactorySettingsEnableAllButton } from "./FactorySettingsEnableAllButton
 import { FactorySettingsLabelBannersCard } from "./FactorySettingsLabelBannersCard";
 import { FactorySettingsProductImagesCard } from "./FactorySettingsProductImagesCard";
 import { FactorySettingsOfflineModeCard } from "./FactorySettingsOfflineModeCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 export function FactorySettingsView(props: Props) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const factorySettingsViewBindings = useFactorySettingsViewBindings(props);
   const {
     handleEnableAll,
@@ -37,16 +41,18 @@ export function FactorySettingsView(props: Props) {
   } = factorySettingsViewBindings;
 
   if (isLoading) {
-    return <LoadingState title="Loading factory settings..." className="py-12" data-testid="loading-spinner" />;
+    return (
+      <LoadingState title={t("factory-setup.loadingFactorySettings")} className="py-12" data-testid="loading-spinner" />
+    );
   }
 
   // Saving defaults over settings that could not be read would reset them for every user.
   if (loadError) {
     return (
       <ErrorState
-        title="Could not load factory settings"
+        title={t("factory-setup.couldNotLoadFactory")}
         description={loadError.message}
-        action={<Button onClick={retryLoad}>Try again</Button>}
+        action={<Button onClick={retryLoad}>{t("factory-setup.tryAgain")}</Button>}
         data-testid="factory-settings-error"
       />
     );
@@ -79,121 +85,88 @@ export function FactorySettingsView(props: Props) {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle data-testid="text-section-production">Production Intelligence</CardTitle>
-            <CardDescription>Core production monitoring and analytics</CardDescription>
+            <CardTitle data-testid="text-section-production">{t("factory-setup.productionIntelligence")}</CardTitle>
+            <CardDescription>{t("factory-setup.coreProductionMonitoringAnd")}</CardDescription>
           </CardHeader>
           <CardContent className="divide-y">
-            {toggleItem("Dashboard", "dashboardEnabled")}
-            {toggleItem("KPIs", "kpisEnabled")}
-            {toggleItem("Waste Tracking", "wasteTrackingEnabled")}
+            {toggleItem(t("factory-setup.dashboard"), "dashboardEnabled")}
+            {toggleItem(t("factory-setup.kpis"), "kpisEnabled")}
+            {toggleItem(t("factory-setup.wasteTracking"), "wasteTrackingEnabled")}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle data-testid="text-section-financial">Financial Intelligence</CardTitle>
-            <CardDescription>Profitability and cash flow analysis</CardDescription>
+            <CardTitle data-testid="text-section-financial">{t("factory-setup.financialIntelligence")}</CardTitle>
+            <CardDescription>{t("factory-setup.profitabilityAndCashFlow")}</CardDescription>
           </CardHeader>
           <CardContent className="divide-y">
-            {toggleItem("Profitability Engine", "profitabilityEnabled")}
-            {toggleItem("Cash Flow", "cashflowEnabled")}
+            {toggleItem(t("factory-setup.profitabilityEngine"), "profitabilityEnabled")}
+            {toggleItem(t("factory-setup.cashFlow"), "cashflowEnabled")}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle data-testid="text-section-supply-chain">Supply Chain</CardTitle>
-            <CardDescription>Supplier management, optimization, and traceability</CardDescription>
+            <CardTitle data-testid="text-section-supply-chain">{t("factory-setup.supplyChain")}</CardTitle>
+            <CardDescription>{t("factory-setup.supplierManagementOptimization")}</CardDescription>
           </CardHeader>
           <CardContent className="divide-y">
-            {toggleItem("Supplier Scoring", "supplierScoringEnabled")}
-            {toggleItem("Mix Optimizer", "mixOptimizerEnabled")}
-            {toggleItem("Traceability", "traceabilityEnabled")}
-            {toggleItem("Bale Photos", "balePhotosEnabled")}
+            {toggleItem(t("factory-setup.supplierScoring"), "supplierScoringEnabled")}
+            {toggleItem(t("factory-setup.mixOptimizer"), "mixOptimizerEnabled")}
+            {toggleItem(t("factory-setup.traceability"), "traceabilityEnabled")}
+            {toggleItem(t("factory-setup.balePhotos"), "balePhotosEnabled")}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle data-testid="text-section-operations">Operations</CardTitle>
-            <CardDescription>Alerts and access control</CardDescription>
+            <CardTitle data-testid="text-section-operations">{t("factory-setup.operations")}</CardTitle>
+            <CardDescription>{t("factory-setup.alertsAndAccessControl")}</CardDescription>
           </CardHeader>
           <CardContent className="divide-y">
-            {toggleItem("Alerts System", "alertsEnabled")}
-            {toggleItem("Roles & Permissions", "rolesEnabled")}
+            {toggleItem(t("factory-setup.alertsSystem"), "alertsEnabled")}
+            {toggleItem(t("factory-setup.rolesPermissions"), "rolesEnabled")}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle data-testid="text-section-reports">Reports</CardTitle>
-            <CardDescription>Toggle report pages on or off for all users</CardDescription>
+            <CardTitle data-testid="text-section-reports">{t("factory-setup.reports")}</CardTitle>
+            <CardDescription>{t("factory-setup.toggleReportPagesOn")}</CardDescription>
           </CardHeader>
           <CardContent className="divide-y">
-            {toggleItem("Net Profit", "netProfitEnabled")}
-            {toggleItem("Production Summary", "productionSummaryEnabled")}
-            {toggleItem("Supplier Report", "supplierReportEnabled")}
-            {toggleItem("Supplier Statement", "supplierStatementEnabled")}
+            {toggleItem(t("factory-setup.netProfit"), "netProfitEnabled")}
+            {toggleItem(t("factory-setup.productionSummary"), "productionSummaryEnabled")}
+            {toggleItem(t("factory-setup.supplierReport"), "supplierReportEnabled")}
+            {toggleItem(t("factory-setup.supplierStatement"), "supplierStatementEnabled")}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle data-testid="text-section-pages">Page Visibility</CardTitle>
-            <CardDescription>Show or hide entire pages for all users</CardDescription>
+            <CardTitle data-testid="text-section-pages">{t("factory-setup.pageVisibility")}</CardTitle>
+            <CardDescription>{t("factory-setup.showOrHideEntire")}</CardDescription>
           </CardHeader>
-          <CardContent className="divide-y">{toggleItem("Daybook", "daybookEnabled")}</CardContent>
+          <CardContent className="divide-y">{toggleItem(t("factory-setup.daybook"), "daybookEnabled")}</CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle data-testid="text-section-tabs">Page Tabs</CardTitle>
-            <CardDescription>Disable tabs you don't use — they will be hidden from all users</CardDescription>
+            <CardTitle data-testid="text-section-tabs">{t("factory-setup.pageTabs")}</CardTitle>
+            <CardDescription>{t("factory-setup.disableTabsYouDon")}</CardDescription>
           </CardHeader>
-          <CardContent className="divide-y">
-            <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">Workers Hub</p>
-            {toggleItem("Payroll tab", "workersTabPayrollEnabled")}
-            {toggleItem("Attendance tab", "workersTabAttendanceEnabled")}
-            {toggleItem("Report tab", "workersTabReportEnabled")}
-            {toggleItem("Advances tab", "workersTabAdvancesEnabled")}
-            {toggleItem("Bonuses tab", "workersTabBonusesEnabled")}
-            <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">Bales Hub</p>
-            {toggleItem("Barcode Lookup tab", "balesTabBarcodeEnabled")}
-            {toggleItem("Remove from Stock tab", "balesTabRemoveEnabled")}
-            <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">Loadings Hub</p>
-            {toggleItem("Pending Loadings tab", "loadingsTabPendingEnabled")}
-            <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">Stock Entry</p>
-            {toggleItem("Stock Entry tab", "stockEntryTabEntryEnabled")}
-            {toggleItem("Stock Entry History tab", "stockEntryTabHistoryEnabled")}
-            <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">Advances</p>
-            {toggleItem("Repayments tab", "advancesTabRepaymentsEnabled")}
-            <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">KPIs</p>
-            {toggleItem("Worker Performance tab", "kpisTabWorkerPerformanceEnabled")}
-            {toggleItem("Mix Efficiency tab", "kpisTabMixEfficiencyEnabled")}
-            <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">Payroll</p>
-            {toggleItem("Worker Master tab", "payrollTabWorkerMasterEnabled")}
-            <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">Profitability</p>
-            {toggleItem("Container Profitability tab", "profitabilityTabContainersEnabled")}
-            <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">Workers List</p>
-            {toggleItem("Categories tab", "workersTabCategoriesEnabled")}
-            <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
-              Worker Profile
-            </p>
-            {toggleItem("Statement tab", "workerDetailTabStatementEnabled")}
-            {toggleItem("Advances tab", "workerDetailTabAdvancesEnabled")}
-            {toggleItem("Bales tab", "workerDetailTabBalesEnabled")}
-            {toggleItem("Documents tab", "workerDetailTabDocumentsEnabled")}
-          </CardContent>
+          <WorkersHubSection toggleItem={toggleItem} />
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle data-testid="text-section-display">Display Options</CardTitle>
-            <CardDescription>Control what prices and values are visible to users</CardDescription>
+            <CardTitle data-testid="text-section-display">{t("factory-setup.displayOptions")}</CardTitle>
+            <CardDescription>{t("factory-setup.controlWhatPricesAnd")}</CardDescription>
           </CardHeader>
           <CardContent className="divide-y">
-            {toggleItem("Hide Selling Price", "hideSellingPrice")}
-            {toggleItem("Hide Accounting Costs", "hideAvgCost")}
+            {toggleItem(t("factory-setup.hideSellingPrice"), "hideSellingPrice")}
+            {toggleItem(t("factory-setup.hideAccountingCosts"), "hideAvgCost")}
           </CardContent>
         </Card>
 
@@ -222,5 +195,67 @@ export function FactorySettingsView(props: Props) {
 
       <RecalculateBaleCostsCard />
     </div>
+  );
+}
+
+function WorkersHubSection({
+  toggleItem,
+}: {
+  toggleItem: (label: string, key: keyof FactorySettingsData) => ReactNode;
+}) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <CardContent className="divide-y">
+      <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
+        {t("factory-setup.workersHub")}
+      </p>
+      {toggleItem(t("factory-setup.payrollTab"), "workersTabPayrollEnabled")}
+      {toggleItem(t("factory-setup.attendanceTab"), "workersTabAttendanceEnabled")}
+      {toggleItem(t("factory-setup.reportTab"), "workersTabReportEnabled")}
+      {toggleItem(t("factory-setup.advancesTab"), "workersTabAdvancesEnabled")}
+      {toggleItem(t("factory-setup.bonusesTab"), "workersTabBonusesEnabled")}
+      <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
+        {t("factory-setup.balesHub")}
+      </p>
+      {toggleItem(t("factory-setup.barcodeLookupTab"), "balesTabBarcodeEnabled")}
+      {toggleItem(t("factory-setup.removeFromStockTab"), "balesTabRemoveEnabled")}
+      <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
+        {t("factory-setup.loadingsHub")}
+      </p>
+      {toggleItem(t("factory-setup.pendingLoadingsTab"), "loadingsTabPendingEnabled")}
+      <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
+        {t("factory-setup.stockEntry")}
+      </p>
+      {toggleItem(t("factory-setup.stockEntryTab"), "stockEntryTabEntryEnabled")}
+      {toggleItem(t("factory-setup.stockEntryHistoryTab"), "stockEntryTabHistoryEnabled")}
+      <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
+        {t("factory-setup.advances")}
+      </p>
+      {toggleItem(t("factory-setup.repaymentsTab"), "advancesTabRepaymentsEnabled")}
+      <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
+        {t("factory-setup.kpis")}
+      </p>
+      {toggleItem(t("factory-setup.workerPerformanceTab"), "kpisTabWorkerPerformanceEnabled")}
+      {toggleItem(t("factory-setup.mixEfficiencyTab"), "kpisTabMixEfficiencyEnabled")}
+      <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
+        {t("factory-setup.payroll")}
+      </p>
+      {toggleItem(t("factory-setup.workerMasterTab"), "payrollTabWorkerMasterEnabled")}
+      <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
+        {t("factory-setup.profitability")}
+      </p>
+      {toggleItem(t("factory-setup.containerProfitabilityTab"), "profitabilityTabContainersEnabled")}
+      <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
+        {t("factory-setup.workersList")}
+      </p>
+      {toggleItem(t("factory-setup.categoriesTab"), "workersTabCategoriesEnabled")}
+      <p className="text-xs text-muted-foreground pt-3 pb-1 font-medium uppercase tracking-wide">
+        {t("factory-setup.workerProfile")}
+      </p>
+      {toggleItem(t("factory-setup.statementTab"), "workerDetailTabStatementEnabled")}
+      {toggleItem(t("factory-setup.advancesTab"), "workerDetailTabAdvancesEnabled")}
+      {toggleItem(t("factory-setup.balesTab"), "workerDetailTabBalesEnabled")}
+      {toggleItem(t("factory-setup.documentsTab"), "workerDetailTabDocumentsEnabled")}
+    </CardContent>
   );
 }

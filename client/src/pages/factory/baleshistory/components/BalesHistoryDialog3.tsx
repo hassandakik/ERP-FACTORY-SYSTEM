@@ -1,3 +1,5 @@
+import type { LabelData } from "@/lib/labelHtmlHelpers";
+import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,10 +11,13 @@ import {
 } from "@/components/ui/dialog";
 import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import type { useBalesHistoryModel } from "../useBalesHistoryModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 type Model = ReturnType<typeof useBalesHistoryModel>;
 
 export function BalesHistoryDialog3({ model }: { model: Model }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const {
     designColors,
     designPickerOpen,
@@ -33,8 +38,8 @@ export function BalesHistoryDialog3({ model }: { model: Model }) {
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Choose Label Design</DialogTitle>
-          <DialogDescription>Select a brand color for the bale labels.</DialogDescription>
+          <DialogTitle>{t("factory-stock.chooseLabelDesign")}</DialogTitle>
+          <DialogDescription>{t("factory-stock.selectABrandColor")}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3 py-2">
           {designColors.map((opt) => (
@@ -55,7 +60,7 @@ export function BalesHistoryDialog3({ model }: { model: Model }) {
                 <img src={opt.previewUrl} className="w-full h-16 rounded-md object-cover" alt={opt.label} />
               ) : (
                 <span className="w-full h-16 rounded-md bg-muted flex items-center justify-center text-xs text-muted-foreground">
-                  No image uploaded
+                  {t("factory-stock.noImageUploaded")}
                 </span>
               )}
               <span className="text-sm font-medium">{opt.label}</span>
@@ -63,15 +68,7 @@ export function BalesHistoryDialog3({ model }: { model: Model }) {
           ))}
         </div>
         <DialogFooter className="gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              setDesignPickerOpen(false);
-              setPendingReprintLabels(null);
-            }}
-          >
-            Cancel
-          </Button>
+          <CancelButton setDesignPickerOpen={setDesignPickerOpen} setPendingReprintLabels={setPendingReprintLabels} />
           <Button
             variant="secondary"
             data-testid="button-design-none"
@@ -84,10 +81,31 @@ export function BalesHistoryDialog3({ model }: { model: Model }) {
               }
             }}
           >
-            No Branding (Blank)
+            {t("factory-stock.noBrandingBlank")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CancelButton({
+  setDesignPickerOpen,
+  setPendingReprintLabels,
+}: {
+  setDesignPickerOpen: Dispatch<SetStateAction<boolean>>;
+  setPendingReprintLabels: Dispatch<SetStateAction<LabelData[] | null>>;
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        setDesignPickerOpen(false);
+        setPendingReprintLabels(null);
+      }}
+    >
+      {t("factory-stock.cancel")}
+    </Button>
   );
 }

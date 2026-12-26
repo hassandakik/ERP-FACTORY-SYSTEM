@@ -1,5 +1,4 @@
 // Extracted from ./useFactoryInvoiceCreateState.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -13,10 +12,16 @@ import type { Customer, Location, OrderDetail, Proforma } from "./FactoryInvoice
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 // The draft's own record (bales and charges): the list URL in the cache key would load every order.
 async function fetchOrderDetail(orderId: number | null): Promise<OrderDetail> {
   const response = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
-  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || "Failed to load order");
+  if (!response.ok)
+    throw new Error(
+      (await response.json().catch(() => ({}))).message || factorySalesText("factory-sales.failedToLoadOrder")
+    );
   return response.json();
 }
 
@@ -31,6 +36,7 @@ function useDraftOrderDetail(companyId: number | undefined, orderId: number | nu
 }
 
 export function useFactoryInvoiceCreateData() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
@@ -120,13 +126,7 @@ export function useFactoryInvoiceCreateData() {
   const activeProformaSummary = proformaSummaries.find((proforma) => proforma.isActive) || null;
   const { data: activeProforma = null } = useQuery<Proforma>({
     queryKey: companyQueryKey("/api/factory/customer-proformas/detail", selectedCompany?.id, activeProformaSummary?.id),
-    queryFn: async () => {
-      const response = await fetch(`/api/factory/customer-proformas/${activeProformaSummary?.id}`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Failed to load proforma details");
-      return response.json();
-    },
+    queryFn: createQueryFn({ activeProformaSummary, t }),
     enabled: Boolean(selectedCompany?.id) && !!activeProformaSummary?.id,
   });
 
@@ -137,10 +137,10 @@ export function useFactoryInvoiceCreateData() {
     },
     onSuccess: (data) => {
       setOrderId(data.id);
-      toast({ title: "Draft order created", description: "You can now start scanning bales" });
+      toast({ title: t("factory-sales.draftOrderCreated"), description: t("factory-sales.youCanNowStart") });
       setTimeout(() => scannerRef.current?.focus(), 100);
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
   });
 
   const addBaleMutation = useMutation({
@@ -162,7 +162,7 @@ export function useFactoryInvoiceCreateData() {
       setScanCode("");
       scannerRef.current?.focus();
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Scan Error", description: error.message, variant: "destructive" });
+      toast({ title: t("factory-sales.scanError"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -172,9 +172,9 @@ export function useFactoryInvoiceCreateData() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: orderQueryKey });
-      toast({ title: "Bale removed" });
+      toast({ title: t("factory-sales.baleRemoved") });
     },
-    onError: saveErrorToast(toast, { title: "Remove failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.removeFailed") }),
   });
 
   const addChargeMutation = useMutation({
@@ -188,12 +188,12 @@ export function useFactoryInvoiceCreateData() {
       setChargeAmount("");
       setChargeLedgerAccountId("");
       if (data?.warning) {
-        toast({ title: "Charge added — ledger entry skipped", description: data.warning, variant: "destructive" });
+        toast({ title: t("factory-sales.chargeAddedLedgerEntry"), description: data.warning, variant: "destructive" });
       } else {
-        toast({ title: "Charge added" });
+        toast({ title: t("factory-sales.chargeAdded") });
       }
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
   });
 
   const removeChargeMutation = useMutation({
@@ -202,9 +202,9 @@ export function useFactoryInvoiceCreateData() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: orderQueryKey });
-      toast({ title: "Charge removed" });
+      toast({ title: t("factory-sales.chargeRemoved") });
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.deleteFailed") }),
   });
   return {
     toast,
@@ -245,5 +245,21 @@ export function useFactoryInvoiceCreateData() {
     removeBaleMutation,
     addChargeMutation,
     removeChargeMutation,
+  };
+}
+
+function createQueryFn({
+  activeProformaSummary,
+  t,
+}: {
+  activeProformaSummary: (Omit<Proforma, "lines"> & { lineCount: number }) | null;
+  t: typeof factorySalesText;
+}) {
+  return async () => {
+    const response = await fetch(`/api/factory/customer-proformas/${activeProformaSummary?.id}`, {
+      credentials: "include",
+    });
+    if (!response.ok) throw new Error(t("factory-sales.failedToLoadProforma"));
+    return response.json();
   };
 }

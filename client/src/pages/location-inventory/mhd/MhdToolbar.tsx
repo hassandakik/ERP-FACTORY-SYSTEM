@@ -14,6 +14,8 @@ import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { MhdCoverage, type MhdRow } from "./MhdCoverage";
 import { MhdCompanies } from "./MhdCompanies";
 import { mhdQuery } from "./mhdFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 type Props = {
   userId?: string | number;
@@ -28,6 +30,7 @@ function eligible(c: Company) {
 }
 
 export function MhdToolbar(props: Props) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const [enabled, setEnabled] = useState(false);
   const { active, rows, children } = props;
   const {
@@ -58,20 +61,20 @@ export function MhdToolbar(props: Props) {
         data: !query.isError && url && query.data?.sourceCompanyId === active.id ? query.data : undefined,
         start,
         end,
-        label: start ? start + " – " + end : "All time",
+        label: start ? start + " – " + end : t("location-inventory.allTime"),
       }
     : null;
   const renderCoverage = () => {
-    if (!ids.length) return "Select companies";
-    if (!url) return "Enter a valid date range";
-    if (!rows.length) return "Open inventory to check matches";
+    if (!ids.length) return t("location-inventory.selectCompanies");
+    if (!url) return t("location-inventory.enterAValidDate");
+    if (!rows.length) return t("location-inventory.openInventoryToCheck");
     if (query.isError)
       return (
         <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
-          Comparison unavailable · Retry
+          {t("location-inventory.comparisonUnavailableRetry")}
         </Button>
       );
-    if (query.data?.sourceCompanyId !== active.id) return "Checking item codes…";
+    if (query.data?.sourceCompanyId !== active.id) return t("location-inventory.checkingItemCodes");
     return <MhdCoverage data={query.data} companies={selected} rows={rows} />;
   };
   return (
@@ -83,13 +86,13 @@ export function MhdToolbar(props: Props) {
           variant={enabled ? "default" : "outline"}
           onClick={() => setEnabled(!enabled)}
         >
-          MHD View
+          {t("location-inventory.mhdView")}
         </Button>
         {enabled && (
           <>
             <MhdCompanies companies={options} ids={ids} onChange={setSelection} />
             <label className="flex items-center gap-2">
-              Sales period
+              {t("location-inventory.salesPeriod")}
               <select
                 className="h-8 rounded-md border bg-background px-2"
                 value={period}
@@ -97,43 +100,16 @@ export function MhdToolbar(props: Props) {
               >
                 {[7, 30, 60, 90].map((n) => (
                   <option key={n} value={n}>
-                    Last {n} days
+                    {t("location-inventory.lastDays", { n })}
                   </option>
                 ))}
-                <option value="all">All time</option>
-                <option value="custom">Custom</option>
+                <option value="all">{t("location-inventory.allTime")}</option>
+                <option value="custom">{t("location-inventory.custom")}</option>
               </select>
             </label>
             {period === "custom" && (
               <>
-                <BrowseRangeNavigation
-                  from={from}
-                  to={to}
-                  onChange={(from, to) => {
-                    setFrom(from);
-                    setTo(to);
-                  }}
-                  scopeKey={JSON.stringify(["mhd-sales", active.id, ids])}
-                  primary={false}
-                  navigationLabel="MHD sales period"
-                >
-                  <div className="flex min-w-0 flex-wrap items-end gap-2">
-                    <Input
-                      className="h-8 w-36"
-                      type="date"
-                      aria-label="Sales from"
-                      value={from}
-                      onChange={(e) => setFrom(e.target.value)}
-                    />
-                    <Input
-                      className="h-8 w-36"
-                      type="date"
-                      aria-label="Sales through"
-                      value={to}
-                      onChange={(e) => setTo(e.target.value)}
-                    />
-                  </div>
-                </BrowseRangeNavigation>
+                <MhdCustomPeriod active={active} from={from} ids={ids} setFrom={setFrom} setTo={setTo} to={to} />
               </>
             )}
             <div aria-live="polite" className="min-w-0 text-muted-foreground">
@@ -195,4 +171,52 @@ function getDraftScope(enabled: boolean, userId: Props["userId"], active: Compan
   return enabled && userId != null && active.role && !hasRolePermission(active.role, "restricted.view_only")
     ? draftScope(String(userId), active.id)
     : null;
+}
+
+function MhdCustomPeriod({
+  active,
+  from,
+  ids,
+  setFrom,
+  setTo,
+  to,
+}: {
+  active: Company;
+  from: string;
+  ids: number[];
+  setFrom: (date: string) => void;
+  setTo: (date: string) => void;
+  to: string;
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <BrowseRangeNavigation
+      from={from}
+      to={to}
+      onChange={(from, to) => {
+        setFrom(from);
+        setTo(to);
+      }}
+      scopeKey={JSON.stringify(["mhd-sales", active.id, ids])}
+      primary={false}
+      navigationLabel={t("location-inventory.mhdSalesPeriod")}
+    >
+      <div className="flex min-w-0 flex-wrap items-end gap-2">
+        <Input
+          className="h-8 w-36"
+          type="date"
+          aria-label={t("location-inventory.salesFrom")}
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+        <Input
+          className="h-8 w-36"
+          type="date"
+          aria-label={t("location-inventory.salesThrough")}
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+        />
+      </div>
+    </BrowseRangeNavigation>
+  );
 }

@@ -8,6 +8,8 @@ import { ErpMobileActionsMenu } from "@/components/ui/erp-mobile-records";
 import { drCrClass } from "@/lib/formatNumber";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog, accountsText } from "@/i18n/catalog/accounts";
 
 type StatementBalanceProps = Pick<
   ReturnType<typeof useAccountStatementViewState>,
@@ -51,21 +53,15 @@ export function AccountStatementViewAccountStatementPhoneHeader({
   nativeWallet,
   onClose,
   openPdf,
-  openWaRuleDialog,
-  periodFilter,
   phonePdfLanguage,
   selectedAccount,
   selectedVoucherIds,
-  sendWaStatement,
-  sendWaStatementMutation,
-  setPeriodFilter,
-  onPeriodNavigate,
   setShowBulkDeleteConfirm,
   setShowDeletedVouchers,
   showDeletedVouchers,
   showNativeBalance,
-  showWhatsApp,
-  waRule,
+  period: { periodFilter, setPeriodFilter, onPeriodNavigate },
+  whatsApp: { openWaRuleDialog, waRule, sendWaStatement, sendWaStatementMutation, showWhatsApp },
 }: Pick<
   ReturnType<typeof useAccountStatementViewState>,
   | "appMode"
@@ -81,22 +77,17 @@ export function AccountStatementViewAccountStatementPhoneHeader({
   | "nativeWallet"
   | "onClose"
   | "openPdf"
-  | "openWaRuleDialog"
-  | "periodFilter"
   | "phonePdfLanguage"
   | "selectedAccount"
   | "selectedVoucherIds"
-  | "sendWaStatement"
-  | "sendWaStatementMutation"
-  | "setPeriodFilter"
-  | "onPeriodNavigate"
   | "setShowBulkDeleteConfirm"
   | "setShowDeletedVouchers"
   | "showDeletedVouchers"
   | "showNativeBalance"
-  | "showWhatsApp"
-  | "waRule"
+  | "period"
+  | "whatsApp"
 >) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const renderPropertyActions = () =>
     appMode === "properties" &&
     selectedAccount.type === "ledger" &&
@@ -121,7 +112,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
         data-testid="button-pdf-phone"
       >
         <FileDown className="me-2 h-4 w-4" aria-hidden="true" />
-        {isEurTab ? "EUR PDF" : "PDF"}
+        {isEurTab ? t("accounts.eurPdf") : "PDF"}
       </Button>
       {!isEurTab && showWhatsApp && waRule?.enabled && (
         <Button
@@ -132,7 +123,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
           data-testid="button-wa-send-phone"
         >
           <Send className="me-2 h-4 w-4" aria-hidden="true" />
-          WhatsApp
+          {t("accounts.whatsapp")}
         </Button>
       )}
     </div>
@@ -146,7 +137,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
             variant="ghost"
             size="icon"
             onClick={onClose}
-            aria-label="Back to accounts"
+            aria-label={t("accounts.backToAccounts")}
             data-testid="button-close-ledger"
             className="-ms-1 shrink-0"
           >
@@ -164,7 +155,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
             data-testid="button-statement-actions"
             actions={[
               showWhatsApp && {
-                label: "WhatsApp rule",
+                label: t("accounts.whatsappRule"),
                 icon: MessageCircle,
                 onSelect: openWaRuleDialog,
                 testId: "button-wa-rule",
@@ -172,39 +163,39 @@ export function AccountStatementViewAccountStatementPhoneHeader({
               !isEurTab &&
                 showWhatsApp &&
                 waRule?.enabled && {
-                  label: "Send statement via WhatsApp",
+                  label: t("accounts.sendStatementViaWhatsapp"),
                   icon: Send,
                   disabled: sendWaStatementMutation.isPending,
                   onSelect: sendWaStatement,
                   testId: "button-wa-send",
                 },
               canExportExcel && {
-                label: "Export Excel",
+                label: t("accounts.exportExcel"),
                 icon: FileSpreadsheet,
                 onSelect: exportExcel,
                 separated: true,
                 testId: "button-export-excel",
               },
               {
-                label: isEurTab ? "Export PDF (EUR)" : "Export PDF (English)",
+                label: isEurTab ? t("accounts.exportPdfEur") : t("accounts.exportPdfEnglish"),
                 icon: FileDown,
                 onSelect: () => void openPdf("en"),
                 testId: "button-pdf-en",
               },
               !isEurTab && {
-                label: "Export PDF (Français)",
+                label: t("accounts.exportPdfFranAis"),
                 icon: FileDown,
                 onSelect: () => void openPdf("fr"),
                 testId: "button-pdf-fr",
               },
               !isEurTab && {
-                label: "Export PDF (العربية)",
+                label: t("accounts.exportPdf"),
                 icon: FileDown,
                 onSelect: () => void openPdf("ar"),
                 testId: "button-pdf-ar",
               },
               !isEurTab && {
-                label: showDeletedVouchers ? "Hide Deleted" : "Show Deleted",
+                label: showDeletedVouchers ? t("accounts.hideDeleted") : t("accounts.showDeleted"),
                 icon: Clock,
                 onSelect: () => setShowDeletedVouchers((p: boolean) => !p),
                 separated: true,
@@ -250,7 +241,7 @@ function renderEuroActions(
     !isEurTab &&
     canChangeExistingRecords &&
     selectedVoucherIds.size > 0 && {
-      label: `Delete Selected (${selectedVoucherIds.size})`,
+      label: accountsText("accounts.deleteSelected", { size: selectedVoucherIds.size }),
       icon: Trash2,
       destructive: true,
       onSelect: () => setShowBulkDeleteConfirm(true),

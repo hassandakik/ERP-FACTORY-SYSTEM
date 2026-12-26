@@ -9,19 +9,45 @@ import {
 } from "@shared/stockMovementDrillHeaders";
 import type { StockMovementDrillTx } from "./locationInventoryTypes";
 import type { HeaderSelection } from "@shared/columnHeaderFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog, locationInventoryText } from "@/i18n/catalog/location-inventory";
 const labels: Record<StockMovementDrillField, string> = {
-  date: "Date",
-  particulars: "Particulars",
-  type: "Voucher Type",
-  inwardQty: "Inward Qty",
-  inwardRate: "Inward Rate",
-  inwardValue: "Inward Value",
-  outwardQty: "Outward Qty",
-  outwardRate: "Outward Selling Price",
-  outwardValue: "Outward Sales Value",
-  closingQty: "Closing Qty",
-  closingRate: "Closing Rate",
-  closingValue: "Closing Value",
+  get date() {
+    return locationInventoryText("location-inventory.date");
+  },
+  get particulars() {
+    return locationInventoryText("location-inventory.particulars");
+  },
+  get type() {
+    return locationInventoryText("location-inventory.voucherType");
+  },
+  get inwardQty() {
+    return locationInventoryText("location-inventory.inwardQty");
+  },
+  get inwardRate() {
+    return locationInventoryText("location-inventory.inwardRate");
+  },
+  get inwardValue() {
+    return locationInventoryText("location-inventory.inwardValue");
+  },
+  get outwardQty() {
+    return locationInventoryText("location-inventory.outwardQty");
+  },
+  get outwardRate() {
+    return locationInventoryText("location-inventory.outwardSellingPrice");
+  },
+  get outwardValue() {
+    return locationInventoryText("location-inventory.outwardSalesValue");
+  },
+  get closingQty() {
+    return locationInventoryText("location-inventory.closingQty");
+  },
+  get closingRate() {
+    return locationInventoryText("location-inventory.closingRate");
+  },
+  get closingValue() {
+    return locationInventoryText("location-inventory.closingValue");
+  },
 };
 export function StockMovementDrillFilters({
   rows,
@@ -32,13 +58,18 @@ export function StockMovementDrillFilters({
   encoded: string;
   setEncoded: (s: string) => void;
 }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const h = stockMovementDrillContract.parse(encoded || undefined) ?? stockMovementDrillContract.empty;
   const save = (n: typeof h) => {
-    if (!stockMovementDrillContract.fits(n)) return "Too many selected values.";
+    if (!stockMovementDrillContract.fits(n)) return t("location-inventory.tooManySelectedValues");
     setEncoded(stockMovementDrillContract.encode(n) ?? "");
   };
   return (
-    <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Stock movement transaction column controls">
+    <div
+      className="flex flex-wrap gap-1"
+      role="toolbar"
+      aria-label={t("location-inventory.stockMovementTransactionColumn")}
+    >
       {stockMovementDrillFields.map((field) => {
         const apply = (selection?: HeaderSelection) => {
           const n = { ...h, filters: { ...h.filters }, conditions: { ...h.conditions } };

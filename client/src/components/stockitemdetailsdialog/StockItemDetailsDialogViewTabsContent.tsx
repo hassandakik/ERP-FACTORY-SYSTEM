@@ -7,22 +7,25 @@ import { formatNumber } from "@/lib/formatNumber";
 import { useModePrefix } from "@/contexts/AppModeContext";
 import { ExternalLink } from "lucide-react";
 import { useStockItemDetailsDialogViewState } from "./useStockItemDetailsDialogViewState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 export function StockItemDetailsDialogViewTabsContent({
   loadingTransactions,
   navigate,
   transactions,
 }: Pick<ReturnType<typeof useStockItemDetailsDialogViewState>, "loadingTransactions" | "navigate" | "transactions">) {
+  const { t, tNode } = useModuleTranslation(stockItemsCatalog);
   const modePrefix = useModePrefix();
   return (
     <TabsContent value="transactions" className="space-y-4 mt-4">
       <h3 className="text-lg font-semibold mb-4" data-testid="tab-transactions">
-        Voucher History
+        {t("stock-items.voucherHistory")}
       </h3>
       {loadingTransactions ? (
         <LoadingState className="py-8" />
       ) : transactions.length === 0 ? (
-        <EmptyState title="No transactions found" className="py-8" />
+        <EmptyState title={t("stock-items.noTransactionsFound")} className="py-8" />
       ) : (
         <div className="space-y-2 max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
           {transactions.map((transaction, index) => (
@@ -35,13 +38,15 @@ export function StockItemDetailsDialogViewTabsContent({
                   </div>
                   <p className="text-xs text-muted-foreground">{transaction.voucherDate}</p>
                   <p className="text-sm mt-1">
-                    Qty: {formatNumber(parseFloat(transaction.quantityIn) - parseFloat(transaction.quantityOut))} @{" "}
-                    {formatNumber(parseFloat(transaction.rate))}
+                    {tNode("stock-items.qty", {
+                      value: formatNumber(parseFloat(transaction.quantityIn) - parseFloat(transaction.quantityOut)),
+                      rate: formatNumber(parseFloat(transaction.rate)),
+                    })}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
-                    aria-label="Open voucher"
+                    aria-label={t("stock-items.openVoucher")}
                     size="sm"
                     variant="ghost"
                     onClick={() => navigate(`${modePrefix}/voucher-detail/${transaction.voucherId}`)}

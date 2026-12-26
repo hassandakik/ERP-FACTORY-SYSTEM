@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { usePrintingAllRows } from "./PrintAllRows";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 const CHUNK_SIZE = 40;
 type ChunkProps = {
@@ -125,6 +127,7 @@ export function DirectoryChunks({
   itemWeight,
   ...props
 }: ChunkProps & { count: number; itemWeight?: ItemWeight }) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const [printing, setPrinting] = useState(false);
   const printingAll = usePrintingAllRows();
   const [rowHeight, setRowHeight] = useState(40);
@@ -153,7 +156,7 @@ export function DirectoryChunks({
       aria-pressed={showAll}
       onClick={() => setShowAll((value) => !value)}
     >
-      {showAll ? "Show nearby rows" : `Show all ${rows} rows`}
+      {showAll ? t("panels.showNearbyRows") : t("panels.showAllRows", { rows })}
     </button>
   );
   return (

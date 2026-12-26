@@ -1,3 +1,4 @@
+import { factoryStaffText } from "@/i18n/catalog/factory-staff";
 /**
  * Pure helpers and lookup tables for the FactoryWorkerDetail page.
  *
@@ -5,9 +6,24 @@
  */
 
 export const PAYROLL_STATUS: Record<string, { label: string; className: string }> = {
-  DRAFT: { label: "Draft", className: "border-warning text-warning-soft-foreground" },
-  APPROVED: { label: "Approved", className: "border-blue-400 text-blue-700 dark:text-blue-400" },
-  PAID: { label: "Paid", className: "border-success text-success-soft-foreground" },
+  DRAFT: {
+    get label() {
+      return factoryStaffText("factory-staff.draft");
+    },
+    className: "border-warning text-warning-soft-foreground",
+  },
+  APPROVED: {
+    get label() {
+      return factoryStaffText("factory-staff.approved");
+    },
+    className: "border-blue-400 text-blue-700 dark:text-blue-400",
+  },
+  PAID: {
+    get label() {
+      return factoryStaffText("factory-staff.paid");
+    },
+    className: "border-success text-success-soft-foreground",
+  },
 };
 
 export const AVATAR_COLORS = [

@@ -7,6 +7,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import type { Container } from "@shared/schema";
 import { getContainerOffloadingCost, getContainerTotalCost } from "./containerTotalCost";
 import { EmptyState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 interface ActiveContainersTableProps {
   containers: Array<
@@ -46,22 +48,21 @@ export function ActiveContainersTable({
   isEditNumberPending,
   getSupplierName,
 }: ActiveContainersTableProps) {
+  const { t, tNode } = useModuleTranslation(containersCatalog);
   if (containers.length === 0) {
     return (
       <EmptyState
         icon={Package}
-        title="No containers found"
+        title={t("containers.noContainersFound")}
         description={
-          allContainers.length === 0
-            ? "Import your first purchase order to get started"
-            : "Try adjusting your search or filters"
+          allContainers.length === 0 ? t("containers.importYourFirstPurchase") : t("containers.tryAdjustingYourSearch")
         }
         action={
           allContainers.length === 0 && !propertiesMode ? (
             <Link href="/po-import">
               <Button>
                 <Plus className="w-4 h-4 me-2" />
-                Import PO
+                {t("containers.importPo")}
               </Button>
             </Link>
           ) : undefined
@@ -99,7 +100,7 @@ export function ActiveContainersTable({
                         data-testid={`input-container-number-${container.id}`}
                       />
                       <Button
-                        aria-label="Save"
+                        aria-label={t("containers.save")}
                         size="icon"
                         variant="ghost"
                         onClick={() => onEditNumberSave(container.id, editingNumberValue)}
@@ -110,7 +111,7 @@ export function ActiveContainersTable({
                         <Check className="h-3 w-3" />
                       </Button>
                       <Button
-                        aria-label="Cancel"
+                        aria-label={t("containers.cancel")}
                         size="icon"
                         variant="ghost"
                         onClick={onEditNumberCancel}
@@ -121,24 +122,7 @@ export function ActiveContainersTable({
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex min-w-0 items-center gap-1 group">
-                      <span className="truncate font-mono font-semibold text-sm">{container.containerNumber}</span>
-                      {onEditNumberStart && (
-                        <Button
-                          aria-label="Edit"
-                          size="icon"
-                          variant="ghost"
-                          className="erp-mobile-touch-target opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onEditNumberStart(container.id, container.containerNumber);
-                          }}
-                          data-testid={`button-edit-number-${container.id}`}
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </Button>
-                      )}
-                    </div>
+                    <ContainerNumber container={container} onEditNumberStart={onEditNumberStart} />
                   )}
                   <StatusBadge
                     status={container.status}
@@ -149,7 +133,7 @@ export function ActiveContainersTable({
                   {container.linkedDestinationCompanyName && (
                     <span
                       className="inline-flex max-w-full items-center gap-1 rounded-md bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-700 dark:text-violet-300"
-                      title="Destination"
+                      title={t("containers.destination")}
                       data-testid={`text-container-destination-${container.id}`}
                     >
                       <MapPin className="h-3 w-3 shrink-0" />
@@ -159,7 +143,9 @@ export function ActiveContainersTable({
                 </div>
                 {container.linkedParentCompanyName ? (
                   <p className="text-xs font-medium text-blue-600 dark:text-blue-400 mt-0.5">
-                    Linked to parent company: {container.linkedParentCompanyName}
+                    {tNode("containers.linkedToParentCompany", {
+                      linkedParentCompanyName: container.linkedParentCompanyName,
+                    })}
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground mt-0.5 wrap-break-word">
@@ -189,7 +175,9 @@ export function ActiveContainersTable({
                   </p>
                   {getContainerOffloadingCost(container) !== 0 && (
                     <p className="text-xs text-muted-foreground">
-                      Incl. offloading: {formatAmount(getContainerOffloadingCost(container))}
+                      {tNode("containers.inclOffloading", {
+                        getContainerOffloadingCost: formatAmount(getContainerOffloadingCost(container)),
+                      })}
                     </p>
                   )}
                 </div>
@@ -208,13 +196,43 @@ export function ActiveContainersTable({
                   data-remote-control-action="view-container"
                 >
                   <Eye className="h-4 w-4 me-1" />
-                  View
+                  {t("containers.view")}
                 </Button>
               </Link>
             </div>
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function ContainerNumber({
+  container,
+  onEditNumberStart,
+}: {
+  container: ActiveContainersTableProps["containers"][number];
+  onEditNumberStart: ActiveContainersTableProps["onEditNumberStart"];
+}) {
+  const { t } = useModuleTranslation(containersCatalog);
+  return (
+    <div className="flex min-w-0 items-center gap-1 group">
+      <span className="truncate font-mono font-semibold text-sm">{container.containerNumber}</span>
+      {onEditNumberStart && (
+        <Button
+          aria-label={t("containers.edit")}
+          size="icon"
+          variant="ghost"
+          className="erp-mobile-touch-target opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity"
+          onClick={(e) => {
+            e.stopPropagation();
+            onEditNumberStart(container.id, container.containerNumber);
+          }}
+          data-testid={`button-edit-number-${container.id}`}
+        >
+          <Pencil className="h-3 w-3" />
+        </Button>
+      )}
     </div>
   );
 }

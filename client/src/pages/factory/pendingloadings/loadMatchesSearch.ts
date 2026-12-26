@@ -4,6 +4,7 @@ import { type PendingLoad } from "./FactoryPendingLoadingsTypes";
 import { API } from "@/lib/api/endpoints";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { readCompleteOrderSummary } from "@/lib/readCompleteOrderSummary";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 /** The loading orders' complete summary directory; the URL is also its cache-key prefix. */
 const LOADING_SUMMARY_URL = `${API.factory.customerOrders.path}?status=LOADING&profile=summary&pageSize=250`;
@@ -17,9 +18,10 @@ export const loadingSummaryQuery = (companyId: number | undefined, role: string 
 
 export const NO_LOADS: PendingLoad[] = [];
 /** The column filters' storage key and accessible label. */
-export const COLUMN_FILTER_STORE = ["pending-loadings", "Pending loading column filters"] as const;
+export const COLUMN_FILTER_STORE = ["pending-loadings", "factory-loading.pendingLoadingColumnFilters"] as const;
 
-const customerLabel = (load: PendingLoad) => load.customerName || "Customer #" + load.customerId;
+const customerLabel = (load: PendingLoad) =>
+  load.customerName || factoryLoadingText("factory-loading.customer3", { customerId: String(load.customerId) });
 
 export function summarizeLoads(loads: PendingLoad[]) {
   return {

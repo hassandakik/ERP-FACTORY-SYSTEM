@@ -30,7 +30,7 @@ export interface StockGroupItemsData {
   } | null;
 }
 
-interface InventoryRecord {
+export interface InventoryRecord {
   id: number;
   locationId: number;
   locationName: string | null;

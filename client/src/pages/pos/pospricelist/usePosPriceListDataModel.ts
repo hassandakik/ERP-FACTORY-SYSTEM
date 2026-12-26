@@ -4,10 +4,18 @@ import { usePosPriceListFilters } from "./usePosPriceListFilters";
 import { usePosPriceListQueries } from "./usePosPriceListQueries";
 import { usePosPriceListDerived } from "./usePosPriceListDerived";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { posText } from "@/i18n/catalog/pos";
 
 const singleLocationColumns = defineLoadedTableColumns(
   ["item", "quantity"] as const,
-  { item: "Item Name", quantity: "Qty in Stock" },
+  {
+    get item() {
+      return posText("pos.itemName");
+    },
+    get quantity() {
+      return posText("pos.qtyInStock");
+    },
+  },
   { item: "text", quantity: "number" },
   {
     item: (row: PriceListRow) => row.name,
@@ -17,7 +25,14 @@ const singleLocationColumns = defineLoadedTableColumns(
 
 const allLocationColumns = defineLoadedTableColumns(
   ["item", "quantity"] as const,
-  { item: "Item Name", quantity: "Total Qty" },
+  {
+    get item() {
+      return posText("pos.itemName");
+    },
+    get quantity() {
+      return posText("pos.totalQty");
+    },
+  },
   { item: "text", quantity: "number" },
   {
     item: (row: PriceListRow) => row.name,

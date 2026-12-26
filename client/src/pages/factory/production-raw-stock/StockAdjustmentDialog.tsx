@@ -1,16 +1,52 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { z } from "zod";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import {
+  FormNumberField,
+  FormSelectField,
+  FormTextareaField,
+  FormTextField,
+} from "@/components/form-dialog/FormDialogFields";
+import { numberText, requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { Plus } from "lucide-react";
 import type { RawStockRow } from "./RawStockTable";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
-const DATE_INPUT = { type: "date", "aria-label": "Date" } as const;
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
+const adjustmentSchema = z.object({
+  type: z.enum(["ADD", "REMOVE"]),
+  date: requiredText(),
+  kg: numberText({ positive: true }),
+  costPerKg: numberText({ optional: true }),
+  reference: z.string(),
+  notes: z.string(),
+});
+type AdjustmentValues = z.infer<typeof adjustmentSchema>;
+
+const startValues = (): AdjustmentValues => ({
+  type: "ADD",
+  date: toIsoLocalDate(new Date()),
+  kg: "",
+  costPerKg: "",
+  reference: "",
+  notes: "",
+});
+
+const ADJUSTMENT_TYPES = [
+  {
+    value: "ADD",
+    get label() {
+      return factoryRawText("factory-raw.addStock");
+    },
+  },
+  {
+    value: "REMOVE",
+    get label() {
+      return factoryRawText("factory-raw.removeStock");
+    },
+  },
+];
 
 export interface StockAdjustmentPayload {
   type: string;
@@ -44,105 +80,83 @@ export function StockAdjustmentDialog({
   createAdjustmentMutation,
   wrapAdminAction,
 }: StockAdjustmentDialogProps) {
-  const [adjType, setAdjType] = useState<"ADD" | "REMOVE">("ADD");
-  const [adjKg, setAdjKg] = useState("");
-  const [adjCostPerKg, setAdjCostPerKg] = useState("");
-  const [adjCurrency] = useState("USD");
-  const [adjNotes, setAdjNotes] = useState("");
-  const [adjReference, setAdjReference] = useState("");
-  const [adjDate, setAdjDate] = useState(() => toIsoLocalDate(new Date()));
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  const form = useFormDialogForm(adjustmentSchema, startValues());
 
   // The "Update Cost per KG" type is retired (accounting audit phase 19 C):
   // supplier costs change through the reviewed bale re-cost only.
-  const handleSubmit = () => {
+  const adjust = (values: AdjustmentValues) =>
     createAdjustmentMutation.mutate({
-      type: adjType === "ADD" ? "ADD" : "REMOVE",
-      kg: adjKg,
-      costPerKg: adjCostPerKg || "0",
-      currencyCode: adjCurrency,
+      type: values.type,
+      kg: values.kg,
+      costPerKg: values.costPerKg || "0",
+      currencyCode: "USD",
       supplierId: adjustingRow?.supplierId ?? null,
       materialLabel: adjustingRow?.supplierName,
-      notes: adjNotes,
-      reference: adjReference,
-      date: adjDate,
+      notes: values.notes,
+      reference: values.reference,
+      date: values.date,
     });
-  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Plus className="h-5 w-5" />
-            {`Adjust Stock: ${adjustingRow?.supplierName}`}
-          </DialogTitle>
-          <DialogDescription>Manually add or remove stock.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1">
-            <Label>Adjustment Type</Label>
-            <Select
-              value={adjType}
-              onValueChange={(v) => {
-                if (v === "ADD" || v === "REMOVE") setAdjType(v);
-              }}
-            >
-              <SelectTrigger aria-label="Adjustment Type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ADD">Add Stock (+)</SelectItem>
-                <SelectItem value="REMOVE">Remove Stock (-)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <Label>Date</Label>
-            <Input {...DATE_INPUT} value={adjDate} onChange={(e) => setAdjDate(e.target.value)} />
-          </div>
-
-          <div className="space-y-1">
-            <Label>Quantity (KG)</Label>
-            <NumericInput step="0.001" value={adjKg} onChange={(e) => setAdjKg(e.target.value)} placeholder="0.000" />
-          </div>
-
-          <div className="space-y-1">
-            <Label>Cost per KG ($)</Label>
-            <NumericInput
-              step="0.0001"
-              value={adjCostPerKg}
-              onChange={(e) => setAdjCostPerKg(e.target.value)}
-              placeholder="0.0000"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label>Reference (optional)</Label>
-            <Input value={adjReference} onChange={(e) => setAdjReference(e.target.value)} placeholder="e.g. Inv #123" />
-          </div>
-          <div className="space-y-1">
-            <Label>Notes (optional)</Label>
-            <Textarea
-              value={adjNotes}
-              onChange={(e) => setAdjNotes(e.target.value)}
-              placeholder="Adjustment reason..."
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => wrapAdminAction(handleSubmit, "Adjust Stock")}
-              disabled={createAdjustmentMutation.isPending}
-            >
-              {createAdjustmentMutation.isPending ? "Saving..." : "Save Adjustment"}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      title={
+        <span className="flex items-center gap-2">
+          <Plus className="h-5 w-5" />
+          {t("factory-raw.adjustStock", { supplierName: String(adjustingRow?.supplierName) })}
+        </span>
+      }
+      description={t("factory-raw.manuallyAddOrRemove")}
+      resetValues={startValues}
+      onSubmit={(values) => wrapAdminAction(() => adjust(values), t("factory-raw.adjustStock2"))}
+      pending={createAdjustmentMutation.isPending}
+      submitLabel={t("factory-raw.saveAdjustment")}
+      pendingLabel={t("factory-raw.saving")}
+      otherErrors="caller"
+      contentClassName="max-w-md"
+    >
+      <FormSelectField
+        control={form.control}
+        name="type"
+        label={t("factory-raw.adjustmentType")}
+        required
+        options={ADJUSTMENT_TYPES}
+      />
+      <FormTextField
+        control={form.control}
+        name="date"
+        label={t("factory-raw.date")}
+        required
+        inputProps={{ type: "date" }}
+      />
+      <FormNumberField
+        control={form.control}
+        name="kg"
+        label={t("factory-raw.quantityKg")}
+        required
+        inputProps={{ step: "0.001", placeholder: "0.000" }}
+      />
+      <FormNumberField
+        control={form.control}
+        name="costPerKg"
+        label={t("factory-raw.costPerKg")}
+        inputProps={{ step: "0.0001", placeholder: "0.0000" }}
+      />
+      <FormTextField
+        control={form.control}
+        name="reference"
+        label={t("factory-raw.referenceOptional")}
+        inputProps={{ placeholder: t("factory-raw.eGInv123") }}
+      />
+      <FormTextareaField
+        control={form.control}
+        name="notes"
+        label={t("factory-raw.notesOptional")}
+        textareaProps={{ placeholder: t("factory-raw.adjustmentReason") }}
+      />
+    </FormDialog>
   );
 }

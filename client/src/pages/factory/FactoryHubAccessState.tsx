@@ -1,6 +1,8 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 type FactoryAccessQuery = UseQueryResult<FactoryMyAccess>;
 
@@ -20,6 +22,7 @@ export function FactoryHubAccessState({
   className?: string;
   loadingTestId?: string;
 }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const wrongCompany =
     companyId !== undefined &&
     query.isSuccess &&
@@ -31,13 +34,15 @@ export function FactoryHubAccessState({
     return (
       <ErrorState
         className={className}
-        title="Factory access could not be loaded"
-        actionLabel="Try again"
+        title={t("factory-setup.factoryAccessCouldNot")}
+        actionLabel={t("factory-setup.tryAgain")}
         actionPending={query.isFetching}
         onAction={() => void query.refetch()}
       />
     );
   }
 
-  return <LoadingState className={className} title="Loading Factory access" data-testid={loadingTestId} />;
+  return (
+    <LoadingState className={className} title={t("factory-setup.loadingFactoryAccess")} data-testid={loadingTestId} />
+  );
 }

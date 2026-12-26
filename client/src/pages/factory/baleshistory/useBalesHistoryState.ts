@@ -4,10 +4,13 @@ import { useBalesHistoryModel } from "./useBalesHistoryModel";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl } from "@/lib/exportFile";
 import type { RouteComponentProps } from "wouter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 /** Routed standalone (receives route props) or embedded as a hub tab panel. */
 export type EmbeddablePageProps = { embedded?: boolean } & Partial<RouteComponentProps>;
 
 export function useBalesHistoryState({ embedded = false }: EmbeddablePageProps) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const mhd = useFactoryMhdView();
   const model = useBalesHistoryModel();
   const { toast } = useToast();
@@ -16,8 +19,8 @@ export function useBalesHistoryState({ embedded = false }: EmbeddablePageProps) 
       await downloadFromUrl(url, { fileName });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("factory-stock.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-stock.pleaseTryAgain"),
         variant: "destructive",
       });
     }

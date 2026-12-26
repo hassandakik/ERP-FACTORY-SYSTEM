@@ -15,6 +15,8 @@ import {
   isApprovedPriorityScanColor,
 } from "@shared/priorityScanColors";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 const PRIORITY_SCAN_CONFIGS_URL = "/api/factory/customer-orders/loading-list/priority-scan-configs";
 
@@ -41,6 +43,7 @@ export function normalizeColorKey(value: string): string {
 }
 
 export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLoadingControlProps, "load">) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { language } = useApplicationLanguage();
   const tr = useCallback(
     (key: PriorityScanTranslationKey, params?: Record<string, string | number>) =>
@@ -92,24 +95,7 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
   };
 
   const saveMutation = useMutation({
-    mutationFn: async ({ color, priority }: { color?: string; priority?: number }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (color !== undefined && !isApprovedPriorityScanColor(color)) {
-        throw new Error("Select one of the eleven approved Priority Scan colors.");
-      }
-
-      // Omitting color asks the server to keep the saved (legacy) color.
-      const payload: { color?: string; enabled: boolean; priority?: number } = { enabled: true };
-      if (color !== undefined) payload.color = color;
-      if (canManagePriority && priority !== undefined) payload.priority = priority;
-
-      const res = await apiRequest(
-        "PUT",
-        `/api/factory/customer-orders/${load.id}/loading-list/priority-scan-config`,
-        payload
-      );
-      return res.json() as Promise<PriorityScanConfig>;
-    },
+    mutationFn: createSaveRequest({ recordChanges, t, canManagePriority, load }),
     onSuccess: async (saved) => {
       await refreshQueue();
       setDialogOpen(false);
@@ -195,5 +181,36 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
     openEditor,
     selectPreset,
     busy,
+  };
+}
+
+function createSaveRequest({
+  recordChanges,
+  t,
+  canManagePriority,
+  load,
+}: {
+  recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
+  t: typeof factoryLoadingText;
+  canManagePriority: boolean;
+  load: { id: number; customerName: string; proformaIdUsed: number | null };
+}) {
+  return async ({ color, priority }: { color?: string; priority?: number }) => {
+    if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+    if (color !== undefined && !isApprovedPriorityScanColor(color)) {
+      throw new Error(t("factory-loading.selectOneOfThe"));
+    }
+
+    // Omitting color asks the server to keep the saved (legacy) color.
+    const payload: { color?: string; enabled: boolean; priority?: number } = { enabled: true };
+    if (color !== undefined) payload.color = color;
+    if (canManagePriority && priority !== undefined) payload.priority = priority;
+
+    const res = await apiRequest(
+      "PUT",
+      `/api/factory/customer-orders/${load.id}/loading-list/priority-scan-config`,
+      payload
+    );
+    return res.json() as Promise<PriorityScanConfig>;
   };
 }

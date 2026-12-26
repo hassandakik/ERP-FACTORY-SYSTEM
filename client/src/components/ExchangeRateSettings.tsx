@@ -1,9 +1,9 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { RefreshCw, Plus, TrendingUp } from "lucide-react";
 import { useExchangeRateSettingsData, type ExchangeRateFormData } from "./useExchangeRateSettingsData";
@@ -180,20 +180,7 @@ export function ExchangeRateSettings() {
         {exchangeRates.length > 0 && (
           <div>
             <h4 className="font-medium mb-2">{t("currency.rateHistory")}</h4>
-            <Table mobileLayout="cards">
-              <DateTableHeader />
-              <TableBody>
-                {exchangeRates.map((rate) => (
-                  <TableRow key={rate.id} data-testid={`row-exchange-rate-${rate.id}`}>
-                    <TableCell>{formatDisplayDate(rate.effectiveDate)}</TableCell>
-                    <TableCell className="font-mono">{parseFloat(rate.rate).toLocaleString()}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      1 {rate.fromCurrency} = {parseFloat(rate.rate).toLocaleString()} {rate.toCurrency}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <RateHistoryTable exchangeRates={exchangeRates} formatDisplayDate={formatDisplayDate} />
           </div>
         )}
 
@@ -222,15 +209,35 @@ function ExchangeRatesCardHeader() {
   );
 }
 
-function DateTableHeader() {
+function RateHistoryTable({
+  exchangeRates,
+  formatDisplayDate,
+}: Pick<ReturnType<typeof useExchangeRateSettingsData>, "exchangeRates" | "formatDisplayDate">) {
   const { t } = useModuleTranslation(currencyCatalog);
   return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>{t("currency.date")}</TableHead>
-        <TableHead>{t("currency.rate")}</TableHead>
-        <TableHead>{t("currency.conversion")}</TableHead>
-      </TableRow>
-    </TableHeader>
+    <DataTable
+      rows={exchangeRates}
+      rowKey={(rate) => rate.id}
+      rowProps={(rate) => ({ "data-testid": `row-exchange-rate-${rate.id}` })}
+      columns={[
+        { id: "date", header: t("currency.date"), cell: (rate) => formatDisplayDate(rate.effectiveDate) },
+        {
+          id: "rate",
+          header: t("currency.rate"),
+          className: "font-mono",
+          cell: (rate) => parseFloat(rate.rate).toLocaleString(),
+        },
+        {
+          id: "conversion",
+          header: t("currency.conversion"),
+          className: "text-muted-foreground",
+          cell: (rate) => (
+            <>
+              1 {rate.fromCurrency} = {parseFloat(rate.rate).toLocaleString()} {rate.toCurrency}
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

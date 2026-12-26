@@ -8,6 +8,7 @@ import { fmtQty } from "../utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 import { type TransferDetailProps } from "./TransferDetailProps";
+import { type ExtraItem } from "@/pages/pos/postransferorders/types";
 
 // ─── Detail shell ─────────────────────────────────────────────────────────────
 
@@ -113,7 +114,7 @@ export function EditableTransferDetailSection({
                   changed && "border-primary/40 bg-primary/5"
                 )}
                 aria-label={t("pos.editableTransferDetailSection.adjustmentFor", {
-                  stockItemName: String(item.stockItemName),
+                  stockItemName: item.stockItemName,
                 })}
                 data-testid={`input-delta-${item.id}`}
               />
@@ -148,22 +149,7 @@ export function EditableTransferDetailSection({
           >
             <span className="text-xs text-muted-foreground tabular-nums font-mono">{myItems.length + idx + 1}</span>
 
-            <div className="flex items-center gap-1 min-w-0">
-              <span className="text-sm font-medium truncate flex-1" title={item.stockItemName}>
-                {item.stockItemName}
-              </span>
-              <button
-                type="button"
-                onClick={() => removeExtra(idx)}
-                className="sm:hidden shrink-0 h-5 w-5 flex items-center justify-center rounded-sm text-muted-foreground hover:text-destructive transition-colors"
-                aria-label={t("pos.editableTransferDetailSection.remove", {
-                  stockItemName: String(item.stockItemName),
-                })}
-                data-testid={`button-remove-extra-mobile-${item.stockItemId}`}
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </div>
+            <ExtraItemHeading item={item} removeExtra={removeExtra} idx={idx} />
 
             <span className="hidden sm:block text-sm font-mono text-end text-muted-foreground">—</span>
 
@@ -180,7 +166,7 @@ export function EditableTransferDetailSection({
                 onKeyDown={gridCellKeyDown((step) => focusRelative(`extra-${item.stockItemId}`, step))}
                 className="w-full text-center text-sm border border-primary/40 rounded-md bg-primary/5 px-1 py-1.5 font-mono outline-hidden focus:ring-2 focus:ring-primary/40 transition-shadow"
                 aria-label={t("pos.editableTransferDetailSection.quantityFor", {
-                  stockItemName: String(item.stockItemName),
+                  stockItemName: item.stockItemName,
                 })}
                 data-testid={`input-extra-qty-${item.stockItemId}`}
               />
@@ -199,7 +185,7 @@ export function EditableTransferDetailSection({
               type="button"
               onClick={() => removeExtra(idx)}
               className="hidden sm:flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:text-destructive transition-colors"
-              aria-label={t("pos.editableTransferDetailSection.remove", { stockItemName: String(item.stockItemName) })}
+              aria-label={t("pos.editableTransferDetailSection.remove", { stockItemName: item.stockItemName })}
               data-testid={`button-remove-extra-${item.stockItemId}`}
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -265,12 +251,43 @@ export function EditableTransferDetailSection({
       {/* Footer */}
       <div className="border-t px-3 py-2 bg-muted/30 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
-          {totalItems} {totalItems === 1 ? "item" : "items"} {t("pos.editableTransferDetailSection.total")}
+          {totalItems} {totalItems === 1 ? t("pos.item") : t("pos.items2")}{" "}
+          {t("pos.editableTransferDetailSection.total")}
         </span>
         {hasChanges && (
           <span className="text-primary font-medium">{t("pos.editableTransferDetailSection.unsavedChanges")}</span>
         )}
       </div>
+    </div>
+  );
+}
+
+function ExtraItemHeading({
+  item,
+  removeExtra,
+  idx,
+}: {
+  item: ExtraItem;
+  removeExtra: (idx: number) => void;
+  idx: number;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <div className="flex items-center gap-1 min-w-0">
+      <span className="text-sm font-medium truncate flex-1" title={item.stockItemName}>
+        {item.stockItemName}
+      </span>
+      <button
+        type="button"
+        onClick={() => removeExtra(idx)}
+        className="sm:hidden shrink-0 h-5 w-5 flex items-center justify-center rounded-sm text-muted-foreground hover:text-destructive transition-colors"
+        aria-label={t("pos.editableTransferDetailSection.remove", {
+          stockItemName: item.stockItemName,
+        })}
+        data-testid={`button-remove-extra-mobile-${item.stockItemId}`}
+      >
+        <X className="h-3 w-3" aria-hidden="true" />
+      </button>
     </div>
   );
 }

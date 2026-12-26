@@ -1,4 +1,6 @@
+import { labelSet } from "@/i18n/labelSet";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export type TransporterDirectoryRow = {
   id: number;
@@ -11,13 +13,16 @@ export type TransporterDirectoryRow = {
 
 export const transporterFields = ["name", "phone", "totalCharged", "totalPaid", "outstanding"] as const;
 export type TransporterField = (typeof transporterFields)[number];
-export const transporterLabels = {
-  name: "Transporter",
-  phone: "Phone",
-  totalCharged: "Total Charged (USD)",
-  totalPaid: "Total Paid (USD)",
-  outstanding: "Outstanding (USD)",
-} as const;
+export const transporterLabels = labelSet(
+  {
+    name: "factory-loading.transporter",
+    phone: "factory-loading.phone",
+    totalCharged: "factory-loading.totalChargedUsd",
+    totalPaid: "factory-loading.totalPaidUsd",
+    outstanding: "factory-loading.outstandingUsd",
+  },
+  factoryLoadingText
+);
 export const transporterKinds = {
   name: "text",
   phone: "text",

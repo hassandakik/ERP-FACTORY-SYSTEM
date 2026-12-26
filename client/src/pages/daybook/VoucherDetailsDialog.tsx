@@ -29,8 +29,12 @@ import { VoucherRevisionHistory } from "./voucherdetailsdialog/VoucherRevisionHi
 import { InvoiceVoucherSummary } from "./InvoiceVoucherSummary";
 import { VoucherDetailsDialogFooter } from "./VoucherDetailsDialogFooter";
 import { renderSalesVoucherEntries, renderVoucherDetailsDialogDiv } from "./salesVoucherDetails";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
+import { type Voucher } from "@/pages/daybook/types";
 
 export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const { selectedVoucher } = props;
 
   const appMode = useAppMode();
@@ -99,41 +103,45 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
       </div>
     );
   };
-  const renderVoucherRevisionHistory = () => <div className="space-y-4">
-    {renderVoucherDetailsDialogDiv({
-      showNoteItems,
-      language,
-      isRetailSale,
-      viewEntriesLoading: props.viewEntriesLoading,
-      isSalesLike,
-      isPOSUser,
-      viewProfitFilter: props.viewProfitFilter,
-      setViewProfitFilter: props.setViewProfitFilter,
-    })}
+  const renderVoucherRevisionHistory = () => (
+    <div className="space-y-4">
+      {renderVoucherDetailsDialogDiv({
+        showNoteItems,
+        language,
+        isRetailSale,
+        viewEntriesLoading: props.viewEntriesLoading,
+        isSalesLike,
+        isPOSUser,
+        viewProfitFilter: props.viewProfitFilter,
+        setViewProfitFilter: props.setViewProfitFilter,
+      })}
 
-    {renderVoucherEntries()}
+      {renderVoucherEntries()}
 
-    {!props.crossCompanyPreview && appMode === "erp" && gcChargeIdFromView(selectedVoucher.id) === null && <VoucherCostCenters voucherId={selectedVoucher.id} />}
+      {!props.crossCompanyPreview && appMode === "erp" && gcChargeIdFromView(selectedVoucher.id) === null && (
+        <VoucherCostCenters voucherId={selectedVoucher.id} />
+      )}
 
-    {props.isStockTransferVoucher && (
-      <VoucherRevisionHistory
-        voucherRevisions={props.voucherRevisions}
-        revisionsLoading={props.revisionsLoading}
-        revisionsError={props.revisionsError}
-        revisionsErrorMessage={props.revisionsErrorMessage}
-        retryVoucherRevisions={props.retryVoucherRevisions}
-      />
-    )}
-  </div>;
+      {props.isStockTransferVoucher && (
+        <VoucherRevisionHistory
+          voucherRevisions={props.voucherRevisions}
+          revisionsLoading={props.revisionsLoading}
+          revisionsError={props.revisionsError}
+          revisionsErrorMessage={props.revisionsErrorMessage}
+          retryVoucherRevisions={props.retryVoucherRevisions}
+        />
+      )}
+    </div>
+  );
   return (
     <>
       <Dialog open={props.open} onOpenChange={props.onOpenChange}>
         <DialogContent className="w-full max-w-[95vw] md:max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Voucher Details</DialogTitle>
+            <DialogTitle>{t("daybook.voucherDetails")}</DialogTitle>
             <DialogDescription>
               {selectedVoucher.voucherType === "Purchase"
-                ? "View voucher information"
+                ? t("daybook.viewVoucherInformation")
                 : `${selectedVoucher.voucherNumber} — ${props.formatDisplayDate(selectedVoucher.voucherDate)}`}
             </DialogDescription>
           </DialogHeader>
@@ -149,12 +157,14 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-1">
                   <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-                    Description
+                    {t("daybook.description")}
                   </span>
-                  <p className="text-sm leading-relaxed">{description || "No description provided."}</p>
+                  <p className="text-sm leading-relaxed">{description || t("daybook.noDescriptionProvided")}</p>
                 </div>
                 <div className="space-y-1 md:text-end">
-                  <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Created At</span>
+                  <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+                    {t("daybook.createdAt")}
+                  </span>
                   <p className="text-sm font-mono">
                     {props.formatDisplayDate(selectedVoucher.createdAt)}{" "}
                     {props.formatDisplayTime(selectedVoucher.createdAt)}
@@ -164,15 +174,7 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
             )}
 
             {gcChargeIdFromView(selectedVoucher.id) !== null && (
-              <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-                <p>Charge allocated within {selectedVoucher.gcSourceVoucherNumber || "the original offload journal"}. This payment view is read-only.</p>
-                {selectedVoucher.gcOffloadViewId && (
-                  <Button variant="outline" onClick={() => {
-                    props.onOpenChange(false);
-                    props.navigate(`/offloads/${selectedVoucher.gcOffloadViewId}`);
-                  }}>Open Offload</Button>
-                )}
-              </div>
+              <OffloadJournalNotice selectedVoucher={selectedVoucher} props={props} />
             )}
             {props.open && localNote && company && gcChargeIdFromView(selectedVoucher.id) === null && (
               <LocalVoucherNoteItems
@@ -207,7 +209,7 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
           {props.crossCompanyPreview && (
             <div className="flex justify-end">
               <Button variant="outline" onClick={props.crossCompanyPreview.onOpenOwnerDaybook}>
-                Open in owner’s Daybook
+                {t("daybook.openInOwnerS")}
               </Button>
             </div>
           )}
@@ -240,5 +242,35 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
         />
       )}
     </>
+  );
+}
+
+function OffloadJournalNotice({
+  selectedVoucher,
+  props,
+}: {
+  selectedVoucher: Voucher;
+  props: VoucherDetailsDialogProps;
+}) {
+  const { tNode, t } = useModuleTranslation(daybookCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+      <p>
+        {tNode("daybook.chargeAllocatedWithinThis", {
+          gcSourceVoucherNumber: selectedVoucher.gcSourceVoucherNumber || t("daybook.theOriginalOffloadJournal"),
+        })}
+      </p>
+      {selectedVoucher.gcOffloadViewId && (
+        <Button
+          variant="outline"
+          onClick={() => {
+            props.onOpenChange(false);
+            props.navigate(`/offloads/${selectedVoucher.gcOffloadViewId}`);
+          }}
+        >
+          {t("daybook.openOffload")}
+        </Button>
+      )}
+    </div>
   );
 }

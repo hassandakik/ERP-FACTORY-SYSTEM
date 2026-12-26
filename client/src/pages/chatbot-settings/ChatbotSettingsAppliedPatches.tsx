@@ -1,9 +1,9 @@
 // Extracted from ./ChatbotSettingsTabsContentSection.tsx
+import { DataTable } from "@/components/ui/data-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TabsContent } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Check, FileCode, GitCommit, History, Loader2, RotateCcw } from "lucide-react";
 import { format } from "date-fns";
 import { useChatbotSettingsState } from "./useChatbotSettingsState";
@@ -38,7 +38,11 @@ export function ChatbotSettingsAppliedPatches({
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : patchHistoryError && patchHistory.length === 0 ? (
-            <ErrorState onAction={() => void refetchPatchHistory()} actionLabel="Try again" className="py-12" />
+            <ErrorState
+              onAction={() => void refetchPatchHistory()}
+              actionLabel={t("chatbot-settings.tryAgain")}
+              className="py-12"
+            />
           ) : patchHistory.length === 0 ? (
             <EmptyState
               icon={FileCode}
@@ -48,82 +52,107 @@ export function ChatbotSettingsAppliedPatches({
             />
           ) : (
             <div className="table-responsive">
-              <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("chatbot-settings.file")}</TableHead>
-                    <TableHead>{t("chatbot-settings.description")}</TableHead>
-                    <TableHead>{t("chatbot-settings.applied")}</TableHead>
-                    <TableHead>{t("chatbot-settings.commit")}</TableHead>
-                    <TableHead>{t("chatbot-settings.status")}</TableHead>
-                    <TableHead className="text-end">{t("chatbot-settings.action")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {patchHistory.map((entry) => (
-                    <TableRow key={entry.id} data-testid={`row-patch-${entry.id}`}>
-                      <TableCell className="font-mono text-xs max-w-[180px] truncate" title={entry.filePath}>
-                        <div className="flex items-center gap-1.5">
-                          <FileCode className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                          <span className="truncate">{entry.filePath.replace(/^.*\//, "")}</span>
-                        </div>
-                        <span className="text-[11px] text-muted-foreground block truncate">{entry.filePath}</span>
-                      </TableCell>
-                      <TableCell className="text-xs max-w-[200px]">
-                        <span className="text-muted-foreground truncate block">{entry.description || "—"}</span>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                        {format(new Date(entry.appliedAt), "MMM d, h:mm a")}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {entry.commitHash ? (
-                          <div className="flex items-center gap-1 text-muted-foreground">
-                            <GitCommit className="h-3 w-3 shrink-0" />
-                            <span className="font-mono">{entry.commitHash.slice(0, 7)}</span>
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground/50">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {entry.revertedAt ? (
-                          <Badge variant="secondary" className="text-xs">
-                            <RotateCcw className="h-3 w-3 me-1" />
-                            {t("chatbot-settings.reverted")}
-                          </Badge>
-                        ) : (
-                          <Badge variant="success" className="text-xs">
-                            <Check className="h-3 w-3 me-1" />
-                            {t("chatbot-settings.applied")}
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-end">
-                        {!entry.revertedAt && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => revertMutation.mutate(entry.id)}
-                            disabled={revertMutation.isPending}
-                            data-testid={`button-revert-${entry.id}`}
-                          >
-                            {revertMutation.isPending ? (
-                              <Loader2 className="h-3 w-3 animate-spin me-1" />
-                            ) : (
-                              <RotateCcw className="h-3 w-3 me-1" />
-                            )}
-                            {t("chatbot-settings.revert")}
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <AppliedPatchesTable patchHistory={patchHistory} revertMutation={revertMutation} />
             </div>
           )}
         </CardContent>
       </Card>
     </TabsContent>
+  );
+}
+
+function AppliedPatchesTable({
+  patchHistory,
+  revertMutation,
+}: Pick<ReturnType<typeof useChatbotSettingsState>, "patchHistory" | "revertMutation">) {
+  const { t } = useModuleTranslation(chatbotSettingsCatalog);
+  return (
+    <DataTable
+      rows={patchHistory}
+      rowKey={(entry) => entry.id}
+      rowProps={(entry) => ({ "data-testid": `row-patch-${entry.id}` })}
+      columns={[
+        {
+          id: "file",
+          header: t("chatbot-settings.file"),
+          className: "font-mono text-xs max-w-[180px] truncate",
+          cell: (entry) => (
+            <>
+              <div className="flex items-center gap-1.5">
+                <FileCode className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                <span className="truncate">{entry.filePath.replace(/^.*\//, "")}</span>
+              </div>
+              <span className="text-[11px] text-muted-foreground block truncate">{entry.filePath}</span>
+            </>
+          ),
+          cellProps: (entry) => ({ title: entry.filePath }),
+        },
+        {
+          id: "description",
+          header: t("chatbot-settings.description"),
+          className: "text-xs max-w-[200px]",
+          cell: (entry) => <span className="text-muted-foreground truncate block">{entry.description || "—"}</span>,
+        },
+        {
+          id: "applied",
+          header: t("chatbot-settings.applied"),
+          className: "text-xs text-muted-foreground whitespace-nowrap",
+          cell: (entry) => format(new Date(entry.appliedAt), "MMM d, h:mm a"),
+        },
+        {
+          id: "commit",
+          header: t("chatbot-settings.commit"),
+          className: "text-xs",
+          cell: (entry) =>
+            entry.commitHash ? (
+              <div className="flex items-center gap-1 text-muted-foreground">
+                <GitCommit className="h-3 w-3 shrink-0" />
+                <span className="font-mono">{entry.commitHash.slice(0, 7)}</span>
+              </div>
+            ) : (
+              <span className="text-muted-foreground/50">—</span>
+            ),
+        },
+        {
+          id: "status",
+          header: t("chatbot-settings.status"),
+          cell: (entry) =>
+            entry.revertedAt ? (
+              <Badge variant="secondary" className="text-xs">
+                <RotateCcw className="h-3 w-3 me-1" />
+                {t("chatbot-settings.reverted")}
+              </Badge>
+            ) : (
+              <Badge variant="success" className="text-xs">
+                <Check className="h-3 w-3 me-1" />
+                {t("chatbot-settings.applied")}
+              </Badge>
+            ),
+        },
+        {
+          id: "action",
+          header: t("chatbot-settings.action"),
+          align: "end",
+          cell: (entry) =>
+            !entry.revertedAt && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => revertMutation.mutate(entry.id)}
+                disabled={revertMutation.isPending}
+                data-testid={`button-revert-${entry.id}`}
+              >
+                {revertMutation.isPending ? (
+                  <Loader2 className="h-3 w-3 animate-spin me-1" />
+                ) : (
+                  <RotateCcw className="h-3 w-3 me-1" />
+                )}
+                {t("chatbot-settings.revert")}
+              </Button>
+            ),
+          phone: "actions",
+        },
+      ]}
+    />
   );
 }

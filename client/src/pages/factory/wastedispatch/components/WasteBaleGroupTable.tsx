@@ -24,20 +24,28 @@ import type { WasteBale } from "../optimizedTypes";
 import { SearchField } from "@/components/ui/search-field";
 import { ActionsTableHead } from "../../shared/ActionsTableHead";
 import { type WasteDispatchModel, WasteBaleSummaryRow } from "./WasteBaleSummaryRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
 const groupCheckboxProps = (group: WasteDispatchModel["groups"][number]) => ({
-  "aria-label": `Select ${group.productName}`,
+  "aria-label": factoryRawText("factory-raw.select6", { productName: String(group.productName) }),
   "data-testid": `checkbox-group-${group.productId}`,
 });
 
 function BaleCheckbox(props: { bale: WasteBale; checked: boolean; onToggle: (bale: WasteBale) => void }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const { bale, checked, onToggle } = props;
   return (
-    <Checkbox checked={checked} onCheckedChange={() => onToggle(bale)} aria-label={`Select ${bale.referenceNumber}`} />
+    <Checkbox
+      checked={checked}
+      onCheckedChange={() => onToggle(bale)}
+      aria-label={t("factory-raw.select5", { referenceNumber: String(bale.referenceNumber) })}
+    />
   );
 }
 
 export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const {
     search,
     setSearch,
@@ -60,19 +68,21 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning-soft-foreground">
               <Boxes className="h-5 w-5" />
             </div>
-            <CardTitle className="text-base font-bold tracking-tight sm:text-lg">Available Waste Bales</CardTitle>
+            <CardTitle className="text-base font-bold tracking-tight sm:text-lg">
+              {t("factory-raw.availableWasteBales")}
+            </CardTitle>
             {!summaryLoading && (
               <Badge
                 variant="outline"
                 className="border-warning-soft-border bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-soft-foreground"
               >
-                {summaryTotals.bales} bales · {summaryPagination.total} products
+                {tNode("factory-raw.balesProducts", { bales: summaryTotals.bales, total: summaryPagination.total })}
               </Badge>
             )}
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <SearchField
-              placeholder="Filter bales or products..."
+              placeholder={t("factory-raw.filterBalesOrProducts")}
               value={search}
               onValueChange={setSearch}
               wrapperClassName="min-w-0 flex-1 sm:w-56 sm:flex-none"
@@ -88,7 +98,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
               data-testid="button-select-all-waste"
             >
               {selectAllMutation.isPending && <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" />}
-              Select all matching
+              {t("factory-raw.selectAllMatching")}
             </Button>
           </div>
         </div>
@@ -99,11 +109,11 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : summaryError ? (
-          <ErrorState onAction={() => void refetchSummary()} actionLabel="Try again" />
+          <ErrorState onAction={() => void refetchSummary()} actionLabel={t("factory-raw.tryAgain")} />
         ) : groups.length === 0 ? (
           <div className="py-12 text-center text-muted-foreground">
             <Trash2 className="mx-auto mb-3 h-10 w-10 opacity-25" />
-            <p className="text-sm">No matching Garbage or Wiper bales in stock.</p>
+            <p className="text-sm">{t("factory-raw.noMatchingGarbageOr")}</p>
           </div>
         ) : (
           <>
@@ -126,7 +136,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
               total={summaryPagination.total}
               pageSize={summaryPagination.limit}
               onPageChange={setBalePage}
-              noun="products"
+              noun={t("factory-raw.products")}
             />
           </>
         )}
@@ -142,6 +152,7 @@ function WasteBaleGroupRow({
   group: WasteDispatchModel["groups"][number];
   model: WasteDispatchModel;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const {
     debouncedSearch,
     expandedGroups,
@@ -189,22 +200,13 @@ function WasteBaleGroupRow({
           <span className="text-sm font-semibold tracking-tight">{group.productName}</span>
           {selectedInGroup > 0 && (
             <Badge variant="outline" className="text-xs">
-              {selectedInGroup} selected
+              {tNode("factory-raw.selected2", { selectedInGroup })}
             </Badge>
           )}
         </div>
       </TableCell>
       <TableCell className="cursor-pointer px-3 py-2" onClick={() => toggleExpandGroup(group.productId)}>
-        <Badge
-          variant="outline"
-          className={
-            group.categoryName.toUpperCase().includes("GARBAGE")
-              ? "rounded-md border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-semibold uppercase text-warning-soft-foreground"
-              : "border-transparent bg-info-soft text-info-soft-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase"
-          }
-        >
-          {group.categoryName}
-        </Badge>
+        <BadgeSection group={group} />
       </TableCell>
       <TableCell
         className="cursor-pointer px-3 py-2 text-end text-sm"
@@ -246,7 +248,7 @@ function WasteBaleGroupRow({
       {isExpanded && detailQuery?.isError && (
         <TableRow>
           <TableCell colSpan={7} className="py-3 text-center text-xs text-destructive">
-            Could not load bale details.
+            {t("factory-raw.couldNotLoadBale")}
           </TableCell>
         </TableRow>
       )}
@@ -290,17 +292,33 @@ function WasteBaleDetailRow({
 }
 
 function WasteBaleGroupHeader() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <TableHeader className="bg-muted">
       <TableRow className="border-b border-border bg-muted">
-        <ActionsTableHead className="w-8 px-3 py-2" label="Select" />
-        <TableHead className="px-3 py-2 text-xs">Product</TableHead>
-        <TableHead className="px-3 py-2 text-xs">Category</TableHead>
-        <TableHead className="px-3 py-2 text-end text-xs">Bales</TableHead>
-        <TableHead className="px-3 py-2 text-end text-xs">Weight (kg)</TableHead>
-        <TableHead className="px-3 py-2 text-end text-xs">Avg Rate</TableHead>
-        <TableHead className="px-3 py-2 text-end text-xs">Total Cost</TableHead>
+        <ActionsTableHead className="w-8 px-3 py-2" label={t("factory-raw.select")} />
+        <TableHead className="px-3 py-2 text-xs">{t("factory-raw.product")}</TableHead>
+        <TableHead className="px-3 py-2 text-xs">{t("factory-raw.category")}</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">{t("factory-raw.bales")}</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">{t("factory-raw.weightKg")}</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">{t("factory-raw.avgRate")}</TableHead>
+        <TableHead className="px-3 py-2 text-end text-xs">{t("factory-raw.totalCost")}</TableHead>
       </TableRow>
     </TableHeader>
+  );
+}
+
+function BadgeSection({ group }: { group: WasteDispatchModel["groups"][number] }) {
+  return (
+    <Badge
+      variant="outline"
+      className={
+        group.categoryName.toUpperCase().includes("GARBAGE")
+          ? "rounded-md border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-semibold uppercase text-warning-soft-foreground"
+          : "border-transparent bg-info-soft text-info-soft-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase"
+      }
+    >
+      {group.categoryName}
+    </Badge>
   );
 }

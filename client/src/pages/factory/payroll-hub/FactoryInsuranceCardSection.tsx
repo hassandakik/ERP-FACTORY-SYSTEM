@@ -11,6 +11,8 @@ import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { ViewUsd } from "@/components/ViewUsd";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 function InsuranceMemberActions({
   member: m,
@@ -22,6 +24,7 @@ function InsuranceMemberActions({
   ReturnType<typeof useFactoryInsuranceState>,
   "recordChanges" | "setDeleteMember" | "setEditMember" | "toggleMutation"
 > & { member: InsuranceMember }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <>
       {recordChanges.allowed && (
@@ -31,7 +34,7 @@ function InsuranceMemberActions({
             variant="ghost"
             className="h-8 w-8 rounded-lg border border-border bg-slate-50/70 hover:bg-blue-100 dark:bg-slate-800/60 dark:hover:bg-slate-700"
             onClick={() => setEditMember(m)}
-            title="Edit member"
+            title={t("factory-payroll.editMember")}
             data-testid={`button-edit-${m.id}`}
           >
             <Edit className="h-4 w-4" />
@@ -42,7 +45,7 @@ function InsuranceMemberActions({
             className="h-8 w-8 rounded-lg border border-border bg-slate-50/70 hover:bg-blue-100 dark:bg-slate-800/60 dark:hover:bg-slate-700"
             onClick={() => toggleMutation.mutate(m)}
             disabled={toggleMutation.isPending}
-            title={m.active ? "Deactivate" : "Activate"}
+            title={m.active ? t("factory-payroll.deactivate") : t("factory-payroll.activate")}
             data-testid={`button-toggle-${m.id}`}
           >
             {m.active ? (
@@ -56,7 +59,7 @@ function InsuranceMemberActions({
             variant="ghost"
             className="h-8 w-8 rounded-lg border border-border bg-slate-50/70 hover:bg-blue-100 dark:bg-slate-800/60 dark:hover:bg-slate-700"
             onClick={() => setDeleteMember(m)}
-            title="Delete member"
+            title={t("factory-payroll.deleteMember2")}
             data-testid={`button-delete-${m.id}`}
           >
             <Trash2 className="h-4 w-4 text-destructive" />
@@ -93,6 +96,7 @@ export function FactoryInsuranceCardSection({
   | "setStatementMember"
   | "toggleMutation"
 >) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <Card className="overflow-hidden rounded-2xl border-border bg-white shadow-sm dark:bg-[hsl(var(--factory-hue)_58%_10%)] dark:shadow-lg dark:shadow-blue-950/20">
       <CardContent className="p-0">
@@ -101,18 +105,11 @@ export function FactoryInsuranceCardSection({
         ) : isError ? (
           <div className="flex flex-col items-center justify-center py-12 text-destructive gap-2">
             <Shield className="h-10 w-10 mb-2 opacity-30" />
-            <p className="text-sm font-medium">Failed to load insurance members</p>
+            <p className="text-sm font-medium">{t("factory-payroll.failedToLoadInsurance")}</p>
             <p className="text-xs text-muted-foreground max-w-xs text-center">
-              {(membersError as Error)?.message || "Unknown error"}
+              {(membersError as Error)?.message || t("factory-payroll.unknownError")}
             </p>
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-1"
-              onClick={voidAsync(() => queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] }))}
-            >
-              Retry
-            </Button>
+            <RetryButton />
           </div>
         ) : filteredMembers.length === 0 ? (
           <EmptyState
@@ -120,8 +117,8 @@ export function FactoryInsuranceCardSection({
             className="border-0"
             title={
               members.length === 0
-                ? "No insurance members yet. Add one to get started."
-                : "No members match your search."
+                ? t("factory-payroll.noInsuranceMembersYet")
+                : t("factory-payroll.noMembersMatchYour")
             }
           />
         ) : (
@@ -131,19 +128,19 @@ export function FactoryInsuranceCardSection({
             columns={[
               {
                 id: "name",
-                header: "Name",
+                header: t("factory-payroll.name"),
                 className: "whitespace-nowrap font-semibold text-foreground",
                 cell: (m) => m.name,
               },
               {
                 id: "insurance",
-                header: "Insurance No.",
+                header: t("factory-payroll.insuranceNo"),
                 className: "font-mono text-sm text-foreground",
                 cell: (m) => m.insuranceNumber || "—",
               },
               {
                 id: "nationality",
-                header: "Nationality",
+                header: t("factory-payroll.nationality"),
                 cell: (m) => (
                   <span
                     className={
@@ -158,22 +155,26 @@ export function FactoryInsuranceCardSection({
               },
               {
                 id: "position",
-                header: "Position",
+                header: t("factory-payroll.position"),
                 className: "text-muted-foreground",
                 cell: (m) => m.positionWorking || "—",
               },
-              { id: "start", header: "Start Date", cell: (m) => formatDisplayDate(m.startDate) },
-              { id: "dob", header: "Date of Birth", cell: (m) => (m.dob ? formatDisplayDate(m.dob) : "—") },
+              { id: "start", header: t("factory-payroll.startDate"), cell: (m) => formatDisplayDate(m.startDate) },
+              {
+                id: "dob",
+                header: t("factory-payroll.dateOfBirth"),
+                cell: (m) => (m.dob ? formatDisplayDate(m.dob) : "—"),
+              },
               {
                 id: "amount",
-                header: "Monthly Amount",
+                header: t("factory-payroll.monthlyAmount"),
                 numeric: true,
                 className: "font-mono font-semibold text-foreground",
                 cell: (m) => <ViewUsd value={parseFloat(m.amount)} />,
               },
               {
                 id: "status",
-                header: "Status",
+                header: t("factory-payroll.status"),
                 cell: (m) =>
                   m.active ? (
                     <Badge
@@ -181,7 +182,8 @@ export function FactoryInsuranceCardSection({
                       className="gap-1.5 rounded-full border border-success-soft-border bg-success-soft px-2.5 py-1 text-success-soft-foreground"
                       data-testid={`badge-status-${m.id}`}
                     >
-                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{" "}
+                      {t("factory-payroll.active")}
                     </Badge>
                   ) : (
                     <Badge
@@ -189,13 +191,13 @@ export function FactoryInsuranceCardSection({
                       className="rounded-full text-muted-foreground"
                       data-testid={`badge-status-${m.id}`}
                     >
-                      Inactive
+                      {t("factory-payroll.inactive")}
                     </Badge>
                   ),
               },
               {
                 id: "actions",
-                header: "Actions",
+                header: t("factory-payroll.actions"),
                 align: "end",
                 phone: "actions",
                 cell: (m) => (
@@ -214,5 +216,19 @@ export function FactoryInsuranceCardSection({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function RetryButton() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="mt-1"
+      onClick={voidAsync(() => queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] }))}
+    >
+      {t("factory-payroll.retry")}
+    </Button>
   );
 }

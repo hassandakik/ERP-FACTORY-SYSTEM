@@ -3,93 +3,97 @@
  * vouchers: searchable list of eligible cash, bank and loan accounts.
  * Extracted from PaymentReceiptTab.tsx; selection is reported to the parent.
  */
+import { useState } from "react";
 import { SearchField } from "@/components/ui/search-field";
 import { searchAny } from "@shared/searchNormalization";
-import {} from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { Account } from "@/components/AccountSidebar";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
-export function PayFromAccountSheet({
-  open,
-  onOpenChange,
-  accountLabel,
-  payFromSearch,
-  setPayFromSearch,
-  sidebarAccounts,
-  payFromKeys,
-  paymentAccountId,
-  paymentAccountType,
-  formatAmount,
-  onSelect,
-}: {
-  open: boolean;
-  onOpenChange: (isOpen: boolean) => void;
+interface PickerProps {
   accountLabel: string;
-  payFromSearch: string;
-  setPayFromSearch: (value: string) => void;
   sidebarAccounts: Account[];
   payFromKeys: Set<string>;
   paymentAccountId: number;
   paymentAccountType: string;
   formatAmount: (amount: number | string | null | undefined) => string;
   onSelect: (account: Account) => void;
-}) {
-  const { t } = useModuleTranslation(vouchersCatalog);
+}
+
+export function PayFromAccountSheet({
+  open,
+  onOpenChange,
+  ...picker
+}: PickerProps & { open: boolean; onOpenChange: (isOpen: boolean) => void }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="flex flex-col p-0" style={{ height: "auto", maxHeight: "88vh" }}>
-        <SheetHeader className="px-4 pt-4 pb-3 border-b shrink-0">
-          <SheetTitle className="text-base">{accountLabel}</SheetTitle>
-          <SearchSection
-            payFromSearch={payFromSearch}
-            setPayFromSearch={setPayFromSearch}
-            accountLabel={accountLabel}
-          />
-        </SheetHeader>
-        <div className="flex-1 overflow-y-auto min-h-0">
-          {(() => {
-            const filtered = sidebarAccounts.filter((account) => {
-              // Keep eligible cash/bank/loan targets and match only the display name.
-              return payFromKeys.has(`${account.type}:${account.id}`) && searchAny(payFromSearch, account.name);
-            });
-            if (filtered.length === 0) {
-              return (
-                <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                  {payFromSearch ? t("vouchers.noAccountsMatch") : t("vouchers.noAccountsAvailable")}
-                </div>
-              );
-            }
-            return filtered.slice(0, 40).map((account) => {
-              const isSelected = account.id === paymentAccountId && account.type === paymentAccountType;
-              const bal = typeof account.balance === "string" ? parseFloat(account.balance) : (account.balance ?? null);
-              return (
-                <button
-                  key={`${account.type}-${account.id}`}
-                  type="button"
-                  className={cn(
-                    "w-full text-start px-4 py-3 border-b border-muted/40 flex items-center justify-between gap-3 active-elevate-2",
-                    isSelected && "bg-accent"
-                  )}
-                  onClick={() => onSelect(account)}
-                  data-testid={`pay-from-mobile-option-${account.id}`}
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate">{account.name}</div>
-                    {bal != null && (
-                      <div className="text-xs text-muted-foreground font-mono mt-0.5">{formatAmount(bal)}</div>
-                    )}
-                  </div>
-                  {isSelected && <div className="h-2 w-2 rounded-full bg-primary shrink-0" />}
-                </button>
-              );
-            });
-          })()}
-        </div>
+        <PayFromAccountPicker {...picker} />
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** Mounted while the sheet is open, so every opening starts with an empty search. */
+function PayFromAccountPicker({
+  accountLabel,
+  sidebarAccounts,
+  payFromKeys,
+  paymentAccountId,
+  paymentAccountType,
+  formatAmount,
+  onSelect,
+}: PickerProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  const [payFromSearch, setPayFromSearch] = useState("");
+  return (
+    <>
+      <SheetHeader className="px-4 pt-4 pb-3 border-b shrink-0">
+        <SheetTitle className="text-base">{accountLabel}</SheetTitle>
+        <SearchSection payFromSearch={payFromSearch} setPayFromSearch={setPayFromSearch} accountLabel={accountLabel} />
+      </SheetHeader>
+      <div className="flex-1 overflow-y-auto min-h-0">
+        {(() => {
+          const filtered = sidebarAccounts.filter((account) => {
+            // Keep eligible cash/bank/loan targets and match only the display name.
+            return payFromKeys.has(`${account.type}:${account.id}`) && searchAny(payFromSearch, account.name);
+          });
+          if (filtered.length === 0) {
+            return (
+              <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+                {payFromSearch ? t("vouchers.noAccountsMatch") : t("vouchers.noAccountsAvailable")}
+              </div>
+            );
+          }
+          return filtered.slice(0, 40).map((account) => {
+            const isSelected = account.id === paymentAccountId && account.type === paymentAccountType;
+            const bal = typeof account.balance === "string" ? parseFloat(account.balance) : (account.balance ?? null);
+            return (
+              <button
+                key={`${account.type}-${account.id}`}
+                type="button"
+                className={cn(
+                  "w-full text-start px-4 py-3 border-b border-muted/40 flex items-center justify-between gap-3 active-elevate-2",
+                  isSelected && "bg-accent"
+                )}
+                onClick={() => onSelect(account)}
+                data-testid={`pay-from-mobile-option-${account.id}`}
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium truncate">{account.name}</div>
+                  {bal != null && (
+                    <div className="text-xs text-muted-foreground font-mono mt-0.5">{formatAmount(bal)}</div>
+                  )}
+                </div>
+                {isSelected && <div className="h-2 w-2 rounded-full bg-primary shrink-0" />}
+              </button>
+            );
+          });
+        })()}
+      </div>
+    </>
   );
 }
 

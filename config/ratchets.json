@@ -1323,20 +1323,19 @@
           "client/src/components/OfflineModePanel.tsx": 1,
           "client/src/pages/baleproducts/baleOrderSheetExport.ts": 2,
           "client/src/pages/factory/factorycustomerstatement/statementHelpers.ts": 1,
+          "client/src/pages/factory/factorycustomerstatement/useFactoryCustomerStatementState.ts": 1,
           "client/src/pages/factory/factorysettings/MhdViewManager.tsx": 1,
           "client/src/pages/factory/people/peopleExport.ts": 1,
           "client/src/pages/factory/productiontargets/productionBonusHistoryExcel.ts": 1,
           "client/src/pages/factory/productiontargets/productionWeeklyExcel.ts": 1,
           "client/src/pages/factory/productiontargets/weeklyBonusPaymentsExcel.ts": 1,
-          "client/src/pages/factory/factorycustomerstatement/useFactoryCustomerStatementState.ts": 1,
           "client/src/pages/pos/posTransactionExport.ts": 1,
-          "client/src/pages/stock-transfer-order/useStockTransferOrderWorkflows.ts": 1,
-          "client/src/pages/supplierprofitcheck/useSupplierProfitCheckItemEditing.ts": 1,
+          "client/src/pages/settings/datatoolstab/useSilentAdjustmentImport.ts": 1,
           "client/src/pages/spreadsheet-editor/useSpreadsheetEditorState.ts": 1,
-          "client/src/pages/settings/datatoolstab/useSilentAdjustmentImport.ts": 1
+          "client/src/pages/stock-transfer-order/useStockTransferOrderWorkflows.ts": 1,
+          "client/src/pages/supplierprofitcheck/useSupplierProfitCheckItemEditing.ts": 1
         },
         "bare-page-title": {
-          "client/src/pages/agents/AgentStatementPanelView.tsx": 1,
           "client/src/pages/factory/bale-stock-entry/BaleStockEntry.tsx": 1,
           "client/src/pages/factory/factoryattendance/utils.tsx": 3,
           "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchReport.tsx": 1,
@@ -1358,30 +1357,24 @@
           "client/src/components/chat-widget/AlertsDigest.tsx": 1,
           "client/src/components/HistoricalReplayNetEffectPanel.tsx": 1,
           "client/src/pages/analyticslegacy/accountMath.ts": 2,
-          "client/src/pages/barcodelookup/useBarcodeLookupModel.tsx": 2,
           "client/src/pages/containers/ContainerSpView.tsx": 1,
           "client/src/pages/factory/baleshistory/components/BalesHistoryDialog5.tsx": 1,
           "client/src/pages/factory/baleshistory/useBalesHistoryRowActions.ts": 1,
-          "client/src/pages/factory/container-extra-items-dialog/ContainerExtraItemsDialog.tsx": 2,
           "client/src/pages/factory/factory-containers/ContainerFormPricing.tsx": 1,
           "client/src/pages/factory/factory-containers/PostOffloadDialog.tsx": 1,
           "client/src/pages/factory/factory-containers/postoffloaddialog/components/MutationResultPanel.tsx": 6,
           "client/src/pages/factory/factory-containers/postoffloaddialog/components/RateCell.tsx": 1,
-          "client/src/pages/factory/factory-containers/PostOffloadDialogDialogSection.tsx": 2,
+          "client/src/pages/factory/factory-containers/PostOffloadDialogDialogSection.tsx": 1,
           "client/src/pages/factory/factory-proformas/dialogs/AddPriceLineDialog.tsx": 1,
           "client/src/pages/factory/factory-suppliers/SupplierDialogs.tsx": 2,
-          "client/src/pages/factory/factory-suppliers/SupplierPaymentFxDialogs.tsx": 3,
-          "client/src/pages/factory/factoryadvancestab/advances/useAdvancesDataModel.ts": 1,
+          "client/src/pages/factory/factory-suppliers/SupplierPaymentFxDialogs.tsx": 1,
           "client/src/pages/factory/factorycustomerstatement/statementHelpers.ts": 2,
-          "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx": 1,
           "client/src/pages/factory/factoryinvoicedetail/components/FactoryInvoiceDetailDialog3.tsx": 1,
           "client/src/pages/factory/factoryinvoices/InvoiceGroupRow.tsx": 1,
           "client/src/pages/factory/factoryinvoices/InvoiceOrderRow.tsx": 3,
-          "client/src/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit.tsx": 1,
-          "client/src/pages/factory/factorypayrolltab/components/PayrollPreviewDialog.tsx": 1,
           "client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx": 1,
-          "client/src/pages/factory/supplier-hub/FactorySupplierScoreboard.tsx": 1,
-          "client/src/pages/factory/factoryworkerdetail/useFactoryWorkerDetailMutations.ts": 1,
+          "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx": 1,
+          "client/src/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit.tsx": 1,
           "client/src/pages/factory/production-raw-stock/MixBatchListMixBatchList.tsx": 4,
           "client/src/pages/factory/production-raw-stock/OffloadDialog.tsx": 1,
           "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockHistoryPanel.tsx": 3,
@@ -1391,32 +1384,21 @@
           "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockReplayPanel.tsx": 2,
           "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockReplayTab.tsx": 2,
           "client/src/pages/factory/production-raw-stock/SupplierMixBatchHistoryDialog.tsx": 1,
-          "client/src/pages/factory/productioncomparison/utils.ts": 2,
-          "client/src/pages/factory/employee-detail/useFactoryEmployeeDetailState.ts": 1,
+          "client/src/pages/factory/productioncomparison/utils.ts": 1,
+          "client/src/pages/factory/supplier-hub/FactorySupplierScoreboard.tsx": 1,
           "client/src/pages/mixbatches/MixBatches.tsx": 2,
           "client/src/pages/mixbatches/MixBatchesDialogSection.tsx": 1,
-          "client/src/pages/pos/utils/posCalculations.ts": 1,
-          "client/src/pages/properties/property-rental/components/GuaranteeForm.tsx": 2,
-          "client/src/pages/sp/SpSetupPanel.tsx": 1,
-          "client/src/pages/payroll/useBulkBonus.ts": 2
+          "client/src/pages/payroll/useBulkBonus.ts": 2,
+          "client/src/pages/pos/utils/posCalculations.ts": 1
         },
         "icon-button-name": {},
         "raw-table": {
           "client/src/components/chat-widget/ChatMessageBubble.tsx": 1,
           "client/src/components/chat-widget/TransferContainerCardsParts.tsx": 1,
-          "client/src/components/CountryActivityKPIParts.tsx": 1,
-          "client/src/components/CreateMixBatchDialogContent.tsx": 1,
           "client/src/components/EditMixBatchDialogContent.tsx": 1,
-          "client/src/components/erprunpayroll/ERPRunPayrollViewDialogSection.tsx": 1,
-          "client/src/components/erprunpayroll/ERPRunPayrollViewSection.tsx": 1,
-          "client/src/components/erprunpayroll/ERPRunPayrollViewTabsContentSection.tsx": 1,
-          "client/src/components/erprunpayroll/useCompactRunPayrollSelectionState.tsx": 1,
-          "client/src/components/ExchangeRateSettings.tsx": 1,
           "client/src/components/FactoryArabicTranslationActions.tsx": 1,
-          "client/src/components/FactoryEdgeConflictsPanel.tsx": 1,
           "client/src/components/FactoryEdgeOperatorPanel.tsx": 1,
-          "client/src/components/FactoryFrenchCatalogManager.tsx": 1,
-          "client/src/components/HistoricalReplaySafetyPanel.tsx": 2,
+          "client/src/components/HistoricalReplaySafetyPanel.tsx": 1,
           "client/src/components/MixBatchRecordedDetailsDialog.tsx": 1,
           "client/src/components/report-builder/EditorGrid.tsx": 1,
           "client/src/components/report-builder/OriginalComparisonParts.tsx": 1,
@@ -1427,264 +1409,121 @@
           "client/src/components/vouchers/VoucherEntriesTableSection.tsx": 1,
           "client/src/pages/accounts/AccountTransactionRows.tsx": 1,
           "client/src/pages/accounts/FxAgentEurStatement.tsx": 1,
-          "client/src/pages/accounts/HistoricalOpeningResolver.tsx": 1,
-          "client/src/pages/accountslegacy/NotInLedgerSection.tsx": 1,
           "client/src/pages/agents/AgentStatementTransactionsTable.tsx": 1,
           "client/src/pages/analyticslegacy/components/AnalyticsNetPositionReconciliation.tsx": 1,
-          "client/src/pages/analyticslegacy/components/BalanceSectionsPanel.tsx": 4,
+          "client/src/pages/analyticslegacy/components/BalanceSectionsPanel.tsx": 1,
           "client/src/pages/analyticslegacy/components/ContainerReportCostSummary.tsx": 1,
           "client/src/pages/analyticslegacy/components/CustomerOrderAnalyticsTable.tsx": 1,
           "client/src/pages/analyticslegacy/components/ExpenseSectionsPanel.tsx": 1,
           "client/src/pages/analyticslegacy/components/FactoryAllContainersReport.tsx": 1,
-          "client/src/pages/analyticslegacy/components/SalesSectionPanelCards.tsx": 1,
-          "client/src/pages/analyticslegacy/components/SupplierBalancesPanel.tsx": 1,
-          "client/src/pages/analyticslegacy/useAccountRenderers.tsx": 1,
-          "client/src/pages/balance-repair/BalanceRepairDepositMismatchesCard.tsx": 1,
-          "client/src/pages/baleproducts/components/BaleProductsDialog2.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsFlatTable.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsView1.tsx": 1,
-          "client/src/pages/barcodelookup/BarcodeArticleResults.tsx": 1,
-          "client/src/pages/barcode-manager/BarcodeManager.tsx": 1,
-          "client/src/pages/batch-detail/BatchDetail.tsx": 1,
           "client/src/pages/bulk-stock-correction/BulkStockCorrection.tsx": 1,
-          "client/src/pages/chatbot-settings/ChatbotSettings.tsx": 1,
-          "client/src/pages/chatbot-settings/ChatbotSettingsAppliedPatches.tsx": 1,
-          "client/src/pages/stockotw/CombinedInventoryItemsTable.tsx": 1,
-          "client/src/pages/containerdetail/components/ContainerDetailPriceImportDialog.tsx": 1,
-          "client/src/pages/containerdetail/components/ContainerErpPurchaseOrders.tsx": 1,
           "client/src/pages/containerverification/LoadedItemsCard.tsx": 1,
-          "client/src/pages/containerverification/SummaryCards.tsx": 1,
-          "client/src/pages/ConvergenceReconciliation.tsx": 1,
           "client/src/pages/daybook/voucherdetailsdialog/LedgerVoucherEntries.tsx": 1,
-          "client/src/pages/daybook/voucherdetailsdialog/PurchaseAccountingEntries.tsx": 1,
-          "client/src/pages/daybook/voucherdetailsdialog/PurchaseVoucherEntries.tsx": 1,
           "client/src/pages/daybook/voucherdetailsdialog/SalesVoucherEntries.tsx": 1,
-          "client/src/pages/daybook/voucherdetailsdialog/VoucherRevisionHistory.tsx": 1,
           "client/src/pages/deleted-items/DeletedItemsCardSectionContent.tsx": 1,
-          "client/src/pages/factory/bale-product-history/FactoryBaleProductAllMonths.tsx": 1,
           "client/src/pages/factory/bale-product-history/FactoryBaleProductHistory.tsx": 1,
-          "client/src/pages/factory/bale-product-history/FactoryBaleProductMonthDetailContent.tsx": 1,
-          "client/src/pages/factory/bale-stock-entry/ImportBalesTab.tsx": 1,
-          "client/src/pages/factory/bale-stock-entry/StockEntryCartTable.tsx": 1,
-          "client/src/pages/factory/bale-stock-entry/StockEntryDialogs.tsx": 1,
-          "client/src/pages/factory/baleshistory/BalesHistoryTable.tsx": 1,
-          "client/src/pages/factory/dailyproductionreport/components/CategoryProductBreakdown.tsx": 1,
-          "client/src/pages/factory/dailyproductionreport/components/ProductionTabPanelCardSummaryBar.tsx": 1,
-          "client/src/pages/factory/factory-containers/ContainerListView.tsx": 1,
-          "client/src/pages/factory/factory-containers/OtwSummaryView.tsx": 1,
-          "client/src/pages/factory/factory-location-inventory/dialogs/FinalizeProformaDialog.tsx": 1,
-          "client/src/pages/factory/factory-location-inventory/dialogs/PrintBarcodesDialog.tsx": 1,
-          "client/src/pages/factory/factory-location-inventory/dialogs/StockOverloadWarningDialog.tsx": 1,
-          "client/src/pages/factory/factory-proformas/dialogs/ImportProformaExcelDialog.tsx": 1,
-          "client/src/pages/factory/factory-suppliers/CurrencyPools.tsx": 1,
-          "client/src/pages/factory/factory-suppliers/LinkedSupplierExposure.tsx": 1,
-          "client/src/pages/factory/factory-suppliers/SupplierStatementRows.tsx": 1,
-          "client/src/pages/factory/factory-suppliers/SupplierStatementTransfers.tsx": 1,
-          "client/src/pages/factory/factory-worker-detail/dialogs/PayrollDetailDialog.tsx": 1,
-          "client/src/pages/factory/factoryadvancestab/advances/AdvancesPanelSection.tsx": 1,
-          "client/src/pages/factory/factoryadvancestab/components/DeductionsView.tsx": 1,
-          "client/src/pages/factory/factoryadvancestab/components/RepaymentsView.tsx": 1,
-          "client/src/pages/factory/factoryadvancestab/dialogs/BulkAdvanceWorkerAmountsTable.tsx": 1,
-          "client/src/pages/factory/FactoryAlerts.tsx": 1,
-          "client/src/pages/factory/factoryattendance/components/AttendanceReportImage.tsx": 1,
-          "client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabeling.tsx": 1,
-          "client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabelingCardSection.tsx": 1,
-          "client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabelingSection.tsx": 1,
-          "client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabelingToolbar.tsx": 1,
-          "client/src/pages/factory/broker-visual-statement/FactoryBrokerContainersCard.tsx": 1,
-          "client/src/pages/factory/contacts/FactoryContactsSectionContent.tsx": 1,
-          "client/src/pages/factory/factorycontainerloadingscan/BaleGroupCard.tsx": 1,
-          "client/src/pages/factory/factorycontainerloadingscan/FinalizeLoadingDialog.tsx": 1,
-          "client/src/pages/factory/factorycontainerloadingscan/ImportBalesDialog.tsx": 2,
-          "client/src/pages/factory/factorycontainerloadingscan/ScannedBalesPanel.tsx": 1,
-          "client/src/pages/factory/factorycustomers/FactoryCustomers.tsx": 1,
-          "client/src/pages/factory/factorycustomers/FactoryCustomersSection.tsx": 1,
-          "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatementSection.tsx": 1,
-          "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatementTransactionsTable.tsx": 1,
-          "client/src/pages/factory/dashboard/FactoryDashboard.tsx": 2,
-          "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchInvoicePreviewDialog.tsx": 2,
-          "client/src/pages/factory/document-price-comparison/FactoryDocumentPriceComparisonParts.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryEmployeeAdvancesTabSection.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryEmployeeBonusesTabSectionContent.tsx": 1,
-          "client/src/pages/factory/employee-detail/FactoryEmployeeDetailDialogSection.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryEmployeePayrollTab.tsx": 1,
-          "client/src/pages/factory/employees/FactoryEmployeesTable.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab.tsx": 1,
-          "client/src/pages/factory/factoryimport/components/ManualEntryCard.tsx": 1,
-          "client/src/pages/factory/factoryimport/components/OpeningStockImport.tsx": 1,
-          "client/src/pages/factory/factoryimport/components/RawStockImport.tsx": 1,
-          "client/src/pages/factory/factoryimport/components/SupplierImport.tsx": 1,
-          "client/src/pages/factory/factoryinsurance/components/MemberStatementDrawer.tsx": 1,
-          "client/src/pages/factory/invoice-create/FactoryInvoiceCreateContent.tsx": 1,
-          "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceLinesTable.tsx": 1,
-          "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingActiveSession.tsx": 1,
-          "client/src/pages/factory/factoryinvoiceloadingscan/components/SessionDialogs.tsx": 1,
-          "client/src/pages/factory/factoryinvoiceloadingscan/components/SessionHistoryCard.tsx": 1,
-          "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingStartSessionCard.tsx": 1,
-          "client/src/pages/factory/factoryinvoices/FactoryInvoicesSection.tsx": 1,
-          "client/src/pages/factory/kpis/FactoryKpis.tsx": 3,
-          "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchReport.tsx": 1,
-          "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixSection.tsx": 1,
-          "client/src/pages/factory/dailyproductionreport/FactoryOtwTrackingTable.tsx": 1,
-          "client/src/pages/factory/factorypayrolltab/components/BatchRow.tsx": 1,
-          "client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceProformaDialog.tsx": 1,
-          "client/src/pages/factory/pending-invoices/FactoryPendingInvoices.tsx": 1,
-          "client/src/pages/factory/factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDetailCard.tsx": 1,
-          "client/src/pages/factory/factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDialog4.tsx": 1,
-          "client/src/pages/factory/factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyLoadedBales.tsx": 1,
-          "client/src/pages/factory/factorypos/FactoryPosHistoryAndDialogs.tsx": 1,
-          "client/src/pages/factory/factorypos/FactoryPosPrintTemplateParts.tsx": 2,
-          "client/src/pages/factory/price-list/FactoryPriceListTable.tsx": 1,
           "client/src/pages/factory/bale-stock-entry/FactoryProductionTargetsReportCapture.tsx": 1,
           "client/src/pages/factory/bale-stock-entry/FactoryProductionTargetsSection.tsx": 1,
+          "client/src/pages/factory/baleshistory/BalesHistoryTable.tsx": 1,
+          "client/src/pages/factory/broker-visual-statement/FactoryBrokerContainersCard.tsx": 1,
+          "client/src/pages/factory/dailyproductionreport/components/ProductionTabPanelCardSummaryBar.tsx": 1,
+          "client/src/pages/factory/dailyproductionreport/FactoryOtwTrackingTable.tsx": 1,
+          "client/src/pages/factory/dailyproductionreport/FactoryShippingContainersTable.tsx": 1,
+          "client/src/pages/factory/dailyproductionreport/FactoryStatusBuilder.tsx": 1,
+          "client/src/pages/factory/document-price-comparison/FactoryDocumentPriceComparisonParts.tsx": 1,
+          "client/src/pages/factory/employees/FactoryEmployeesTable.tsx": 1,
+          "client/src/pages/factory/factory-containers/ContainerListView.tsx": 1,
+          "client/src/pages/factory/factory-suppliers/CurrencyPools.tsx": 1,
+          "client/src/pages/factory/factory-suppliers/SupplierStatementRows.tsx": 1,
+          "client/src/pages/factory/factory-suppliers/SupplierStatementTransfers.tsx": 1,
+          "client/src/pages/factory/factoryadvancestab/advances/AdvancesPanelSection.tsx": 1,
+          "client/src/pages/factory/factoryadvancestab/dialogs/BulkAdvanceWorkerAmountsTable.tsx": 1,
+          "client/src/pages/factory/factoryattendance/components/AttendanceReportImage.tsx": 1,
+          "client/src/pages/factory/factorycontainerloadingscan/BaleGroupCard.tsx": 1,
+          "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatementSection.tsx": 1,
+          "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatementTransactionsTable.tsx": 1,
+          "client/src/pages/factory/factoryimport/components/ManualEntryCard.tsx": 1,
+          "client/src/pages/factory/factoryinvoices/FactoryInvoicesSection.tsx": 1,
+          "client/src/pages/factory/factorypayrolltab/components/BatchRow.tsx": 1,
+          "client/src/pages/factory/factorypos/FactoryPosPrintTemplateParts.tsx": 2,
           "client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx": 1,
-          "client/src/pages/factory/reprint-labels/FactoryReprintLabelsSectionContent.tsx": 1,
-          "client/src/pages/factory/factorysettings/FactorySettingsAdminTools.tsx": 1,
-          "client/src/pages/factory/factorysettings/FactorySettingsAdminToolsCardFixOcCurrency.tsx": 1,
-          "client/src/pages/factory/factorysettings/FactorySettingsAdminToolsCardSection.tsx": 1,
           "client/src/pages/factory/factorysheetsandsacks/components/MovementLogContent.tsx": 1,
           "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacksCardSection.tsx": 1,
           "client/src/pages/factory/factoryshippingcontainers/components/DocumentsModalDialog.tsx": 1,
-          "client/src/pages/factory/factoryshippingcontainers/components/DoneContainersSection.tsx": 1,
           "client/src/pages/factory/factoryshippingcontainers/components/ScheduledContainersTable.tsx": 1,
-          "client/src/pages/factory/factoryshippingcontainers/components/ShippingAvailabilityTable.tsx": 2,
-          "client/src/pages/factory/factoryshippingcontainers/components/WhatsAppModalFileList.tsx": 1,
-          "client/src/pages/factory/dailyproductionreport/FactoryShippingContainersTable.tsx": 1,
-          "client/src/pages/factory/dailyproductionreport/FactoryStatusBuilder.tsx": 1,
-          "client/src/pages/factory/stock-item-detail/FactoryStockItemCurrentStockCard.tsx": 1,
-          "client/src/pages/factory/stock-item-detail/FactoryStockItemDetail.tsx": 1,
-          "client/src/pages/factory/stock-item-detail/FactoryStockItemLoadingCard.tsx": 1,
-          "client/src/pages/factory/stock-item-detail/FactoryStockItemSalesCard.tsx": 1,
-          "client/src/pages/factory/supplier-statement/FactorySupplierCurrencyGroupCard.tsx": 1,
-          "client/src/pages/factory/supplier-hub/FactorySupplierScoreboard.tsx": 1,
-          "client/src/pages/factory/supplier-statement/FactorySupplierStatement.tsx": 1,
-          "client/src/pages/factory/transporters/FactoryTransportersFilterTable.tsx": 1,
-          "client/src/pages/factory/waste/FactoryWasteCard.tsx": 1,
-          "client/src/pages/factory/workers-hub/FactoryWorkerAttendanceGrid.tsx": 1,
-          "client/src/pages/factory/workers-hub/FactoryWorkerBonusesTabContent.tsx": 1,
+          "client/src/pages/factory/factoryshippingcontainers/components/ShippingAvailabilityTable.tsx": 1,
           "client/src/pages/factory/factoryworkerdetail/components/AdvanceRow.tsx": 1,
-          "client/src/pages/factory/factoryworkerdetail/FactoryWorkerAdvancesHistoryTab.tsx": 1,
           "client/src/pages/factory/factoryworkerdetail/FactoryWorkerAdvancesPanelCardSectionCardContent.tsx": 1,
-          "client/src/pages/factory/factoryworkerdetail/FactoryWorkerDocumentsBalesPanel.tsx": 1,
-          "client/src/pages/factory/factoryworkerdetail/FactoryWorkerPayrollHistoryTab.tsx": 1,
           "client/src/pages/factory/factoryworkers/FactoryWorkersRosterPanel.tsx": 1,
-          "client/src/pages/factory/people/EmployeeAdvancesCard.tsx": 1,
-          "client/src/pages/factory/people/PersonAttendancePanel.tsx": 1,
+          "client/src/pages/factory/invoice-create/FactoryInvoiceCreateContent.tsx": 1,
+          "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceLinesTable.tsx": 1,
+          "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixSection.tsx": 1,
+          "client/src/pages/factory/payroll-hub/FactoryEmployeeAdvancesTabSection.tsx": 1,
+          "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab.tsx": 1,
+          "client/src/pages/factory/price-list/FactoryPriceListTable.tsx": 1,
           "client/src/pages/factory/production-raw-stock/FixedProductionPlannerImage.tsx": 1,
           "client/src/pages/factory/production-raw-stock/MixBatchListMixBatchList.tsx": 1,
           "client/src/pages/factory/production-raw-stock/MixBatchWhatsAppPreview.tsx": 1,
-          "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockFullAuditTab.tsx": 1,
-          "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockHistoryPanel.tsx": 2,
           "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockOperationsPanel.tsx": 1,
           "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockOperationsPanelSection.tsx": 2,
-          "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockPartialFixPanel.tsx": 1,
-          "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockReplayPanel.tsx": 1,
-          "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockReplayTab.tsx": 1,
           "client/src/pages/factory/production-raw-stock/RawStockTable.tsx": 1,
           "client/src/pages/factory/production-raw-stock/SupplierMixBatchHistoryDialog.tsx": 1,
           "client/src/pages/factory/productioncomparison/components/BaleComparisonTable.tsx": 1,
-          "client/src/pages/factory/productioncomparison/components/SupplierMixSection.tsx": 2,
-          "client/src/pages/factory/production-summary/ProductionSummary.tsx": 2,
+          "client/src/pages/factory/productioncomparison/components/SupplierMixSection.tsx": 1,
           "client/src/pages/factory/productiontargets/ProductionBonusHistoryPanelParts.tsx": 2,
           "client/src/pages/factory/productiontargets/ProductionBonusWeeklySheetView.tsx": 1,
-          "client/src/pages/factory/productiontargets/ProductionTargetDefaultsDialog.tsx": 1,
           "client/src/pages/factory/productiontargets/ProductionTargetsEditorDialog.tsx": 1,
           "client/src/pages/factory/stock-query-workspace/RefSacReportTables.tsx": 2,
-          "client/src/pages/factory/bales-hub/RefSacRows.tsx": 1,
-          "client/src/pages/factory/factorydispatchbatchdetail/useFactoryDispatchBatchDetailState.tsx": 1,
+          "client/src/pages/factory/supplier-statement/FactorySupplierStatement.tsx": 1,
+          "client/src/pages/factory/transporters/FactoryTransportersFilterTable.tsx": 1,
           "client/src/pages/factory/wastedispatch/components/WasteBaleGroupTable.tsx": 1,
-          "client/src/pages/factory/wipersreentry/WipersReEntry.tsx": 1,
           "client/src/pages/factory/wipersreentry/WipersReEntryCardSection.tsx": 1,
           "client/src/pages/factory/wipersreentry/WipersReEntryCleanupCard.tsx": 1,
+          "client/src/pages/factory/workers-hub/FactoryWorkerAttendanceGrid.tsx": 1,
           "client/src/pages/git-containers/ContainerTable.tsx": 1,
           "client/src/pages/git-mockup/AgentCardTransit.tsx": 1,
           "client/src/pages/git-mockup/GitDetailFlatTable.tsx": 1,
           "client/src/pages/git-mockup/TabTruckLocationPrintTable.tsx": 1,
           "client/src/pages/git-mockup/WorkbookBlock.tsx": 1,
-          "client/src/pages/group-consolidation/GroupConsolidationMemberTrialBalanceCard.tsx": 1,
-          "client/src/pages/import-cycle-diagnostics/ImportCycleContainerAuditCard.tsx": 1,
           "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnostics.tsx": 2,
-          "client/src/pages/intercompany/IntercompanyLifecycleContentCard.tsx": 1,
-          "client/src/pages/intercompany/LinkedTradesEditorContentCardSection.tsx": 1,
-          "client/src/pages/intercompany/RedistributeInvoiceCard.tsx": 1,
-          "client/src/pages/intercompany-links/IntercompanyLinks.tsx": 1,
-          "client/src/pages/item-market-analysis/itemMarketAnalysisParts.tsx": 1,
-          "client/src/pages/ledger-monthly-summary/LedgerMonthlySummary.tsx": 1,
           "client/src/pages/ledger-monthly-summary/LedgerMonthlySummaryTable.tsx": 1,
           "client/src/pages/location-inventory/InventoryTable.tsx": 1,
-          "client/src/pages/mixbatches/MixBatches.tsx": 1,
-          "client/src/pages/mixbatches/MixBatchesDialogSection.tsx": 1,
-          "client/src/pages/opening-stock-detail/OpeningStockDetailDialogContent.tsx": 1,
           "client/src/pages/orphaned-records/OrphanedArchivedStockGroupsSection.tsx": 1,
-          "client/src/pages/orphaned-records/OrphanedLocationVouchersSection.tsx": 1,
-          "client/src/pages/orphaned-records/OrphanedRecords.tsx": 1,
           "client/src/pages/payroll/AdvancesTab.tsx": 2,
-          "client/src/pages/payroll/AdvancesTabDialogSection.tsx": 1,
           "client/src/pages/payroll/AdvancesTabTabsContentSection.tsx": 1,
-          "client/src/pages/payroll/BulkBonusDialog.tsx": 1,
-          "client/src/pages/payroll/BulkBonusReviewStep.tsx": 1,
           "client/src/pages/payroll/BulkDialogs.tsx": 1,
-          "client/src/pages/payroll/BulkDialogsContent.tsx": 1,
-          "client/src/pages/payroll/WorkerDialogs.tsx": 1,
-          "client/src/pages/poimport/ExistingPoReviewPanel.tsx": 1,
-          "client/src/pages/poimport/HistoricalOtwPreviewPanel.tsx": 3,
-          "client/src/pages/poimport/PropertiesCutoverAuditPanel.tsx": 2,
-          "client/src/pages/poimport/SupplierParentCutoverReview.tsx": 2,
-          "client/src/pages/poimport/SupplierTransferPreviewPanel.tsx": 1,
+          "client/src/pages/poimport/HistoricalOtwPreviewPanel.tsx": 1,
+          "client/src/pages/poimport/PropertiesCutoverAuditPanel.tsx": 1,
           "client/src/pages/pos/pos-components/POSDialogs.tsx": 1,
-          "client/src/pages/pos/POSContainerDetailView.tsx": 1,
           "client/src/pages/pos/POSContainerTrackingSection.tsx": 1,
           "client/src/pages/pos/POSCustomers.tsx": 1,
           "client/src/pages/pos/POSCustomersDialogSection.tsx": 1,
-          "client/src/pages/pos/POSDaybookTransferDetails.tsx": 1,
           "client/src/pages/pos/posimport/PosImportPrintTemplate.tsx": 1,
-          "client/src/pages/pos/posimport/PosImportResults.tsx": 1,
           "client/src/pages/pos/pospricelist/PriceListImportDialog.tsx": 1,
           "client/src/pages/pos/pospricelist/PriceListTable.tsx": 1,
-          "client/src/pages/pos/postransferorders/components/ViewTransferDialog.tsx": 1,
-          "client/src/pages/item-replacement/POSItemReplacementCardSection.tsx": 1,
           "client/src/pages/properties/PropertyRentalUnitsTable.tsx": 1,
           "client/src/pages/purchaseorderedit/PurchaseOrderEditSection.tsx": 1,
+          "client/src/pages/sales-report/SalesReportGroupedTable.tsx": 1,
           "client/src/pages/salesreportdetail/components/SalesReportBySaleView.tsx": 1,
           "client/src/pages/salesreportdetail/components/SalesReportItemsView.tsx": 1,
-          "client/src/pages/sales-report/SalesReportGroupedTable.tsx": 1,
-          "client/src/pages/settings/ActiveUsersSection.tsx": 1,
           "client/src/pages/settings/AuditLogAuditLog.tsx": 1,
-          "client/src/pages/settings/BulkRenameTab.tsx": 1,
           "client/src/pages/settings/CleanEmptyAccountsDialog.tsx": 1,
-          "client/src/pages/settings/datatoolstab/components/BulkMergeStockItemsCard.tsx": 2,
-          "client/src/pages/settings/datatoolstab/components/LocationCostPriceOverride.tsx": 1,
-          "client/src/pages/settings/datatoolstab/components/MergeHistoryTable.tsx": 1,
-          "client/src/pages/settings/datatoolstab/components/MergeStockItemsCard.tsx": 1,
-          "client/src/pages/settings/FileStorageTabContent.tsx": 1,
-          "client/src/pages/settings/FxRatesCard.tsx": 1,
-          "client/src/pages/settings/LoginHistoryTab.tsx": 1,
           "client/src/pages/settings/RolePermissionMatrixTable.tsx": 1,
-          "client/src/pages/container-detail-page/SpContainerDetailItemsTable.tsx": 1,
-          "client/src/pages/container-detail-page/SpContainerDetailView.tsx": 1,
-          "client/src/pages/container-detail-page/SpContainerOffloadChargesTable.tsx": 1,
-          "client/src/pages/container-detail-page/SpContainerPrepaidChargesCard.tsx": 1,
-          "client/src/pages/poimport/SpPOImport.tsx": 1,
-          "client/src/pages/stock-transfer-order/dialogs/StockMovementDialog.tsx": 1,
-          "client/src/pages/stock-transfer-order/StockTransferOrderMatrix.tsx": 1,
           "client/src/pages/stock-in-sales-report/StockInSalesReportDetail.tsx": 1,
           "client/src/pages/stock-in-sales-report/StockInSalesReportSalesTable.tsx": 1,
-          "client/src/pages/stock-in-sales-report/StockInSalesReportStockInTable.tsx": 1,
-          "client/src/pages/StockItemDetailMovementCards.tsx": 2,
           "client/src/pages/stock-item-vouchers/StockItemVouchers.tsx": 1,
+          "client/src/pages/stock-transfer-order/dialogs/StockMovementDialog.tsx": 1,
+          "client/src/pages/stock-transfer-order/StockTransferOrderMatrix.tsx": 1,
+          "client/src/pages/StockItemDetailMovementCards.tsx": 2,
+          "client/src/pages/stockotw/CombinedInventoryItemsTable.tsx": 1,
           "client/src/pages/stockotw/StockOTWContentContent.tsx": 1,
           "client/src/pages/supplier-proformas/SupplierProformaDetailCard.tsx": 1,
-          "client/src/pages/suppliers/CentralizedSupplierHistoryPanel.tsx": 1,
-          "client/src/pages/suppliers/SupplierDetailDialogTabsSection.tsx": 1,
           "client/src/pages/transactionjournal/components/JournalVoucherList.tsx": 1,
           "client/src/pages/transporterstatement/TransporterStatementTable.tsx": 1,
-          "client/src/pages/batch-detail/useBatchDetailState.tsx": 1,
-          "client/src/pages/group-consolidation/useGroupConsolidationAccountingState.tsx": 1,
           "client/src/pages/useStockItemDetailState.tsx": 1,
-          "client/src/pages/unified-accounting-dashboard/useUnifiedAccountingDashboardState.tsx": 1,
-          "client/src/pages/voucher-detail/VoucherDetail.tsx": 2,
-          "client/src/pages/vouchers/journalform/JournalEntriesEditorSection.tsx": 1,
-          "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferPreviewTable.tsx": 1
+          "client/src/pages/vouchers/journalform/JournalEntriesEditorSection.tsx": 1
         },
         "ad-hoc-dialog-form": {
           "client/src/components/CombinedImportDialog.tsx": 1,
@@ -1710,114 +1549,87 @@
           "client/src/components/StockItemEditDialog.tsx": 1,
           "client/src/components/vouchers/CreateAccountModal.tsx": 1,
           "client/src/pages/account-groups/AccountGroups.tsx": 1,
+          "client/src/pages/account-groups/LegacyAccountGroupsDialog.tsx": 1,
           "client/src/pages/account-migration/AccountMigration.tsx": 1,
           "client/src/pages/accounts/DisplayAccountGroups.tsx": 1,
-          "client/src/pages/accounts/fxEurStatementUrl.tsx": 1,
           "client/src/pages/accounts/PropertiesWhatsAppStatement.tsx": 1,
           "client/src/pages/accountslegacy/EditAccountDialog.tsx": 1,
           "client/src/pages/analyticslegacy/components/SalesSectionPanel.tsx": 1,
-          "client/src/pages/baleproducts/components/BaleProductsDialog1.tsx": 1,
           "client/src/pages/bale-products-bilingual/BaleProductsBilingual.tsx": 1,
+          "client/src/pages/baleproducts/components/BaleProductsDialog1.tsx": 1,
           "client/src/pages/barcodelookup/BarcodeAdminDialogs.tsx": 1,
           "client/src/pages/barcodelookup/BarcodeBaleStockActions.tsx": 1,
           "client/src/pages/barcodelookup/ChangeLinkedProductDialog.tsx": 1,
           "client/src/pages/barcodelookup/SwapBaleDialog.tsx": 1,
           "client/src/pages/ClosingStockSummary.tsx": 1,
-          "client/src/pages/containerdetail/components/ContainerDetailPriceImportDialog.tsx": 1,
+          "client/src/pages/container-detail-page/SpContainerDetailViewDialogSection.tsx": 1,
           "client/src/pages/containerdetail/components/ContainerErpSellDialog.tsx": 1,
-          "client/src/pages/containers/ContainerSpView.tsx": 1,
           "client/src/pages/cost-centers/CostCenters.tsx": 1,
           "client/src/pages/daybook/FxRevaluationCorrectionDialog.tsx": 1,
           "client/src/pages/daybook/RetailTransferVoucherDialog.tsx": 1,
           "client/src/pages/factory/bale-stock-entry/StockEntryDialogs.tsx": 1,
-          "client/src/pages/factory/baleshistory/components/BalesHistoryDialog4.tsx": 1,
-          "client/src/pages/factory/container-extra-items-dialog/ContainerExtraItemsDialog.tsx": 1,
           "client/src/pages/factory/bales-hub/CustomerLoadingProformaDialog.tsx": 1,
-          "client/src/pages/factory/daybook/EditEntryDialog.tsx": 1,
+          "client/src/pages/factory/baleshistory/components/BalesHistoryDialog4.tsx": 1,
+          "client/src/pages/factory/contacts/FactoryContacts.tsx": 1,
+          "client/src/pages/factory/container-extra-items-dialog/ContainerExtraItemsDialog.tsx": 1,
           "client/src/pages/factory/daybook/FactoryDaybookDialogs.tsx": 1,
           "client/src/pages/factory/factory-containers/PostOffloadDialog.tsx": 1,
-          "client/src/pages/factory/factory-containers/PostOffloadUndoChargeDialog.tsx": 1,
           "client/src/pages/factory/factory-location-inventory/dialogs/FinalizeProformaDialog.tsx": 1,
-          "client/src/pages/factory/factory-location-inventory/dialogs/RemoveBalesDialog.tsx": 1,
           "client/src/pages/factory/factory-location-inventory/dialogs/RenameLocationDialog.tsx": 1,
           "client/src/pages/factory/factory-proformas/dialogs/AddPriceLineDialog.tsx": 1,
           "client/src/pages/factory/factory-proformas/dialogs/ImportProformaExcelDialog.tsx": 1,
           "client/src/pages/factory/factory-suppliers/SupplierFormDialog.tsx": 1,
-          "client/src/pages/factory/factory-suppliers/SupplierFxConversionDialog.tsx": 1,
-          "client/src/pages/factory/factory-suppliers/SupplierOtherDialogs.tsx": 1,
-          "client/src/pages/factory/factory-suppliers/SupplierPaymentFxDialogs.tsx": 1,
           "client/src/pages/factory/factory-worker-detail/dialogs/EndContractDialog.tsx": 1,
           "client/src/pages/factory/factoryadvancestab/components/DeductionsView.tsx": 1,
           "client/src/pages/factory/factoryadvancestab/dialogs/BulkAdvanceDialog.tsx": 1,
-          "client/src/pages/factory/factoryadvancestab/dialogs/CashAccountAdjustmentDialog.tsx": 1,
           "client/src/pages/factory/factoryadvancestab/dialogs/RepayByMonthDialog.tsx": 1,
-          "client/src/pages/factory/contacts/FactoryContacts.tsx": 1,
           "client/src/pages/factory/factorycontainerloadingscan/FinalizeLoadingDialog.tsx": 1,
           "client/src/pages/factory/factorycustomers/FactoryCustomerFormDialogs.tsx": 1,
           "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx": 1,
-          "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx": 1,
           "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchInvoicePreviewDialog.tsx": 1,
-          "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryEmployeeAdvancesTab.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryEmployeeBonusesTab.tsx": 1,
-          "client/src/pages/factory/employee-detail/FactoryEmployeeDetail.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryEmployeePayrollTabDialog.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTabDialog.tsx": 1,
           "client/src/pages/factory/factoryinsurance/components/InsuranceImportDialog.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryInsuranceDialogSection.tsx": 1,
-          "client/src/pages/factory/factoryinvoicedetail/components/FactoryInvoiceDetailDialog5.tsx": 1,
           "client/src/pages/factory/factoryinvoices/FactoryInvoices.tsx": 1,
-          "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare.tsx": 1,
-          "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchLifecycle.tsx": 1,
-          "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchLifecycleDialog.tsx": 1,
-          "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchPageHeaderSection.tsx": 1,
-          "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchPostingPanel.tsx": 1,
-          "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchScanner.tsx": 1,
-          "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor.tsx": 1,
-          "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixDialogSection.tsx": 1,
-          "client/src/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit.tsx": 1,
           "client/src/pages/factory/factorypayrolltab/components/PayrollPaymentDialogs.tsx": 1,
-          "client/src/pages/factory/factorypayrolltab/components/PayrollPayWorkerDialog.tsx": 1,
           "client/src/pages/factory/factorypayrolltab/components/PayrollPreviewDialog.tsx": 1,
           "client/src/pages/factory/factorypayrolltab/components/PayrollRunDialogs.tsx": 1,
           "client/src/pages/factory/factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDialog4.tsx": 1,
           "client/src/pages/factory/factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDialog7.tsx": 1,
-          "client/src/pages/factory/reprint-labels/FactoryReprintLabels.tsx": 1,
           "client/src/pages/factory/factorysettings/NonBalePriorityManager.tsx": 1,
           "client/src/pages/factory/factoryshippingcontainers/components/DocumentsModalDialog.tsx": 1,
           "client/src/pages/factory/factoryshippingcontainers/components/WhatsAppModal.tsx": 1,
-          "client/src/pages/factory/factorystatusbuilder/components/LinkDialog.tsx": 1,
           "client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5Dialog1.tsx": 1,
           "client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5Dialog2.tsx": 1,
-          "client/src/pages/factory/transporters/FactoryTransporters.tsx": 1,
-          "client/src/pages/factory/transporters/FactoryTransportersPaymentDialog.tsx": 1,
-          "client/src/pages/factory/waste/FactoryWaste.tsx": 1,
-          "client/src/pages/factory/workers-hub/FactoryWorkerBonusesTab.tsx": 1,
           "client/src/pages/factory/factoryworkerdetail/FactoryWorkerAdvancesPanel.tsx": 1,
           "client/src/pages/factory/factoryworkers/FactoryWorkerEndContractDialog.tsx": 1,
           "client/src/pages/factory/factoryworkers/FactoryWorkersDialogs.tsx": 1,
+          "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchLifecycleDialog.tsx": 1,
+          "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchScanner.tsx": 1,
+          "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor.tsx": 1,
+          "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixDialogSection.tsx": 1,
+          "client/src/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit.tsx": 1,
+          "client/src/pages/factory/payroll-hub/FactoryEmployeeAdvancesTab.tsx": 1,
+          "client/src/pages/factory/payroll-hub/FactoryEmployeeBonusesTab.tsx": 1,
+          "client/src/pages/factory/payroll-hub/FactoryEmployeePayrollTabDialog.tsx": 1,
+          "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab.tsx": 1,
+          "client/src/pages/factory/payroll-hub/FactoryInsuranceDialogSection.tsx": 1,
           "client/src/pages/factory/pendingloadings/PriorityScanLoadingControl.tsx": 1,
-          "client/src/pages/factory/production-raw-stock/AddToBatchDialog.tsx": 1,
-          "client/src/pages/factory/production-raw-stock/DeductStockDialog.tsx": 1,
           "client/src/pages/factory/production-raw-stock/FixedProductionPlannerDialog.tsx": 1,
           "client/src/pages/factory/production-raw-stock/OffloadDialog.tsx": 1,
           "client/src/pages/factory/production-raw-stock/ProductionRawStockHelpers.tsx": 1,
-          "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockReplayPanel.tsx": 1,
-          "client/src/pages/factory/production-raw-stock/StockAdjustmentDialog.tsx": 1,
           "client/src/pages/factory/productiontargets/ProductionBonusCheckoutPanelDialogSection.tsx": 1,
           "client/src/pages/factory/productiontargets/ProductionBonusManualPaymentPanel.tsx": 1,
-          "client/src/pages/factory/productiontargets/ProductionBonusWeeklyMethodPanel.tsx": 1,
           "client/src/pages/factory/productiontargets/ProductionTargetDefaultsDialog.tsx": 1,
           "client/src/pages/factory/productiontargets/ProductionTargetsEditorDialog.tsx": 1,
           "client/src/pages/factory/productiontargets/ProductionTargetWeeklyBonusPaymentsPanel.tsx": 1,
           "client/src/pages/factory/productiontargets/ProductionWorkerLinkControl.tsx": 1,
+          "client/src/pages/factory/transporters/FactoryTransportersPaymentDialog.tsx": 1,
+          "client/src/pages/factory/workers-hub/FactoryWorkerBonusesTab.tsx": 1,
           "client/src/pages/factory/workers-hub/useFactoryWorkerBonusesTabState.tsx": 1,
           "client/src/pages/intercompany-links/IntercompanyLinksDialogSection.tsx": 1,
           "client/src/pages/intercompany-requests/IntercompanyRequests.tsx": 1,
-          "client/src/pages/account-groups/LegacyAccountGroupsDialog.tsx": 1,
           "client/src/pages/live-sheets/LiveSheets.tsx": 1,
           "client/src/pages/location-inventory/LocationWhatsappScheduleDialogView.tsx": 1,
+          "client/src/pages/location-inventory/WhatsappGroupDialog.tsx": 1,
           "client/src/pages/mixbatches/MixBatchesDialogSection.tsx": 1,
           "client/src/pages/payroll/AdvancesTabDialogSection.tsx": 1,
           "client/src/pages/payroll/BonusDialog.tsx": 1,
@@ -1842,34 +1654,28 @@
           "client/src/pages/retail/RetailProductEditor.tsx": 1,
           "client/src/pages/retail/RetailReceiptFilterFields.tsx": 1,
           "client/src/pages/retail/RetailSackOffloadDialog.tsx": 1,
+          "client/src/pages/sales-tools-hub/useStockTransfersState.tsx": 1,
           "client/src/pages/settings/CompaniesTabCompaniesTab.tsx": 1,
           "client/src/pages/settings/datatoolstab/components/LocationCostPriceOverride.tsx": 1,
           "client/src/pages/settings/datatoolstab/DataToolsImportDialogs.tsx": 1,
           "client/src/pages/settings/datatoolstab/SilentProductionDialog.tsx": 1,
           "client/src/pages/settings/datatoolstab/SilentTransferDialog.tsx": 1,
+          "client/src/pages/settings/FileStorageFileDialogs.tsx": 1,
           "client/src/pages/settings/RemoteSupportWatchDialog.tsx": 1,
           "client/src/pages/settings/RolePermissionMatrix.tsx": 1,
-          "client/src/pages/sp/golden-coast/QuickMonthlyClose.tsx": 1,
           "client/src/pages/sp/SpReports.tsx": 1,
-          "client/src/pages/container-detail-page/SpContainerDetailViewDialogSection.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/ImportDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/QuantityPickerDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/RevisionDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/StockTransferOrderHeader.tsx": 1,
           "client/src/pages/stockitems/ManageCategoriesDialog.tsx": 1,
           "client/src/pages/stockitems/ManageGradesDialog.tsx": 1,
-          "client/src/pages/supplierprofitcheck/AddItemDialogForm.tsx": 1,
+          "client/src/pages/stockitems/StockItemFormDialogs.tsx": 1,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckDialogs.tsx": 1,
           "client/src/pages/suppliers/SupplierDetailDialog.tsx": 1,
-          "client/src/pages/sales-tools-hub/useStockTransfersState.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferExcelDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog.tsx": 1,
-          "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": 1,
-          "client/src/pages/settings/FileStorageFileDialogs.tsx": 1,
-          "client/src/pages/location-inventory/WhatsappGroupDialog.tsx": 1,
-          "client/src/pages/location-inventory/RenameLocationDialog.tsx": 1,
-          "client/src/pages/location-inventory/CreateLocationDialog.tsx": 1,
-          "client/src/pages/stockitems/StockItemFormDialogs.tsx": 1
+          "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": 1
         }
       }
     },
@@ -2253,7 +2059,7 @@
           "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceChargesCard.tsx": 1,
           "client/src/pages/factory/invoice-detail-bilingual/FinalizedContainerReferenceDialog.tsx": 1,
           "client/src/pages/factory/kpis/useFactoryKpisState.ts": 4,
-          "client/src/pages/factory/label-banners-settings/useLabelBannersSettingsData.ts": 6,
+          "client/src/pages/factory/label-banners-settings/useLabelBannersSettingsData.ts": 5,
           "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx": 1,
           "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompareParts.tsx": 1,
           "client/src/pages/factory/loading-dispatch-compare/useFactoryLoadingDispatchCompareState.ts": 1,
@@ -2383,7 +2189,7 @@
           "client/src/pages/stock-item-history/useStockItemHistoryState.ts": 1,
           "client/src/pages/stock-item-vouchers/useStockItemVouchersState.ts": 1,
           "client/src/pages/stock-transfer-order/SmartStockTransferOrderPage.tsx": 1,
-          "client/src/pages/stock-transfer-order/useStockTransferOrderFormState.ts": 3,
+          "client/src/pages/stock-transfer-order/useStockTransferOrderFormState.ts": 1,
           "client/src/pages/stock-transfer-order/useStockTransferOrderQueries.ts": 3,
           "client/src/pages/stockentryhistory/utils.tsx": 1,
           "client/src/pages/stockotw/useStockOTWContentState.ts": 1,
@@ -2405,10 +2211,7 @@
           "client/src/pages/vouchers/journalform/useJournalFormSetup.ts": 3,
           "client/src/pages/vouchers/stock-adjustment-form/useStockAdjustmentFormData.ts": 2,
           "client/src/pages/vouchers/stock-adjustment-form/useStockAdjustmentItemPicker.ts": 1,
-          "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormEntryState.ts": 1,
-          "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormMutations.ts": 1,
           "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormQueries.ts": 2,
-          "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormSubmit.ts": 2,
           "client/src/pages/vouchers/useAccountBalance.ts": 2,
           "client/src/pages/vouchers/useVoucherFxWalletSelection.ts": 1,
           "client/src/pages/vouchers/useVoucherFxWallets.ts": 1,
@@ -5324,7 +5127,7 @@
     },
     "local-formatter-ratchet": {
       "description": "Per-file count of number/date formatting calls outside client/src/lib/format (new Intl.NumberFormat/DateTimeFormat, .toLocaleString/.toLocaleDateString/.toLocaleTimeString, date-fns format). Counts may only fall; lower with node scripts/audit-local-formatters.mjs --update after moving calls to the format module.",
-      "total": 540,
+      "total": 519,
       "files": {
         "client/src/components/ChatWidget.tsx": 1,
         "client/src/components/CountryActivityKPIContainerChargesDialog.tsx": 4,
@@ -5400,28 +5203,20 @@
         "client/src/pages/deleted-items/deletedItemsExport.ts": 1,
         "client/src/pages/factory/FactoryAlerts.tsx": 1,
         "client/src/pages/factory/FactoryStockBaleList.tsx": 1,
-        "client/src/pages/factory/bale-product-history/FactoryBaleProductHistory.tsx": 2,
-        "client/src/pages/factory/bale-product-history/useFactoryBaleProductAllMonthsState.ts": 3,
-        "client/src/pages/factory/bale-product-history/useFactoryBaleProductMonthDetailState.ts": 3,
-        "client/src/pages/factory/bale-stock-entry/ContinuousPressingScanner.tsx": 1,
+        "client/src/pages/factory/bale-product-history/useFactoryBaleProductAllMonthsState.ts": 1,
+        "client/src/pages/factory/bale-product-history/useFactoryBaleProductMonthDetailState.ts": 1,
         "client/src/pages/factory/bale-stock-entry/PressingCorrectionReviewHelpers.ts": 1,
         "client/src/pages/factory/bale-stock-entry/PressingOfflineQueueStatus.tsx": 1,
-        "client/src/pages/factory/bale-stock-entry/PressingWorkerTotals.tsx": 1,
         "client/src/pages/factory/bale-stock-entry/createGroundScanWorkbookStyles.ts": 1,
         "client/src/pages/factory/bale-stock-entry/pressingHourlyTargetActions.ts": 1,
         "client/src/pages/factory/bale-stock-entry/useDailyScanState.ts": 1,
         "client/src/pages/factory/bale-stock-entry/usePressingHistoryReportState.ts": 1,
         "client/src/pages/factory/bale-stock-entry/usePressingHourlyTargetsState.tsx": 3,
-        "client/src/pages/factory/baleshistory/BalesHistorySection.tsx": 2,
         "client/src/pages/factory/baleshistory/BalesHistoryTableBodySection.tsx": 1,
         "client/src/pages/factory/contacts/FactoryContactsSection.tsx": 1,
-        "client/src/pages/factory/dailyproductionreport/components/CategoryPieChart.tsx": 1,
         "client/src/pages/factory/dailyproductionreport/components/CategoryProductBreakdown.tsx": 3,
-        "client/src/pages/factory/dailyproductionreport/components/MiniPieChart.tsx": 1,
-        "client/src/pages/factory/dailyproductionreport/useDailyProductionReport.tsx": 2,
         "client/src/pages/factory/dailyproductionreport/useFactoryStatusBuilderSheetEditing.ts": 1,
         "client/src/pages/factory/daybook/FactoryDaybookCostCenters.tsx": 2,
-        "client/src/pages/factory/daybook/daybookUtils.ts": 2,
         "client/src/pages/factory/document-price-comparison/FactoryDocumentPriceComparisonParts.tsx": 1,
         "client/src/pages/factory/factory-containers/ContainerFormPricing.tsx": 5,
         "client/src/pages/factory/factory-containers/PostOffloadDialogDialogSection.tsx": 1,
@@ -5434,16 +5229,16 @@
         "client/src/pages/factory/factorycontainerloadingscan/BaleGroupCard.tsx": 2,
         "client/src/pages/factory/factorycontainerloadingscan/ScannedBalesPanel.tsx": 1,
         "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatementSection.tsx": 1,
-        "client/src/pages/factory/factorycustomerstatement/statementHelpers.ts": 2,
+        "client/src/pages/factory/factorycustomerstatement/statementHelpers.ts": 1,
         "client/src/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshot.tsx": 1,
         "client/src/pages/factory/factoryfinancialsnapshot/useFactoryFinancialSnapshotModel.ts": 1,
         "client/src/pages/factory/factoryfinancialsnapshot/utils.ts": 1,
         "client/src/pages/factory/factoryimport/components/BaleImport.tsx": 1,
         "client/src/pages/factory/factoryinvoiceloadingscan/utils.ts": 1,
         "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductTable.tsx": 2,
-        "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx": 4,
+        "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx": 3,
         "client/src/pages/factory/factorylocationinventory/FactoryLocationInventorySectionTotal.tsx": 1,
-        "client/src/pages/factory/factorynetposition/utils.tsx": 3,
+        "client/src/pages/factory/factorynetposition/utils.tsx": 1,
         "client/src/pages/factory/factoryproformas/FactoryProformasHeader.tsx": 3,
         "client/src/pages/factory/factoryproformas/ProformaCard.tsx": 1,
         "client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx": 3,
@@ -5478,14 +5273,13 @@
         "client/src/pages/factory/pendingloadings/useFactoryPendingLoadingCardRenderer.tsx": 1,
         "client/src/pages/factory/pendingloadings/useFactoryPendingLoadingsData.ts": 1,
         "client/src/pages/factory/pressing-scanner/pressingHourlyKpi.ts": 1,
-        "client/src/pages/factory/pressing-scanner/pressingReportClient.ts": 3,
+        "client/src/pages/factory/pressing-scanner/pressingReportClient.ts": 2,
         "client/src/pages/factory/priority-scan/FactoryPriorityScan.tsx": 1,
         "client/src/pages/factory/productcomparison/ProductComparisonChartsStat.tsx": 3,
         "client/src/pages/factory/production-raw-stock/MixIntegrityMonitorStatus.tsx": 1,
         "client/src/pages/factory/production-raw-stock/RawStockMobileRowSummary.tsx": 1,
         "client/src/pages/factory/production-raw-stock/RawStockTable.tsx": 1,
         "client/src/pages/factory/production-raw-stock/SupplierMixBatchHistoryDialog.tsx": 1,
-        "client/src/pages/factory/production-raw-stock/exportMixBatchCostAnalysis.ts": 1,
         "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockHistoryPanel.tsx": 3,
         "client/src/pages/factory/production-raw-stock/rawstockrecalculate/RawStockOperationsPanelSection.tsx": 1,
         "client/src/pages/factory/production-raw-stock/useRawStockRecalculateApply.ts": 1,
@@ -5505,7 +5299,6 @@
         "client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5LinesTable.tsx": 1,
         "client/src/pages/factory/stock-query-workspace/useFactoryStockQueryWorkspaceState.ts": 2,
         "client/src/pages/factory/supplier-returns/useFactorySupplierReturns.ts": 1,
-        "client/src/pages/factory/waste/useFactoryWasteState.ts": 1,
         "client/src/pages/factory/wastedispatch/components/DispatchHistoryPanel.tsx": 1,
         "client/src/pages/git-mockup/TabDetail.tsx": 1,
         "client/src/pages/git-mockup/TabTruckLocationPrintReport.tsx": 2,
@@ -5552,7 +5345,6 @@
         "client/src/pages/pos/usePOSDaybookViewState.ts": 1,
         "client/src/pages/pos/usePosTransferOrdersState.ts": 2,
         "client/src/pages/pos/utils/posCalculations.ts": 2,
-        "client/src/pages/properties/PropertyRentalUnitsTable.tsx": 2,
         "client/src/pages/properties/config/rentalPaymentPresentation.ts": 1,
         "client/src/pages/properties/property-rental/components/LedgerView.tsx": 3,
         "client/src/pages/properties/property-rental/components/RentalUnitCards.tsx": 2,
@@ -7004,23 +6796,19 @@
           },
           "client/src/pages/deleted-items/DeletedItems.tsx": {
             "count": 1,
-            "max": 171
-          },
-          "client/src/pages/deleted-items/DeletedItemsCardSection.tsx": {
-            "count": 1,
-            "max": 146
+            "max": 169
           },
           "client/src/pages/deleted-items/DeletedItemsCardSectionContent.tsx": {
             "count": 1,
-            "max": 228
+            "max": 206
           },
           "client/src/pages/deleted-items/DeletedItemsSheet.tsx": {
             "count": 1,
-            "max": 198
+            "max": 125
           },
           "client/src/pages/deleted-items/useDeletedItemsState.ts": {
             "count": 1,
-            "max": 223
+            "max": 184
           },
           "client/src/pages/edit-supplier/EditSupplier.tsx": {
             "count": 1,
@@ -9414,73 +9202,65 @@
             "count": 1,
             "max": 177
           },
-          "client/src/pages/git-containers/ContainerDrawer.tsx": {
-            "count": 1,
-            "max": 124
-          },
           "client/src/pages/git-containers/ContainerDrawerForm.tsx": {
             "count": 1,
-            "max": 252
+            "max": 246
           },
           "client/src/pages/git-containers/ContainerTable.tsx": {
-            "count": 2,
-            "max": 277
+            "count": 1,
+            "max": 152
           },
           "client/src/pages/git-containers/EtaDateFilter.tsx": {
             "count": 1,
-            "max": 208
+            "max": 197
           },
           "client/src/pages/git-containers/FilterBar.tsx": {
             "count": 1,
-            "max": 288
+            "max": 282
           },
           "client/src/pages/git-containers/GITContainers.tsx": {
             "count": 1,
-            "max": 278
+            "max": 228
           },
           "client/src/pages/git-containers/GITContainersFilterPanels.tsx": {
             "count": 1,
-            "max": 188
+            "max": 141
           },
           "client/src/pages/git-containers/useGITContainersState.ts": {
             "count": 1,
-            "max": 247
+            "max": 186
           },
           "client/src/pages/git-containers/usePaginatedGITContainers.ts": {
             "count": 1,
-            "max": 142
+            "max": 124
           },
           "client/src/pages/git-mockup/AgentCard.tsx": {
             "count": 1,
-            "max": 253
-          },
-          "client/src/pages/git-mockup/AgentCardSection.tsx": {
-            "count": 1,
-            "max": 155
+            "max": 245
           },
           "client/src/pages/git-mockup/AgentCardTable.tsx": {
             "count": 1,
-            "max": 255
+            "max": 222
           },
           "client/src/pages/git-mockup/AgentCardTransit.tsx": {
             "count": 1,
-            "max": 148
+            "max": 138
           },
           "client/src/pages/git-mockup/TabAgentDuty.tsx": {
             "count": 1,
-            "max": 248
+            "max": 203
           },
           "client/src/pages/git-mockup/TabDetail.tsx": {
             "count": 1,
-            "max": 158
+            "max": 129
           },
           "client/src/pages/git-mockup/TabTruckLocation.tsx": {
             "count": 1,
-            "max": 218
+            "max": 183
           },
           "client/src/pages/git-mockup/WorkbookBlock.tsx": {
             "count": 1,
-            "max": 146
+            "max": 129
           },
           "client/src/pages/git-mockup/useAgentCardData.ts": {
             "count": 1,
@@ -9488,15 +9268,15 @@
           },
           "client/src/pages/git-mockup/useAgentCardNotesAndAdjustments.ts": {
             "count": 1,
-            "max": 146
+            "max": 141
           },
           "client/src/pages/git-mockup/useAgentCardState.ts": {
             "count": 1,
-            "max": 269
+            "max": 247
           },
           "client/src/pages/git-mockup/useTabDetailState.tsx": {
             "count": 1,
-            "max": 151
+            "max": 137
           },
           "client/src/pages/group-consolidation/GroupConsolidationAccounting.tsx": {
             "count": 1,
@@ -9504,7 +9284,7 @@
           },
           "client/src/pages/help-training-workspaces/HelpTraining.tsx": {
             "count": 1,
-            "max": 241
+            "max": 225
           },
           "client/src/pages/historical/HistoricalAccounting.tsx": {
             "count": 1,
@@ -9512,11 +9292,11 @@
           },
           "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnostics.tsx": {
             "count": 1,
-            "max": 236
+            "max": 226
           },
           "client/src/pages/import-stock-items/UpdateCategoriesTab.tsx": {
             "count": 1,
-            "max": 257
+            "max": 231
           },
           "client/src/pages/intercompany-links/IntercompanyLinks.tsx": {
             "count": 1,
@@ -9794,21 +9574,13 @@
             "count": 1,
             "max": 186
           },
-          "client/src/pages/orphaned-records/OrphanedArchivedStockGroupsSection.tsx": {
-            "count": 1,
-            "max": 139
-          },
-          "client/src/pages/orphaned-records/OrphanedLocationVouchersSection.tsx": {
-            "count": 1,
-            "max": 124
-          },
           "client/src/pages/orphaned-records/OrphanedRecords.tsx": {
             "count": 1,
-            "max": 164
+            "max": 150
           },
           "client/src/pages/orphaned-records/OrphanedRecordsPageModel.ts": {
             "count": 1,
-            "max": 177
+            "max": 163
           },
           "client/src/pages/parties-hub/CompanyCustomersContent.tsx": {
             "count": 1,
@@ -9832,71 +9604,47 @@
           },
           "client/src/pages/payroll/AdvancesTab.tsx": {
             "count": 1,
-            "max": 247
-          },
-          "client/src/pages/payroll/AdvancesTabDialogSection.tsx": {
-            "count": 1,
-            "max": 144
-          },
-          "client/src/pages/payroll/BalePercentRatesEditor.tsx": {
-            "count": 1,
-            "max": 163
+            "max": 234
           },
           "client/src/pages/payroll/BonusDialog.tsx": {
             "count": 1,
-            "max": 170
+            "max": 166
           },
           "client/src/pages/payroll/BonusDialogBalesTab.tsx": {
             "count": 1,
-            "max": 247
+            "max": 230
           },
           "client/src/pages/payroll/BonusDialogTabsContent.tsx": {
             "count": 1,
-            "max": 222
-          },
-          "client/src/pages/payroll/BulkBonusDialog.tsx": {
-            "count": 1,
-            "max": 166
+            "max": 205
           },
           "client/src/pages/payroll/BulkDialogs.tsx": {
             "count": 1,
-            "max": 198
+            "max": 188
           },
           "client/src/pages/payroll/BulkDialogsContent.tsx": {
             "count": 1,
-            "max": 171
-          },
-          "client/src/pages/payroll/BulkPaymentDialog.tsx": {
-            "count": 1,
-            "max": 157
-          },
-          "client/src/pages/payroll/EditEmployeeBaleRatesSection.tsx": {
-            "count": 1,
-            "max": 168
+            "max": 145
           },
           "client/src/pages/payroll/EditEmployeeDetailsFields.tsx": {
             "count": 1,
-            "max": 125
+            "max": 124
           },
           "client/src/pages/payroll/EditEmployeeDialog.tsx": {
             "count": 1,
-            "max": 228
+            "max": 152
           },
           "client/src/pages/payroll/EditWorkerDialog.tsx": {
             "count": 1,
-            "max": 155
+            "max": 129
           },
           "client/src/pages/payroll/EmployeeCrudDialogs.tsx": {
             "count": 1,
-            "max": 190
+            "max": 168
           },
           "client/src/pages/payroll/EmployeeCrudDialogsForm.tsx": {
             "count": 1,
-            "max": 226
-          },
-          "client/src/pages/payroll/EmployeeStatementDialog.tsx": {
-            "count": 2,
-            "max": 249
+            "max": 200
           },
           "client/src/pages/payroll/EmployeesTab.tsx": {
             "count": 1,
@@ -9904,103 +9652,99 @@
           },
           "client/src/pages/payroll/EmployeesTabContent.tsx": {
             "count": 2,
-            "max": 176
+            "max": 167
           },
           "client/src/pages/payroll/WithdrawalDialog.tsx": {
             "count": 1,
-            "max": 141
+            "max": 122
           },
           "client/src/pages/payroll/WorkerDialogs.tsx": {
             "count": 1,
-            "max": 220
+            "max": 193
           },
           "client/src/pages/payroll/WorkerDialogsContent.tsx": {
             "count": 1,
-            "max": 146
+            "max": 126
           },
           "client/src/pages/payroll/WorkersTab.tsx": {
             "count": 1,
-            "max": 163
+            "max": 156
           },
           "client/src/pages/payroll/WorkersTable.tsx": {
             "count": 1,
-            "max": 233
+            "max": 219
           },
           "client/src/pages/payroll/useAdvancesTabData.ts": {
             "count": 1,
-            "max": 158
+            "max": 144
           },
           "client/src/pages/payroll/useAdvancesTabState.tsx": {
             "count": 1,
-            "max": 177
+            "max": 166
           },
           "client/src/pages/poimport/ErpPOImportCardSection.tsx": {
             "count": 1,
-            "max": 254
+            "max": 231
           },
           "client/src/pages/poimport/ExistingPoReviewPanel.tsx": {
             "count": 1,
-            "max": 158
+            "max": 148
           },
           "client/src/pages/poimport/POImport.tsx": {
             "count": 1,
-            "max": 264
+            "max": 248
           },
           "client/src/pages/poimport/PropertiesIntercompanyPOImport.tsx": {
             "count": 1,
-            "max": 320
+            "max": 240
           },
           "client/src/pages/poimport/PropertiesIntercompanyPOImportCardSection.tsx": {
             "count": 1,
-            "max": 144
+            "max": 142
           },
           "client/src/pages/poimport/PropertiesProductionCutoverPanel.tsx": {
             "count": 1,
-            "max": 182
+            "max": 155
           },
           "client/src/pages/poimport/PropertiesQuickCutoverReview.tsx": {
             "count": 1,
-            "max": 179
+            "max": 168
           },
           "client/src/pages/poimport/SpPOImport.tsx": {
             "count": 1,
-            "max": 210
+            "max": 199
           },
           "client/src/pages/poimport/SpPOImportUploadForm.tsx": {
             "count": 1,
-            "max": 193
+            "max": 185
           },
           "client/src/pages/poimport/SupplierParentCutoverReview.tsx": {
             "count": 1,
-            "max": 137
+            "max": 127
           },
           "client/src/pages/poimport/SupplierTransferPreviewPanel.tsx": {
             "count": 1,
-            "max": 174
+            "max": 156
           },
           "client/src/pages/poimport/useErpPOImportActions.ts": {
             "count": 1,
-            "max": 243
+            "max": 217
           },
           "client/src/pages/poimport/useErpPOImportData.ts": {
             "count": 1,
-            "max": 257
+            "max": 222
           },
           "client/src/pages/poimport/useErpPOImportParsing.ts": {
             "count": 1,
-            "max": 171
-          },
-          "client/src/pages/poimport/useErpPOImportState.tsx": {
-            "count": 1,
-            "max": 121
+            "max": 143
           },
           "client/src/pages/poimport/usePropertiesIntercompanyPOImportState.ts": {
             "count": 1,
-            "max": 310
+            "max": 206
           },
           "client/src/pages/poimport/useSpPOImportData.ts": {
             "count": 1,
-            "max": 163
+            "max": 161
           },
           "client/src/pages/pos/POSContainerDetail.tsx": {
             "count": 1,
@@ -10248,99 +9992,87 @@
           },
           "client/src/pages/properties/PropertyRentalPage.tsx": {
             "count": 1,
-            "max": 292
+            "max": 231
           },
           "client/src/pages/properties/PropertyRentalStatCards.tsx": {
             "count": 1,
-            "max": 163
-          },
-          "client/src/pages/properties/PropertyRentalUnitsTable.tsx": {
-            "count": 1,
-            "max": 167
+            "max": 124
           },
           "client/src/pages/properties/RentalPaymentsLog.tsx": {
             "count": 1,
-            "max": 230
+            "max": 179
           },
           "client/src/pages/properties/property-rental/components/BulkPaymentDialog.tsx": {
             "count": 1,
-            "max": 253
+            "max": 234
           },
           "client/src/pages/properties/property-rental/components/EditInfoForm.tsx": {
             "count": 1,
-            "max": 211
+            "max": 201
           },
           "client/src/pages/properties/property-rental/components/EndContractForm.tsx": {
             "count": 1,
-            "max": 210
+            "max": 183
           },
           "client/src/pages/properties/property-rental/components/GuaranteeForm.tsx": {
             "count": 1,
-            "max": 259
+            "max": 255
           },
           "client/src/pages/properties/property-rental/components/LedgerView.tsx": {
             "count": 1,
-            "max": 270
-          },
-          "client/src/pages/properties/property-rental/components/LedgerViewSection.tsx": {
-            "count": 1,
-            "max": 135
+            "max": 267
           },
           "client/src/pages/properties/property-rental/components/PaymentForm.tsx": {
             "count": 1,
-            "max": 214
+            "max": 164
           },
           "client/src/pages/properties/property-rental/components/PropertiesPaymentsPremium.tsx": {
             "count": 1,
-            "max": 182
+            "max": 161
           },
           "client/src/pages/properties/property-rental/components/RentalUnitCards.tsx": {
             "count": 1,
-            "max": 182
+            "max": 146
           },
           "client/src/pages/properties/property-rental/components/RentalUnitDocuments.tsx": {
             "count": 1,
-            "max": 164
+            "max": 159
           },
           "client/src/pages/properties/property-rental/components/StartContractForm.tsx": {
             "count": 1,
-            "max": 220
-          },
-          "client/src/pages/properties/property-rental/components/UnitActionDialog.tsx": {
-            "count": 1,
-            "max": 178
+            "max": 209
           },
           "client/src/pages/properties/property-rental/components/useLedgerViewState.tsx": {
-            "count": 2,
-            "max": 254
+            "count": 1,
+            "max": 233
           },
           "client/src/pages/properties/usePropertyRentalPageState.tsx": {
             "count": 1,
-            "max": 287
+            "max": 251
           },
           "client/src/pages/properties/useRentalPaymentsLogState.tsx": {
             "count": 1,
-            "max": 196
+            "max": 135
           },
           "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx": {
             "count": 1,
-            "max": 297
+            "max": 206
           },
           "client/src/pages/purchaseorderedit/PurchaseOrderEditCharges.tsx": {
             "count": 1,
-            "max": 207
+            "max": 204
           },
           "client/src/pages/purchaseorderedit/PurchaseOrderEditSection.tsx": {
             "count": 1,
-            "max": 204
+            "max": 168
           },
           "client/src/pages/purchaseorderedit/usePurchaseOrderEditData.ts": {
             "count": 1,
-            "max": 288
+            "max": 255
           },
           "client/src/pages/purchaseorderedit/usePurchaseOrderEditState.ts": {
             "count": 1,
-            "max": 289
+            "max": 253
           },
           "client/src/pages/retail/RetailDashboard.tsx": {
             "count": 1,
@@ -10496,95 +10228,75 @@
           },
           "client/src/pages/settings/ActiveUsersSection.tsx": {
             "count": 1,
-            "max": 174
+            "max": 139
           },
           "client/src/pages/settings/AgentDutyWhatsAppSection.tsx": {
             "count": 1,
-            "max": 263
+            "max": 244
           },
           "client/src/pages/settings/AuditLogAuditLog.tsx": {
             "count": 1,
-            "max": 209
+            "max": 194
           },
           "client/src/pages/settings/AuditLogDialog.tsx": {
             "count": 1,
-            "max": 250
+            "max": 188
           },
           "client/src/pages/settings/BackupStatusCard.tsx": {
             "count": 1,
-            "max": 132
+            "max": 122
           },
           "client/src/pages/settings/BulkRenameTab.tsx": {
             "count": 1,
-            "max": 266
+            "max": 223
           },
           "client/src/pages/settings/ChristmasModeSettingsCard.tsx": {
             "count": 1,
-            "max": 224
-          },
-          "client/src/pages/settings/CleanEmptyAccountsDialog.tsx": {
-            "count": 1,
-            "max": 121
+            "max": 215
           },
           "client/src/pages/settings/CompaniesTabCompaniesTab.tsx": {
             "count": 1,
-            "max": 280
+            "max": 271
           },
           "client/src/pages/settings/CompanyRow.tsx": {
             "count": 1,
-            "max": 135
+            "max": 134
           },
           "client/src/pages/settings/ContainersWhatsAppSection.tsx": {
             "count": 1,
-            "max": 267
-          },
-          "client/src/pages/settings/DailyExportTab.tsx": {
-            "count": 1,
-            "max": 221
+            "max": 258
           },
           "client/src/pages/settings/ExcelAppearanceSettingsTab.tsx": {
             "count": 1,
-            "max": 250
-          },
-          "client/src/pages/settings/ExportAccountsSection.tsx": {
-            "count": 1,
-            "max": 155
+            "max": 243
           },
           "client/src/pages/settings/ExportCenter.tsx": {
             "count": 1,
-            "max": 216
+            "max": 211
           },
           "client/src/pages/settings/ExportProgressDialog.tsx": {
             "count": 1,
-            "max": 144
+            "max": 129
           },
           "client/src/pages/settings/FxRatesCard.tsx": {
             "count": 1,
-            "max": 188
+            "max": 182
           },
           "client/src/pages/settings/GroupNetPositionPage.tsx": {
             "count": 1,
-            "max": 240
+            "max": 175
           },
           "client/src/pages/settings/IntercompanyPosTab.tsx": {
             "count": 1,
-            "max": 222
+            "max": 182
           },
           "client/src/pages/settings/ParentCreditAccountSelect.tsx": {
             "count": 1,
-            "max": 153
-          },
-          "client/src/pages/settings/PermissionChangeAudit.tsx": {
-            "count": 1,
-            "max": 130
-          },
-          "client/src/pages/settings/PosTransferApprovalSettingsCard.tsx": {
-            "count": 1,
-            "max": 121
+            "max": 133
           },
           "client/src/pages/settings/PosWhatsAppGroupDialog.tsx": {
             "count": 1,
-            "max": 136
+            "max": 129
           },
           "client/src/pages/settings/PosWhatsAppSection.tsx": {
             "count": 1,
@@ -10592,11 +10304,11 @@
           },
           "client/src/pages/settings/PriceGroupsTab.tsx": {
             "count": 1,
-            "max": 207
+            "max": 187
           },
           "client/src/pages/settings/RecipientsTab.tsx": {
             "count": 1,
-            "max": 240
+            "max": 229
           },
           "client/src/pages/settings/RecurringJournalsTab.tsx": {
             "count": 1,
@@ -10604,123 +10316,107 @@
           },
           "client/src/pages/settings/RecurringJournalsTabParts.tsx": {
             "count": 1,
-            "max": 198
+            "max": 190
           },
           "client/src/pages/settings/RemoteSupportWatchDialog.tsx": {
             "count": 1,
-            "max": 196
+            "max": 193
           },
           "client/src/pages/settings/RolePermissionMatrix.tsx": {
             "count": 1,
-            "max": 249
+            "max": 245
           },
           "client/src/pages/settings/ScheduledWhatsAppGroupPicker.tsx": {
             "count": 1,
-            "max": 232
+            "max": 222
           },
           "client/src/pages/settings/ScheduledWhatsAppMessagesTab.tsx": {
             "count": 1,
-            "max": 286
+            "max": 227
           },
           "client/src/pages/settings/ScreenFeedDialogSection.tsx": {
             "count": 1,
             "max": 191
           },
-          "client/src/pages/settings/Settings.tsx": {
-            "count": 1,
-            "max": 133
-          },
           "client/src/pages/settings/StockReportSection.tsx": {
             "count": 1,
-            "max": 256
+            "max": 241
           },
           "client/src/pages/settings/StockTransferExportWhatsAppSection.tsx": {
             "count": 1,
-            "max": 168
+            "max": 148
           },
           "client/src/pages/settings/StockTransferOrderApprovalSettings.tsx": {
             "count": 1,
-            "max": 200
+            "max": 143
           },
           "client/src/pages/settings/SupplierTrackingDefaultsTab.tsx": {
             "count": 1,
-            "max": 257
+            "max": 248
           },
           "client/src/pages/settings/SystemToolsTab.tsx": {
             "count": 1,
-            "max": 270
+            "max": 256
           },
           "client/src/pages/settings/TransferWhatsAppSection.tsx": {
             "count": 1,
-            "max": 266
+            "max": 259
           },
           "client/src/pages/settings/WhatsAppExportSection.tsx": {
             "count": 1,
-            "max": 235
+            "max": 219
           },
           "client/src/pages/settings/WhatsAppExportSectionContent.tsx": {
             "count": 1,
-            "max": 191
+            "max": 175
           },
           "client/src/pages/settings/datatoolstab/DataToolsView.tsx": {
             "count": 1,
-            "max": 236
+            "max": 215
           },
           "client/src/pages/settings/datatoolstab/SilentProductionDialog.tsx": {
             "count": 1,
-            "max": 177
+            "max": 162
           },
           "client/src/pages/settings/datatoolstab/SilentProductionDialogSectionContent.tsx": {
             "count": 1,
-            "max": 221
+            "max": 218
           },
           "client/src/pages/settings/datatoolstab/SilentTransferDialog.tsx": {
             "count": 1,
-            "max": 230
+            "max": 226
           },
           "client/src/pages/settings/datatoolstab/SilentTransferValidationIssues.tsx": {
             "count": 1,
-            "max": 167
+            "max": 160
           },
           "client/src/pages/settings/datatoolstab/components/BulkMergeStockItemsCard.tsx": {
             "count": 1,
-            "max": 239
+            "max": 208
           },
           "client/src/pages/settings/datatoolstab/components/LocationCostPriceOverride.tsx": {
             "count": 1,
-            "max": 202
+            "max": 184
           },
           "client/src/pages/settings/datatoolstab/components/MergeHistoryCard.tsx": {
             "count": 1,
-            "max": 252
+            "max": 162
           },
           "client/src/pages/settings/datatoolstab/components/MergeStockItemsCard.tsx": {
             "count": 1,
-            "max": 220
-          },
-          "client/src/pages/settings/datatoolstab/components/OffloadChargeRepairCard.tsx": {
-            "count": 1,
-            "max": 130
+            "max": 149
           },
           "client/src/pages/settings/datatoolstab/components/useLocationCostPriceOverrideState.ts": {
             "count": 1,
-            "max": 157
-          },
-          "client/src/pages/settings/renderAuditLogFilters.tsx": {
-            "count": 1,
-            "max": 173
+            "max": 156
           },
           "client/src/pages/settings/renderCompanyCards.tsx": {
             "count": 1,
-            "max": 149
-          },
-          "client/src/pages/settings/useAuditLogFilters.ts": {
-            "count": 1,
-            "max": 121
+            "max": 135
           },
           "client/src/pages/settings/useCompaniesTabData.ts": {
             "count": 1,
-            "max": 146
+            "max": 126
           },
           "client/src/pages/settings/useExcelAppearanceSettingsTabState.ts": {
             "count": 1,
@@ -10728,79 +10424,63 @@
           },
           "client/src/pages/settings/useExportAccountsSectionState.ts": {
             "count": 1,
-            "max": 225
+            "max": 143
           },
           "client/src/pages/settings/useIntercompanyPosTabState.ts": {
             "count": 1,
-            "max": 151
+            "max": 142
           },
           "client/src/pages/settings/usePosWhatsAppSectionState.tsx": {
             "count": 1,
-            "max": 146
-          },
-          "client/src/pages/settings/useScheduledWhatsAppMessagesTabState.ts": {
-            "count": 1,
-            "max": 122
+            "max": 135
           },
           "client/src/pages/settings/useScreenFeedDialogState.ts": {
             "count": 1,
-            "max": 177
-          },
-          "client/src/pages/settings/useSettingsState.ts": {
-            "count": 1,
-            "max": 164
-          },
-          "client/src/pages/settings/useWhatsAppExportSectionState.ts": {
-            "count": 1,
-            "max": 145
+            "max": 170
           },
           "client/src/pages/settings/users/AdvancedRestrictions.tsx": {
             "count": 1,
-            "max": 244
+            "max": 226
           },
           "client/src/pages/settings/users/InlineRoleEditorView.tsx": {
             "count": 1,
-            "max": 257
+            "max": 215
           },
           "client/src/pages/settings/users/RoleSummaryRow.tsx": {
             "count": 1,
-            "max": 143
+            "max": 134
           },
           "client/src/pages/settings/users/UserManagementDrawer.tsx": {
             "count": 1,
-            "max": 170
-          },
-          "client/src/pages/settings/users/UserManagementForm.tsx": {
-            "count": 1,
-            "max": 181
+            "max": 156
           },
           "client/src/pages/settings/users/UserRolesCard.tsx": {
             "count": 1,
-            "max": 199
+            "max": 193
           },
           "client/src/pages/sp/SpReports.tsx": {
             "count": 1,
-            "max": 156
+            "max": 139
           },
           "client/src/pages/sp/SpReportsTabsSection.tsx": {
             "count": 1,
-            "max": 211
+            "max": 199
           },
           "client/src/pages/sp/SpReportsTabsSectionTabsContent.tsx": {
             "count": 1,
-            "max": 197
+            "max": 178
           },
           "client/src/pages/sp/SpSetupPanel.tsx": {
             "count": 1,
-            "max": 276
+            "max": 224
           },
           "client/src/pages/sp/golden-coast/QuickMonthlyClose.tsx": {
             "count": 1,
-            "max": 209
+            "max": 179
           },
           "client/src/pages/sp/useSpReportsState.ts": {
             "count": 1,
-            "max": 197
+            "max": 189
           },
           "client/src/pages/spreadsheet-editor/SpreadsheetEditor.tsx": {
             "count": 1,
@@ -11006,53 +10686,45 @@
             "count": 1,
             "max": 303
           },
-          "client/src/pages/supplier-profit-reconciliation/SupplierProfitReconciliation.tsx": {
-            "count": 1,
-            "max": 238
-          },
           "client/src/pages/supplier-profit-reconciliation/useSupplierProfitReconciliationState.ts": {
             "count": 1,
             "max": 124
           },
           "client/src/pages/supplier-proformas/SupplierProformaDetailCard.tsx": {
             "count": 1,
-            "max": 243
+            "max": 187
           },
           "client/src/pages/supplier-proformas/SupplierProformas.tsx": {
             "count": 1,
-            "max": 168
+            "max": 163
           },
           "client/src/pages/supplier-proformas/SupplierProformasSection.tsx": {
             "count": 1,
-            "max": 175
+            "max": 164
           },
           "client/src/pages/supplier-proformas/useSupplierProformasData.ts": {
             "count": 1,
-            "max": 277
+            "max": 234
           },
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckSetup.tsx": {
             "count": 1,
-            "max": 261
+            "max": 251
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckBaseModel.ts": {
             "count": 1,
-            "max": 235
-          },
-          "client/src/pages/supplierprofitcheck/useSupplierProfitCheckImportConfirm.ts": {
-            "count": 1,
-            "max": 124
+            "max": 210
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckInputs.ts": {
             "count": 1,
-            "max": 231
+            "max": 212
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckItemEditing.ts": {
             "count": 1,
-            "max": 240
+            "max": 222
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckModel.tsx": {
             "count": 1,
-            "max": 250
+            "max": 230
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckOverrides.ts": {
             "count": 1,
@@ -11060,15 +10732,15 @@
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckResults.ts": {
             "count": 1,
-            "max": 262
+            "max": 240
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckSafeModel.tsx": {
             "count": 1,
-            "max": 158
+            "max": 146
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckState.ts": {
             "count": 1,
-            "max": 223
+            "max": 203
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckStatusFilter.ts": {
             "count": 1,
@@ -11076,27 +10748,27 @@
           },
           "client/src/pages/suppliers/CentralizedSupplierHistoryPanel.tsx": {
             "count": 1,
-            "max": 211
+            "max": 146
           },
           "client/src/pages/suppliers/SupplierDetailDialog.tsx": {
             "count": 1,
-            "max": 196
+            "max": 189
           },
           "client/src/pages/suppliers/SupplierDetailDialogTabsSection.tsx": {
             "count": 1,
-            "max": 333
+            "max": 220
           },
           "client/src/pages/suppliers/Suppliers.tsx": {
             "count": 1,
-            "max": 236
+            "max": 208
           },
           "client/src/pages/suppliers/useSuppliersState.tsx": {
             "count": 1,
-            "max": 216
+            "max": 185
           },
           "client/src/pages/ticket-management/TicketManagement.tsx": {
             "count": 1,
-            "max": 217
+            "max": 213
           },
           "client/src/pages/ticket-management/TicketManagementTicketForm.tsx": {
             "count": 1,
@@ -11104,11 +10776,7 @@
           },
           "client/src/pages/tickets/TicketAdminDashboard.tsx": {
             "count": 1,
-            "max": 242
-          },
-          "client/src/pages/tickets/TicketAdminDashboardContent.tsx": {
-            "count": 1,
-            "max": 122
+            "max": 216
           },
           "client/src/pages/tickets/TicketConversation.tsx": {
             "count": 1,
@@ -11132,23 +10800,15 @@
           },
           "client/src/pages/transporterstatement/TransporterStatement.tsx": {
             "count": 1,
-            "max": 202
+            "max": 167
           },
           "client/src/pages/transporterstatement/TransporterStatementModel.tsx": {
             "count": 1,
-            "max": 140
-          },
-          "client/src/pages/transporterstatement/TransporterStatementTable.tsx": {
-            "count": 1,
-            "max": 153
-          },
-          "client/src/pages/transporterstatement/useTransporterStatementData.ts": {
-            "count": 1,
-            "max": 138
+            "max": 133
           },
           "client/src/pages/transporterstatement/useTransporterStatementPdfExport.ts": {
-            "count": 2,
-            "max": 176
+            "count": 1,
+            "max": 143
           },
           "client/src/pages/unified-accounting-dashboard/UnifiedAccountingCostComparisonCard.tsx": {
             "count": 1,
@@ -11168,7 +10828,7 @@
           },
           "client/src/pages/unified-rental/UnifiedRentalAccounting.tsx": {
             "count": 1,
-            "max": 260
+            "max": 184
           },
           "client/src/pages/useLoginFormState.ts": {
             "count": 1,
@@ -16632,10 +16292,6 @@
             "count": 1,
             "max": 21
           },
-          "client/src/pages/deleted-items/DeletedItemsCardSection.tsx": {
-            "count": 1,
-            "max": 27
-          },
           "client/src/pages/factory/FactoryInvoicing.tsx": {
             "count": 1,
             "max": 36
@@ -17052,26 +16708,6 @@
             "count": 1,
             "max": 24
           },
-          "client/src/pages/git-containers/ContainerTable.tsx": {
-            "count": 1,
-            "max": 54
-          },
-          "client/src/pages/git-containers/ContainerTableHeader.tsx": {
-            "count": 1,
-            "max": 25
-          },
-          "client/src/pages/git-containers/useGITContainersState.ts": {
-            "count": 1,
-            "max": 33
-          },
-          "client/src/pages/git-mockup/TabTruckLocation.tsx": {
-            "count": 1,
-            "max": 31
-          },
-          "client/src/pages/git-mockup/useAgentCardState.ts": {
-            "count": 1,
-            "max": 21
-          },
           "client/src/pages/intercompany/IntercompanyLifecycle.tsx": {
             "count": 1,
             "max": 43
@@ -17123,26 +16759,6 @@
           "client/src/pages/offload-detail/OffloadDetailItemsAndCharges.tsx": {
             "count": 1,
             "max": 26
-          },
-          "client/src/pages/poimport/ErpPOImportCardSection.tsx": {
-            "count": 1,
-            "max": 25
-          },
-          "client/src/pages/poimport/PropertiesProductionCutoverPanel.tsx": {
-            "count": 1,
-            "max": 36
-          },
-          "client/src/pages/poimport/PropertiesQuickCutoverReview.tsx": {
-            "count": 2,
-            "max": 32
-          },
-          "client/src/pages/poimport/PropertiesTestCutoverPanel.tsx": {
-            "count": 1,
-            "max": 50
-          },
-          "client/src/pages/poimport/SpPOImport.tsx": {
-            "count": 1,
-            "max": 27
           },
           "client/src/pages/pos/POSContainerTrackingPosContainerMobileList.tsx": {
             "count": 1,
@@ -17208,54 +16824,6 @@
             "count": 1,
             "max": 21
           },
-          "client/src/pages/properties/PropertyRentalPage.tsx": {
-            "count": 1,
-            "max": 46
-          },
-          "client/src/pages/properties/PropertyRentalStatCards.tsx": {
-            "count": 1,
-            "max": 24
-          },
-          "client/src/pages/properties/PropertyRentalUnitsTable.tsx": {
-            "count": 1,
-            "max": 29
-          },
-          "client/src/pages/properties/property-rental/components/EditInfoForm.tsx": {
-            "count": 1,
-            "max": 32
-          },
-          "client/src/pages/properties/property-rental/components/LedgerViewSection.tsx": {
-            "count": 1,
-            "max": 27
-          },
-          "client/src/pages/properties/property-rental/components/RentalUnitCards.tsx": {
-            "count": 1,
-            "max": 44
-          },
-          "client/src/pages/properties/property-rental/components/UnitActionDialog.tsx": {
-            "count": 1,
-            "max": 33
-          },
-          "client/src/pages/properties/usePropertyRentalOverview.ts": {
-            "count": 1,
-            "max": 28
-          },
-          "client/src/pages/properties/usePropertyRentalPageState.tsx": {
-            "count": 1,
-            "max": 29
-          },
-          "client/src/pages/properties/useRentalPaymentsLogState.tsx": {
-            "count": 1,
-            "max": 21
-          },
-          "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx": {
-            "count": 1,
-            "max": 35
-          },
-          "client/src/pages/purchaseorderedit/usePurchaseOrderEditData.ts": {
-            "count": 1,
-            "max": 43
-          },
           "client/src/pages/retail/RetailCatalogList.tsx": {
             "count": 1,
             "max": 26
@@ -17291,66 +16859,6 @@
           "client/src/pages/salesreportdetail/useSalesReportDetailModel.ts": {
             "count": 1,
             "max": 35
-          },
-          "client/src/pages/settings/AuditLogAuditLog.tsx": {
-            "count": 1,
-            "max": 23
-          },
-          "client/src/pages/settings/AuditLogDialog.tsx": {
-            "count": 1,
-            "max": 44
-          },
-          "client/src/pages/settings/BackupRunRow.tsx": {
-            "count": 1,
-            "max": 26
-          },
-          "client/src/pages/settings/ContainersWhatsAppSection.tsx": {
-            "count": 1,
-            "max": 25
-          },
-          "client/src/pages/settings/DailyExportTab.tsx": {
-            "count": 1,
-            "max": 23
-          },
-          "client/src/pages/settings/ExportProgressDialog.tsx": {
-            "count": 1,
-            "max": 21
-          },
-          "client/src/pages/settings/FileStorageSections.tsx": {
-            "count": 1,
-            "max": 31
-          },
-          "client/src/pages/settings/Settings.tsx": {
-            "count": 1,
-            "max": 37
-          },
-          "client/src/pages/settings/StockReportSection.tsx": {
-            "count": 1,
-            "max": 24
-          },
-          "client/src/pages/settings/StockTransferOrderApprovalSettings.tsx": {
-            "count": 1,
-            "max": 45
-          },
-          "client/src/pages/settings/renderCompanyCards.tsx": {
-            "count": 1,
-            "max": 22
-          },
-          "client/src/pages/settings/users/InlineRoleEditorView.tsx": {
-            "count": 1,
-            "max": 24
-          },
-          "client/src/pages/settings/users/RoleSummaryRow.tsx": {
-            "count": 1,
-            "max": 21
-          },
-          "client/src/pages/settings/users/UserManagementDrawer.tsx": {
-            "count": 1,
-            "max": 22
-          },
-          "client/src/pages/sp/SpSetupPanel.tsx": {
-            "count": 1,
-            "max": 30
           },
           "client/src/pages/sp/golden-coast/QuickMonthlyClose.tsx": {
             "count": 1,
@@ -17391,30 +16899,6 @@
           "client/src/pages/stockotw/useStockOTWContentState.ts": {
             "count": 1,
             "max": 30
-          },
-          "client/src/pages/supplier-profit-reconciliation/SupplierProfitReconciliation.tsx": {
-            "count": 1,
-            "max": 24
-          },
-          "client/src/pages/supplierprofitcheck/SupplierProfitCheckSetup.tsx": {
-            "count": 1,
-            "max": 26
-          },
-          "client/src/pages/supplierprofitcheck/SupplierProfitCheckTable.tsx": {
-            "count": 1,
-            "max": 29
-          },
-          "client/src/pages/supplierprofitcheck/SupplierProfitCheckTableParts.tsx": {
-            "count": 1,
-            "max": 26
-          },
-          "client/src/pages/supplierprofitcheck/useSupplierProfitCheckItemEditing.ts": {
-            "count": 1,
-            "max": 27
-          },
-          "client/src/pages/transporterstatement/TransporterStatement.tsx": {
-            "count": 1,
-            "max": 25
           },
           "client/src/pages/unified-accounting-rollout/UnifiedAccountingRollout.tsx": {
             "count": 1,
@@ -20650,10 +20134,6 @@
             "count": 1,
             "max": 22
           },
-          "client/src/pages/properties/RentalPaymentsLog.tsx": {
-            "count": 1,
-            "max": 17
-          },
           "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx": {
             "count": 2,
             "max": 27
@@ -20688,11 +20168,11 @@
           },
           "client/src/pages/sp/SpReports.tsx": {
             "count": 1,
-            "max": 33
+            "max": 32
           },
           "client/src/pages/sp/SpReportsTabsSection.tsx": {
             "count": 1,
-            "max": 17
+            "max": 16
           },
           "client/src/pages/stock-transfer-order/StockTransferOrderView.tsx": {
             "count": 1,
@@ -21566,7 +21046,7 @@
           },
           "client/src/pages/git-containers/useGITContainersState.ts": {
             "count": 1,
-            "max": 86
+            "max": 67
           },
           "client/src/pages/git-mockup/useAgentCardData.ts": {
             "count": 1,
@@ -21654,11 +21134,11 @@
           },
           "client/src/pages/poimport/useErpPOImportData.ts": {
             "count": 1,
-            "max": 33
+            "max": 32
           },
           "client/src/pages/poimport/useErpPOImportState.tsx": {
             "count": 1,
-            "max": 39
+            "max": 38
           },
           "client/src/pages/poimport/usePropertiesIntercompanyPOImportState.ts": {
             "count": 1,
@@ -21722,7 +21202,7 @@
           },
           "client/src/pages/properties/useRentalPaymentsLogState.tsx": {
             "count": 1,
-            "max": 32
+            "max": 30
           },
           "client/src/pages/purchaseorderedit/usePurchaseOrderEditData.ts": {
             "count": 1,
@@ -21786,7 +21266,7 @@
           },
           "client/src/pages/sp/useSpReportsState.ts": {
             "count": 1,
-            "max": 39
+            "max": 37
           },
           "client/src/pages/spreadsheet-editor/useSpreadsheetEditorData.ts": {
             "count": 1,
@@ -21838,23 +21318,23 @@
           },
           "client/src/pages/supplier-proformas/useSupplierProformasState.tsx": {
             "count": 1,
-            "max": 52
+            "max": 51
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckBaseModel.ts": {
             "count": 1,
-            "max": 94
+            "max": 84
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckInputs.ts": {
             "count": 1,
-            "max": 74
+            "max": 64
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckModel.tsx": {
             "count": 1,
-            "max": 102
+            "max": 92
           },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckState.ts": {
             "count": 1,
-            "max": 91
+            "max": 81
           },
           "client/src/pages/suppliers/useSupplierDetailDialogState.ts": {
             "count": 1,
@@ -21862,7 +21342,7 @@
           },
           "client/src/pages/suppliers/useSuppliersState.tsx": {
             "count": 1,
-            "max": 46
+            "max": 42
           },
           "client/src/pages/ticket-management/useTicketFormState.ts": {
             "count": 1,
@@ -21933,7 +21413,7 @@
     },
     "client-api-url-ratchet": {
       "description": "Per-file count of raw API URL strings (string or template literals starting with /api/) in client/src outside client/src/lib/api. Counts may only fall; lower with node scripts/audit-client-api-urls.mjs --update after moving URLs onto the endpoint registry (client/src/lib/api/endpoints.ts).",
-      "total": 3147,
+      "total": 3082,
       "files": {
         "client/src/App.tsx": 1,
         "client/src/api/accountsApi.ts": 2,
@@ -22187,7 +21667,7 @@
         "client/src/pages/factory/CustomerLogosSettings.tsx": 5,
         "client/src/pages/factory/FactoryAlerts.tsx": 6,
         "client/src/pages/factory/FactoryStockBaleList.tsx": 3,
-        "client/src/pages/factory/FactorySupplierReport.tsx": 3,
+        "client/src/pages/factory/FactorySupplierReport.tsx": 1,
         "client/src/pages/factory/bale-product-history/FactoryBaleProductHistory.tsx": 2,
         "client/src/pages/factory/bale-product-history/useFactoryBaleProductAllMonthsState.ts": 4,
         "client/src/pages/factory/bale-product-history/useFactoryBaleProductMonthDetailState.ts": 4,
@@ -22203,7 +21683,6 @@
         "client/src/pages/factory/bale-stock-entry/StockEntryDialogs.tsx": 1,
         "client/src/pages/factory/bale-stock-entry/StockEntryPrinting.ts": 1,
         "client/src/pages/factory/bale-stock-entry/fetchGroundScanComparison.ts": 2,
-        "client/src/pages/factory/bale-stock-entry/useDailyScanState.ts": 4,
         "client/src/pages/factory/bale-stock-entry/useFactoryProductionTargetsData.ts": 4,
         "client/src/pages/factory/bale-stock-entry/useGroundScanState.tsx": 6,
         "client/src/pages/factory/bale-stock-entry/usePressingHistoryReportState.ts": 1,
@@ -22249,8 +21728,8 @@
         "client/src/pages/factory/document-price-comparison/factoryDocumentPriceComparisonQueries.ts": 2,
         "client/src/pages/factory/employee-detail/FactoryEmployeeDetailDialogSection.tsx": 1,
         "client/src/pages/factory/employee-detail/useFactoryEmployeeDetailData.ts": 3,
-        "client/src/pages/factory/employee-detail/useFactoryEmployeeDetailState.ts": 3,
-        "client/src/pages/factory/employees/useFactoryEmployeesState.ts": 3,
+        "client/src/pages/factory/employee-detail/useFactoryEmployeeDetailState.ts": 1,
+        "client/src/pages/factory/employees/useFactoryEmployeesState.ts": 2,
         "client/src/pages/factory/factory-containers/ContainerDetailDialog.tsx": 1,
         "client/src/pages/factory/factory-containers/ContainerDialogs.tsx": 2,
         "client/src/pages/factory/factory-containers/ContainerFormDialogEnsureDatedAutoFxRate.ts": 3,
@@ -22258,24 +21737,23 @@
         "client/src/pages/factory/factory-containers/postoffloaddialog/utils.ts": 5,
         "client/src/pages/factory/factory-containers/useContainerFormDialogFormState.ts": 3,
         "client/src/pages/factory/factory-containers/useContainerFormDialogState.ts": 4,
-        "client/src/pages/factory/factory-containers/useFactoryContainersState.ts": 2,
+        "client/src/pages/factory/factory-containers/useFactoryContainersState.ts": 1,
         "client/src/pages/factory/factory-containers/usePostOffloadChargeState.ts": 5,
         "client/src/pages/factory/factory-location-inventory/dialogs/RenameLocationDialog.tsx": 2,
         "client/src/pages/factory/factory-suppliers/LinkedSupplierExposure.tsx": 1,
         "client/src/pages/factory/factory-suppliers/useFactorySupplierContainerMutations.ts": 3,
         "client/src/pages/factory/factory-suppliers/useFactorySuppliersDataModel.ts": 3,
         "client/src/pages/factory/factory-suppliers/useFactorySuppliersModelTypes.ts": 2,
-        "client/src/pages/factory/factory-suppliers/useFactorySuppliersMutations.ts": 12,
+        "client/src/pages/factory/factory-suppliers/useFactorySuppliersMutations.ts": 9,
         "client/src/pages/factory/factory-suppliers/useFactorySuppliersUiState.ts": 6,
         "client/src/pages/factory/factoryProductionTargetsModel.ts": 1,
-        "client/src/pages/factory/factoryadvancestab/advances/useAdvancesDataModel.ts": 17,
+        "client/src/pages/factory/factoryadvancestab/advances/useAdvancesDataModel.ts": 16,
         "client/src/pages/factory/factoryadvancestab/advances/useAdvancesMutations.ts": 23,
-        "client/src/pages/factory/factoryadvancestab/components/RepaymentsView.tsx": 2,
+        "client/src/pages/factory/factoryadvancestab/components/RepaymentsView.tsx": 1,
         "client/src/pages/factory/factoryadvancestab/components/useDeductionsViewState.ts": 5,
         "client/src/pages/factory/factoryadvancestab/dialogs/BulkAdvanceDialog.tsx": 2,
         "client/src/pages/factory/factoryadvancestab/useWorkerAdvanceRepayment.ts": 9,
         "client/src/pages/factory/factoryattendance/components/usePerWorkerViewState.ts": 5,
-        "client/src/pages/factory/factorybalerelabeling/components/LabelPreviewCard.tsx": 2,
         "client/src/pages/factory/factorybalerelabeling/useFactoryBaleRelabelingState.ts": 5,
         "client/src/pages/factory/factorycontainerloadingscan/useFactoryContainerLoadingScanCreateOrder.ts": 1,
         "client/src/pages/factory/factorycontainerloadingscan/useFactoryContainerLoadingScanData.ts": 5,
@@ -22290,7 +21768,7 @@
         "client/src/pages/factory/factorycustomerstatement/useFactoryCustomerStatementData.ts": 6,
         "client/src/pages/factory/factorycustomerstatement/useFactoryCustomerStatementState.ts": 1,
         "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx": 14,
-        "client/src/pages/factory/factoryfinancialsnapshot/useFactoryFinancialSnapshotData.ts": 18,
+        "client/src/pages/factory/factoryfinancialsnapshot/useFactoryFinancialSnapshotData.ts": 6,
         "client/src/pages/factory/factoryimport/components/OpeningStockImport.tsx": 1,
         "client/src/pages/factory/factoryimport/components/RawStockImport.tsx": 1,
         "client/src/pages/factory/factoryimport/components/SupplierImport.tsx": 1,
@@ -22304,12 +21782,12 @@
         "client/src/pages/factory/factoryinsurance/useInsuranceExtraCharges.ts": 4,
         "client/src/pages/factory/factoryinvoicedetail/useFactoryInvoiceDetailLineActions.ts": 7,
         "client/src/pages/factory/factoryinvoicedetail/useFactoryInvoiceDetailLookups.ts": 6,
-        "client/src/pages/factory/factoryinvoicedetail/useFactoryInvoiceDetailOrderMutations.tsx": 6,
+        "client/src/pages/factory/factoryinvoicedetail/useFactoryInvoiceDetailOrderMutations.tsx": 5,
         "client/src/pages/factory/factoryinvoicedetail/useFactoryInvoiceDetailState.ts": 7,
         "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingActiveSession.tsx": 1,
         "client/src/pages/factory/factoryinvoiceloadingscan/components/SessionHistoryCard.tsx": 4,
-        "client/src/pages/factory/factoryinvoiceloadingscan/useFactoryInvoiceLoadingScanData.ts": 6,
-        "client/src/pages/factory/factoryinvoiceloadingscan/useFactoryInvoiceLoadingScanState.ts": 9,
+        "client/src/pages/factory/factoryinvoiceloadingscan/useFactoryInvoiceLoadingScanData.ts": 4,
+        "client/src/pages/factory/factoryinvoiceloadingscan/useFactoryInvoiceLoadingScanState.ts": 8,
         "client/src/pages/factory/factoryinvoices/InvoiceOrderRowTableCell.tsx": 5,
         "client/src/pages/factory/factoryinvoices/LoadingAgentCell.tsx": 2,
         "client/src/pages/factory/factoryinvoices/useFactoryInvoicesData.ts": 7,
@@ -22332,14 +21810,14 @@
         "client/src/pages/factory/factoryotwtrackingtab/hooks/useOtwCsvTools.ts": 1,
         "client/src/pages/factory/factorypayroll/ProductionBonusDecisionPanel.tsx": 4,
         "client/src/pages/factory/factorypayrolltab/components/BatchRow.tsx": 1,
-        "client/src/pages/factory/factorypayrolltab/components/PayrollPreviewDialog.tsx": 3,
+        "client/src/pages/factory/factorypayrolltab/components/PayrollPreviewDialog.tsx": 2,
         "client/src/pages/factory/factorypayrolltab/useFactoryPayroll.tsx": 4,
         "client/src/pages/factory/factorypayrolltab/useFactoryPayrollDataModel.ts": 5,
         "client/src/pages/factory/factorypayrolltab/useFactoryPayrollMutations.ts": 21,
         "client/src/pages/factory/factorypayrolltab/useFactoryPayrollState.ts": 5,
         "client/src/pages/factory/factorypendinginvoiceverify/useFactoryPendingInvoiceVerifyExports.tsx": 5,
         "client/src/pages/factory/factorypendinginvoiceverify/useFactoryPendingInvoiceVerifyFormState.ts": 10,
-        "client/src/pages/factory/factorypendinginvoiceverify/useFactoryPendingInvoiceVerifyMutations.ts": 10,
+        "client/src/pages/factory/factorypendinginvoiceverify/useFactoryPendingInvoiceVerifyMutations.ts": 8,
         "client/src/pages/factory/factorypendinginvoiceverify/useFactoryPendingInvoiceVerifyReviewMutations.ts": 3,
         "client/src/pages/factory/factorypos/factoryPosRefSacInvalidation.ts": 1,
         "client/src/pages/factory/factorypos/useFactoryPosCreateSaleMutation.ts": 3,
@@ -22356,7 +21834,6 @@
         "client/src/pages/factory/factorysettings/NonBalePriorityManager.tsx": 1,
         "client/src/pages/factory/factorysettings/components/RecalculateBaleCostsCard.tsx": 1,
         "client/src/pages/factory/factorysettings/useFactorySettingsMaintenanceTools.ts": 8,
-        "client/src/pages/factory/factorysettings/useFactorySettingsPersistence.ts": 13,
         "client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacksSection.tsx": 1,
         "client/src/pages/factory/factorysheetsandsacks/components/ItemFormDialog.tsx": 3,
         "client/src/pages/factory/factorysheetsandsacks/components/StockMovementDialog.tsx": 3,
@@ -22389,7 +21866,7 @@
         "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual.tsx": 1,
         "client/src/pages/factory/invoice-detail-bilingual/FinalizedContainerReferenceDialog.tsx": 1,
         "client/src/pages/factory/kpis/useFactoryKpisState.ts": 6,
-        "client/src/pages/factory/label-banners-settings/useLabelBannersSettingsData.ts": 9,
+        "client/src/pages/factory/label-banners-settings/useLabelBannersSettingsData.ts": 8,
         "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx": 3,
         "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview.tsx": 1,
         "client/src/pages/factory/loading-dispatch-compare/useFactoryLoadingDispatchCompareState.ts": 3,
@@ -22408,7 +21885,7 @@
         "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixData.ts": 1,
         "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixReordering.tsx": 1,
         "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixRows.ts": 1,
-        "client/src/pages/factory/opening-balance-edit/useFactoryOpeningBalanceEditState.ts": 7,
+        "client/src/pages/factory/opening-balance-edit/useFactoryOpeningBalanceEditState.ts": 6,
         "client/src/pages/factory/others/FinalizedSaleReturnImportHelpers.ts": 1,
         "client/src/pages/factory/others/useFactoryFinalizedSaleReturnsState.ts": 1,
         "client/src/pages/factory/others/useFinalizedSaleReturnImportState.ts": 2,
@@ -22443,16 +21920,14 @@
         "client/src/pages/factory/production-raw-stock/ProductionRawStock.tsx": 1,
         "client/src/pages/factory/production-raw-stock/SupplierMixBatchHistoryDialog.tsx": 1,
         "client/src/pages/factory/production-raw-stock/getRawStockErrorMessage.ts": 1,
-        "client/src/pages/factory/production-raw-stock/useFixedProductionPlannerDialogState.ts": 1,
         "client/src/pages/factory/production-raw-stock/useMixBatchListExport.ts": 1,
         "client/src/pages/factory/production-raw-stock/useMixIntegrityAuditState.ts": 3,
         "client/src/pages/factory/production-raw-stock/useMixIntegrityAudits.ts": 7,
-        "client/src/pages/factory/production-raw-stock/useOffloadFormFields.ts": 1,
-        "client/src/pages/factory/production-raw-stock/useOffloadFormState.ts": 3,
+        "client/src/pages/factory/production-raw-stock/useOffloadFormState.ts": 1,
         "client/src/pages/factory/production-raw-stock/useProductionRawStockData.ts": 10,
         "client/src/pages/factory/production-raw-stock/useRawStockPartialOffloadScan.ts": 7,
         "client/src/pages/factory/production-raw-stock/useRawStockRecalculateApply.ts": 14,
-        "client/src/pages/factory/production-raw-stock/useRawStockRecalculateQueries.ts": 12,
+        "client/src/pages/factory/production-raw-stock/useRawStockRecalculateQueries.ts": 9,
         "client/src/pages/factory/production-raw-stock/useRawStockRecalculateRepairs.ts": 13,
         "client/src/pages/factory/production-raw-stock/useRawStockRecalculateState.ts": 2,
         "client/src/pages/factory/production-raw-stock/useSupplierCategoriesData.ts": 9,
@@ -22473,7 +21948,7 @@
         "client/src/pages/factory/ref-stock-transfer/refTransferShared.ts": 1,
         "client/src/pages/factory/reprint-labels/factoryReprintLabelsPrinting.ts": 1,
         "client/src/pages/factory/reprint-labels/useFactoryReprintLabelsState.ts": 1,
-        "client/src/pages/factory/stock-allocation-v5-proforma/useEditProformaV5DrawerState.ts": 8,
+        "client/src/pages/factory/stock-allocation-v5-proforma/useEditProformaV5DrawerState.ts": 6,
         "client/src/pages/factory/stock-item-detail/FactoryStockItemDetail.tsx": 2,
         "client/src/pages/factory/stock-query-workspace/FactoryRefSacReportPanel.tsx": 2,
         "client/src/pages/factory/stock-query-workspace/useFactoryStockQueryWorkspaceState.ts": 2,
@@ -22481,15 +21956,15 @@
         "client/src/pages/factory/supplier-returns/useFactorySupplierReturns.ts": 3,
         "client/src/pages/factory/supplier-returns/useFactorySupplierReturnsData.ts": 4,
         "client/src/pages/factory/supplier-returns/useFactorySupplierReturnsFileActions.ts": 1,
-        "client/src/pages/factory/supplier-statement/useFactorySupplierStatementState.tsx": 3,
+        "client/src/pages/factory/supplier-statement/useFactorySupplierStatementState.tsx": 1,
         "client/src/pages/factory/transporters/AccountSelect.tsx": 1,
         "client/src/pages/factory/transporters/FactoryTransportersPaymentDialog.tsx": 2,
-        "client/src/pages/factory/waste/useFactoryWasteState.ts": 7,
+        "client/src/pages/factory/waste/useFactoryWasteState.ts": 5,
         "client/src/pages/factory/wastedispatch/components/DispatchHistoryItem.tsx": 1,
         "client/src/pages/factory/wastedispatch/optimizedData.ts": 2,
         "client/src/pages/factory/wastedispatch/useWasteDispatchModel.ts": 3,
         "client/src/pages/factory/wastedispatch/useWasteDispatchPageState.ts": 4,
-        "client/src/pages/factory/wastedispatch/useWasteDispatchSelection.ts": 9,
+        "client/src/pages/factory/wastedispatch/useWasteDispatchSelection.ts": 8,
         "client/src/pages/factory/wipersreentry/useWipersReEntryData.ts": 6,
         "client/src/pages/factory/workers-hub/FactoryWorkerBonusesTab.tsx": 1,
         "client/src/pages/factory/workers-hub/useFactoryAttendanceData.ts": 8,
@@ -23447,115 +22922,13 @@
     "i18n-raw-literals": {
       "schemaVersion": 1,
       "description": "English interface literals still written in client source (JSX text, placeholder/title/aria-label/alt/label/description props, toast title/description), per module, counted by scripts/audit-i18n-raw-literals.mjs with the same detector as the keyed-translation codemod (scripts/codemods/i18n-literals-to-keys.mjs). System audit 2026-12-09 item 3.1: modules move to keyed catalogs (client/src/i18n/catalog) and these counts may only fall; the DOM translator is removed when they reach zero. Baseline taken on 2026-12-09 at c4ab48f5 (22115) before the first module migrations.",
-      "total": 15375,
+      "total": 17,
       "modules": {
-        "(root)": 3,
-        "app": 8,
-        "components/(root)": 229,
-        "components/chat-widget": 26,
-        "components/erprunpayroll": 16,
-        "components/export": 1,
-        "components/financial": 37,
-        "components/sidebar": 2,
-        "components/stock-transfer": 15,
-        "components/stockitemdetailsdialog": 66,
-        "components/ui": 1,
-        "components/vouchers": 45,
-        "erp-core": 11,
-        "hooks": 1,
-        "lib": 1,
-        "pages/(root)": 331,
-        "pages/account-groups": 12,
-        "pages/account-migration": 6,
-        "pages/accounting-open-items": 41,
-        "pages/accountingcreate": 28,
-        "pages/accounts": 32,
-        "pages/accountslegacy": 6,
-        "pages/ai-command-center": 9,
-        "pages/ai-validation-page": 21,
-        "pages/balance-repair": 13,
-        "pages/bale-products-bilingual": 9,
-        "pages/baleproducts": 54,
-        "pages/barcodelookup": 51,
-        "pages/cash-bank-reconciliation": 33,
-        "pages/chatbot-settings": 6,
-        "pages/company-transfer": 12,
-        "pages/container-detail-page": 3,
-        "pages/containerdetail": 10,
-        "pages/containers": 9,
-        "pages/containerverification": 23,
-        "pages/cost-centers": 9,
-        "pages/dashboard": 14,
-        "pages/daybook": 56,
-        "pages/deleted-items": 59,
-        "pages/erp-inventory-accounting": 31,
-        "pages/factory": 8297,
-        "pages/factory-production": 32,
-        "pages/fiscal-close-review": 73,
-        "pages/git-containers": 30,
-        "pages/git-mockup": 172,
-        "pages/group-consolidation": 66,
-        "pages/help-training-workspaces": 24,
-        "pages/historical": 54,
-        "pages/hub": 5,
-        "pages/import-cycle-diagnostics": 38,
-        "pages/import-stock-items": 38,
-        "pages/intercompany": 127,
-        "pages/intercompany-links": 41,
-        "pages/intercompany-requests": 30,
-        "pages/inventory-repair": 41,
-        "pages/item-market-analysis": 4,
-        "pages/item-replacement": 41,
-        "pages/ledger-monthly-summary": 21,
-        "pages/ledger-vouchers": 16,
-        "pages/live-sheets": 23,
-        "pages/location-inventory": 208,
-        "pages/location-monthly-summary": 41,
-        "pages/location-vouchers": 24,
-        "pages/mixbatches": 7,
-        "pages/monetary-fx": 39,
-        "pages/net-profit-report": 27,
-        "pages/netprofitdetails": 65,
-        "pages/notification-settings": 3,
-        "pages/offload-detail": 6,
-        "pages/opening-stock-detail": 34,
-        "pages/optional-vouchers": 33,
-        "pages/orphaned-records": 70,
-        "pages/parties-hub": 21,
-        "pages/payroll": 134,
-        "pages/poimport": 390,
-        "pages/professional-financial-statements": 72,
-        "pages/properties": 337,
-        "pages/purchaseorderedit": 53,
-        "pages/retail": 2,
-        "pages/sales-report": 33,
-        "pages/sales-report-comparison": 14,
-        "pages/sales-tools-hub": 23,
-        "pages/salesreportdetail": 80,
-        "pages/salesreportlegacy": 7,
-        "pages/settings": 1386,
-        "pages/sp": 79,
-        "pages/spreadsheet-editor": 20,
-        "pages/stock-hub": 25,
-        "pages/stock-in-sales-report": 115,
-        "pages/stock-item-history": 21,
-        "pages/stock-item-vouchers": 17,
-        "pages/stock-transfer-order": 227,
-        "pages/stockentryhistory": 37,
-        "pages/stockitems": 100,
-        "pages/stockotw": 71,
-        "pages/supplier-profit-reconciliation": 30,
-        "pages/supplier-proformas": 53,
-        "pages/supplierprofitcheck": 143,
-        "pages/suppliers": 70,
-        "pages/ticket-management": 48,
-        "pages/transactionjournal": 64,
-        "pages/transporterstatement": 47,
-        "pages/unified-accounting-dashboard": 88,
-        "pages/unified-accounting-rollout": 64,
-        "pages/unified-rental": 45,
-        "pages/voucher-detail": 24,
-        "pages/vouchers": 365
+        "components/chat-widget": 2,
+        "pages/containerdetail": 3,
+        "pages/factory": 8,
+        "pages/stock-transfer-order": 1,
+        "(root)": 3
       }
     },
     "rtl-physical-utilities": {

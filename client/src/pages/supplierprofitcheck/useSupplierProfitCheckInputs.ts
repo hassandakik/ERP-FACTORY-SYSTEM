@@ -9,6 +9,8 @@ import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChange
 import type { QueryClient } from "@tanstack/query-core";
 import type { useSupplierProfitCheckContext } from "./useSupplierProfitCheckContext";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierprofitcheckCatalog, supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
 
 export type ProfitSourceType = "all" | "proforma" | "otw_containers";
 
@@ -65,6 +67,13 @@ export function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
+/** Why the change was not saved. */
+const updateFailedMessage = (error: unknown) => ({
+  title: supplierprofitcheckText("supplierprofitcheck.failedToUpdate"),
+  description: errorMessage(error, supplierprofitcheckText("supplierprofitcheck.failedToUpdate")),
+  variant: "destructive" as const,
+});
+
 export function useSupplierProfitCheckInputs(
   { toast }: Pick<ReturnType<typeof useSupplierProfitCheckContext>, "toast">,
   companyId: number | undefined,
@@ -78,6 +87,7 @@ export function useSupplierProfitCheckInputs(
   sellPriceSource: SellPriceSource,
   selectedLocationId: string
 ) {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
   const [manualPoPrices, setManualPoPrices] = useState<Record<number, string>>({});
   const [manualAvgPrices, setManualAvgPrices] = useState<Record<number, string>>({});
   const [freight, setFreight] = useState("");
@@ -96,11 +106,6 @@ export function useSupplierProfitCheckInputs(
   const [proformaRef, setProformaRef] = useState("");
   const [proformaNotes, setProformaNotes] = useState("");
   const [showAddItemDialog, setShowAddItemDialog] = useState(false);
-  const [newItemCode, setNewItemCode] = useState("");
-  const [newItemName, setNewItemName] = useState("");
-  const [newItemGroupId, setNewItemGroupId] = useState("");
-  const [newItemDubaiPrice, setNewItemDubaiPrice] = useState("");
-  const [newItemAvgSell, setNewItemAvgSell] = useState("");
   const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [qtyVersion, setQtyVersion] = useState(0);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -139,14 +144,9 @@ export function useSupplierProfitCheckInputs(
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, companyId] });
-      toast({ title: "Supplier stock group updated" });
+      toast({ title: t("supplierprofitcheck.supplierStockGroupUpdated") });
     },
-    onError: (error: unknown) =>
-      toast({
-        title: "Failed to update",
-        description: errorMessage(error, "Failed to update"),
-        variant: "destructive",
-      }),
+    onError: (error: unknown) => toast(updateFailedMessage(error)),
   });
 
   const { data: proformas = [] } = useQuery<ProformaOption[]>({
@@ -256,16 +256,6 @@ export function useSupplierProfitCheckInputs(
     setProformaNotes,
     showAddItemDialog,
     setShowAddItemDialog,
-    newItemCode,
-    setNewItemCode,
-    newItemName,
-    setNewItemName,
-    newItemGroupId,
-    setNewItemGroupId,
-    newItemDubaiPrice,
-    setNewItemDubaiPrice,
-    newItemAvgSell,
-    setNewItemAvgSell,
     autosaveStatus,
     setAutosaveStatus,
     qtyVersion,

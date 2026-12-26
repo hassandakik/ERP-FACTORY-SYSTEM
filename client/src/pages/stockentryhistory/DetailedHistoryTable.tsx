@@ -5,6 +5,8 @@ import type { StockEntryWorker } from "./derived";
 import type { BaleDetail } from "./types";
 import { formatDailyNum, formatHistoryDateTime } from "./utils";
 import { StockEntryHistoryEditableDateCell } from "./EditableDateCell";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 interface DetailedHistoryTableProps {
   isLoading: boolean;
@@ -30,12 +32,13 @@ export function DetailedHistoryTable({
   onUpdateDate,
   onAssignWorker,
 }: DetailedHistoryTableProps) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   return (
     <DataTable
       wrapperClassName="rounded-xl"
       loading={isLoading}
       error={failed}
-      emptyMessage="No bales found for the selected filters."
+      emptyMessage={t("stock-items.noBalesFoundFor")}
       rows={allBales}
       rowKey={(bale) => bale.id}
       rowProps={(bale, index) => ({
@@ -45,14 +48,14 @@ export function DetailedHistoryTable({
       columns={[
         {
           id: "reference",
-          header: "Reference",
+          header: t("stock-items.reference"),
           phone: "title",
           className: "py-1.5 font-mono text-xs",
           cell: (bale) => bale.referenceNumber,
         },
         {
           id: "date",
-          header: "Date",
+          header: t("stock-items.date"),
           className: "py-1.5",
           cell: (bale) => (
             <StockEntryHistoryEditableDateCell
@@ -65,51 +68,64 @@ export function DetailedHistoryTable({
             />
           ),
         },
-        { id: "location", header: "Location", className: "py-1.5", value: (bale) => bale.locationName },
+        { id: "location", header: t("stock-items.location2"), className: "py-1.5", value: (bale) => bale.locationName },
         {
           id: "worker",
-          header: "Worker",
+          header: t("stock-items.worker"),
           className: "py-1.5",
-          cell: (bale) => (
-            <HistoryWorkerPicker
-              workers={workers}
-              workerId={bale.workerId}
-              workerName={bale.workerName}
-              placeholder="Unassigned"
-              label={`Change assigned name for ${bale.referenceNumber}`}
-              testId={`select-assign-worker-bale-${bale.id}`}
-              className="h-7 w-full min-w-32 text-xs"
-              onAssign={(workerId) => onAssignWorker(bale.id, workerId)}
-            />
-          ),
+          cell: (bale) => <BaleWorkerPicker workers={workers} bale={bale} onAssignWorker={onAssignWorker} />,
         },
-        { id: "product", header: "Product", className: "py-1.5", value: (bale) => bale.productName },
+        { id: "product", header: t("stock-items.product"), className: "py-1.5", value: (bale) => bale.productName },
         {
           id: "article",
-          header: "Article",
+          header: t("stock-items.article"),
           className: "py-1.5 text-muted-foreground text-xs",
           value: (bale) => bale.articleCode,
         },
         {
           id: "weight",
-          header: "Weight (kg)",
+          header: t("stock-items.weightKg"),
           numeric: true,
           className: "py-1.5",
           cell: (bale) => formatDailyNum(parseFloat(bale.weightKg || "0")),
         },
         {
           id: "status",
-          header: "Status",
+          header: t("stock-items.status"),
           className: "py-1.5",
           cell: baleStatusBadge,
         },
         {
           id: "finalized",
-          header: "Finalized At",
+          header: t("stock-items.finalizedAt"),
           className: "py-1.5 text-muted-foreground text-xs",
           cell: (bale) => formatHistoryDateTime(bale.finalizedAt),
         },
       ]}
+    />
+  );
+}
+
+function BaleWorkerPicker({
+  workers,
+  bale,
+  onAssignWorker,
+}: {
+  workers: StockEntryWorker[];
+  bale: BaleDetail;
+  onAssignWorker: (baleId: number, workerId: number) => void;
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <HistoryWorkerPicker
+      workers={workers}
+      workerId={bale.workerId}
+      workerName={bale.workerName}
+      placeholder={t("stock-items.unassigned")}
+      label={t("stock-items.changeAssignedNameFor", { referenceNumber: bale.referenceNumber })}
+      testId={`select-assign-worker-bale-${bale.id}`}
+      className="h-7 w-full min-w-32 text-xs"
+      onAssign={(workerId) => onAssignWorker(bale.id, workerId)}
     />
   );
 }

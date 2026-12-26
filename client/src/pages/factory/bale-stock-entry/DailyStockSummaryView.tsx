@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Factory, Layers3, Trash2 } from "lucide-react";
 import type { translatePressingUiText } from "@/i18n/pressingUiTranslations";
 import { StatCard } from "@/components/StatCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function formatDailyNum(val: number): string {
   if (val === 0) return "0";
@@ -82,16 +84,19 @@ export function DailyStockSummaryView({
   totals: DailyStockTotals;
   t: (key: Parameters<typeof translatePressingUiText>[0]) => string;
 }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const weightLabel = t("totalWeight");
   return (
     <section
-      aria-label={isToday ? "Today's factory production" : "Factory production summary"}
+      aria-label={
+        isToday ? mt("factory-production.todaySFactoryProduction") : mt("factory-production.factoryProductionSummary")
+      }
       data-factory-daily-summary="true"
       className="min-w-0 space-y-2"
     >
       <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-        {isToday ? "Today" : "Production"}
+        {isToday ? mt("factory-production.today") : mt("factory-production.production")}
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
         <DailySummaryCard
@@ -110,7 +115,7 @@ export function DailyStockSummaryView({
           testId="text-entry-today-garbage"
           qty={totals.garbageQty}
           qtyLabel="bales"
-          caption="Garbage"
+          caption={mt("factory-production.garbage")}
           kg={totals.garbageKg}
           weightLabel={weightLabel}
         />
@@ -120,7 +125,7 @@ export function DailyStockSummaryView({
           testId="text-entry-today-wipers"
           qty={totals.wipersQty}
           qtyLabel="bales"
-          caption="Wipers"
+          caption={mt("factory-production.wipers")}
           kg={totals.wipersKg}
           weightLabel={weightLabel}
         />

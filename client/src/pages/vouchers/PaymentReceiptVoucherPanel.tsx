@@ -4,6 +4,8 @@ import { FxWalletFundingPanel } from "./FxWalletFundingPanel";
 import { PaymentReceiptTab, type PaymentReceiptTabProps } from "@/components/vouchers/PaymentReceiptTab";
 import { PaymentDraftAndRateBar } from "./PaymentDraftAndRateBar";
 import type { PaymentReceiptEditor } from "./usePaymentReceiptEditor";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export type PaymentReceiptKind = "payment" | "receipt";
 
@@ -64,6 +66,7 @@ export function PaymentReceiptVoucherPanel({
   isEditMode: boolean;
   isFactoryCompany: boolean;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const { rate } = editor;
   // The bar shows the currency the voucher posts in (a historical voucher keeps its own).
   const barRate = rate.postingCurrency === "ZMW" ? rate.postingRate : rate.transactionRate;
@@ -79,7 +82,9 @@ export function PaymentReceiptVoucherPanel({
       )}
       <PaymentDraftAndRateBar
         draftAge={editor.draft.age}
-        draftLabel={kind === "payment" ? "Unsaved payment draft found" : "Unsaved receipt draft found"}
+        draftLabel={
+          kind === "payment" ? t("vouchers.unsavedPaymentDraftFound") : t("vouchers.unsavedReceiptDraftFound")
+        }
         onRestoreDraft={editor.draft.restore}
         onDiscardDraft={editor.draft.discard}
         selectedCurrency={rate.postingCurrency}

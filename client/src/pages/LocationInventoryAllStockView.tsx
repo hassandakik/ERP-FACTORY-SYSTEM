@@ -7,6 +7,8 @@ import type { InventoryLocation as Location, StockMovementItem } from "./locatio
 import type { StockCategory } from "./location-inventory/locationInventoryFeatureTypes";
 import type { AllStockViewState } from "./location-inventory/useAllStockView";
 import type { AuthMe } from "@shared/apiTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export interface LocationInventoryAllStockViewProps {
   allStock: AllStockViewState;
@@ -25,12 +27,13 @@ export function LocationInventoryAllStockView({
   onBack,
   openMovement,
 }: LocationInventoryAllStockViewProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const { formatAmount } = useCurrencyContext();
   return (
     <div className="py-3 sm:p-6">
       <div className="flex items-center gap-2 mb-4">
         <Button variant="ghost" size="sm" className="gap-1" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> Back
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> {t("location-inventory.back")}
         </Button>
       </div>
       <CombinedStockView

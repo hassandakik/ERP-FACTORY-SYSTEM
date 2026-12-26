@@ -1,3 +1,4 @@
+import type { SpProfitReport } from "./useSpReportsState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./SpReportsTabsSection.tsx
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,21 @@ import { Loader2 } from "lucide-react";
 import { QuickMonthlyClose } from "./golden-coast/QuickMonthlyClose";
 import { useSpReportsState } from "./useSpReportsState";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { spCatalog } from "@/i18n/catalog/sp";
+
+/** Title of the profit and loss summary. */
+function ProfitLossHeading({ activeProfit }: { activeProfit: SpProfitReport }) {
+  const { t, tNode } = useModuleTranslation(spCatalog);
+  return (
+    <div>
+      <CardTitle className="text-sm">{t("sp.profitLossSummary")}</CardTitle>
+      <CardDescription className="text-xs">
+        {tNode("sp.salesInPeriod", { saleCount: activeProfit.saleCount })}
+      </CardDescription>
+    </div>
+  );
+}
 
 export function SpReportsTabsSectionTabsContent({
   completeMonth,
@@ -78,75 +94,75 @@ export function SpReportsTabsSectionTabsContent({
   | "splitsLoading"
   | "startDate"
 >) {
+  const { t } = useModuleTranslation(spCatalog);
   const fmt = useDisplayUsdFormatter();
-  const renderCardDescription = (activeProfit: NonNullable<typeof profit>) => <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div>
-                  <CardTitle className="text-sm">Profit & Loss Summary</CardTitle>
-                  <CardDescription className="text-xs">{activeProfit.saleCount} sales in period</CardDescription>
-                </div>
-                {recordChanges.allowed && isDeveloper && completeMonth && developerCorrection && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={developerCorrection?.finalized === true}
-                    data-testid="button-sp-developer-edit-profit"
-                    onClick={() => {
-                      setCorrectedProfit(String(developerCorrection?.effectiveNetProfit ?? activeProfit.netProfit ?? "0"));
-                      setCorrectionReason("");
-                      setEditProfitOpen(true);
-                    }}
-                  >
-                    Edit Profit
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1">
-                {[
-                  {
-                    label: "Total Revenue",
-                    value: activeProfit.totalRevenue ?? 0,
-                    className: "text-success-soft-foreground",
-                  },
-                  {
-                    label: "COGS (base + landed)",
-                    value: -(activeProfit.totalCogs ?? 0),
-                    className: "text-destructive",
-                  },
-                  {
-                    label: "Gross Profit",
-                    value: activeProfit.grossProfit ?? 0,
-                    className: "font-semibold border-t border-border/40 pt-1 mt-1",
-                  },
-                  {
-                    label: "Shared Charges",
-                    value: -(activeProfit.totalSharedCharges ?? 0),
-                    className: "text-destructive",
-                  },
-                  {
-                    label: "Net Profit",
-                    value: activeProfit.netProfit ?? 0,
-                    className: "font-bold border-t border-border/40 pt-1 mt-1 text-base",
-                  },
-                ].map((row, i) => (
-                  <div
-                    key={i}
-                    className={`flex items-center justify-between text-sm py-0.5 ${row.className || ""}`}
-                    data-testid={`row-sp-pl-${i}`}
-                  >
-                    <span>{row.label}</span>
-                    <span className="tabular-nums">
-                      {fmt(Math.abs(row.value))}
-                      {row.value < 0 ? " (cost)" : ""}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>;
+  const renderCardDescription = (activeProfit: NonNullable<typeof profit>) => (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <ProfitLossHeading activeProfit={activeProfit} />
+          {recordChanges.allowed && isDeveloper && completeMonth && developerCorrection && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={developerCorrection?.finalized === true}
+              data-testid="button-sp-developer-edit-profit"
+              onClick={() => {
+                setCorrectedProfit(String(developerCorrection?.effectiveNetProfit ?? activeProfit.netProfit ?? "0"));
+                setCorrectionReason("");
+                setEditProfitOpen(true);
+              }}
+            >
+              {t("sp.editProfit")}
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-1">
+          {[
+            {
+              label: t("sp.totalRevenue"),
+              value: activeProfit.totalRevenue ?? 0,
+              className: "text-success-soft-foreground",
+            },
+            {
+              label: t("sp.cogsBaseLanded"),
+              value: -(activeProfit.totalCogs ?? 0),
+              className: "text-destructive",
+            },
+            {
+              label: t("sp.grossProfit"),
+              value: activeProfit.grossProfit ?? 0,
+              className: "font-semibold border-t border-border/40 pt-1 mt-1",
+            },
+            {
+              label: t("sp.sharedCharges"),
+              value: -(activeProfit.totalSharedCharges ?? 0),
+              className: "text-destructive",
+            },
+            {
+              label: t("sp.netProfit"),
+              value: activeProfit.netProfit ?? 0,
+              className: "font-bold border-t border-border/40 pt-1 mt-1 text-base",
+            },
+          ].map((row, i) => (
+            <div
+              key={i}
+              className={`flex items-center justify-between text-sm py-0.5 ${row.className || ""}`}
+              data-testid={`row-sp-pl-${i}`}
+            >
+              <span>{row.label}</span>
+              <span className="tabular-nums">
+                {fmt(Math.abs(row.value))}
+                {row.value < 0 ? ` ${t("sp.cost")}` : ""}
+              </span>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
   return (
     <TabsContent value="profit" className="mt-4 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
@@ -161,7 +177,7 @@ export function SpReportsTabsSectionTabsContent({
       </div>
       {profitLoading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground py-8 justify-center">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading...
+          <Loader2 className="h-4 w-4 animate-spin" /> {t("sp.loading")}
         </div>
       ) : profit ? (
         <>
@@ -169,10 +185,8 @@ export function SpReportsTabsSectionTabsContent({
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Profit Split</CardTitle>
-              <CardDescription className="text-xs">
-                Choose the report month and split it using the ledger-derived Golden Coast monthly close.
-              </CardDescription>
+              <CardTitle className="text-sm">{t("sp.profitSplit")}</CardTitle>
+              <CardDescription className="text-xs">{t("sp.chooseTheReportMonth")}</CardDescription>
             </CardHeader>
             <CardContent>
               <QuickMonthlyClose
@@ -190,10 +204,11 @@ export function SpReportsTabsSectionTabsContent({
 }
 
 function FinalizedProfitSplits({ splits }: Pick<ReturnType<typeof useSpReportsState>, "splits">) {
+  const { t, tNode } = useModuleTranslation(spCatalog);
   const fmt = useDisplayUsdFormatter();
   return (
     <div className="space-y-1">
-      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Finalized Splits</h3>
+      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("sp.finalizedSplits")}</h3>
       {splits.map((s) => (
         <div
           key={s.id}
@@ -202,10 +217,10 @@ function FinalizedProfitSplits({ splits }: Pick<ReturnType<typeof useSpReportsSt
         >
           <span className="font-mono">{s.periodMonth}</span>
           <span className="text-muted-foreground">
-            Net {fmt(Number(s.ourShare ?? 0) + Number(s.supplierShare ?? 0))}
+            {tNode("sp.net", { fmt: fmt(Number(s.ourShare ?? 0) + Number(s.supplierShare ?? 0)) })}
           </span>
-          <span className="text-success-soft-foreground">Our: {fmt(s.ourShare)}</span>
-          <span className="text-warning-soft-foreground">Sup: {fmt(s.supplierShare)}</span>
+          <span className="text-success-soft-foreground">{tNode("sp.our", { fmt: fmt(s.ourShare) })}</span>
+          <span className="text-warning-soft-foreground">{tNode("sp.sup", { fmt: fmt(s.supplierShare) })}</span>
         </div>
       ))}
     </div>

@@ -1,14 +1,17 @@
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
-import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { useMutation } from "@tanstack/react-query";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useStockTransferOrderWorkflows } from "./useStockTransferOrderWorkflows";
 import { isGloballyHandledError, useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
 import { useStockTransferOrderItemActions } from "./useStockTransferOrderItemActions";
-import { confirmAction } from "@/components/ConfirmHost";
+import {
+  confirmChargedReversal,
+  confirmMakeOptional,
+  confirmRemoveDraftCharges,
+  confirmRepost,
+} from "./stockTransferOrderConfirmations";
 import { useSaveErrorText } from "@/hooks/use-save-error-text";
-import type { ExistingStockTransfer } from "../stocktransferorder/types";
 import { matchesSavedDraft } from "./stockTransferChargeGuards";
 import { orderShape, type ChargeOrderForm } from "./stockTransferChargeActions";
 import {
@@ -19,6 +22,8 @@ import {
   submitStockTransferOrder,
   type StockTransferOrderSaveResult,
 } from "./stockTransferOrderSubmit";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 export function useStockTransferOrderProcessing({
   draftKey,
@@ -82,6 +87,7 @@ export function useStockTransferOrderProcessing({
   | "toast"
   | "transferDate"
 >) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { handleAddToOrder, removeFromOrder, handleMobileAddItem, validateOrder, handleValidate, handleExportOrder } =
     useStockTransferOrderItemActions({
       destinationLocationId,
@@ -121,8 +127,11 @@ export function useStockTransferOrderProcessing({
     },
     onError: (error: unknown) => {
       if (isGloballyHandledError(error)) return;
-      const description = error instanceof Error ? saveErrorText(error, error.message) : "Failed to process order";
-      toast({ title: "Save failed", description, variant: "destructive" });
+      const description =
+        error instanceof Error
+          ? saveErrorText(error, error.message)
+          : stockTransferOrderText("stock-transfer-order.failedToProcessOrder");
+      toast({ title: t("stock-transfer-order.saveFailed"), description, variant: "destructive" });
     },
   });
   return {
@@ -134,17 +143,6 @@ export function useStockTransferOrderProcessing({
     removeFromOrder,
     validateOrder,
   };
-}
-
-/** Only a posted charged order can be reversed, and only after the user confirms its effects. */
-async function confirmChargedReversal(transfer: ExistingStockTransfer | undefined) {
-  if (!transfer?.chargeRevision || transfer.chargeLifecycleStatus !== "posted") return false;
-  return confirmAction({
-    title: stockTransferChargeText("confirmReverse"),
-    description: stockTransferChargeText("reverseEffects"),
-    confirmText: stockTransferChargeText("reverseConfirm"),
-    tone: "destructive",
-  });
 }
 
 export function useStockTransferOrderSubmission({
@@ -188,6 +186,7 @@ export function useStockTransferOrderSubmission({
   | "transferDate"
   | "validateOrder"
 >) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const workflows = useStockTransferOrderWorkflows({
     editVoucherId,
     existingTransfer,
@@ -205,68 +204,47 @@ export function useStockTransferOrderSubmission({
     setValidationErrors,
   });
 
+  /** A draft with charges takes changed items as a revision only while everything else is as saved. */
+  const saveChangedDraftItems = async () => {
+    if (
+      matchesSavedDraft(existingTransfer, charges) &&
+      isOptional &&
+      destinationLocationId === existingTransfer?.destinationLocationId &&
+      toIsoLocalDate(transferDate) === existingVoucher?.voucherDate?.slice(0, 10)
+    ) {
+      await workflows.handleSaveAsRevision();
+      return;
+    }
+    toast({
+      title: t("stock-transfer-order.saveItemChangesSeparately"),
+      description: t("stock-transfer-order.restoreTheSavedCharges"),
+      variant: "destructive",
+    });
+  };
+
   const handleProcessOrder = async () => {
     const chargeEdit = existingTransfer && (existingTransfer.chargeLifecycleStatus || charges.length > 0);
     const errors = chargeEdit ? [] : validateOrder();
     if (errors.length > 0) {
       setValidationErrors(errors);
-      toast({ title: "Cannot Process", description: "Please fix validation errors first", variant: "destructive" });
+      toast({
+        title: t("stock-transfer-order.cannotProcess"),
+        description: t("stock-transfer-order.pleaseFixValidationErrors"),
+        variant: "destructive",
+      });
       return;
     }
     if (!destinationLocationId) return;
 
-    if (existingTransfer?.chargeLifecycleStatus === "reversed") {
-      const confirmed = await confirmAction({
-        title: isOptional ? "Reopen as Optional?" : "Post this transfer again?",
-        description: isOptional
-          ? "Keep this voucher number and save the charges without moving stock or posting accounts."
-          : "This moves the bales to the destination again and posts the entered charges. The previous reversal stays in history.",
-        confirmText: isOptional ? "Reopen as Optional" : "Post transfer again",
-        tone: "destructive",
-      });
-      if (!confirmed) return;
-    }
+    if (existingTransfer?.chargeLifecycleStatus === "reversed" && !(await confirmRepost(isOptional))) return;
     const draft = existingTransfer?.chargeLifecycleStatus === "draft";
     if (draft && orderShape(orderItems) !== orderShape(existingTransfer.items ?? [])) {
-      if (
-        matchesSavedDraft(existingTransfer, charges) &&
-        isOptional &&
-        destinationLocationId === existingTransfer.destinationLocationId &&
-        toIsoLocalDate(transferDate) === existingVoucher?.voucherDate?.slice(0, 10)
-      ) {
-        await workflows.handleSaveAsRevision();
-      } else {
-        toast({
-          title: "Save item changes separately",
-          description:
-            "Restore the saved charges, date and destination, then use Save as Revision before changing charges.",
-          variant: "destructive",
-        });
-      }
+      await saveChangedDraftItems();
       return;
     }
-    if (existingTransfer?.chargeLifecycleStatus === "posted" && isOptional) {
-      const confirmed = await confirmAction({
-        title: "Make this transfer Optional?",
-        description:
-          "Return the bales to their original locations and remove the posted charges from the linked accounts. The same voucher keeps the charges as a draft. Payments stay unchanged.",
-        confirmText: "Make Optional",
-        tone: "destructive",
-      });
-      if (!confirmed) return;
-    }
+    if (existingTransfer?.chargeLifecycleStatus === "posted" && isOptional && !(await confirmMakeOptional())) return;
     const clearDraftCharges = draft && charges.length === 0;
-    if (clearDraftCharges) {
-      const confirmed = await confirmAction({
-        title: "Remove all draft charges?",
-        description: isOptional
-          ? "This saves the optional order without charges. Stock and accounts remain unchanged."
-          : "This finalizes the transfer and moves stock without posting any additional charges.",
-        confirmText: isOptional ? "Remove and save" : "Remove and finalize",
-        tone: "destructive",
-      });
-      if (!confirmed) return;
-    }
+    if (clearDraftCharges && !(await confirmRemoveDraftCharges(isOptional))) return;
     setIsProcessing(true);
     // A failed save is reported by the mutation's onError and keeps the order for another try.
     processOrderMutation.mutate(

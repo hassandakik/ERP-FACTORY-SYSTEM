@@ -5,12 +5,18 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErpReportPrintFooter } from "@/erp-core";
 import { PageHeader } from "@/components/PageHeader";
-import { Figure, SectionTable, number } from "./ProfessionalFinancialStatementsExportedCsv";
+import { Figure, SectionTable, number, type Package } from "./ProfessionalFinancialStatementsExportedCsv";
 import { FinancialStatementsPeriodCard } from "./FinancialStatementsPeriodCard";
 import { useProfessionalFinancialStatementsQuery } from "./useProfessionalFinancialStatementsQuery";
 import { FinancialStatementsCashFlowCard } from "./FinancialStatementsCashFlowCard";
 import { FinancialStatementsControlsCard } from "./FinancialStatementsControlsCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  professionalFinancialStatementsText,
+  professionalFinancialStatementsCatalog,
+} from "@/i18n/catalog/professional-financial-statements";
 export default function ProfessionalFinancialStatements() {
+  const { t, tNode } = useModuleTranslation(professionalFinancialStatementsCatalog);
   const professionalFinancialStatementsQuery = useProfessionalFinancialStatementsQuery();
   const { selectedCompany, start, setStart, end, setEnd, compare, setCompare, tab, setTab, data, pkg, now, prior } =
     professionalFinancialStatementsQuery;
@@ -21,13 +27,15 @@ export default function ProfessionalFinancialStatements() {
   return (
     <div className="space-y-5 p-3 sm:p-5 print:p-0" data-testid="professional-financial-statements">
       <PageHeader
-        title="Professional Financial Statements"
+        title={t("professional-financial-statements.professionalFinancialStatement")}
         meta={
           <>
-            {selectedCompany?.name ?? "Selected company"} · USD posted historical base · company standalone statements.
+            {tNode("professional-financial-statements.usdPostedHistoricalBase", {
+              name: selectedCompany?.name ?? t("professional-financial-statements.selectedCompany"),
+            })}
           </>
         }
-        subtitle="Source accounting vouchers are never modified."
+        subtitle={t("professional-financial-statements.sourceAccountingVouchersAre")}
       />
       <FinancialStatementsPeriodCard
         start={start}
@@ -44,42 +52,39 @@ export default function ProfessionalFinancialStatements() {
           {(data.error as Error).message}
         </ErrorText>
       )}
-      {data.isLoading && <p className="text-sm text-muted-foreground">Loading financial statements…</p>}
+      {data.isLoading && (
+        <p className="text-sm text-muted-foreground">
+          {t("professional-financial-statements.loadingFinancialStatements")}
+        </p>
+      )}
       {pkg && now && (
         <>
           <div className="space-y-2 border-b pb-3">
-            <p className="text-base font-semibold">{selectedCompany?.name ?? "Company #" + pkg.companyId}</p>
+            <p className="text-base font-semibold">
+              {selectedCompany?.name ??
+                professionalFinancialStatementsText("professional-financial-statements.companyCompanyid", {
+                  companyId: pkg.companyId,
+                })}
+            </p>
             <p className="text-sm">
-              From {pkg.fromDate} through {pkg.asOfDate} · USD
+              {tNode("professional-financial-statements.fromThroughUsd", {
+                fromDate: pkg.fromDate,
+                asOfDate: pkg.asOfDate,
+              })}
             </p>
             {pkg.comparisonPeriod && (
               <p className="text-sm text-muted-foreground">
-                Comparison: {pkg.comparisonPeriod.fromDate} – {pkg.comparisonPeriod.asOfDate}
+                {tNode("professional-financial-statements.comparison2", {
+                  fromDate: pkg.comparisonPeriod.fromDate,
+                  asOfDate: pkg.comparisonPeriod.asOfDate,
+                })}
               </p>
             )}
             <p className="text-sm font-semibold text-destructive">
-              PROVISIONAL — NOT CERTIFIED. {status} current/comparison financial control blocker(s).
+              {tNode("professional-financial-statements.provisionalNotCertifiedCurrent", { status })}
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {(
-              [
-                ["Period revenue", now.profitAndLoss.revenue.totalUsd],
-                ["Gross profit", now.profitAndLoss.grossProfitUsd],
-                ["Net result", now.profitAndLoss.periodNetResultUsd],
-                ["Assets", now.financialPosition.assets.totalUsd],
-                ["Liabilities", now.financialPosition.liabilities.totalUsd],
-                ["Equity including unclosed earnings", now.financialPosition.totalEquityIncludingEarningsUsd],
-                ["Actual cash movement", now.cashFlow.actualCashMovementUsd],
-                ["Reported balance-sheet difference", now.financialPosition.reportedBalanceSheetDifferenceUsd],
-              ] as Array<[string, string]>
-            ).map(([label, value]) => (
-              <div key={label}>
-                <p className="text-xs text-muted-foreground">{label}</p>
-                <p className="font-semibold text-lg tabular-nums">{number(value)}</p>
-              </div>
-            ))}
-          </div>
+          <KeyFigures now={now} />
           <div className="flex flex-wrap gap-2 print:hidden">
             {(["income", "balance", "equity", "cash", "notes"] as const).map((value) => (
               <Button
@@ -91,11 +96,11 @@ export default function ProfessionalFinancialStatements() {
                 {
                   (
                     {
-                      income: "Income statement",
-                      balance: "Balance sheet",
-                      equity: "Changes in equity",
-                      cash: "Cash-flow workpaper",
-                      notes: "Accounting disclosures",
+                      income: t("professional-financial-statements.incomeStatement"),
+                      balance: t("professional-financial-statements.balanceSheet"),
+                      equity: t("professional-financial-statements.changesInEquity"),
+                      cash: t("professional-financial-statements.cashFlowWorkpaper"),
+                      notes: t("professional-financial-statements.accountingDisclosures"),
                     } as const
                   )[value]
                 }
@@ -105,47 +110,46 @@ export default function ProfessionalFinancialStatements() {
           {tab === "income" && (
             <Card>
               <CardHeader>
-                <CardTitle>Income statement — profit & loss</CardTitle>
+                <CardTitle>{t("professional-financial-statements.incomeStatementProfitLoss")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-5">
                 <SectionTable
-                  title="Revenue"
+                  title={t("professional-financial-statements.revenue")}
                   current={now.profitAndLoss.revenue}
                   previous={prior?.profitAndLoss.revenue}
                 />
                 <SectionTable
-                  title="Cost of sales"
+                  title={t("professional-financial-statements.costOfSales")}
                   current={now.profitAndLoss.costOfSales}
                   previous={prior?.profitAndLoss.costOfSales}
                 />
                 <Figure
-                  label="Gross profit"
+                  label={t("professional-financial-statements.grossProfit")}
                   current={now.profitAndLoss.grossProfitUsd}
                   previous={prior?.profitAndLoss.grossProfitUsd}
                 />
                 <SectionTable
-                  title="Other income"
+                  title={t("professional-financial-statements.otherIncome")}
                   current={now.profitAndLoss.otherIncome}
                   previous={prior?.profitAndLoss.otherIncome}
                 />
                 <SectionTable
-                  title="Other operating expenses"
+                  title={t("professional-financial-statements.otherOperatingExpenses")}
                   current={now.profitAndLoss.operatingExpenses}
                   previous={prior?.profitAndLoss.operatingExpenses}
                 />
                 <Figure
-                  label="Operating result"
+                  label={t("professional-financial-statements.operatingResult")}
                   current={now.profitAndLoss.operatingResultUsd}
                   previous={prior?.profitAndLoss.operatingResultUsd}
                 />
                 <Figure
-                  label="NET RESULT — PROVISIONAL"
+                  label={t("professional-financial-statements.netResultProvisional")}
                   current={now.profitAndLoss.periodNetResultUsd}
                   previous={prior?.profitAndLoss.periodNetResultUsd}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Period P&L excludes fiscal closing journals, includes only posted ledger lines, and does not invent
-                  inventory costs from operational sales prices.
+                  {t("professional-financial-statements.periodPLExcludes")}
                 </p>
               </CardContent>
             </Card>
@@ -153,52 +157,51 @@ export default function ProfessionalFinancialStatements() {
           {tab === "balance" && (
             <Card>
               <CardHeader>
-                <CardTitle>Statement of financial position — balance sheet</CardTitle>
+                <CardTitle>{t("professional-financial-statements.statementOfFinancialPosition")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-5">
                 <SectionTable
-                  title="Assets"
+                  title={t("professional-financial-statements.assets")}
                   current={now.financialPosition.assets}
                   previous={prior?.financialPosition.assets}
                 />
                 <SectionTable
-                  title="Liabilities"
+                  title={t("professional-financial-statements.liabilities")}
                   current={now.financialPosition.liabilities}
                   previous={prior?.financialPosition.liabilities}
                 />
                 <SectionTable
-                  title="Equity before unclosed earnings"
+                  title={t("professional-financial-statements.equityBeforeUnclosedEarnings")}
                   current={now.financialPosition.equity}
                   previous={prior?.financialPosition.equity}
                 />
                 <Figure
-                  label="Unclosed earnings carried in GL accounts"
+                  label={t("professional-financial-statements.unclosedEarningsCarriedIn")}
                   current={now.financialPosition.unclosedEarningsUsd}
                   previous={prior?.financialPosition.unclosedEarningsUsd}
                 />
                 <Figure
-                  label="Total equity including unclosed earnings"
+                  label={t("professional-financial-statements.totalEquityIncludingUnclosed")}
                   current={now.financialPosition.totalEquityIncludingEarningsUsd}
                   previous={prior?.financialPosition.totalEquityIncludingEarningsUsd}
                 />
                 <SectionTable
-                  title="Unclassified accounts (not forced into totals)"
+                  title={t("professional-financial-statements.unclassifiedAccountsNotForced")}
                   current={now.financialPosition.unclassified}
                   previous={prior?.financialPosition.unclassified}
                 />
                 <Figure
-                  label="Assets − liabilities − equity (before unclassified)"
+                  label={t("professional-financial-statements.assetsLiabilitiesEquityBefore")}
                   current={now.financialPosition.reportedBalanceSheetDifferenceUsd}
                   previous={prior?.financialPosition.reportedBalanceSheetDifferenceUsd}
                 />
                 <Figure
-                  label="Residual after separately disclosed unclassified accounts"
+                  label={t("professional-financial-statements.residualAfterSeparatelyDisclos")}
                   current={now.financialPosition.assetsMinusLiabilitiesAndEquityUsd}
                   previous={prior?.financialPosition.assetsMinusLiabilitiesAndEquityUsd}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Customer and supplier credit/debit balances appear on their actual side. Unknown accounts remain
-                  visible. A difference is not plugged.
+                  {t("professional-financial-statements.customerAndSupplierCredit")}
                 </p>
               </CardContent>
             </Card>
@@ -206,38 +209,36 @@ export default function ProfessionalFinancialStatements() {
           {tab === "equity" && (
             <Card>
               <CardHeader>
-                <CardTitle>Statement of changes in equity</CardTitle>
+                <CardTitle>{t("professional-financial-statements.statementOfChangesIn")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <Figure
-                  label="Total equity at start of period"
+                  label={t("professional-financial-statements.totalEquityAtStart")}
                   current={now.changesInEquity.openingTotalEquityUsd}
                   previous={prior?.changesInEquity.openingTotalEquityUsd}
                 />
                 <Figure
-                  label="Period profit / loss"
+                  label={t("professional-financial-statements.periodProfitLoss")}
                   current={now.changesInEquity.periodResultUsd}
                   previous={prior?.changesInEquity.periodResultUsd}
                 />
                 <Figure
-                  label="Other booked equity movements — allocation unverified"
+                  label={t("professional-financial-statements.otherBookedEquityMovements")}
                   current={now.changesInEquity.otherBookedEquityMovementsUsd}
                   previous={prior?.changesInEquity.otherBookedEquityMovementsUsd}
                 />
                 <Figure
-                  label="TOTAL EQUITY AT END OF PERIOD"
+                  label={t("professional-financial-statements.totalEquityAtEnd")}
                   current={now.changesInEquity.closingTotalEquityUsd}
                   previous={prior?.changesInEquity.closingTotalEquityUsd}
                 />
                 <Figure
-                  label="Equity movement reconciliation difference"
+                  label={t("professional-financial-statements.equityMovementReconciliationDi")}
                   current={now.changesInEquity.differenceUsd}
                   previous={prior?.changesInEquity.differenceUsd}
                 />
                 <p className="text-sm text-muted-foreground">
-                  Other booked equity movements may include capital contributions, withdrawals, retained earnings
-                  transfers or source reclassifications. They cannot be certified as shareholder transactions without
-                  original voucher review.
+                  {t("professional-financial-statements.otherBookedEquityMovements2")}
                 </p>
               </CardContent>
             </Card>
@@ -247,11 +248,42 @@ export default function ProfessionalFinancialStatements() {
         </>
       )}
       <ErpReportPrintFooter
-        title="Provisional Financial Statements — Not Certified"
+        title={t("professional-financial-statements.provisionalFinancialStatements")}
         companyName={selectedCompany?.name}
         fromDate={pkg?.fromDate ?? start}
         toDate={pkg?.asOfDate ?? end}
       />
+    </div>
+  );
+}
+
+function KeyFigures({ now }: { now: Package["current"] }) {
+  const { t } = useModuleTranslation(professionalFinancialStatementsCatalog);
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {(
+        [
+          [t("professional-financial-statements.periodRevenue"), now.profitAndLoss.revenue.totalUsd],
+          [t("professional-financial-statements.grossProfit"), now.profitAndLoss.grossProfitUsd],
+          [t("professional-financial-statements.netResult"), now.profitAndLoss.periodNetResultUsd],
+          [t("professional-financial-statements.assets"), now.financialPosition.assets.totalUsd],
+          [t("professional-financial-statements.liabilities"), now.financialPosition.liabilities.totalUsd],
+          [
+            t("professional-financial-statements.equityIncludingUnclosedEarning"),
+            now.financialPosition.totalEquityIncludingEarningsUsd,
+          ],
+          [t("professional-financial-statements.actualCashMovement"), now.cashFlow.actualCashMovementUsd],
+          [
+            t("professional-financial-statements.reportedBalanceSheetDifference"),
+            now.financialPosition.reportedBalanceSheetDifferenceUsd,
+          ],
+        ] as Array<[string, string]>
+      ).map(([label, value]) => (
+        <div key={label}>
+          <p className="text-xs text-muted-foreground">{label}</p>
+          <p className="font-semibold text-lg tabular-nums">{number(value)}</p>
+        </div>
+      ))}
     </div>
   );
 }

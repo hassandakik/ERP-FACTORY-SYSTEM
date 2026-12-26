@@ -23,6 +23,8 @@ import { useWasteDispatchModel } from "./wastedispatch/useWasteDispatchModel";
 import { WasteBaleGroupTable } from "./wastedispatch/components/WasteBaleGroupTable";
 import { DispatchHistoryPanel } from "./wastedispatch/components/DispatchHistoryPanel";
 import { ConfirmDisposalDialog, DeleteDispatchDialog, PrintDispatchDialog } from "./wastedispatch/OptimizedDialogs";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
 
 /** Bales picked for one company must not stay picked after switching to another. */
 export default function WasteDispatchOptimized() {
@@ -31,6 +33,7 @@ export default function WasteDispatchOptimized() {
 }
 
 function WasteDispatchPage() {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const model = useWasteDispatchModel();
   const {
     scanInput,
@@ -63,15 +66,10 @@ function WasteDispatchPage() {
 
         <section
           className="grid gap-4 rounded-2xl border border-border bg-white p-4 shadow-sm dark:bg-slate-900/80 sm:p-5 lg:grid-cols-[minmax(160px,0.75fr)_minmax(230px,1.6fr)_minmax(210px,1fr)] lg:gap-0"
-          aria-label="Waste dispatch details"
+          aria-label={t("factory-setup.wasteDispatchDetails")}
         >
           <div className="flex flex-col gap-2 lg:pe-5">
-            <label
-              htmlFor="waste-dispatch-date"
-              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-            >
-              <CalendarDays className="h-4 w-4 text-warning-soft-foreground" /> Dispatch Date
-            </label>
+            <DispatchDateSection />
             <Input
               id="waste-dispatch-date"
               type="date"
@@ -86,11 +84,11 @@ function WasteDispatchPage() {
               htmlFor="waste-dispatch-notes"
               className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              <MessageSquareText className="h-4 w-4 text-warning-soft-foreground" /> Notes (optional)
+              <MessageSquareText className="h-4 w-4 text-warning-soft-foreground" /> {t("factory-setup.notesOptional")}
             </label>
             <Textarea
               id="waste-dispatch-notes"
-              placeholder="Reason for disposal..."
+              placeholder={t("factory-setup.reasonForDisposal")}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               rows={2}
@@ -103,7 +101,7 @@ function WasteDispatchPage() {
               htmlFor="waste-dispatch-scan"
               className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              <ScanLine className="h-4 w-4 text-warning-soft-foreground" /> Scan / Enter Ref
+              <ScanLine className="h-4 w-4 text-warning-soft-foreground" /> {t("factory-setup.scanEnterRef")}
             </label>
             <div className="flex min-w-0 items-center gap-2">
               <div className="relative min-w-0 flex-1">
@@ -113,7 +111,7 @@ function WasteDispatchPage() {
                   value={scanInput}
                   onChange={(event) => setScanInput(event.target.value)}
                   onKeyDown={handleScan}
-                  placeholder="REF123456 + Enter"
+                  placeholder={t("factory-setup.ref123456Enter")}
                   className="h-10 rounded-lg border-border bg-slate-50/70 ps-9 font-mono text-sm focus-visible:ring-orange-500 dark:bg-slate-950/50"
                   data-testid="input-scan-ref"
                   autoComplete="off"
@@ -139,28 +137,28 @@ function WasteDispatchPage() {
                       className="text-sm font-semibold text-warning-soft-foreground"
                       data-testid="text-selected-count"
                     >
-                      {selected.size} bale{selected.size !== 1 ? "s" : ""} selected
+                      {tNode("factory-setup.balesSelected", { count: selected.size })}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Weight className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="text-sm" data-testid="text-total-weight">
-                      {formatFixed(selectedTotals.weight, 1)} kg
+                      {tNode("factory-setup.kg", { weight: formatFixed(selectedTotals.weight, 1) })}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <DollarSign className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="text-sm font-medium" data-testid="text-total-cost">
-                      <WasteDispatchViewingAmount value={selectedTotals.cost} /> write-off
+                      <WasteDispatchViewingAmount value={selectedTotals.cost} /> {t("factory-setup.writeOff")}
                     </span>
                   </div>
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" onClick={clearSelectedBales}>
-                    <X className="me-1.5 h-3.5 w-3.5" /> Clear
+                    <X className="me-1.5 h-3.5 w-3.5" /> {t("factory-setup.clear")}
                   </Button>
                   <Button variant="destructive" onClick={() => setConfirming(true)} data-testid="button-dispatch-waste">
-                    <Trash2 className="me-2 h-4 w-4" /> Dispatch {selected.size} Bale{selected.size !== 1 ? "s" : ""}
+                    <Trash2 className="me-2 h-4 w-4" /> {tNode("factory-setup.dispatchBales", { count: selected.size })}
                   </Button>
                 </div>
               </div>
@@ -195,6 +193,18 @@ function WasteDispatchPage() {
   );
 }
 
+function DispatchDateSection() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <label
+      htmlFor="waste-dispatch-date"
+      className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+    >
+      <CalendarDays className="h-4 w-4 text-warning-soft-foreground" /> {t("factory-setup.dispatchDate")}
+    </label>
+  );
+}
+
 function renderWasteDispatch() {
   return (
     <section className="relative isolate overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:bg-card  ">
@@ -213,8 +223,8 @@ function renderWasteDispatch() {
         </div>
         <div className="min-w-0 flex-1 [&_[data-testid=page-header]]:mb-0 [&_[data-testid=page-header]]:border-0 [&_[data-testid=page-header]]:pb-0 [&_[data-testid=text-page-title]]:text-xl sm:[&_[data-testid=text-page-title]]:text-2xl">
           <PageHeader
-            title="Waste Dispatch"
-            subtitle="Select and dispatch Garbage or Wiper bales from factory stock"
+            title={factorySetupText("factory-setup.wasteDispatch")}
+            subtitle={factorySetupText("factory-setup.selectAndDispatchGarbage")}
             icon={<Trash2 className="h-5 w-5 sm:hidden" />}
           />
         </div>

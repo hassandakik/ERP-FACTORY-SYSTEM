@@ -11,7 +11,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { RetailReportMetric } from "./RetailReportPresentation";
 import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailText, retailCatalog } from "@/i18n/catalog/retail";
 
 export function reportNumber(value: string | number) {
   const [whole, fraction] = String(value).split(".");
@@ -26,41 +26,42 @@ const profitColour = (value: string) =>
       : undefined;
 
 export function ProfitSummary({ totals }: { totals: SackProfitMetrics }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const dollars = useDisplayUsdFormatter();
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6">
       {[
-        ["Original cost", dollars(totals.originalCost)],
-        ["Net sales", dollars(totals.salesRevenue)],
-        ["Cost of goods sold", dollars(totals.costOfGoodsSold)],
-        ["Realized gross profit", dollars(totals.grossProfit)],
-        ["Gross margin", pct(totals.grossMarginPct)],
+        [t("retail.originalCost"), dollars(totals.originalCost)],
+        [t("retail.netSales"), dollars(totals.salesRevenue)],
+        [t("retail.costOfGoodsSold"), dollars(totals.costOfGoodsSold)],
+        [t("retail.realizedGrossProfit"), dollars(totals.grossProfit)],
+        [t("retail.grossMargin"), pct(totals.grossMarginPct)],
         ["Sell-through", pct(totals.sellThroughPct)],
       ].map(([title, value]) => (
         <RetailReportMetric
           key={title}
           label={title}
           value={value}
-          valueClassName={title === "Realized gross profit" ? profitColour(totals.grossProfit) : undefined}
+          valueClassName={title === t("retail.realizedGrossProfit") ? profitColour(totals.grossProfit) : undefined}
         />
       ))}
     </div>
   );
 }
-const measures: [string, keyof SackProfitMetrics][] = [
-  ["Original cost", "originalCost"],
-  ["Net sales", "salesRevenue"],
-  ["COGS", "costOfGoodsSold"],
-  ["Gross profit", "grossProfit"],
-  ["Margin", "grossMarginPct"],
-  ["Sell-through", "sellThroughPct"],
-  ["Imported", "originalQuantity"],
-  ["Sold", "soldQuantity"],
-  ["Remaining", "remainingQuantity"],
-  ["Remaining cost", "remainingCost"],
-  ["In transit", "inTransitQuantity"],
-  ["Lost", "lostQuantity"],
-  ["Loss cost", "lossCost"],
+const measures = (): [string, keyof SackProfitMetrics][] => [
+  [retailText("retail.originalCost"), "originalCost"],
+  [retailText("retail.netSales"), "salesRevenue"],
+  [retailText("retail.cogs"), "costOfGoodsSold"],
+  [retailText("retail.retailDashboard.grossProfit"), "grossProfit"],
+  [retailText("retail.margin"), "grossMarginPct"],
+  [retailText("retail.sellThrough"), "sellThroughPct"],
+  [retailText("retail.imported"), "originalQuantity"],
+  [retailText("retail.retailSackProfitResults.sold"), "soldQuantity"],
+  [retailText("retail.remaining"), "remainingQuantity"],
+  [retailText("retail.remainingCost"), "remainingCost"],
+  [retailText("retail.inTransit"), "inTransitQuantity"],
+  [retailText("retail.lost"), "lostQuantity"],
+  [retailText("retail.lossCost"), "lossCost"],
 ];
 
 const moneyMeasures = new Set<keyof SackProfitMetrics>([
@@ -94,6 +95,7 @@ function ProfitTable({
   rows: DataRow[];
   totals: SackProfitMetrics;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   const columns: DataTableColumn<DataRow>[] = [
     {
@@ -103,10 +105,10 @@ function ProfitTable({
       className: "min-w-48",
       phone: "title",
       cell: (row) => row.label,
-      footer: "Filtered total",
+      footer: t("retail.filteredTotal"),
       footerClassName: "whitespace-nowrap font-semibold",
     },
-    ...measures.map(([label, key]): DataTableColumn<DataRow> => ({
+    ...measures().map(([label, key]): DataTableColumn<DataRow> => ({
       id: key,
       header: label,
       numeric: true,
@@ -147,7 +149,7 @@ export function SackComparison({
   return (
     <ProfitTable
       title={t("retail.retailSackProfitTables.profitBySack")}
-      column="Sack"
+      column={t("retail.sack")}
       totals={totals}
       rows={rows.map((row) => ({
         key: String(row.sackId),
@@ -158,7 +160,7 @@ export function SackComparison({
               type="checkbox"
               checked={selected.includes(row.sackId)}
               onChange={() => onSelect(row.sackId)}
-              aria-label={"Select " + row.sackReference + " for comparison"}
+              aria-label={retailText("retail.selectSackreferenceForComparison", { sackReference: row.sackReference })}
               className="mt-1.5"
             />
             <div>
@@ -170,7 +172,7 @@ export function SackComparison({
                 {row.sackReference}
               </button>
               <div className="text-xs font-normal text-muted-foreground">
-                {row.supplierName} · {row.baleType || "Unspecified"} · {row.importDate} · {row.status}
+                {row.supplierName} · {row.baleType || t("retail.unspecified")} · {row.importDate} · {row.status}
               </div>
             </div>
           </div>
@@ -186,14 +188,14 @@ export function GroupComparison({
   totals,
   onOpen,
 }: {
-  group: "Supplier" | "Bale type";
+  group: string;
   rows: SackProfitGroup[];
   totals: SackProfitMetrics;
   onOpen: (key: string) => void;
 }) {
   return (
     <ProfitTable
-      title={"Profit by " + group.toLowerCase()}
+      title={retailText("retail.profitByValue", { value: group.toLowerCase() })}
       column={group}
       totals={totals}
       rows={rows.map((row) => ({
@@ -220,7 +222,7 @@ export function ItemProfit({ items, totals }: { items: SackProfitItem[]; totals:
   return (
     <ProfitTable
       title={t("retail.retailSackProfitTables.profitByItemAndLocation")}
-      column="Item / location"
+      column={t("retail.itemLocation")}
       totals={totals}
       rows={items.map((item) => ({
         key: [item.sackId, item.rowNumber, item.locationId].join("-"),
@@ -234,7 +236,7 @@ export function ItemProfit({ items, totals }: { items: SackProfitItem[]; totals:
                 item.sku,
                 item.barcode,
                 item.category,
-                "Intake price " + formatDisplayUsd(item.sellingPrice, 2),
+                retailText("retail.intakePriceValue", { value: formatDisplayUsd(item.sellingPrice, 2) }),
               ]
                 .filter(Boolean)
                 .join(" · ")}

@@ -20,6 +20,8 @@ import { printDispatchDocument } from "./optimizedPrint";
 import type { HistoryBale, PrintDispatch } from "./optimizedTypes";
 import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
 import { WasteDispatchViewingAmount } from "./WasteDispatchViewingAmount";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function ConfirmDisposalDialog({
   open,
@@ -42,23 +44,22 @@ export function ConfirmDisposalDialog({
   isPending: boolean;
   onConfirm: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
-            <Trash2 className="h-5 w-5" /> Confirm Waste Disposal
+            <Trash2 className="h-5 w-5" /> {t("factory-raw.confirmWasteDisposal")}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
-          <p className="text-sm text-muted-foreground">
-            You are about to remove the selected bales from stock as waste.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("factory-raw.youAreAboutTo")}</p>
           <DisposalSummary {...{ baleCount, weight, cost, dispatchDate, notes }} />
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-            Cancel
+            {t("factory-raw.cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -68,11 +69,11 @@ export function ConfirmDisposalDialog({
           >
             {isPending ? (
               <>
-                <Loader2 className="me-2 h-4 w-4 animate-spin" /> Processing...
+                <Loader2 className="me-2 h-4 w-4 animate-spin" /> {t("factory-raw.processing")}
               </>
             ) : (
               <>
-                <Trash2 className="me-2 h-4 w-4" /> Confirm Disposal
+                <Trash2 className="me-2 h-4 w-4" /> {t("factory-raw.confirmDisposal")}
               </>
             )}
           </Button>
@@ -93,6 +94,7 @@ export function DeleteDispatchDialog({
   isPending: boolean;
   onConfirm: (dispatchId: number) => void;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <Dialog
       open={dispatchId !== null}
@@ -103,15 +105,13 @@ export function DeleteDispatchDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
-            <Trash2 className="h-5 w-5" /> Delete Waste Dispatch?
+            <Trash2 className="h-5 w-5" /> {t("factory-raw.deleteWasteDispatch")}
           </DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          This will delete the dispatch record, restore all linked bales to stock, and remove its daybook entry.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("factory-raw.thisWillDeleteThe")}</p>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Cancel
+            {t("factory-raw.cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -123,11 +123,11 @@ export function DeleteDispatchDialog({
           >
             {isPending ? (
               <>
-                <Loader2 className="me-2 h-4 w-4 animate-spin" /> Deleting...
+                <Loader2 className="me-2 h-4 w-4 animate-spin" /> {t("factory-raw.deleting")}
               </>
             ) : (
               <>
-                <Trash2 className="me-2 h-4 w-4" /> Delete &amp; Restore Bales
+                <Trash2 className="me-2 h-4 w-4" /> {t("factory-raw.deleteRestoreBales")}
               </>
             )}
           </Button>
@@ -144,6 +144,7 @@ export function PrintDispatchDialog({
   printData: { dispatch: PrintDispatch; bales: HistoryBale[] } | null;
   onClose: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const fmt = useWasteDispatchMoney();
   return (
     <Dialog
@@ -154,29 +155,30 @@ export function PrintDispatchDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Waste Dispatch Created</DialogTitle>
+          <DialogTitle>{t("factory-raw.wasteDispatchCreated")}</DialogTitle>
         </DialogHeader>
         {printData && (
           <div className="space-y-2 text-sm">
             <p>
-              <span className="text-muted-foreground">Dispatch:</span> {printData.dispatch.dispatchNumber}
+              <span className="text-muted-foreground">{t("factory-raw.dispatch")}</span>{" "}
+              {printData.dispatch.dispatchNumber}
             </p>
             <p>
-              <span className="text-muted-foreground">Bales:</span> {printData.bales.length}
+              <span className="text-muted-foreground">{t("factory-raw.bales3")}</span> {printData.bales.length}
             </p>
             <p>
-              <span className="text-muted-foreground">Weight:</span>{" "}
+              <span className="text-muted-foreground">{t("factory-raw.weight")}</span>{" "}
               {formatFixed(
                 printData.bales.reduce((sum, bale) => sum + bale.weightKg, 0),
                 1
               )}{" "}
-              kg
+              {t("factory-raw.kg2")}
             </p>
           </div>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Close
+            {t("factory-raw.close")}
           </Button>
           <ExportButton
             kind="print"
@@ -198,29 +200,30 @@ function DisposalSummary({
   dispatchDate,
   notes,
 }: Pick<Parameters<typeof ConfirmDisposalDialog>[0], "baleCount" | "weight" | "cost" | "dispatchDate" | "notes">) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   return (
     <div className="space-y-1.5 rounded-md border border-destructive/20 bg-destructive/5 p-3">
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Bales</span>
+        <span className="text-muted-foreground">{t("factory-raw.bales")}</span>
         <span className="font-medium">{baleCount}</span>
       </div>
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Total Weight</span>
-        <span className="font-medium">{formatFixed(weight, 1)} kg</span>
+        <span className="text-muted-foreground">{t("factory-raw.totalWeight")}</span>
+        <span className="font-medium">{tNode("factory-raw.kg24", { weight: formatFixed(weight, 1) })}</span>
       </div>
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Cost Written Off</span>
+        <span className="text-muted-foreground">{t("factory-raw.costWrittenOff")}</span>
         <span className="font-medium text-destructive">
           <WasteDispatchViewingAmount value={cost} />
         </span>
       </div>
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Date</span>
+        <span className="text-muted-foreground">{t("factory-raw.date")}</span>
         <span className="font-medium">{dispatchDate}</span>
       </div>
       {notes && (
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Notes</span>
+          <span className="text-muted-foreground">{t("factory-raw.notes")}</span>
           <span className="max-w-xs text-end font-medium">{notes}</span>
         </div>
       )}

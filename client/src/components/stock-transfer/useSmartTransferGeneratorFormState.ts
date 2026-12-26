@@ -1,7 +1,7 @@
 // Extracted from ./useSmartTransferGeneratorDialogState.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type SmartPreviewOrderItem } from "./smartTransferPreviewUi";
@@ -14,6 +14,8 @@ import type {
   StockMeta,
 } from "./smartTransferGeneratorTypes";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferCatalog } from "@/i18n/catalog/stock-transfer";
 
 export interface SmartTransferGeneratorDialogProps {
   open: boolean;
@@ -50,6 +52,7 @@ function usePreviewState() {
 }
 
 export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorDialogProps["open"]) {
+  const { t } = useModuleTranslation(stockTransferCatalog);
   const { toast } = useToast();
   const [destinationLocationId, setDestinationLocationId] = useState<number | null>(null);
   const [sourceLocationIds, setSourceLocationIds] = useState<number[]>([]);
@@ -140,22 +143,10 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
   }, [destinationLocationId]);
 
   const sourceNameById = useMemo(() => new Map(locations.map((location) => [location.id, location.name])), [locations]);
-  const inventoryByItemSource = useMemo(() => {
-    const result = new Map<string, { quantity: number; rate: number }>();
-    for (const group of sourceSummary?.stockGroups ?? []) {
-      for (const item of group.items) {
-        for (const sourceId of sourceLocationIds) {
-          const data = item.locationData[sourceId];
-          if (!data) continue;
-          result.set(`${item.id}:${sourceId}`, {
-            quantity: Math.max(0, Math.floor(Number(data.quantity) || 0)),
-            rate: Number(data.rate) || 0,
-          });
-        }
-      }
-    }
-    return result;
-  }, [sourceSummary, sourceLocationIds]);
+  const inventoryByItemSource = useMemo(
+    () => buildInventoryByItemSource(sourceSummary, sourceLocationIds),
+    [sourceSummary, sourceLocationIds]
+  );
 
   const getInventory = (stockItemId: number, sourceLocationId: number) => {
     const current = inventoryByItemSource.get(`${stockItemId}:${sourceLocationId}`) ?? { quantity: 0, rate: 0 };
@@ -166,10 +157,10 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
     };
   };
 
-  const previewMutation = useMutation({
+  const previewMutation = useSaveAction({
     mutationFn: async () => {
-      if (!destinationLocationId) throw new Error("Select a destination location");
-      if (sourceLocationIds.length === 0) throw new Error("Select at least one source location");
+      if (!destinationLocationId) throw new Error(t("stock-transfer.selectADestinationLocation"));
+      if (sourceLocationIds.length === 0) throw new Error(t("stock-transfer.selectAtLeastOne"));
       // 0 = auto: server computes target from sum of calculated need per item
       const target = Math.floor(numberValue(targetQuantity, 0));
 
@@ -184,7 +175,15 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
       });
       return (await response.json()) as SmartPreviewResponse;
     },
-    onSuccess: (result) => {
+    success: (result) => ({
+      title: t("stock-transfer.previewGenerated"),
+      description: t("stock-transfer.ofBalesSuggestedAcross", {
+        achievedQuantity: result.achievedQuantity,
+        targetQuantity: result.targetQuantity,
+        count: String(result.lines.length),
+      }),
+    }),
+    onSaved: (result) => {
       setPreview(result);
       setLines(
         result.lines.map((line, index) => ({
@@ -193,12 +192,8 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
         }))
       );
       setExpandedLineIds(new Set());
-      toast({
-        title: "Preview generated",
-        description: `${result.achievedQuantity} of ${result.targetQuantity} bales suggested across ${result.lines.length} lines.`,
-      });
     },
-    onError: saveErrorToast(toast, { title: "Could not generate preview" }),
+    errorTitle: t("stock-transfer.couldNotGeneratePreview"),
   });
   return {
     toast,
@@ -231,4 +226,21 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
     getInventory,
     previewMutation,
   };
+}
+
+function buildInventoryByItemSource(sourceSummary: LocationSummaryResponse | undefined, sourceLocationIds: number[]) {
+  const result = new Map<string, { quantity: number; rate: number }>();
+  for (const group of sourceSummary?.stockGroups ?? []) {
+    for (const item of group.items) {
+      for (const sourceId of sourceLocationIds) {
+        const data = item.locationData[sourceId];
+        if (!data) continue;
+        result.set(`${item.id}:${sourceId}`, {
+          quantity: Math.max(0, Math.floor(Number(data.quantity) || 0)),
+          rate: Number(data.rate) || 0,
+        });
+      }
+    }
+  }
+  return result;
 }

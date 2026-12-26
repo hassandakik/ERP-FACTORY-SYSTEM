@@ -4,6 +4,21 @@ import { clientReallocate } from "./helpers";
 import type { AgentDutySummary, ApiAllocatedRow, ApiAllocStatus } from "./types";
 import { useAgentCardData } from "./useAgentCardData";
 import { useAgentPrepaidGraduation } from "./useAgentPrepaidGraduation";
+import { gitMockupText } from "@/i18n/catalog/git-mockup";
+
+/** Label and colour of each match confidence. */
+const confidenceBadges = (matchConfidence: "exact" | "fuzzy" | "unmapped") =>
+  ({
+    exact: {
+      label: gitMockupText("git-mockup.exactMatch"),
+      cls: "bg-success-soft text-emerald-200 border-success-soft-border",
+    },
+    fuzzy: {
+      label: gitMockupText("git-mockup.fuzzyMatch"),
+      cls: "bg-warning-soft text-amber-200 border-warning-soft-border",
+    },
+    unmapped: { label: gitMockupText("git-mockup.noMapping"), cls: "bg-muted text-slate-200 border-slate-400/30" },
+  })[matchConfidence];
 
 export function useAgentCardState({
   agent,
@@ -179,11 +194,7 @@ export function useAgentCardState({
     saveOrder
   );
 
-  const confidenceBadge = {
-    exact: { label: "Exact match", cls: "bg-success-soft text-emerald-200 border-success-soft-border" },
-    fuzzy: { label: "Fuzzy match", cls: "bg-warning-soft text-amber-200 border-warning-soft-border" },
-    unmapped: { label: "No mapping", cls: "bg-muted text-slate-200 border-slate-400/30" },
-  }[matchConfidence];
+  const confidenceBadge = confidenceBadges(matchConfidence);
   // These cards are projections of the existing duty allocation state, not new calculations.
   const displayBalance = hasAdjustments ? adjustedBalance : ledgerBalance;
   const containerCount = clearedRows.length + partialRows.length + openRows.length + activePreviewRows.length;

@@ -11,6 +11,8 @@ import { JournalEntriesGate } from "./JournalEntriesGate";
 import { JournalFormDialogs } from "./JournalFormDialogs";
 import type { useJournalFormModel } from "./useJournalFormModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 type Model = ReturnType<typeof useJournalFormModel>;
 
@@ -21,6 +23,7 @@ function dateInputValue(value: unknown): string {
 }
 
 export function JournalFormView({ model }: { model: Model }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const {
     selectedCurrency,
     transactionRate,
@@ -42,7 +45,7 @@ export function JournalFormView({ model }: { model: Model }) {
     <div className="space-y-4">
       {displayCurrency && selectedCurrency === displayCurrency && selectedCurrency !== baseCurrency && (
         <div className="flex flex-wrap items-center gap-2 sm:gap-4 p-3 bg-muted/30 rounded-md">
-          <span className="text-sm text-muted-foreground">Transaction Rate:</span>
+          <span className="text-sm text-muted-foreground">{t("vouchers.transactionRate")}</span>
           <ExchangeRateInput
             value={transactionRate}
             onChange={setTransactionRate}
@@ -51,9 +54,7 @@ export function JournalFormView({ model }: { model: Model }) {
           />
           {selectedCurrency === "ZMW" && (
             <span className="text-xs text-muted-foreground" data-testid="zmw-locked-journal-rate">
-              {transactionRate
-                ? "Approved rate for voucher date (locked)"
-                : "No approved rate for this date; posting will be rejected"}
+              {transactionRate ? t("vouchers.approvedRateForVoucher") : t("vouchers.noApprovedRateFor2")}
             </span>
           )}
         </div>
@@ -67,9 +68,9 @@ export function JournalFormView({ model }: { model: Model }) {
                 <BookOpen className="h-5 w-5" />
               </span>
               <div>
-                <strong className="block">Journal Voucher</strong>
+                <strong className="block">{t("vouchers.journalVoucher")}</strong>
                 <span className="block text-xs text-muted-foreground mt-0.5">
-                  Record balanced debit and credit entries
+                  {t("vouchers.recordBalancedDebitAnd")}
                 </span>
               </div>
             </div>
@@ -78,7 +79,7 @@ export function JournalFormView({ model }: { model: Model }) {
               <div className="mb-4">
                 <DraftRestorePrompt
                   draftAge={journalDraftAge}
-                  label="Unsaved journal draft found"
+                  label={t("vouchers.unsavedJournalDraftFound")}
                   onRestore={restoreJournalDraft}
                   onDiscard={voidAsync(discardJournalDraft)}
                 />
@@ -94,9 +95,9 @@ export function JournalFormView({ model }: { model: Model }) {
                 <div className="voucher-journal-meta flex items-center justify-between gap-4 flex-wrap">
                   <div>
                     <p className="text-sm font-semibold">
-                      {voucherToEdit?.voucherNumber ? `#${voucherToEdit.voucherNumber}` : "New Journal Entry"}
+                      {voucherToEdit?.voucherNumber ? `#${voucherToEdit.voucherNumber}` : t("vouchers.newJournalEntry")}
                     </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Debit and credit must balance</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{t("vouchers.debitAndCreditMust")}</p>
                   </div>
 
                   <FormField
@@ -104,7 +105,7 @@ export function JournalFormView({ model }: { model: Model }) {
                     name="voucherDate"
                     render={({ field }) => (
                       <FormItem className="flex items-center gap-2 space-y-0 max-sm:w-full">
-                        <FormLabel className="text-sm text-muted-foreground shrink-0">Date</FormLabel>
+                        <FormLabel className="text-sm text-muted-foreground shrink-0">{t("vouchers.date")}</FormLabel>
                         <FormControl>
                           <Input
                             type="date"
@@ -124,15 +125,15 @@ export function JournalFormView({ model }: { model: Model }) {
                   />
 
                   <div className="shrink-0 flex items-center gap-1.5 max-sm:w-full">
-                    <span className="text-xs text-muted-foreground whitespace-nowrap">Eff.</span>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">{t("vouchers.eff")}</span>
                     <Input
                       type="date"
                       className="w-36 max-sm:w-full max-sm:flex-1"
                       value={journalEffectiveDate}
                       onChange={(event) => setJournalEffectiveDate(event.target.value)}
                       data-testid="input-journal-effective-date"
-                      title="Effective Date (optional — used for ledger/accounts)"
-                      aria-label="Effective date (optional, used for ledger and accounts)"
+                      title={t("vouchers.effectiveDateOptionalUsed")}
+                      aria-label={t("vouchers.effectiveDateOptionalUsed2")}
                     />
                   </div>
                 </div>

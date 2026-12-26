@@ -54,7 +54,7 @@ export function MixBatchRecordedDetailsDialog({
               <TableHead>{t("mixbatches.type")}</TableHead>
               <TableHead>{t("mixbatches.sourceContainer")}</TableHead>
               <TableHead className="text-end">{t("mixbatches.weightKg")}</TableHead>
-              {!hideCosts && <TableHead className="text-end">Cost/kg</TableHead>}
+              {!hideCosts && <TableHead className="text-end">{t("mixbatches.costPerKg")}</TableHead>}
               {!hideCosts && <TableHead className="text-end">{t("mixbatches.totalCost")}</TableHead>}
             </TableRow>
           </TableHeader>

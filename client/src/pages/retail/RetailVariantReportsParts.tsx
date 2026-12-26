@@ -1,5 +1,6 @@
 // Extracted from ./RetailVariantReports.tsx
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { retailText } from "@/i18n/catalog/retail";
 
 export interface StockRow {
   variantId: number;
@@ -72,9 +73,34 @@ export function FilterSelect({
 }
 
 export const STATUS_OPTIONS = [
-  { value: "all", label: "All stock" },
-  { value: "in", label: "In stock" },
-  { value: "low", label: "Low stock" },
-  { value: "out", label: "Out of stock" },
-  { value: "slow", label: "Slow-moving" },
+  {
+    value: "all",
+    get label() {
+      return retailText("retail.allStock");
+    },
+  },
+  {
+    value: "in",
+    get label() {
+      return retailText("retail.inStock");
+    },
+  },
+  {
+    value: "low",
+    get label() {
+      return retailText("retail.lowStock");
+    },
+  },
+  {
+    value: "out",
+    get label() {
+      return retailText("retail.outOfStock");
+    },
+  },
+  {
+    value: "slow",
+    get label() {
+      return retailText("retail.slowMoving");
+    },
+  },
 ];

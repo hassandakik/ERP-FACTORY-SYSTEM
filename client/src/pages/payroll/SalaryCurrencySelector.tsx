@@ -61,7 +61,9 @@ export function SalaryCurrencySelector({
       </Select>
       <p className="text-xs text-muted-foreground">
         {lockedRate
-          ? "1 USD = " + lockedRate + " ZMW" + (preview ? " · Equivalent: " + preview : "")
+          ? preview
+            ? t("payroll.fxEquivalent", { rate: String(lockedRate), amount: preview })
+            : t("payroll.fxRate", { rate: String(lockedRate) })
           : t("payroll.setApprovedExchange")}
         {currency === "ZMW" && ` ${t("payroll.kwachaSalaryStays")}`}
       </p>

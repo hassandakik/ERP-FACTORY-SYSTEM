@@ -88,7 +88,7 @@ export default function Chat() {
               ))}
             </div>
           ) : usersError && chatUsers.length === 0 ? (
-            <ErrorState onAction={() => void refetchUsers()} actionLabel="Try again" className="m-3" />
+            <ErrorState onAction={() => void refetchUsers()} actionLabel={t("chat.tryAgain")} className="m-3" />
           ) : conversationUsers.length === 0 ? (
             <EmptyState title={t("chat.noConversationsYet")} description={t("chat.clickStartOne")} className="m-3" />
           ) : (

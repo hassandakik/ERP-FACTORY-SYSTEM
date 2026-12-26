@@ -1,5 +1,6 @@
 import type { RetailLabelRequestItem } from "./retailLabels";
 import type { RetailSupplierImportRow } from "./retailSupplierImportDraft";
+import { retailText } from "@/i18n/catalog/retail";
 
 /** Received quantities from the committed supplier receipt, NOT current inventory. */
 export interface RetailSupplierReceiptLine {
@@ -20,21 +21,25 @@ export interface RetailSupplierReceiptLabelItem extends RetailLabelRequestItem {
  */
 export function buildRetailSupplierReceiptLabelItems(
   confirmed: RetailSupplierReceiptLine[],
-  excelRows: Pick<RetailSupplierImportRow, "rowNumber" | "name" | "brand" | "color" | "size">[],
+  excelRows: Pick<RetailSupplierImportRow, "rowNumber" | "name" | "brand" | "color" | "size">[]
 ): RetailSupplierReceiptLabelItem[] {
-  const namesByRow = new Map(excelRows.map(row => [row.rowNumber, row]));
+  const namesByRow = new Map(excelRows.map((row) => [row.rowNumber, row]));
   const byVariant = new Map<number, RetailSupplierReceiptLabelItem>();
   for (const line of confirmed) {
-    if (!Number.isSafeInteger(line.variantId) || line.variantId <= 0 ||
-        !Number.isSafeInteger(line.quantity) || line.quantity <= 0 ||
-        !line.barcode?.trim()) {
-      throw new Error("A saved supplier receipt has invalid barcode label data");
+    if (
+      !Number.isSafeInteger(line.variantId) ||
+      line.variantId <= 0 ||
+      !Number.isSafeInteger(line.quantity) ||
+      line.quantity <= 0 ||
+      !line.barcode?.trim()
+    ) {
+      throw new Error(retailText("retail.aSavedSupplierReceipt"));
     }
     const old = byVariant.get(line.variantId);
     if (old) {
-      if (old.barcode !== line.barcode) throw new Error("Receipt rows disagree about the same variant barcode");
+      if (old.barcode !== line.barcode) throw new Error(retailText("retail.receiptRowsDisagreeAbout"));
       const sum = old.receivedQuantity + line.quantity;
-      if (!Number.isSafeInteger(sum)) throw new Error("Received label count exceeds supported range");
+      if (!Number.isSafeInteger(sum)) throw new Error(retailText("retail.receivedLabelCountExceeds"));
       old.receivedQuantity = sum;
       continue;
     }
@@ -66,15 +71,17 @@ export function planRetailReceiptLabelJob(
   items: ReadonlyArray<Pick<RetailLabelRequestItem, "variantId">>,
   remaining: Readonly<Record<number, number>>,
   selected: ReadonlySet<number>,
-  limit = RETAIL_RECEIPT_LABEL_JOB_LIMIT,
+  limit = RETAIL_RECEIPT_LABEL_JOB_LIMIT
 ): RetailReceiptPrintLine[] {
-  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500) throw new Error("Invalid label print job limit");
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500)
+    throw new Error(retailText("retail.invalidLabelPrintJob"));
   const output: RetailReceiptPrintLine[] = [];
   let capacity = limit;
   for (const item of items) {
     if (!selected.has(item.variantId) || capacity === 0) continue;
     const pending = remaining[item.variantId] ?? 0;
-    if (!Number.isSafeInteger(pending) || pending < 0) throw new Error("Invalid pending receipt labels");
+    if (!Number.isSafeInteger(pending) || pending < 0)
+      throw new Error(retailText("retail.invalidPendingReceiptLabels"));
     const copies = Math.min(pending, capacity);
     if (copies > 0) {
       output.push({ variantId: item.variantId, copies });

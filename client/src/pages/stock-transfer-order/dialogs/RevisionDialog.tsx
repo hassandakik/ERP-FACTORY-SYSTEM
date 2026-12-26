@@ -9,10 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { GitBranch } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
-import { formatNumber } from "@/lib/formatNumber";
+import { type RevisionChange, RevisionChangeRows } from "@/components/stock-transfer/RevisionChangeRows";
 import type { StockTransferRevision } from "../../stocktransferorder/types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 export function RevisionDialog({
   computeRevisionItems,
@@ -41,63 +43,40 @@ export function RevisionDialog({
   setRevisionDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setRevisionNote: React.Dispatch<React.SetStateAction<string>>;
 }) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   return (
     <Dialog open={revisionDialogOpen} onOpenChange={setRevisionDialogOpen}>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <GitBranch className="h-4 w-4" />
-            Save as Revision
+            {t("stock-transfer-order.saveAsRevision")}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            This will update the order <strong>and</strong> record the changes as{" "}
-            <strong>Rev {revisions.length + 1}</strong>.
+            {tNode("stock-transfer-order.thisWillUpdateThe", {
+              strong: <strong>{t("stock-transfer-order.and")}</strong>,
+              strong2: <strong>{tNode("stock-transfer-order.rev2", { value: revisions.length + 1 })}</strong>,
+            })}
           </p>
           {(() => {
             const items = computeRevisionItems();
             return items.length === 0 ? (
               <p className="text-sm text-warning-soft-foreground bg-warning-soft rounded-md px-3 py-2">
-                No differences detected compared to the saved order.
+                {t("stock-transfer-order.noDifferencesDetectedCompared")}
               </p>
             ) : (
               <div className="border rounded-md overflow-hidden text-sm">
-                <MobileCardsTable className="w-full">
-                  <thead className="bg-muted/50">
-                    <tr>
-                      <th className="text-start p-2 font-medium">Item</th>
-                      <th className="text-end p-2 font-medium">Was</th>
-                      <th className="text-end p-2 font-medium">Change</th>
-                      <th className="text-end p-2 font-medium">Now</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item, idx) => (
-                      <tr key={idx} className="border-t">
-                        <td className="p-2 font-medium truncate max-w-[120px]">{item.stockItemName}</td>
-                        <td className="p-2 text-end font-mono text-muted-foreground">
-                          {formatNumber(item.originalQuantity, 0)}
-                        </td>
-                        <td
-                          className={`p-2 text-end font-mono font-semibold ${item.delta > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
-                        >
-                          {item.delta > 0 ? "+" : ""}
-                          {formatNumber(item.delta, 0)}
-                        </td>
-                        <td className="p-2 text-end font-mono">{formatNumber(item.newQuantity, 0)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </MobileCardsTable>
+                <RevisionChangesTable items={items} />
               </div>
             );
           })()}
           <div className="space-y-1.5">
-            <Label htmlFor="revision-note">Note (optional)</Label>
+            <Label htmlFor="revision-note">{t("stock-transfer-order.noteOptional")}</Label>
             <Textarea
               id="revision-note"
-              placeholder="Why was this revised? e.g. Shop sold 10 bales of fabric"
+              placeholder={t("stock-transfer-order.whyWasThisRevised")}
               value={revisionNote}
               onChange={(e) => setRevisionNote(e.target.value)}
               rows={2}
@@ -107,17 +86,34 @@ export function RevisionDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setRevisionDialogOpen(false)} disabled={isSavingRevision}>
-            Cancel
+            {t("stock-transfer-order.cancel")}
           </Button>
           <Button
             onClick={voidAsync(confirmSaveAsRevision)}
             disabled={isSavingRevision || computeRevisionItems().length === 0}
             data-testid="button-confirm-revision"
           >
-            {isSavingRevision ? "Saving..." : "Save Revision"}
+            {isSavingRevision ? t("stock-transfer-order.saving") : t("stock-transfer-order.saveRevision")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RevisionChangesTable({ items }: { items: RevisionChange[] }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
+  return (
+    <MobileCardsTable className="w-full">
+      <thead className="bg-muted/50">
+        <tr>
+          <th className="text-start p-2 font-medium">{t("stock-transfer-order.item")}</th>
+          <th className="text-end p-2 font-medium">{t("stock-transfer-order.was")}</th>
+          <th className="text-end p-2 font-medium">{t("stock-transfer-order.change")}</th>
+          <th className="text-end p-2 font-medium">{t("stock-transfer-order.now")}</th>
+        </tr>
+      </thead>
+      <RevisionChangeRows items={items} />
+    </MobileCardsTable>
   );
 }

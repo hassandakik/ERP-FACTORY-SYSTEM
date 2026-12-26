@@ -1,6 +1,8 @@
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsText, panelsCatalog } from "@/i18n/catalog/panels";
 import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 export interface UseSectionSaveOptions<T> {
@@ -47,9 +49,11 @@ export function useSectionSave<T>({
   save,
   successTitle,
   successDescription,
-  failureTitle = "Save failed",
+  failureTitle = panelsText("panels.saveFailed"),
   isEqual = jsonEqual,
 }: UseSectionSaveOptions<T>): SectionSaveState<T> {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(panelsCatalog);
   const { toast } = useToast();
   const [draft, setDraft] = useState<T>(saved);
   const [edited, setEdited] = useState(false);

@@ -180,14 +180,12 @@ function useBaleProductsModelPart3({
       const costHeaders = new Set(["productionprice", "costprice"]);
       const importedHeaders = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1 })[0] ?? [];
       if (importedHeaders.some((header) => costHeaders.has(String(header).toLowerCase().replace(/[ _]/g, "")))) {
-        throw new Error(
-          "Remove the Production Price / Cost Price column before importing. Only selling prices can be imported here."
-        );
+        throw new Error(baleproductsText("baleproducts.removeTheProductionPrice"));
       }
       const headers = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1 })[0] ?? [];
       const hasSourceColumn = headers.some((header) => String(header).trim().toLowerCase() === "source");
 
-      if (rows.length === 0) throw new Error("Excel file is empty");
+      if (rows.length === 0) throw new Error(baleproductsText("baleproducts.excelFileIsEmpty"));
 
       const preview: ImportPreviewRow[] = rows.map((row) => {
         const { source, sourceOnly, articleCode } = readItemIdentity(row, hasSourceColumn);
@@ -209,13 +207,13 @@ function useBaleProductsModelPart3({
 
       const missing = preview.filter((r) => !r.articleCode || (!r.name && !r.sourceOnly));
       if (missing.length > 0) {
-        setImportError(`${missing.length} row(s) missing required Article Code or Name`);
+        setImportError(baleproductsText("baleproducts.rowSMissingRequired", { count: String(missing.length) }));
       }
 
       setImportPreview(preview.filter((r) => r.articleCode && (r.name || (r.sourceOnly && r.source))));
       setImportDialogOpen(true);
     } catch (err) {
-      setImportError(getErrorDetails(err).message || "Failed to parse Excel file");
+      setImportError(getErrorDetails(err).message || baleproductsText("baleproducts.failedToParseExcel"));
       setImportFile(null);
       toast(errorToast(baleproductsText("baleproducts.parseError"), getErrorDetails(err).message));
     }

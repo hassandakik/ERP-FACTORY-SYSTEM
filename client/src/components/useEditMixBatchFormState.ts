@@ -16,12 +16,13 @@ import {
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { mixbatchesText } from "@/i18n/catalog/mixbatches";
 
 async function fetchMixBatchSources(batchId: number): Promise<StoredMixBatchSource[]> {
   const response = await fetch(`/api/factory/mix-batches/${batchId}/sources`, {
     credentials: "include",
   });
-  if (!response.ok) throw new Error("Unable to load mix batch sources");
+  if (!response.ok) throw new Error(mixbatchesText("mixbatches.unableToLoadMix"));
   return response.json();
 }
 
@@ -209,7 +210,7 @@ function addUpstreamSource(
     batchSourceList.push({
       type: "batch",
       sourceId: sourceId,
-      label: src.sourceBatchCode || `Batch #${sourceId}`,
+      label: src.sourceBatchCode || mixbatchesText("mixbatches.batch2", { sourceId }),
       weightKg: weight,
       costPerKg: currentCost,
       totalCost: weight * currentCost,

@@ -3,6 +3,7 @@
 import { confirmAction } from "@/components/ConfirmHost";
 import type { PosEditVoucher } from "../pos-components/posTypes";
 import type { PosSaleSession } from "./usePosSaleSession";
+import { posText } from "@/i18n/catalog/pos";
 
 type ClosedPeriodEditVoucher = PosEditVoucher & {
   closedPosPriceCorrection: NonNullable<PosEditVoucher["closedPosPriceCorrection"]>;
@@ -17,8 +18,10 @@ export function isClosedPeriodEdit(
 
 export function confirmClosedPosSaleCorrection(editVoucher: ClosedPeriodEditVoucher) {
   return confirmAction({
-    title: "Post correction in the current period",
-    description: `This sale belongs to a period locked through ${editVoucher.closedPosPriceCorrection.closedThrough}. The quantity, price, cost and payment differences will be posted on today's accounting date. The historical receipt remains unchanged. Continue?`,
+    title: posText("pos.postCorrectionInThe"),
+    description: posText("pos.thisSaleBelongsTo", {
+      closedThrough: editVoucher.closedPosPriceCorrection.closedThrough,
+    }),
   });
 }
 

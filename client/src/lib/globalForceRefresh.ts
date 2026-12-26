@@ -1,3 +1,4 @@
+import { shellText } from "@/i18n/catalog/shell";
 const SESSION_TOKEN_KEY = "erp:global-force-refresh-token";
 const FORCE_REFRESH_NOTICE_ID = "erp-global-force-refresh-notice";
 export const FORCE_REFRESH_COUNTDOWN_MS = 5_000;
@@ -48,16 +49,16 @@ function showForceRefreshNotice(): (seconds: number) => void {
     "box-shadow:0 10px 32px rgba(0,0,0,.32);font:600 16px/1.5 system-ui,sans-serif;";
 
   const title = document.createElement("div");
-  title.textContent = "System refresh in 5 seconds";
+  title.textContent = shellText("shell.systemRefreshIn", { count: 5 });
   const detail = document.createElement("div");
-  detail.textContent = "The system will refresh automatically. Please save your work.";
+  detail.textContent = shellText("shell.systemRefreshSaveWork");
   detail.style.cssText = "font-size:13px;font-weight:400;opacity:.9;margin-top:4px;";
   notice.append(title, detail);
   document.body.appendChild(notice);
 
   return (seconds: number) => {
     title.textContent =
-      seconds > 0 ? `System refresh in ${seconds} second${seconds === 1 ? "" : "s"}` : "Refreshing system…";
+      seconds > 0 ? shellText("shell.systemRefreshIn", { count: seconds }) : shellText("shell.refreshingSystem");
   };
 }
 

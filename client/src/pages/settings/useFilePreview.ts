@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getPreviewType } from "./FileStorageSections";
 import type { PreviewState, StoredFile } from "./FileStorageTabTypes";
+import { settingsExportsText } from "@/i18n/catalog/settings-exports";
 
 /** In-page preview of a stored file (PDF/image blob, CSV/Excel rows, text). Owns the blob URL lifetime. */
 export function useFilePreview() {
@@ -19,7 +20,7 @@ export function useFilePreview() {
     show({ file, type, loading: true });
     try {
       const res = await fetch(`/api/files/${file.id}/preview`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) throw new Error(settingsExportsText("settings-exports.failed"));
 
       if (type === "pdf" || type === "image") {
         const blob = await res.blob();

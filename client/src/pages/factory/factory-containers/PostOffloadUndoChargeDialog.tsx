@@ -1,27 +1,28 @@
 // Extracted from ./PostOffloadDialog.tsx
-import { AlertTriangle } from "lucide-react";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { numberText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { AlertTriangle } from "lucide-react";
 import type { ContainerWithSupplier } from "@/pages/factory/factory-containers/otwHelpers";
 import type { HistoryRow } from "@/pages/factory/factory-containers/postoffloaddialog/types";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
 import type { usePostOffloadDialogState } from "./usePostOffloadDialogState";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
-const REVERSAL_DATE_INPUT = { type: "date", "aria-label": "Reversal date", className: "w-48" } as const;
+/** A legacy charge has no stored supplier rate, so the person undoing it must give one. */
+const undoChargeSchema = (isLegacy: boolean) =>
+  z.object({ legacyRate: numberText({ optional: !isLegacy }), undoDate: z.string() });
 
 export function PostOffloadUndoChargeDialog({
   container,
   handleClose,
   undoCharge,
   isLegacy,
-  undoLegacyRate,
-  setUndoLegacyRate,
   undoDate,
-  setUndoDate,
   setUndoCharge,
   handleConfirmUndo,
   undoMutation,
@@ -31,91 +32,86 @@ export function PostOffloadUndoChargeDialog({
   handleClose: () => void;
   undoCharge: HistoryRow;
   isLegacy: boolean;
-  undoLegacyRate: string;
-  setUndoLegacyRate: Dispatch<SetStateAction<string>>;
+  /** The reversal date the form starts with. */
   undoDate: string;
-  setUndoDate: Dispatch<SetStateAction<string>>;
   setUndoCharge: Dispatch<SetStateAction<HistoryRow | null>>;
-  handleConfirmUndo: () => void;
+  handleConfirmUndo: ReturnType<typeof usePostOffloadDialogState>["handleConfirmUndo"];
   undoMutation: ReturnType<typeof usePostOffloadDialogState>["undoMutation"];
   AdminDialog: ReactNode;
 }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  const form = useFormDialogForm(undoChargeSchema(isLegacy), { legacyRate: "", undoDate });
   return (
     <>
-      <Dialog
+      <FormDialog
         open={!!container}
-        onOpenChange={(v) => {
-          if (!v) handleClose();
+        onOpenChange={(open) => {
+          if (!open) handleClose();
         }}
+        form={form}
+        title={
+          <span className="flex items-center gap-2 text-destructive-soft-foreground">
+            <AlertTriangle className="h-5 w-5" /> {t("factory-containers.undoPostOffloadCharge")}
+          </span>
+        }
+        resetValues={{ legacyRate: "", undoDate }}
+        onSubmit={handleConfirmUndo}
+        pending={undoMutation.isPending}
+        submitLabel={t("factory-containers.confirmUndo")}
+        pendingLabel={t("factory-containers.undoing")}
+        submitVariant="destructive"
+        otherErrors="caller"
+        contentClassName="max-w-lg"
+        bodyClassName="text-sm"
+        hideCancel
+        extraActions={
+          <Button type="button" variant="outline" onClick={() => setUndoCharge(null)}>
+            {t("factory-containers.cancel")}
+          </Button>
+        }
       >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive-soft-foreground">
-              <AlertTriangle className="h-5 w-5" /> Undo Post-Offload Charge
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2 text-sm">
-            <p>This will reverse the following charge and all its downstream effects:</p>
-            <div className="rounded-md border px-3 py-2 space-y-1">
-              <p>
-                <strong>{undoCharge.description}</strong>
-              </p>
-              <p className="text-muted-foreground">
-                {undoCharge.currencyCode} {parseFloat(undoCharge.amount).toFixed(2)}
-                {undoCharge.fxRateToUsd && undoCharge.currencyCode !== "USD"
-                  ? ` × ${parseFloat(undoCharge.fxRateToUsd).toFixed(6)}`
-                  : ""}
-              </p>
-            </div>
-            <ul className="text-sm text-muted-foreground list-disc ps-4 space-y-0.5">
-              <li>Container landed cost reverted</li>
-              <li>Raw-stock cost per kg reverted</li>
-              <li>Supplier locked rate reverted</li>
-              <li>All linked mix-batch and bale costs reverted</li>
-              <li>Linked voucher soft-deleted</li>
-              <li>Reversing daybook entry created</li>
-            </ul>
-            {isLegacy && (
-              <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 space-y-2">
-                <p className="text-warning-soft-foreground font-medium flex items-center gap-1.5">
-                  <AlertTriangle className="h-4 w-4" /> Legacy charge — original supplier rate required
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Enter the supplier locked rate that was in effect immediately before this charge was applied.
-                </p>
-                <NumericInput
-                  step="0.000001"
-                  value={undoLegacyRate}
-                  onChange={(e) => setUndoLegacyRate(e.target.value)}
-                  placeholder="e.g. 0.607861"
-                />
-              </div>
-            )}
-            <div className="space-y-1">
-              <label className="text-sm font-medium">Reversal date</label>
-              <Input {...REVERSAL_DATE_INPUT} value={undoDate} onChange={(e) => setUndoDate(e.target.value)} />
-            </div>
+        <p>{t("factory-containers.thisWillReverseThe")}</p>
+        <div className="rounded-md border px-3 py-2 space-y-1">
+          <p>
+            <strong>{undoCharge.description}</strong>
+          </p>
+          <p className="text-muted-foreground">
+            {undoCharge.currencyCode} {parseFloat(undoCharge.amount).toFixed(2)}
+            {undoCharge.fxRateToUsd && undoCharge.currencyCode !== "USD"
+              ? ` × ${parseFloat(undoCharge.fxRateToUsd).toFixed(6)}`
+              : ""}
+          </p>
+        </div>
+        <ul className="text-sm text-muted-foreground list-disc ps-4 space-y-0.5">
+          <li>{t("factory-containers.containerLandedCostReverted")}</li>
+          <li>{t("factory-containers.rawStockCostPer")}</li>
+          <li>{t("factory-containers.supplierLockedRateReverted")}</li>
+          <li>{t("factory-containers.allLinkedMixBatch")}</li>
+          <li>{t("factory-containers.linkedVoucherSoftDeleted")}</li>
+          <li>{t("factory-containers.reversingDaybookEntryCreated")}</li>
+        </ul>
+        {isLegacy && (
+          <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 space-y-2">
+            <p className="text-warning-soft-foreground font-medium flex items-center gap-1.5">
+              <AlertTriangle className="h-4 w-4" /> {t("factory-containers.legacyChargeOriginalSupplier")}
+            </p>
+            <FormNumberField
+              control={form.control}
+              name="legacyRate"
+              label={t("factory-containers.supplierRateBeforeThis")}
+              required
+              description={t("factory-containers.enterTheSupplierLocked")}
+              inputProps={{ step: "0.000001", placeholder: "e.g. 0.607861" }}
+            />
           </div>
-          <DialogFooter className="gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setUndoCharge(null);
-                setUndoLegacyRate("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleConfirmUndo}
-              disabled={undoMutation.isPending || (isLegacy && !undoLegacyRate)}
-            >
-              {undoMutation.isPending ? "Undoing..." : "Confirm Undo"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        )}
+        <FormTextField
+          control={form.control}
+          name="undoDate"
+          label={t("factory-containers.reversalDate")}
+          inputProps={{ type: "date", className: "w-48" }}
+        />
+      </FormDialog>
       {AdminDialog}
     </>
   );

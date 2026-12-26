@@ -5,6 +5,8 @@ import { Upload } from "lucide-react";
 import type { RefObject } from "react";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function LabelBannersAddColorFileField({
   addFileInputRef,
@@ -15,13 +17,14 @@ export function LabelBannersAddColorFileField({
   setAddFile: Dispatch<SetStateAction<File | null>>;
   addFile: File | null;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="space-y-1">
       <Label className="text-xs">
-        Banner Image <span className="text-muted-foreground">(optional)</span>
+        {t("factory-stock.bannerImage")} <span className="text-muted-foreground">{t("factory-stock.optional")}</span>
       </Label>
       <input
-        aria-label="Banner Image"
+        aria-label={t("factory-stock.bannerImage")}
         ref={addFileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
@@ -36,7 +39,7 @@ export function LabelBannersAddColorFileField({
         data-testid="button-add-color-choose-file"
       >
         <Upload className="h-3.5 w-3.5 me-1.5" />
-        {addFile ? addFile.name : "Choose image"}
+        {addFile ? addFile.name : t("factory-stock.chooseImage")}
       </Button>
       {addFile && (
         <button
@@ -47,7 +50,7 @@ export function LabelBannersAddColorFileField({
             if (addFileInputRef.current) addFileInputRef.current.value = "";
           }}
         >
-          Clear
+          {t("factory-stock.clear")}
         </button>
       )}
     </div>

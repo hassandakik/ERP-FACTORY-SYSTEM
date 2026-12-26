@@ -6,6 +6,8 @@ import { useLocation } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { cn } from "@/lib/utils";
 import { voucherStickyActionsProps } from "./voucherStickyScrollContainer";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export interface VoucherPhoneActionBarProps {
   /** Totals line (for example "Dr $120 · Cr $120" or "3 items · 40 qty"). */
@@ -46,6 +48,7 @@ export function VoucherPhoneActionBar({
   extra,
   "data-testid": testId = "voucher-phone-action-bar",
 }: VoucherPhoneActionBarProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const isPhone = useErpPhoneLayout();
   if (!isPhone) return null;
 
@@ -86,7 +89,7 @@ export function VoucherPhoneActionBar({
             onClick={onCancel}
             data-testid={`${testId}-cancel`}
           >
-            Cancel
+            {t("vouchers.cancel")}
           </Button>
         )}
         <Button

@@ -12,6 +12,8 @@ import { CalendarDays, CheckCircle, XCircle, Save, Users, Clock, User } from "lu
 import { SummaryCard, useFactoryEmployeeAttendanceTabState } from "./useFactoryEmployeeAttendanceTabState";
 import { PerEmployeeView } from "./PerEmployeeView";
 import { FactoryEmployeeAttendanceTabCard } from "./FactoryEmployeeAttendanceTabCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 const modeButtonClass = (active: boolean) =>
   active
@@ -19,6 +21,7 @@ const modeButtonClass = (active: boolean) =>
     : "rounded-lg border-transparent text-muted-foreground hover:bg-muted";
 
 export default function FactoryEmployeeAttendanceTab() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const {
     data,
     refetch,
@@ -60,7 +63,7 @@ export default function FactoryEmployeeAttendanceTab() {
           data-testid="button-mode-daily"
         >
           <CalendarDays className="h-4 w-4 me-2" />
-          Daily View
+          {t("factory-payroll.dailyView")}
         </Button>
         <Button
           variant={mode === "perEmployee" ? "default" : "outline"}
@@ -69,7 +72,7 @@ export default function FactoryEmployeeAttendanceTab() {
           data-testid="button-mode-per-employee"
         >
           <User className="h-4 w-4 me-2" />
-          Per Employee
+          {t("factory-payroll.perEmployee")}
         </Button>
       </div>
 
@@ -82,7 +85,7 @@ export default function FactoryEmployeeAttendanceTab() {
               <div className="flex flex-wrap items-end gap-3 sm:gap-4">
                 <div className="flex flex-col gap-1">
                   <Label className="text-xs text-muted-foreground" htmlFor="input-attendance-date">
-                    Attendance Date
+                    {t("factory-payroll.attendanceDate")}
                   </Label>
                   <Input
                     id="input-attendance-date"
@@ -110,7 +113,7 @@ export default function FactoryEmployeeAttendanceTab() {
                       data-testid="button-save-attendance"
                     >
                       <Save className="h-4 w-4 me-1" />
-                      {saveMutation.isPending ? "Saving…" : "Save Attendance"}
+                      {saveMutation.isPending ? t("factory-payroll.saving2") : t("factory-payroll.saveAttendance")}
                     </Button>
                   )}
                 </div>
@@ -121,23 +124,17 @@ export default function FactoryEmployeeAttendanceTab() {
           {emps.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               <TotalEmployeesCard counts={counts} />
-              <SummaryCard
-                icon={<CheckCircle className="h-5 w-5" />}
-                label="Present"
-                value={counts.present}
-                color="text-success-soft-foreground"
-                testId="stat-present"
-              />
+              <PresentSection counts={counts} />
               <SummaryCard
                 icon={<XCircle className="h-5 w-5" />}
-                label="Absent"
+                label={t("factory-payroll.absent")}
                 value={counts.absent}
                 color="text-destructive-soft-foreground"
                 testId="stat-absent"
               />
               <SummaryCard
                 icon={<Clock className="h-5 w-5" />}
-                label="Other"
+                label={t("factory-payroll.other")}
                 value={counts.other}
                 color="text-warning-soft-foreground"
                 testId="stat-other"
@@ -160,7 +157,7 @@ export default function FactoryEmployeeAttendanceTab() {
         </>
       )}
       {selectedDate < attendanceToday() && !canEditPastWithoutPassword && (
-        <Badge variant="secondary">Earlier date — Admin approval required to save</Badge>
+        <Badge variant="secondary">{t("factory-payroll.earlierDateAdminApproval")}</Badge>
       )}
       <AttendanceAdminApprovalDialog
         open={approvalOpen}
@@ -186,11 +183,25 @@ export default function FactoryEmployeeAttendanceTab() {
   );
 }
 
+function PresentSection({ counts }: { counts: ReturnType<typeof useFactoryEmployeeAttendanceTabState>["counts"] }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <SummaryCard
+      icon={<CheckCircle className="h-5 w-5" />}
+      label={t("factory-payroll.present")}
+      value={counts.present}
+      color="text-success-soft-foreground"
+      testId="stat-present"
+    />
+  );
+}
+
 function TotalEmployeesCard({ counts }: Pick<ReturnType<typeof useFactoryEmployeeAttendanceTabState>, "counts">) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <SummaryCard
       icon={<Users className="h-5 w-5" />}
-      label="Total"
+      label={t("factory-payroll.total")}
       value={counts.total}
       color="text-blue-800 dark:text-blue-100"
       testId="stat-total"

@@ -1,4 +1,5 @@
 // Extracted from ./SupplierProfitCheckSetup.tsx to keep that module under the source-size cap.
+import type { Dispatch, SetStateAction } from "react";
 import {
   AlertTriangle,
   CheckCircle,
@@ -107,14 +108,48 @@ function LoadingContainersSection() {
   );
 }
 
+/** One charge with its amount. */
+function LandingChargeField({
+  input,
+}: {
+  input: { label: string; value: string; set: Dispatch<SetStateAction<string>>; id: string };
+}) {
+  return (
+    <div className="space-y-1 w-32">
+      <label className="text-[11px] text-muted-foreground font-medium">{input.label}</label>
+      <div className="relative">
+        <span className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">$</span>
+        <NumericInput
+          min="0"
+          placeholder="0"
+          value={input.value}
+          onChange={(event) => input.set(event.target.value)}
+          className="h-8 ps-6 text-end font-mono"
+          data-testid={input.id}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function LandingCharges({ model }: { model: ProfitModel }) {
   const { t } = useModuleTranslation(supplierprofitcheckCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   const inputs = [
-    { label: "Freight", value: model.freight, set: model.setFreight, id: "input-freight" },
-    { label: "Duties", value: model.duties, set: model.setDuties, id: "input-duties" },
-    { label: "Transportation", value: model.otherCharges, set: model.setOtherCharges, id: "input-other-charges" },
-    { label: "Surcharge", value: model.surcharge, set: model.setSurcharge, id: "input-surcharge" },
+    { label: t("supplierprofitcheck.freight"), value: model.freight, set: model.setFreight, id: "input-freight" },
+    { label: t("supplierprofitcheck.duties"), value: model.duties, set: model.setDuties, id: "input-duties" },
+    {
+      label: t("supplierprofitcheck.transportation"),
+      value: model.otherCharges,
+      set: model.setOtherCharges,
+      id: "input-other-charges",
+    },
+    {
+      label: t("supplierprofitcheck.surcharge"),
+      value: model.surcharge,
+      set: model.setSurcharge,
+      id: "input-surcharge",
+    },
   ];
   return (
     <div className="rounded-xl border bg-muted/40 p-4">
@@ -122,34 +157,19 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
         <LandingChargesSection />
         <div className="flex flex-wrap gap-3 flex-1">
           {inputs.map((input) => (
-            <div key={input.id} className="space-y-1 w-32">
-              <label className="text-[11px] text-muted-foreground font-medium">{input.label}</label>
-              <div className="relative">
-                <span className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">
-                  $
-                </span>
-                <NumericInput
-                  min="0"
-                  placeholder="0"
-                  value={input.value}
-                  onChange={(event) => input.set(event.target.value)}
-                  className="h-8 ps-6 text-end font-mono"
-                  data-testid={input.id}
-                />
-              </div>
-            </div>
+            <LandingChargeField key={input.id} input={input} />
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {[
             {
-              label: "Total Extra",
+              label: t("supplierprofitcheck.totalExtra"),
               value: formatDisplayUsd(model.totalExtraCharges, 2),
               highlight: false,
             },
-            { label: "Total Bales", value: model.totalBales.toLocaleString(), highlight: false },
+            { label: t("supplierprofitcheck.totalBales"), value: model.totalBales.toLocaleString(), highlight: false },
             {
-              label: "Extra / Bale",
+              label: t("supplierprofitcheck.extraBale"),
               value: formatDisplayUsd(model.extraCostPerBale, 2),
               highlight: true,
             },
@@ -205,7 +225,7 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
         tone="info"
         title={t("supplierprofitcheck.itemsLabel")}
         value={String(summary.selectedCount)}
-        hint={`of ${summary.totalItems}`}
+        hint={t("supplierprofitcheck.of", { totalItems: String(summary.totalItems) })}
       />
       <StatCard
         compact

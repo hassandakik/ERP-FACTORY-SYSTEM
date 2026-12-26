@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Plus, MinusCircle, Layers } from "lucide-react";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { type RawStockRow } from "./RawStockTableHeader";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function RawStockDesktopRowActions({
   recordChanges,
@@ -18,6 +20,7 @@ export function RawStockDesktopRowActions({
   onDeduct: (row: RawStockRow) => void;
   onAddToBatch: (row: RawStockRow) => void;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <TableCell className="py-3 text-end pe-4">
       {recordChanges.allowed && (
@@ -27,7 +30,7 @@ export function RawStockDesktopRowActions({
             variant="ghost"
             className="h-8 w-8 text-primary hover:bg-primary/10"
             onClick={() => onAdjust(row)}
-            title="Adjust stock cost/qty"
+            title={t("factory-raw.adjustStockCostQty")}
             data-testid={`button-adjust-${row.supplierId}`}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -37,7 +40,7 @@ export function RawStockDesktopRowActions({
             variant="ghost"
             className="h-8 w-8 text-destructive hover:bg-destructive/10"
             onClick={() => onDeduct(row)}
-            title="Deduct damaged/wasted stock"
+            title={t("factory-raw.deductDamagedWastedStock")}
             data-testid={`button-deduct-${row.supplierId}`}
           >
             <MinusCircle className="h-3.5 w-3.5" />
@@ -47,7 +50,7 @@ export function RawStockDesktopRowActions({
             variant="ghost"
             className="h-8 w-8 text-success-soft-foreground hover:bg-success-soft"
             onClick={() => onAddToBatch(row)}
-            title="Add to mix batch"
+            title={t("factory-raw.addToMixBatch")}
             data-testid={`button-batch-${row.supplierId}`}
           >
             <Layers className="h-3.5 w-3.5" />

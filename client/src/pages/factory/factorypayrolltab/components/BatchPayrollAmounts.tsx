@@ -1,6 +1,8 @@
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { TableCell } from "@/components/ui/table";
 import type { PayrollRecord } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 function days(value: PayrollRecord["presentDays"]) {
   if (value == null) return "—";
@@ -16,6 +18,7 @@ export function BatchPayrollAmounts({
   pendingBonus: number;
   setBonusPayrollId: (id: number) => void;
 }) {
+  const { tNode } = useModuleTranslation(factoryPayrollCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <>
@@ -35,7 +38,7 @@ export function BatchPayrollAmounts({
             onClick={() => setBonusPayrollId(payroll.id)}
             data-testid={`button-pending-production-bonus-${payroll.id}`}
           >
-            +{formatDisplayUsd(pendingBonus, 2)} pending
+            {tNode("factory-payroll.pending", { pendingBonus: formatDisplayUsd(pendingBonus, 2) })}
           </button>
         )}
       </TableCell>

@@ -4,6 +4,7 @@ import { downloadBlob } from "./downloadBlob";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "./companyCacheScope";
 import { utils as sheetUtils } from "./excelHelperPlainCellValue";
 import { prepareNoCostContainerItemsSheet } from "./prepareNoCostContainerItemsSheet";
+import { panelsText } from "@/i18n/catalog/panels";
 export type { ExcelRange } from "./excelHelperPlainCellValue";
 
 function binaryStringToArrayBuffer(s: string): ArrayBuffer {
@@ -97,7 +98,7 @@ async function loadSpreadsheet(workbook: ExcelJS.Workbook, bytes: Uint8Array): P
   const parsed = Papa.parse<string[]>(text, { skipEmptyLines: "greedy" });
 
   if (parsed.errors.length > 0) {
-    throw new Error(`Could not parse CSV: ${parsed.errors[0].message}`);
+    throw new Error(panelsText("panels.couldNotParseCsv", { message: parsed.errors[0].message }));
   }
   if (parsed.data.length === 0) {
     throw new Error("CSV file is empty");

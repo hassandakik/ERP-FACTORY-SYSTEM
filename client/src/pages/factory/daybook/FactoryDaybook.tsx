@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 import { DaybookLinkedVoucherPreview } from "@/pages/daybook/DaybookVoucherPreview";
 /**
  * Factory Daybook page shell, on the shared Daybook frame (header, export menu,
@@ -21,11 +22,16 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "../FactoryHubAccessState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog, factoryBooksText } from "@/i18n/catalog/factory-books";
 
-const DAYBOOK_HEADING = {
-  title: "Factory Daybook",
-  subtitle: "All factory transactions in one view",
-};
+const DAYBOOK_HEADING = labelSet(
+  {
+    title: "factory-books.factoryDaybook",
+    subtitle: "factory-books.allFactoryTransactionsIn",
+  },
+  factoryBooksText
+);
 
 export default function FactoryDaybook() {
   const { selectedCompany } = useCompany();
@@ -63,6 +69,7 @@ export default function FactoryDaybook() {
 }
 
 function FactoryDaybookTabs({ visibleTabs }: { visibleTabs: readonly DaybookTab[] }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const [activeTab, setActiveTab] = useDaybookTab(visibleTabs);
   const effectiveTab = visibleTabs.includes(activeTab) ? activeTab : visibleTabs[0];
   if (!visibleTabs.includes("transactions")) {
@@ -74,7 +81,7 @@ function FactoryDaybookTabs({ visibleTabs }: { visibleTabs: readonly DaybookTab[
             value={effectiveTab}
             onValueChange={setActiveTab}
             tabs={visibleTabs}
-            label="Factory daybook sections"
+            label={t("factory-books.factoryDaybookSections")}
           >
             {null}
           </DaybookTabs>
@@ -96,6 +103,7 @@ function AuthorizedDaybook({
   setTab: (tab: DaybookTab) => void;
   tabs: readonly DaybookTab[];
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const transactionsActive = activeTab === "transactions";
   const model = useFactoryDaybookModel(transactionsActive);
   return (
@@ -107,13 +115,28 @@ function AuthorizedDaybook({
         exportOptions={
           model.showAmounts
             ? [
-                { id: "daybook-summary", label: "Summary", kind: "excel", onSelect: model.handleExportToExcel },
-                { id: "daybook-detail", label: "Detailed", kind: "excel", onSelect: model.handleExportDetailedToExcel },
+                {
+                  id: "daybook-summary",
+                  label: t("factory-books.summary"),
+                  kind: "excel",
+                  onSelect: model.handleExportToExcel,
+                },
+                {
+                  id: "daybook-detail",
+                  label: t("factory-books.detailed"),
+                  kind: "excel",
+                  onSelect: model.handleExportDetailedToExcel,
+                },
               ]
             : undefined
         }
       />
-      <DaybookTabs value={activeTab} onValueChange={setTab} tabs={tabs} label="Factory daybook sections">
+      <DaybookTabs
+        value={activeTab}
+        onValueChange={setTab}
+        tabs={tabs}
+        label={t("factory-books.factoryDaybookSections")}
+      >
         <FactoryDaybookFilters model={model} />
         <FactoryDaybookTable model={model} />
         <FactoryDaybookDialogs model={model} />

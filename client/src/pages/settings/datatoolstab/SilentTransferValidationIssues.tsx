@@ -10,18 +10,24 @@ import type { SilentTransferErrorLine, SilentTransferItem, SilentTransferStep, S
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
 
 const ERROR_COLUMNS: DataTableColumn<SilentTransferErrorLine>[] = [
   {
     id: "row",
-    header: "Row",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.row");
+    },
     headerClassName: "text-xs py-2 w-14",
     className: "text-xs py-1.5 text-muted-foreground",
     cell: (errorLine) => errorLine.rowNum,
   },
   {
     id: "barcode",
-    header: "Barcode",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.barcode");
+    },
     phone: "title",
     headerClassName: "text-xs py-2",
     className: "text-xs py-1.5 font-mono",
@@ -29,7 +35,9 @@ const ERROR_COLUMNS: DataTableColumn<SilentTransferErrorLine>[] = [
   },
   {
     id: "reason",
-    header: "Reason",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.reason");
+    },
     headerClassName: "text-xs py-2",
     className: "text-xs py-1.5 text-destructive",
     cell: (errorLine) => errorLine.reason,
@@ -39,7 +47,9 @@ const ERROR_COLUMNS: DataTableColumn<SilentTransferErrorLine>[] = [
 const WARN_COLUMNS: DataTableColumn<SilentTransferWarnItem>[] = [
   {
     id: "item",
-    header: "Item",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.item");
+    },
     phone: "title",
     headerClassName: "text-xs py-2",
     className: "py-1.5",
@@ -52,7 +62,9 @@ const WARN_COLUMNS: DataTableColumn<SilentTransferWarnItem>[] = [
   },
   {
     id: "qty",
-    header: "Qty",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.qty3");
+    },
     numeric: true,
     headerClassName: "text-xs py-2",
     className: "text-xs py-1.5",
@@ -60,7 +72,9 @@ const WARN_COLUMNS: DataTableColumn<SilentTransferWarnItem>[] = [
   },
   {
     id: "available",
-    header: "Available",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.available");
+    },
     numeric: true,
     headerClassName: "text-xs py-2",
     className: "text-xs py-1.5 text-destructive font-medium",
@@ -68,7 +82,9 @@ const WARN_COLUMNS: DataTableColumn<SilentTransferWarnItem>[] = [
   },
   {
     id: "issue",
-    header: "Issue",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.issue");
+    },
     headerClassName: "text-xs py-2",
     className: "text-xs py-1.5 text-warning-soft-foreground",
     cell: (item) => item.warnReason,
@@ -78,7 +94,9 @@ const WARN_COLUMNS: DataTableColumn<SilentTransferWarnItem>[] = [
 const VALID_COLUMNS: DataTableColumn<SilentTransferItem>[] = [
   {
     id: "item",
-    header: "Item",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.item");
+    },
     phone: "title",
     headerClassName: "text-xs py-2",
     className: "py-1.5",
@@ -91,7 +109,9 @@ const VALID_COLUMNS: DataTableColumn<SilentTransferItem>[] = [
   },
   {
     id: "qty",
-    header: "Qty",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.qty3");
+    },
     numeric: true,
     headerClassName: "text-xs py-2",
     className: "text-xs py-1.5",
@@ -99,7 +119,9 @@ const VALID_COLUMNS: DataTableColumn<SilentTransferItem>[] = [
   },
   {
     id: "stock",
-    header: "Stock",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.stock");
+    },
     numeric: true,
     headerClassName: "text-xs py-2",
     className: "text-xs py-1.5",
@@ -107,7 +129,9 @@ const VALID_COLUMNS: DataTableColumn<SilentTransferItem>[] = [
   },
   {
     id: "after",
-    header: "After",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.after");
+    },
     numeric: true,
     headerClassName: "text-xs py-2",
     className: "text-xs py-1.5 text-success-soft-foreground font-medium",
@@ -115,13 +139,37 @@ const VALID_COLUMNS: DataTableColumn<SilentTransferItem>[] = [
   },
   {
     id: "rate",
-    header: "Rate",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.rate");
+    },
     numeric: true,
     headerClassName: "text-xs py-2",
     className: "text-xs py-1.5 text-muted-foreground",
     cell: (item) => formatNumber(item.averageRate, 2),
   },
 ];
+
+/** Lines left out of the transfer and why. */
+function TransferErrorLines({ silentErrorLines }: { silentErrorLines: SilentTransferErrorLine[] }) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
+  return (
+    <div>
+      <p className="text-xs font-semibold text-destructive mb-1">
+        {t("settings-data-tools.errorsExcludedFromTransfer")}
+      </p>
+      <div className="rounded-md border border-destructive/30 overflow-hidden">
+        <DataTable
+          wrapperClassName="rounded-none border-0"
+          emptyMessage=""
+          rows={silentErrorLines}
+          rowKey={(_line, index) => index}
+          rowProps={() => ({ className: "bg-red-50/60 dark:bg-red-950/20" })}
+          columns={ERROR_COLUMNS}
+        />
+      </div>
+    </div>
+  );
+}
 
 export function SilentTransferValidationIssues({
   silentValidItems,
@@ -152,94 +200,87 @@ export function SilentTransferValidationIssues({
   setSilentAppliedCount: Dispatch<SetStateAction<number>>;
   setSilentParseError: Dispatch<SetStateAction<string>>;
 }) {
-  const renderDataTable = () => <div className="max-h-[380px] overflow-y-auto space-y-3 pe-1">
-        {silentErrorLines.length > 0 && (
-          <div>
-            <p className="text-xs font-semibold text-destructive mb-1">Errors — excluded from transfer</p>
-            <div className="rounded-md border border-destructive/30 overflow-hidden">
-              <DataTable
-                wrapperClassName="rounded-none border-0"
-                emptyMessage=""
-                rows={silentErrorLines}
-                rowKey={(_line, index) => index}
-                rowProps={() => ({ className: "bg-red-50/60 dark:bg-red-950/20" })}
-                columns={ERROR_COLUMNS}
-              />
-            </div>
-          </div>
-        )}
+  const { t, tNode } = useModuleTranslation(settingsDataToolsCatalog);
+  const renderDataTable = () => (
+    <div className="max-h-[380px] overflow-y-auto space-y-3 pe-1">
+      {silentErrorLines.length > 0 && <TransferErrorLines silentErrorLines={silentErrorLines} />}
 
-        {silentWarnItems.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-xs font-semibold text-warning-soft-foreground">
-                Insufficient Stock — will go negative
-              </p>
-              <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={silentIncludeWarnings}
-                  onChange={(event) => setSilentIncludeWarnings(event.target.checked)}
-                  data-testid="checkbox-include-warnings"
-                  className="h-3.5 w-3.5 rounded-sm"
-                />
-                <span className="text-xs text-muted-foreground">Include anyway</span>
-              </label>
-            </div>
-            <div
-              className={`rounded-md border overflow-hidden transition-opacity ${
-                silentIncludeWarnings ? "border-warning-soft-border opacity-100" : "border-muted opacity-60"
-              }`}
-            >
-              <DataTable
-                wrapperClassName="rounded-none border-0"
-                emptyMessage=""
-                rows={silentWarnItems}
-                rowKey={(_item, index) => index}
-                rowProps={() => ({ className: silentIncludeWarnings ? "bg-yellow-50/60 dark:bg-yellow-950/20" : "" })}
-                columns={WARN_COLUMNS}
+      {silentWarnItems.length > 0 && (
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-xs font-semibold text-warning-soft-foreground">
+              {t("settings-data-tools.insufficientStockWillGo")}
+            </p>
+            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={silentIncludeWarnings}
+                onChange={(event) => setSilentIncludeWarnings(event.target.checked)}
+                data-testid="checkbox-include-warnings"
+                className="h-3.5 w-3.5 rounded-sm"
               />
-            </div>
+              <span className="text-xs text-muted-foreground">{t("settings-data-tools.includeAnyway")}</span>
+            </label>
           </div>
-        )}
-
-        {silentValidItems.length > 0 && (
-          <div>
-            <p className="text-xs font-semibold text-success-soft-foreground mb-1">Valid — ready to transfer</p>
-            <div className="rounded-md border border-success-soft-border overflow-hidden">
-              <DataTable
-                wrapperClassName="rounded-none border-0"
-                emptyMessage=""
-                rows={silentValidItems}
-                rowKey={(_item, index) => index}
-                rowProps={() => ({ className: "bg-green-50/40 dark:bg-green-950/10" })}
-                columns={VALID_COLUMNS}
-              />
-            </div>
+          <div
+            className={`rounded-md border overflow-hidden transition-opacity ${
+              silentIncludeWarnings ? "border-warning-soft-border opacity-100" : "border-muted opacity-60"
+            }`}
+          >
+            <DataTable
+              wrapperClassName="rounded-none border-0"
+              emptyMessage=""
+              rows={silentWarnItems}
+              rowKey={(_item, index) => index}
+              rowProps={() => ({ className: silentIncludeWarnings ? "bg-yellow-50/60 dark:bg-yellow-950/20" : "" })}
+              columns={WARN_COLUMNS}
+            />
           </div>
-        )}
+        </div>
+      )}
 
-        {silentValidItems.length === 0 && silentWarnItems.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-6">No transferable items found in the file.</p>
-        )}
-      </div>;
+      {silentValidItems.length > 0 && (
+        <div>
+          <p className="text-xs font-semibold text-success-soft-foreground mb-1">
+            {t("settings-data-tools.validReadyToTransfer")}
+          </p>
+          <div className="rounded-md border border-success-soft-border overflow-hidden">
+            <DataTable
+              wrapperClassName="rounded-none border-0"
+              emptyMessage=""
+              rows={silentValidItems}
+              rowKey={(_item, index) => index}
+              rowProps={() => ({ className: "bg-green-50/40 dark:bg-green-950/10" })}
+              columns={VALID_COLUMNS}
+            />
+          </div>
+        </div>
+      )}
+
+      {silentValidItems.length === 0 && silentWarnItems.length === 0 && (
+        <p className="text-sm text-muted-foreground text-center py-6">
+          {t("settings-data-tools.noTransferableItemsFound")}
+        </p>
+      )}
+    </div>
+  );
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <span className="inline-flex items-center gap-1 rounded-md bg-success-soft text-success-soft-foreground text-xs font-medium px-2 py-1">
           <CheckCircle2 className="h-3 w-3" />
-          {silentValidItems.length} valid
+          {tNode("settings-data-tools.valid", { count: silentValidItems.length })}
         </span>
         {silentWarnItems.length > 0 && (
           <span className="inline-flex items-center gap-1 rounded-md bg-warning-soft text-warning-soft-foreground text-xs font-medium px-2 py-1">
             <AlertTriangle className="h-3 w-3" />
-            {silentWarnItems.length} insufficient stock
+            {tNode("settings-data-tools.insufficientStock", { count: silentWarnItems.length })}
           </span>
         )}
         {silentErrorLines.length > 0 && (
           <span className="inline-flex items-center gap-1 rounded-md bg-destructive-soft text-destructive-soft-foreground text-xs font-medium px-2 py-1">
             <AlertTriangle className="h-3 w-3" />
-            {silentErrorLines.length} error{silentErrorLines.length !== 1 ? "s" : ""} (excluded)
+            {tNode("settings-data-tools.errorsExcluded", { count: silentErrorLines.length })}
           </span>
         )}
       </div>
@@ -247,7 +288,7 @@ export function SilentTransferValidationIssues({
 
       <DialogFooter>
         <Button variant="outline" onClick={() => setSilentStep("setup")} disabled={isSilentApplying}>
-          Back
+          {t("settings-data-tools.back")}
         </Button>
         <Button
           onClick={voidAsync(async () => {
@@ -278,12 +319,12 @@ export function SilentTransferValidationIssues({
           {isSilentApplying ? (
             <>
               <Loader2 className="h-4 w-4 me-2 animate-spin" />
-              Applying...
+              {t("settings-data-tools.applying2")}
             </>
           ) : applyItems.length === 0 ? (
-            "No items to transfer"
+            settingsDataToolsText("settings-data-tools.noItemsToTransfer")
           ) : (
-            `Apply Transfer (${applyItems.length} item${applyItems.length !== 1 ? "s" : ""})`
+            settingsDataToolsText("settings-data-tools.applyTransferItems", { count: applyItems.length })
           )}
         </Button>
       </DialogFooter>

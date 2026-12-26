@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { ErrorState } from "@/components/ui/page-state";
 import { FreshStartPoEditor } from "./FreshStartPoEditor";
@@ -9,7 +10,6 @@ import { queryClient } from "@/lib/queryClient";
 import { SpOffloadDialog } from "@/components/SpOffloadDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { exportFileName } from "@/lib/exportFile";
 import { buildSpPricedContainerWorkbook } from "./spPricedContainerWorkbook";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
@@ -23,7 +23,7 @@ import { SpContainerDetailCostSummary } from "./SpContainerDetailCostSummary";
 import { SpContainerPrepaidChargesCard } from "./SpContainerPrepaidChargesCard";
 import { SpContainerOffloadChargesTable } from "./SpContainerOffloadChargesTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
+import { containerDetailPageText, containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
 
 export function SpContainerDetailView() {
   const { t } = useModuleTranslation(containerDetailPageCatalog);
@@ -50,7 +50,7 @@ export function SpContainerDetailView() {
     return <SpContainerSkeleton />;
   }
 
-  if (loadFailed) return <ErrorState onAction={reload} actionLabel="Try again" />;
+  if (loadFailed) return <ErrorState onAction={reload} actionLabel={t("container-detail-page.tryAgain")} />;
   // The skeleton return above guarantees loading has finished here, so a
   // missing body or `{ message }` error body means the container is not an SP
   // container — fall back to the ERP detail page.
@@ -63,7 +63,10 @@ export function SpContainerDetailView() {
     return sum + parseFloat(l.qty ?? "0") * parseFloat(l.unitRateUsd ?? "0") * discountFactor;
   }, 0);
 
-  const title = spc.containerNumber || spc.invoiceNumber || "Container #" + spc.id;
+  const title =
+    spc.containerNumber ||
+    spc.invoiceNumber ||
+    containerDetailPageText("container-detail-page.containerId", { id: spc.id });
   const invoiceCharges = spContainerInvoiceChargeLines(spc);
   const chargesTotal = invoiceCharges.reduce((total, charge) => total + charge.amountUsd, 0);
   const totalQty = (spc.lines ?? []).reduce((sum, line) => sum + parseFloat(line.qty ?? "0"), 0);
@@ -180,16 +183,7 @@ export function SpContainerDetailView() {
         )}
 
         {/* Notes */}
-        {spc.notes && (
-          <Card>
-            <CardHeader className="px-4 pt-4 pb-2">
-              <CardTitle className="text-sm">{t("container-detail-page.notes")}</CardTitle>
-            </CardHeader>
-            <CardContent className="px-4 pb-4">
-              <p className="text-sm text-muted-foreground whitespace-pre-wrap">{spc.notes}</p>
-            </CardContent>
-          </Card>
-        )}
+        {spc.notes && <NotesCard spc={spc} />}
       </div>
 
       <SpOffloadDialog
@@ -212,6 +206,20 @@ export function SpContainerDetailView() {
         suppliers={suppliers}
       />
     </div>
+  );
+}
+
+function NotesCard({ spc }: { spc: SpContainerDetail }) {
+  const { t } = useModuleTranslation(containerDetailPageCatalog);
+  return (
+    <Card>
+      <CardHeader className="px-4 pt-4 pb-2">
+        <CardTitle className="text-sm">{t("container-detail-page.notes")}</CardTitle>
+      </CardHeader>
+      <CardContent className="px-4 pb-4">
+        <p className="text-sm text-muted-foreground whitespace-pre-wrap">{spc.notes}</p>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -244,8 +252,8 @@ function SpInvoiceChargeTable({
   const menus = useStockReportColumnMenus(
     invoiceCharges,
     [
-      { id: "type", label: "Misc Type", kind: "text", value: (row) => row.description },
-      { id: "amount", label: "Amount", kind: "number", value: (row) => row.amountUsd },
+      { id: "type", label: t("container-detail-page.miscType"), kind: "text", value: (row) => row.description },
+      { id: "amount", label: t("container-detail-page.amount"), kind: "number", value: (row) => row.amountUsd },
     ],
     scope,
     "sp-extra-charges"
@@ -254,33 +262,29 @@ function SpInvoiceChargeTable({
     <div className="rounded-lg border bg-card overflow-hidden">
       <div className="bg-muted/40 px-4 py-3 text-sm font-semibold">{t("container-detail-page.extraCharges")}</div>
       <StockReportColumnControls menus={menus} allSurfaces />
-      <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("container-detail-page.miscType")}</TableHead>
-            <TableHead className="text-end">{t("container-detail-page.amount")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {menus.filteredRows.map((charge) => (
-            <TableRow key={charge.kind}>
-              <TableCell>{charge.description}</TableCell>
-              <TableCell className="text-end tabular-nums">{fmt2(charge.amountUsd)}</TableCell>
-            </TableRow>
-          ))}
-          {menus.filteredRows.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={2} className="text-center text-muted-foreground">
-                {t("container-detail-page.noMatchingCharges")}
-              </TableCell>
-            </TableRow>
-          )}
-          <TableRow className="bg-muted/20 font-semibold">
-            <TableCell>{t("container-detail-page.totalCharges")}</TableCell>
-            <TableCell className="text-end tabular-nums">{fmt2(chargesTotal)}</TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+      <DataTable
+        footerWhenEmpty
+        rows={menus.filteredRows}
+        rowKey={(charge) => charge.kind}
+        emptyMessage={t("container-detail-page.noMatchingCharges")}
+        columns={[
+          {
+            id: "miscType",
+            header: t("container-detail-page.miscType"),
+            cell: (charge) => charge.description,
+            footer: t("container-detail-page.totalCharges"),
+          },
+          {
+            id: "amount",
+            header: t("container-detail-page.amount"),
+            align: "end",
+            className: "tabular-nums",
+            cell: (charge) => fmt2(charge.amountUsd),
+            footer: fmt2(chargesTotal),
+            footerClassName: "tabular-nums",
+          },
+        ]}
+      />
     </div>
   );
 }

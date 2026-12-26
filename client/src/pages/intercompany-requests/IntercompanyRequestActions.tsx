@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle, XCircle } from "lucide-react";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { intercompanyCatalog } from "@/i18n/catalog/intercompany";
 
 export interface ICRequest {
   id: number;
@@ -39,6 +41,7 @@ export function IntercompanyRequestActions({
   setDismissDialogRequest: Dispatch<SetStateAction<ICRequest | null>>;
   setDismissNote: Dispatch<SetStateAction<string>>;
 }) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   return (
     <div className="mt-3 flex gap-2">
       <Button
@@ -51,7 +54,7 @@ export function IntercompanyRequestActions({
         data-testid={`button-approve-${req.id}`}
       >
         <CheckCircle className="h-3.5 w-3.5 me-1.5" />
-        Approve
+        {t("intercompany.approve")}
       </Button>
       <Button
         size="sm"
@@ -63,7 +66,7 @@ export function IntercompanyRequestActions({
         data-testid={`button-dismiss-${req.id}`}
       >
         <XCircle className="h-3.5 w-3.5 me-1.5" />
-        Dismiss
+        {t("intercompany.dismiss")}
       </Button>
     </div>
   );

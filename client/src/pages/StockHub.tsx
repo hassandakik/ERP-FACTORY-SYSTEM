@@ -1,7 +1,7 @@
 import { customHubTabAllowed } from "@shared/customRoutePages";
 import { Suspense } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
-import { Package, Search, Ship, Truck } from "lucide-react";
+import { Package, Search, Ship, Truck, type LucideIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { stockHubTabImports } from "@/pages/stock-hub/stockHubTabImports";
@@ -14,17 +14,48 @@ const OffloadItemSearch = lazy(stockHubTabImports.offload);
 const StockOTW = lazy(stockHubTabImports.otw);
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockHubCatalog, stockHubText } from "@/i18n/catalog/stock-hub";
 
 const TABS = [
-  { value: "items", label: "Stock Items", icon: Package, featureKey: "stock_items" as const },
-  { value: "query", label: "Stock Query", icon: Search, featureKey: "stock_query" as const },
-  { value: "offload", label: "Offload Search", icon: Truck, featureKey: "stock_items" as const },
-  { value: "otw", label: "On The Way", icon: Ship, featureKey: "stock_otw" as const },
+  {
+    value: "items",
+    get label() {
+      return stockHubText("stock-hub.stockItems");
+    },
+    icon: Package,
+    featureKey: "stock_items" as const,
+  },
+  {
+    value: "query",
+    get label() {
+      return stockHubText("stock-hub.stockQuery");
+    },
+    icon: Search,
+    featureKey: "stock_query" as const,
+  },
+  {
+    value: "offload",
+    get label() {
+      return stockHubText("stock-hub.offloadSearch");
+    },
+    icon: Truck,
+    featureKey: "stock_items" as const,
+  },
+  {
+    value: "otw",
+    get label() {
+      return stockHubText("stock-hub.onTheWay");
+    },
+    icon: Ship,
+    featureKey: "stock_otw" as const,
+  },
 ] as const;
 
 const TAB_VALUES = TABS.map((tab) => tab.value);
 
 export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
+  const { t } = useModuleTranslation(stockHubCatalog);
   const visibleTabs = TABS.filter((tab) => stockTabAllowed(access, tab));
   const visibleValues = visibleTabs.map((tab) => tab.value);
 
@@ -45,19 +76,12 @@ export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
       onValueChange={(value) => setTab(value as (typeof TAB_VALUES)[number])}
       className="stock-hub-shell min-w-0"
     >
-      <TabsList className="mb-5" aria-label="Stock sections">
-        {visibleTabs.map(({ value, label, icon: Icon }) => (
-          <TabsTrigger key={value} value={value} data-testid={`tab-stock-${value}`}>
-            <Icon className="h-4 w-4 shrink-0" />
-            {label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
+      <StockSectionTabs tabs={visibleTabs} />
       <TabsContent value="items" className="m-0">
         <Suspense
           fallback={
             <div role="status" className="p-6 text-sm text-muted-foreground">
-              Loading Stock Items…
+              {t("stock-hub.loadingStockItems")}
             </div>
           }
         >
@@ -68,7 +92,7 @@ export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
         <Suspense
           fallback={
             <div role="status" className="p-6 text-sm text-muted-foreground">
-              Loading Stock Query…
+              {t("stock-hub.loadingStockQuery")}
             </div>
           }
         >
@@ -79,7 +103,7 @@ export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
         <Suspense
           fallback={
             <div role="status" className="p-6 text-sm text-muted-foreground">
-              Loading Offload Search…
+              {t("stock-hub.loadingOffloadSearch")}
             </div>
           }
         >
@@ -90,7 +114,7 @@ export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
         <Suspense
           fallback={
             <div role="status" className="p-6 text-sm text-muted-foreground">
-              Loading On The Way…
+              {t("stock-hub.loadingOnTheWay")}
             </div>
           }
         >
@@ -104,5 +128,19 @@ export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
 function stockTabAllowed(access: ErpFeatureAccess | undefined, tab: (typeof TABS)[number]) {
   return (
     canAccessErpFeature(access, tab.featureKey) && customHubTabAllowed(access?.customRoutePaths, "/stock", tab.value)
+  );
+}
+
+function StockSectionTabs({ tabs }: { tabs: { value: string; label: string; icon: LucideIcon }[] }) {
+  const { t } = useModuleTranslation(stockHubCatalog);
+  return (
+    <TabsList className="mb-5" aria-label={t("stock-hub.stockSections")}>
+      {tabs.map(({ value, label, icon: Icon }) => (
+        <TabsTrigger key={value} value={value} data-testid={`tab-stock-${value}`}>
+          <Icon className="h-4 w-4 shrink-0" />
+          {label}
+        </TabsTrigger>
+      ))}
+    </TabsList>
   );
 }

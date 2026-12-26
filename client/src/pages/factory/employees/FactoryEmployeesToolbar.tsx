@@ -3,6 +3,8 @@ import { PeopleFilterButton, PeopleRosterToolbar } from "@/pages/factory/people/
 import { type Employee } from "./useFactoryEmployeesState";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 export function FactoryEmployeesToolbar({
   search,
@@ -33,9 +35,10 @@ export function FactoryEmployeesToolbar({
   activeFilterCount: 0 | 1;
   clearFilters: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <PeopleRosterToolbar
-      searchPlaceholder="Search by name or code..."
+      searchPlaceholder={t("factory-staff.searchByNameOr")}
       search={search}
       onSearchChange={setSearch}
       status={statusFilter}
@@ -43,7 +46,7 @@ export function FactoryEmployeesToolbar({
       exportOptions={[
         {
           id: "excel",
-          label: "Excel",
+          label: t("factory-staff.excel"),
           kind: "excel",
           onSelect: () => runExport("excel"),
           disabled: !filtered.length,
@@ -59,7 +62,7 @@ export function FactoryEmployeesToolbar({
         },
       ]}
       exportBusy={exportBusy}
-      addLabel="Add Employee"
+      addLabel={factoryStaffText("factory-staff.addEmployee")}
       onAdd={canCreateEmployee ? openCreate : undefined}
       searchTestId="input-employee-search"
       statusTestId="select-employee-status"

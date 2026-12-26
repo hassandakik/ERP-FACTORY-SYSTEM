@@ -7,9 +7,10 @@ import { StockTransferOrderWaDeliveryReconciliation } from "./StockTransferOrder
 import type { useStockTransferOrderApprovalRequestState } from "./useStockTransferOrderApprovalRequestState";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { StockTransferOrderWaSettings } from "@/pages/settings/StockTransferOrderApprovalSettings";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 export function StockTransferOrderRecentApprovalRequests({
   recent,
@@ -24,37 +25,14 @@ export function StockTransferOrderRecentApprovalRequests({
   reviewBatchId: number | null;
   cancel: ReturnType<typeof useStockTransferOrderApprovalRequestState>["cancel"];
 }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   return (
     <div className="space-y-2">
-      <h4 className="text-sm font-medium">Recent approval requests</h4>
+      <h4 className="text-sm font-medium">{t("stock-transfer-order.recentApprovalRequests")}</h4>
       <div className="max-h-40 overflow-y-auto space-y-1">
         {recent.data?.batches.map((batch) => (
           <div key={batch.id} className="rounded-md border p-2 flex items-center justify-between gap-2 text-xs">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate">
-                {batch.destinationName} · {batch.orderCount} orders · {batch.revisionCount} revisions
-              </span>
-              {batch.reviewedByPhone && batch.reviewedAt && (
-                <span className="block text-muted-foreground mt-0.5">
-                  {batch.status === "approved" ? "Approved" : "Declined"} by WhatsApp {batch.reviewedByPhone}
-                  {" · "}
-                  {new Date(batch.reviewedAt).toLocaleString()}
-                </span>
-              )}
-              {batch.status === "approved" && (batch.deliveries?.length || 0) > 0 && (
-                <span className="block text-muted-foreground mt-1 space-y-1">
-                  {batch.deliveries?.map((delivery) => (
-                    <span key={delivery.recipientKind} className="block">
-                      {delivery.recipientKind === "approval_group" ? "Approval group" : "Destination"}:{" "}
-                      {deliveryLabel(delivery.status)}
-                      {delivery.status === "uncertain" && (
-                        <AlertTriangle className="inline h-3 w-3 ms-1 text-warning-soft-foreground" />
-                      )}
-                    </span>
-                  ))}
-                </span>
-              )}
-            </span>
+            <ApprovalBatchSummary batch={batch} />
             {config.data?.canConfigure && batch.status === "approved" && (
               <Button
                 variant="outline"
@@ -62,7 +40,9 @@ export function StockTransferOrderRecentApprovalRequests({
                 onClick={() => setReviewBatchId((current) => (current === batch.id ? null : batch.id))}
                 data-testid={"sto-wa-review-batch-" + batch.id}
               >
-                {reviewBatchId === batch.id ? "Close review" : "Reconcile"}
+                {reviewBatchId === batch.id
+                  ? t("stock-transfer-order.closeReview")
+                  : t("stock-transfer-order.reconcile")}
               </Button>
             )}
             <Badge variant="outline">{batch.status}</Badge>
@@ -74,7 +54,7 @@ export function StockTransferOrderRecentApprovalRequests({
                 onClick={voidAsync(async () => {
                   if (
                     await confirmAction({
-                      title: "Cancel this approval request? Check WhatsApp delivery first.",
+                      title: t("stock-transfer-order.cancelThisApprovalRequest"),
                       tone: "destructive",
                     })
                   ) {
@@ -82,7 +62,7 @@ export function StockTransferOrderRecentApprovalRequests({
                   }
                 })}
               >
-                <XCircle className="h-3 w-3 me-1" /> Cancel
+                <XCircle className="h-3 w-3 me-1" /> {t("stock-transfer-order.cancel")}
               </Button>
             )}
           </div>
@@ -97,11 +77,55 @@ export function StockTransferOrderRecentApprovalRequests({
   );
 }
 
+function ApprovalBatchSummary({
+  batch,
+}: {
+  batch: NonNullable<ReturnType<typeof useStockTransferOrderApprovalRequestState>["recent"]["data"]>["batches"][number];
+}) {
+  const { tNode, t } = useModuleTranslation(stockTransferOrderCatalog);
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block truncate">
+        {tNode("stock-transfer-order.ordersRevisions", {
+          destinationName: batch.destinationName,
+          orderCount: batch.orderCount,
+          revisionCount: batch.revisionCount,
+        })}
+      </span>
+      {batch.reviewedByPhone && batch.reviewedAt && (
+        <span className="block text-muted-foreground mt-0.5">
+          {tNode("stock-transfer-order.byWhatsapp", {
+            value:
+              batch.status === "approved" ? t("stock-transfer-order.approved") : t("stock-transfer-order.declined"),
+            reviewedByPhone: batch.reviewedByPhone,
+            value2: new Date(batch.reviewedAt).toLocaleString(),
+          })}
+        </span>
+      )}
+      {batch.status === "approved" && (batch.deliveries?.length || 0) > 0 && (
+        <span className="block text-muted-foreground mt-1 space-y-1">
+          {batch.deliveries?.map((delivery) => (
+            <span key={delivery.recipientKind} className="block">
+              {delivery.recipientKind === "approval_group"
+                ? t("stock-transfer-order.approvalGroup")
+                : t("stock-transfer-order.destination2")}
+              : {deliveryLabel(delivery.status)}
+              {delivery.status === "uncertain" && (
+                <AlertTriangle className="inline h-3 w-3 ms-1 text-warning-soft-foreground" />
+              )}
+            </span>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function deliveryLabel(status: string) {
-  if (status === "accepted") return "Accepted by GREEN API";
-  if (status === "verified") return "Manually verified in WhatsApp";
+  if (status === "accepted") return stockTransferOrderText("stock-transfer-order.acceptedByGreenApi");
+  if (status === "verified") return stockTransferOrderText("stock-transfer-order.manuallyVerifiedInWhatsapp");
   if (status === "sending") return "Sending…";
-  if (status === "uncertain") return "Outcome unknown — verify in WhatsApp; no automatic retry";
-  if (status === "failed") return "Upload rejected — retry queued if attempts remain";
-  return "Awaiting Excel";
+  if (status === "uncertain") return stockTransferOrderText("stock-transfer-order.outcomeUnknownVerifyIn");
+  if (status === "failed") return stockTransferOrderText("stock-transfer-order.uploadRejectedRetryQueued");
+  return stockTransferOrderText("stock-transfer-order.awaitingExcel");
 }

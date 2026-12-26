@@ -5,6 +5,7 @@ import { fetchEmployeeGroupMembers, fetchEmployeeRateRows } from "@/lib/api/payr
 import type { BalePctRateDraft, BaleRateDraft } from "./payrollContracts";
 import type { EmployeeFormData } from "./payrollSchemas";
 import type { BaleRateResponse, EmployeeGroup } from "./payrollTypes";
+import { payrollText } from "@/i18n/catalog/payroll";
 
 const optionalText = (value: string | number | null | undefined) =>
   value !== null && value !== undefined ? String(value) : "";
@@ -32,7 +33,7 @@ async function loadEmployeeGroupId(employeeId: number, employeeGroups: EmployeeG
   const groupIds = await Promise.all(
     employeeGroups.map(async (group) => {
       const members = await fetchEmployeeGroupMembers<{ employeeId?: number | null }>(group.id);
-      if (!members) throw new Error("Failed to fetch employee groups");
+      if (!members) throw new Error(payrollText("payroll.failedToFetchEmployee"));
       return members.some((member) => member.employeeId === employeeId) ? group.id : null;
     })
   );

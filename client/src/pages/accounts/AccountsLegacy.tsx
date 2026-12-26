@@ -59,7 +59,7 @@ export default function Accounts() {
     <div className="relative space-y-6 pb-6" data-testid="accounts-overview">
       <PageHeader
         title={t("accounts.accountsOverview")}
-        subtitle="View all accounts, balances, and transaction history"
+        subtitle={t("accounts.viewAllAccountsBalances")}
         icon={
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 shadow-sm shadow-blue-500/10 dark:border-blue-400/25 dark:bg-blue-600/30 dark:text-blue-200">
             <Layers className="h-5 w-5" aria-hidden="true" />

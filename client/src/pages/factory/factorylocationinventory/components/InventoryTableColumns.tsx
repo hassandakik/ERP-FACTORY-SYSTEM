@@ -8,6 +8,8 @@
 import type { ReactNode } from "react";
 import type { FactoryOwnedInventoryField } from "../ownedInventoryHeaderFilters";
 import { SrTh } from "@/pages/factory/shared/proformaA11y";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, FactoryStockMessage, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export function InventoryTableColumns({
   proformaMode,
@@ -20,6 +22,7 @@ export function InventoryTableColumns({
   col: (key: string) => boolean;
   renderHeader?: (field: FactoryOwnedInventoryField) => ReactNode;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <>
       <colgroup>
@@ -38,13 +41,13 @@ export function InventoryTableColumns({
       </colgroup>
       <thead className="inventory-table-head bg-muted border-b-2 border-border/60 sticky top-0 z-30">
         <tr className="h-10">
-          {proformaMode && <SrTh className="px-2" label="Select" />}
+          {proformaMode && <SrTh className="px-2" label={t("factory-stock.select2")} />}
           <th className="text-start px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
             {renderHeader ? (
               <>
                 {" "}
                 <span className="print:hidden">{renderHeader("product")}</span>
-                <span className="hidden print:inline">Product</span>
+                <span className="hidden print:inline">{t("factory-stock.product")}</span>
               </>
             ) : (
               "Product"
@@ -55,16 +58,18 @@ export function InventoryTableColumns({
             {renderTableHeader(renderHeader, proformaMode)}
           </th>
           {proformaMode && (
-            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Qty</th>
+            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              {t("factory-stock.qty")}
+            </th>
           )}
           {proformaMode && (
             <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-              Price/Bale
+              <FactoryStockMessage k="factory-stock.priceBale2" />
             </th>
           )}
           {col("avg_kg") && (
             <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-              Avg KG/Bale
+              {t("factory-stock.avgKgBale")}
             </th>
           )}
           {renderSellingPrice(hideSellingPrice, col)}
@@ -73,7 +78,7 @@ export function InventoryTableColumns({
           {renderWeightTotal(col, renderHeader)}
           {!proformaMode && col("actions") && (
             <th className="text-center px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Actions
+              {t("factory-stock.actions")}
             </th>
           )}
         </tr>
@@ -93,7 +98,9 @@ function renderCategoryColumn(
           <>
             {" "}
             <span className="print:hidden">{renderHeader("category")}</span>
-            <span className="hidden print:inline">Category</span>
+            <span className="hidden print:inline">
+              <FactoryStockMessage k="factory-stock.category" />
+            </span>
           </>
         ) : (
           "Category"
@@ -111,12 +118,14 @@ function renderTableHeader(
     <>
       {" "}
       <span className="print:hidden">{renderHeader("bales")}</span>
-      <span className="hidden print:inline">Bales</span>
+      <span className="hidden print:inline">
+        <FactoryStockMessage k="factory-stock.bales2" />
+      </span>
     </>
   ) : proformaMode ? (
-    "Available"
+    factoryStockText("factory-stock.available2")
   ) : (
-    "Bales"
+    factoryStockText("factory-stock.bales2")
   );
 }
 
@@ -131,7 +140,9 @@ function renderWeightTotal(
           <>
             {" "}
             <span className="print:hidden">{renderHeader("total_kg")}</span>
-            <span className="hidden print:inline">Total KG</span>
+            <span className="hidden print:inline">
+              <FactoryStockMessage k="factory-stock.totalKg" />
+            </span>
           </>
         ) : (
           "Total KG"
@@ -146,7 +157,7 @@ function renderSellingPrice(hideSellingPrice: boolean, col: (key: string) => boo
     !hideSellingPrice &&
     col("sell_price") && (
       <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-        Sell Price
+        <FactoryStockMessage k="factory-stock.sellPrice" />
       </th>
     )
   );
@@ -157,7 +168,7 @@ function renderSaleValue(hideSellingPrice: boolean, col: (key: string) => boolea
     !hideSellingPrice &&
     col("sell_value") && (
       <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-        Sell Value
+        <FactoryStockMessage k="factory-stock.sellValue2" />
       </th>
     )
   );

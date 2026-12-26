@@ -1,14 +1,11 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { z } from "zod";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
 import { requiredChoice } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { queryClient } from "@/lib/queryClient";
 import type { getApiRequest } from "@/lib/factoryApi";
 import type { Employee } from "@shared/schema";
 import type { SalaryAdvance } from "./payrollSchemas";
@@ -29,27 +26,28 @@ const reassignSchema = z.object({ workerId: requiredChoice() });
 /** Admin/Owner/Developer correction of the worker a salary advance belongs to. */
 export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, onClose }: AdvanceReassignDialogProps) {
   const { t, tNode } = useModuleTranslation(payrollCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const { formatAmount } = useCurrencyContext();
   const form = useFormDialogForm(reassignSchema, { workerId: "" });
   const workerId = form.watch("workerId");
 
-  const reassignAdvanceMutation = useMutation({
+  const reassignAdvanceMutation = useSaveAction({
     mutationFn: async ({ advanceId, employeeId }: { advanceId: number; employeeId: number }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return await apiRequest("PATCH", `/api/salary-advances/${advanceId}/worker`, { employeeId });
     },
-    onSuccess: () => {
-      toast({ title: t("payroll.advanceUpdated"), description: t("payroll.advanceNowAssigned") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", companyId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", companyId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", companyId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+    invalidate: [
+      ["/api/salary-advances", companyId],
+      ["/api/salary-advance-deductions", companyId],
+      ["/api/payroll/employees-with-balances", companyId],
+      ["/api/stats/net-profit"],
+      [API.vouchers.root.path],
+    ],
+    success: { title: t("payroll.advanceUpdated"), description: t("payroll.advanceNowAssigned") },
+    onSaved: () => {
       onClose();
     },
-    onError: saveErrorToast(toast, { title: t("payroll.unableChangeWorker") }),
+    errorTitle: t("payroll.unableChangeWorker"),
   });
 
   return (
@@ -74,7 +72,7 @@ export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, 
       pending={reassignAdvanceMutation.isPending}
       submitDisabled={!target || Number(workerId) === target?.employeeId}
       hideSubmit={!recordChanges.allowed}
-      submitLabel="Save Worker"
+      submitLabel={t("payroll.saveWorker")}
       otherErrors="caller"
       contentClassName="max-w-md"
       submitTestId="button-confirm-reassign-advance"

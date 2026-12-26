@@ -56,7 +56,7 @@ requireTokens("Mix Batch history", sources.mixBatches, [
   "hidden overflow-x-auto rounded-xl border border-border/70 md:block phone-land:hidden",
   // The report date input takes its aria-label and data-testid from the
   // shared labelled() helper (client/src/pages/factory/shared/factoryA11yProps.ts).
-  'labelled("Report date", "input-mix-batch-date")',
+  'labelled(t("factory-raw.reportDate"), "input-mix-batch-date")',
   'data-testid={`button-edit-mix-batch-mobile-${batch.id}`}',
   'data-testid={`button-delete-mix-batch-mobile-${batch.id}`}',
 ]);

@@ -19,6 +19,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function GenerateMissingAccountingEntryDialog({
   cashAccounts,
@@ -41,6 +43,7 @@ export function GenerateMissingAccountingEntryDialog({
   setFixAcctTargetId: FactoryWorkerDetailModel["setFixAcctTargetId"];
   wrapAdminAction: FactoryWorkerDetailModel["wrapAdminAction"];
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Dialog
       open={fixAcctOpen}
@@ -56,40 +59,37 @@ export function GenerateMissingAccountingEntryDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Wrench className="h-4 w-4 text-warning-soft-foreground" />
-            Generate Missing Accounting Entry
+            {t("factory-staff.generateMissingAccountingEntry2")}
           </DialogTitle>
-          <DialogDescription>
-            This payroll was marked paid without a cash account. Select an account to create the missing payment
-            voucher.
-          </DialogDescription>
+          <DialogDescription>{t("factory-staff.thisPayrollWasMarked")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Cash Account</Label>
+            <Label className="text-xs">{t("factory-staff.cashAccount")}</Label>
             <UnifiedAccountPicker
               value={fixAcctCashId}
               onChange={setFixAcctCashId}
               options={(cashAccounts ?? []).map((account) => ({ value: String(account.id), name: account.name }))}
-              placeholder="Select cash account"
+              placeholder={t("factory-staff.selectCashAccount")}
               testId="select-fix-acct-cash"
             />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setFixAcctOpen(false)}>
-            Cancel
+            {t("factory-staff.cancel")}
           </Button>
           <Button
             onClick={() =>
               wrapAdminAction(
                 () => fixAcctTargetId && fixAcctMutation.mutate({ id: fixAcctTargetId, cashId: fixAcctCashId }),
-                "Generate Entry"
+                t("factory-staff.generateEntry")
               )
             }
             disabled={fixAcctMutation.isPending || !fixAcctCashId}
             data-testid="button-confirm-fix-acct"
           >
-            {fixAcctMutation.isPending ? "Generating..." : "Generate Entry"}
+            {fixAcctMutation.isPending ? t("factory-staff.generating") : t("factory-staff.generateEntry")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -14,6 +14,8 @@ import { voucherTypePillClass } from "@/lib/statusColors";
 import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { customerStatementColumns } from "./customerColumns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { partiesHubCatalog, partiesHubText, PartiesHubMessage } from "@/i18n/catalog/parties-hub";
 
 export function CompanyCustomersDialogSection({
   formatHistoricalBaseAmount,
@@ -37,6 +39,7 @@ export function CompanyCustomersDialogSection({
   | "statementCustomer"
   | "txnsLoading"
 >) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(partiesHubCatalog);
   const statement = useMemo(() => {
     const sorted = [...ledgerTxns].sort(
       (a, b) => new Date(a.voucherDate).getTime() - new Date(b.voucherDate).getTime()
@@ -66,56 +69,57 @@ export function CompanyCustomersDialogSection({
     customerStatementColumns,
     `customer-statement:${selectedCompany?.id ?? "none"}:${statementCustomer?.id ?? "none"}`,
     "customer-statement",
-    "Customer statement"
+    mt("parties-hub.customerStatement")
   );
   const lines = [...statement.openingLines, ...statementRules.filteredRows];
-  const renderDataTable = () => retailHistoryLoading ? (
-                <Skeleton className="h-12 w-full" />
-              ) : retailHistoryError ? (
-                <p className="text-xs text-destructive">Could not load Retail POS purchase history.</p>
-              ) : !retailHistory?.sales.length && !retailHistory?.returns.length ? (
-                <p className="text-xs text-muted-foreground">No Retail POS purchases or returns yet.</p>
-              ) : (
-                <DataTable
-                  className="text-xs"
-                  wrapperClassName="rounded-lg"
-                  rows={[
-                    ...(retailHistory?.sales ?? []).map((sale) => ({
-                      key: `sale-${sale.id}`,
-                      createdAt: sale.createdAt,
-                      label: `Sale #${sale.id}`,
-                      status: sale.status,
-                      amount: sale.totalAmount,
-                    })),
-                    ...(retailHistory?.returns ?? []).map((entry) => ({
-                      key: `return-${entry.id}`,
-                      createdAt: entry.createdAt,
-                      label: `Return #${entry.id} (sale #${entry.saleId ?? "—"})`,
-                      status: "Refund",
-                      amount: entry.refundAmount,
-                    })),
-                  ]}
-                  rowKey={(row) => row.key}
-                  rowProps={(row) => ({ "data-testid": `retail-customer-${row.key}` })}
-                  columns={[
-                    {
-                      id: "date",
-                      header: "Date",
-                      className: "whitespace-nowrap",
-                      cell: (row) => format(new Date(row.createdAt), "dd/MM/yyyy"),
-                    },
-                    { id: "transaction", header: "Transaction", phone: "title", cell: (row) => row.label },
-                    { id: "status", header: "Status", cell: (row) => row.status },
-                    {
-                      id: "amount",
-                      header: "Amount",
-                      numeric: true,
-                      className: "font-mono",
-                      cell: (row) => formatHistoricalBaseAmount(row.amount),
-                    },
-                  ]}
-                />
-              );
+  const renderDataTable = () =>
+    retailHistoryLoading ? (
+      <Skeleton className="h-12 w-full" />
+    ) : retailHistoryError ? (
+      <p className="text-xs text-destructive">{mt("parties-hub.couldNotLoadRetail")}</p>
+    ) : !retailHistory?.sales.length && !retailHistory?.returns.length ? (
+      <p className="text-xs text-muted-foreground">{mt("parties-hub.noRetailPosPurchases")}</p>
+    ) : (
+      <DataTable
+        className="text-xs"
+        wrapperClassName="rounded-lg"
+        rows={[
+          ...(retailHistory?.sales ?? []).map((sale) => ({
+            key: `sale-${sale.id}`,
+            createdAt: sale.createdAt,
+            label: `Sale #${sale.id}`,
+            status: sale.status,
+            amount: sale.totalAmount,
+          })),
+          ...(retailHistory?.returns ?? []).map((entry) => ({
+            key: `return-${entry.id}`,
+            createdAt: entry.createdAt,
+            label: `Return #${entry.id} (sale #${entry.saleId ?? "—"})`,
+            status: "Refund",
+            amount: entry.refundAmount,
+          })),
+        ]}
+        rowKey={(row) => row.key}
+        rowProps={(row) => ({ "data-testid": `retail-customer-${row.key}` })}
+        columns={[
+          {
+            id: "date",
+            header: mt("parties-hub.date"),
+            className: "whitespace-nowrap",
+            cell: (row) => format(new Date(row.createdAt), "dd/MM/yyyy"),
+          },
+          { id: "transaction", header: mt("parties-hub.transaction"), phone: "title", cell: (row) => row.label },
+          { id: "status", header: mt("parties-hub.status"), cell: (row) => row.status },
+          {
+            id: "amount",
+            header: mt("parties-hub.amount"),
+            numeric: true,
+            className: "font-mono",
+            cell: (row) => formatHistoricalBaseAmount(row.amount),
+          },
+        ]}
+      />
+    );
   return (
     <Dialog open={!!statementCustomer} onOpenChange={(open) => !open && setStatementCustomer(null)}>
       <DialogContent className="max-w-3xl w-[95vw] max-h-[85vh] overflow-hidden flex flex-col gap-4">
@@ -127,17 +131,17 @@ export function CompanyCustomersDialogSection({
           <div className="flex flex-wrap items-center gap-2 pt-2">
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
               <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-muted-foreground">Balance</span>
+              <span className="text-muted-foreground">{mt("parties-hub.balance")}</span>
               <span className={`font-mono font-semibold ${drCrClass(statementCustomer?.balanceSide || "Dr")}`}>
                 {formatHistoricalBaseAmount(statementCustomer?.balance || 0)}
               </span>
               <Badge variant="secondary" className={`text-xs ${drCrClass(statementCustomer?.balanceSide || "Dr")}`}>
-                {statementCustomer?.balanceSide || "Dr"}
+                {statementCustomer?.balanceSide || mt("parties-hub.dr")}
               </Badge>
             </div>
             {!txnsLoading && (
               <span className="rounded-full border bg-muted/40 px-2.5 py-0.5 text-xs text-muted-foreground font-medium">
-                {ledgerTxns.length} transaction{ledgerTxns.length !== 1 ? "s" : ""}
+                {mtNode("parties-hub.transactions", { count: ledgerTxns.length })}
               </span>
             )}
           </div>
@@ -150,12 +154,7 @@ export function CompanyCustomersDialogSection({
               ))}
             </div>
           ) : sorted.length === 0 ? (
-            <EmptyState
-              icon={Building2}
-              title="No transactions"
-              description="No ledger entries found for this customer"
-              className="py-10"
-            />
+            <NoTransactionsSection />
           ) : (
             <div className="space-y-2">
               {statementRules.controls}
@@ -170,15 +169,15 @@ export function CompanyCustomersDialogSection({
                 columns={[
                   {
                     id: "date",
-                    header: "Date",
+                    header: mt("parties-hub.date"),
                     className: "py-2 font-mono whitespace-nowrap",
-                    footer: "Total",
+                    footer: mt("parties-hub.total"),
                     cell: (line) =>
                       line.txn?.voucherDate ? format(new Date(line.txn.voucherDate), "yyyy-MM-dd") : "—",
                   },
                   {
                     id: "type",
-                    header: "Type",
+                    header: mt("parties-hub.type"),
                     className: "py-2",
                     cell: (line) =>
                       !line.txn ? null : line.txn.voucherType ? (
@@ -194,15 +193,17 @@ export function CompanyCustomersDialogSection({
                   },
                   {
                     id: "description",
-                    header: "Description",
+                    header: mt("parties-hub.description"),
                     phone: "title",
                     className: (line) => (line.txn ? "py-2 text-muted-foreground max-w-[160px] truncate" : "py-2"),
                     cell: (line) =>
-                      line.txn ? line.txn.narration || line.txn.voucherDescription || "—" : "Opening Balance",
+                      line.txn
+                        ? line.txn.narration || line.txn.voucherDescription || "—"
+                        : mt("parties-hub.openingBalance"),
                   },
                   {
                     id: "debit",
-                    header: "Debit",
+                    header: mt("parties-hub.debit"),
                     numeric: true,
                     className: "py-2 font-mono",
                     footerClassName: "font-mono",
@@ -211,7 +212,7 @@ export function CompanyCustomersDialogSection({
                   },
                   {
                     id: "credit",
-                    header: "Credit",
+                    header: mt("parties-hub.credit"),
                     numeric: true,
                     className: "py-2 font-mono",
                     footerClassName: "font-mono",
@@ -220,7 +221,7 @@ export function CompanyCustomersDialogSection({
                   },
                   {
                     id: "balance",
-                    header: "Balance",
+                    header: mt("parties-hub.balance"),
                     numeric: true,
                     className: "py-2 font-mono font-medium",
                     footerClassName: "font-mono",
@@ -235,7 +236,7 @@ export function CompanyCustomersDialogSection({
                         {formatHistoricalBaseAmount(Math.abs(line.balance))}
                         {line.txn && (
                           <span className={`text-xs font-semibold ms-1 ${drCrClass(line.balance >= 0 ? "Dr" : "Cr")}`}>
-                            {line.balance >= 0 ? "Dr" : "Cr"}
+                            {line.balance >= 0 ? mt("parties-hub.dr") : mt("parties-hub.cr")}
                           </span>
                         )}
                       </>
@@ -244,7 +245,7 @@ export function CompanyCustomersDialogSection({
                   {
                     id: "print",
                     header: "",
-                    label: "Print",
+                    label: mt("parties-hub.print"),
                     phone: "actions",
                     className: "py-2 w-8",
                     cell: (line) =>
@@ -266,14 +267,26 @@ export function CompanyCustomersDialogSection({
   );
 }
 
+function NoTransactionsSection() {
+  const { t: mt } = useModuleTranslation(partiesHubCatalog);
+  return (
+    <EmptyState
+      icon={Building2}
+      title={mt("parties-hub.noTransactions")}
+      description={mt("parties-hub.noLedgerEntriesFound")}
+      className="py-10"
+    />
+  );
+}
+
 function renderPrintInvoice(line: LedgerLine) {
   return (
     <Button
       size="icon"
       variant="ghost"
       className="h-6 w-6"
-      title="Print Invoice"
-      aria-label="Print"
+      title={partiesHubText("parties-hub.printInvoice")}
+      aria-label={partiesHubText("parties-hub.print")}
       data-testid={`btn-print-invoice-${line.txn.voucherId}`}
       onClick={() => window.open(`/api/pos/invoice/${line.txn?.voucherId}/pdf`, "_blank")}
     >
@@ -285,10 +298,11 @@ function renderPrintInvoice(line: LedgerLine) {
 function renderCompanyCustomersDialogSectionDiv() {
   return (
     <div>
-      <h3 className="text-sm font-semibold">Retail POS purchases and returns</h3>
+      <h3 className="text-sm font-semibold">
+        <PartiesHubMessage k="parties-hub.retailPosPurchasesAnd" />
+      </h3>
       <p className="text-xs text-muted-foreground">
-        Paid purchases appear here as sales history, not extra receivables. On-account sales and payments affect the
-        accounting ledger above.
+        <PartiesHubMessage k="parties-hub.paidPurchasesAppearHere" />
       </p>
     </div>
   );

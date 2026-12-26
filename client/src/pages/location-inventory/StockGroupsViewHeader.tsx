@@ -79,7 +79,7 @@ export function StockGroupsViewSection({
                 data-testid="button-wa-location"
                 title={whatsappTitle}
                 aria-label={t("location-inventory.configureWhatsappStockReportsFor", {
-                  name: String(selectedLocationLocal.name),
+                  name: selectedLocationLocal.name,
                 })}
               >
                 <MessageCircle
@@ -231,6 +231,7 @@ function InventoryExportOptions({
   ReturnType<typeof useStockGroupsViewState>,
   "canViewCost" | "handleExportInventory" | "handlePrintWithOption"
 >) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <ReportExportMenu
       size="sm"
@@ -240,7 +241,7 @@ function InventoryExportOptions({
       options={[
         {
           id: "excel",
-          label: "Export Excel",
+          label: t("location-inventory.exportExcel"),
           kind: "excel",
           onSelect: handleExportInventory,
           testId: "menu-export-excel",
@@ -249,7 +250,7 @@ function InventoryExportOptions({
           ? [
               {
                 id: "pdf-cost",
-                label: "Export PDF (with cost)",
+                label: t("location-inventory.exportPdfWithCost"),
                 kind: "pdf" as const,
                 onSelect: () => handlePrintWithOption(true),
                 testId: "menu-export-pdf-cost",
@@ -258,7 +259,7 @@ function InventoryExportOptions({
           : []),
         {
           id: "pdf-nocost",
-          label: "Export PDF (without cost)",
+          label: t("location-inventory.exportPdfWithoutCost"),
           kind: "pdf",
           onSelect: () => handlePrintWithOption(false),
           testId: "menu-export-pdf-nocost",

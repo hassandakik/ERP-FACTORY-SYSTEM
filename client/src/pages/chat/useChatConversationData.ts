@@ -1,5 +1,5 @@
 // Extracted from ./ChatUseChatState.ts
-import type { ClientErrorLike } from "@/lib/clientError";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { subscribeRealtimeChatEvents } from "@/hooks/use-ws-invalidation";
 import type { DirectMessage } from "@shared/schema";
 import type { ChatUser, PendingFile } from "./ChatTypes";
-import { chatText as t } from "@/i18n/catalog/chat";
+import { chatText as t, chatText } from "@/i18n/catalog/chat";
 
 function postTypingSignal(receiverId: string, typing: boolean) {
   fetch("/api/chat/typing", {
@@ -28,7 +28,7 @@ function useConversationMessages(selectedUserId: string | null) {
     queryFn: async () => {
       if (!selectedUserId) return [];
       const res = await fetch(`/api/chat/conversations/${selectedUserId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch");
+      if (!res.ok) throw new Error(chatText("chat.failedToFetch"));
       return res.json();
     },
     enabled: !!selectedUserId,
@@ -93,7 +93,7 @@ export function useChatConversationData() {
     typingTimeoutRef.current = setTimeout(stopLocalTyping, 3000);
   };
 
-  const sendMutation = useMutation({
+  const sendMutation = useSaveAction({
     mutationFn: async (data: {
       receiverId: string;
       message?: string;
@@ -104,25 +104,16 @@ export function useChatConversationData() {
     }) => {
       return await modeApiRequest("POST", "/api/chat/messages", data);
     },
-    onSuccess: () => {
-      // The direct WebSocket event normally patches the conversation first. A
-      // focused invalidation remains as recovery if the socket was reconnecting.
-      void queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations", selectedUserId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
+    invalidate: [["/api/chat/conversations", selectedUserId], ["/api/chat/users"]],
+    onSaved: () => {
       setMessageText("");
       setPendingFile(null);
       stopLocalTyping();
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       inputRef.current?.focus();
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: t("chat.messageFailedSend"),
-        description: error?.message || t("chat.pleaseTryAgain"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("chat.messageFailedSend"),
+    errorFallback: t("chat.pleaseTryAgain"),
   });
 
   const { mutate: markRead } = useMutation({
@@ -141,7 +132,7 @@ export function useChatConversationData() {
         method: "DELETE",
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to clear messages");
+      if (!res.ok) throw new Error(chatText("chat.failedToClearMessages"));
       return res.json();
     },
     onSuccess: () => {

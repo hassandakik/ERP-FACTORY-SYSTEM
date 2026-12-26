@@ -1,135 +1,298 @@
 import { formatUsd } from "@/lib/moneyDisplay";
 import type { NotificationItem, TabId } from "./useNotificationsCenterStateTypes";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export const TABS: { id: TabId; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "loading", label: "Loading" },
-  { id: "invoice", label: "Invoice" },
-  { id: "intercompany", label: "Intercompany" },
+  {
+    id: "all",
+    get label() {
+      return panelsText("panels.all");
+    },
+  },
+  {
+    id: "loading",
+    get label() {
+      return panelsText("panels.loading2");
+    },
+  },
+  {
+    id: "invoice",
+    get label() {
+      return panelsText("panels.invoice");
+    },
+  },
+  {
+    id: "intercompany",
+    get label() {
+      return panelsText("panels.intercompany");
+    },
+  },
   { id: "erp", label: "ERP" },
-  { id: "factory", label: "Factory" },
+  {
+    id: "factory",
+    get label() {
+      return panelsText("panels.factory");
+    },
+  },
 ];
 
 export const EVENT_META: Record<string, { label: string; className: string }> = {
   FACTORY_IGNORE_PROFORMA_APPROVAL: {
-    label: "Ignore Proforma",
+    get label() {
+      return panelsText("panels.ignoreProforma");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
-  LOADING_STARTED: { label: "Loading", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  LOADING_FINALIZED: { label: "Loading", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
+  LOADING_STARTED: {
+    get label() {
+      return panelsText("panels.loading2");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
+  LOADING_FINALIZED: {
+    get label() {
+      return panelsText("panels.loading2");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
   INVOICE_PENDING: {
-    label: "Invoice",
+    get label() {
+      return panelsText("panels.invoice");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   INVOICE_FINALIZED: {
-    label: "Invoice",
+    get label() {
+      return panelsText("panels.invoice");
+    },
     className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
   },
-  INTERCOMPANY_REQUEST: { label: "Intercompany", className: "bg-purple-500/15 text-purple-600 border-purple-300/50" },
+  INTERCOMPANY_REQUEST: {
+    get label() {
+      return panelsText("panels.intercompany");
+    },
+    className: "bg-purple-500/15 text-purple-600 border-purple-300/50",
+  },
   FACTORY_CONTAINER_OFFLOADED: {
-    label: "Offload",
+    get label() {
+      return panelsText("panels.offload");
+    },
     className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
   },
   FACTORY_PAYROLL_GENERATED: {
-    label: "Payroll",
+    get label() {
+      return panelsText("panels.payroll");
+    },
     className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
   },
   FACTORY_BALES_FINALIZED: {
-    label: "Production",
+    get label() {
+      return panelsText("panels.production");
+    },
     className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
   },
-  FACTORY_MIX_BATCH_CREATED: { label: "Production", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
+  FACTORY_MIX_BATCH_CREATED: {
+    get label() {
+      return panelsText("panels.production");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
   FACTORY_MIX_BATCH_COMPLETED: {
-    label: "Production",
+    get label() {
+      return panelsText("panels.production");
+    },
     className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
   },
-  FACTORY_DISPATCH_TRIP_CREATED: { label: "Dispatch", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
+  FACTORY_DISPATCH_TRIP_CREATED: {
+    get label() {
+      return panelsText("panels.dispatch");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
   FACTORY_DISPATCH_TRIP_CLOSED: {
-    label: "Dispatch",
+    get label() {
+      return panelsText("panels.dispatch");
+    },
     className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
   },
   FACTORY_DISPATCH_TRIP_REOPENED: {
-    label: "Dispatch",
+    get label() {
+      return panelsText("panels.dispatch");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   FACTORY_DISPATCH_TRIP_POSTED: {
-    label: "Dispatch",
+    get label() {
+      return panelsText("panels.dispatch");
+    },
     className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
   },
   FACTORY_DISPATCH_TRIP_REVERSED: {
-    label: "Dispatch",
+    get label() {
+      return panelsText("panels.dispatch");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
-  FACTORY_ATTENDANCE_UPDATED: { label: "Attendance", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  ERP_FX_REVALUATION_POSTED: { label: "FX Revaluation", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
+  FACTORY_ATTENDANCE_UPDATED: {
+    get label() {
+      return panelsText("panels.attendance");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
+  ERP_FX_REVALUATION_POSTED: {
+    get label() {
+      return panelsText("panels.fxRevaluation");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
   ERP_INTERCOMPANY_PAYMENT_POSTED: {
-    label: "Intercompany",
+    get label() {
+      return panelsText("panels.intercompany");
+    },
     className: "bg-purple-500/15 text-purple-600 border-purple-300/50",
   },
   ERP_VOUCHER_UPDATED: {
-    label: "Voucher",
+    get label() {
+      return panelsText("panels.voucher");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   ERP_VOUCHER_DELETED: {
-    label: "Voucher",
+    get label() {
+      return panelsText("panels.voucher");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   ERP_PAYMENT_POSTED: {
-    label: "Payment",
+    get label() {
+      return panelsText("panels.payment");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   ERP_RECEIPT_POSTED: {
-    label: "Receipt",
+    get label() {
+      return panelsText("panels.receipt");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   ERP_INVOICE_OVERDUE: {
-    label: "Overdue",
+    get label() {
+      return panelsText("panels.overdue");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   ERP_RECONCILIATION_ISSUE: {
-    label: "Reconciliation",
+    get label() {
+      return panelsText("panels.reconciliation");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
-  ERP_VOUCHER_CREATED: { label: "Voucher", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
+  ERP_VOUCHER_CREATED: {
+    get label() {
+      return panelsText("panels.voucher");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
   ERP_VOUCHER_POSTED: {
-    label: "Voucher",
+    get label() {
+      return panelsText("panels.voucher");
+    },
     className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
   },
   ERP_CREDIT_NOTE_CREATED: {
-    label: "Credit Note",
+    get label() {
+      return panelsText("panels.creditNote");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   ERP_CREDIT_NOTE_UPDATED: {
-    label: "Credit Note",
+    get label() {
+      return panelsText("panels.creditNote");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   ERP_STOCK_ADJUSTMENT_CREATED: {
-    label: "Inventory",
+    get label() {
+      return panelsText("panels.inventory");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   ERP_STOCK_ADJUSTMENT_UPDATED: {
-    label: "Inventory",
+    get label() {
+      return panelsText("panels.inventory");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
-  ERP_PURCHASE_ORDER_IMPORTED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  ERP_PURCHASE_ORDER_UPDATED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  ERP_PURCHASE_ORDER_DELETED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  SECURITY_ACCOUNT_ALERT: { label: "Security", className: "bg-destructive/10 text-destructive border-destructive/30" },
-  TICKET_CREATED: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  TICKET_SEEN: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  TICKET_START: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
+  ERP_PURCHASE_ORDER_IMPORTED: {
+    get label() {
+      return panelsText("panels.purchasing");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
+  ERP_PURCHASE_ORDER_UPDATED: {
+    get label() {
+      return panelsText("panels.purchasing");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
+  ERP_PURCHASE_ORDER_DELETED: {
+    get label() {
+      return panelsText("panels.purchasing");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
+  SECURITY_ACCOUNT_ALERT: {
+    get label() {
+      return panelsText("panels.security");
+    },
+    className: "bg-destructive/10 text-destructive border-destructive/30",
+  },
+  TICKET_CREATED: {
+    get label() {
+      return panelsText("panels.ticket");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
+  TICKET_SEEN: {
+    get label() {
+      return panelsText("panels.ticket");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
+  TICKET_START: {
+    get label() {
+      return panelsText("panels.ticket");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
   TICKET_FINALIZE: {
-    label: "Ticket",
+    get label() {
+      return panelsText("panels.ticket");
+    },
     className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
   },
   TICKET_REOPEN: {
-    label: "Ticket",
+    get label() {
+      return panelsText("panels.ticket");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
-  TICKET_COMMENT: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  TICKET_ATTACHMENT: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
+  TICKET_COMMENT: {
+    get label() {
+      return panelsText("panels.ticket");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
+  TICKET_ATTACHMENT: {
+    get label() {
+      return panelsText("panels.ticket");
+    },
+    className: "bg-blue-500/15 text-blue-600 border-blue-300/50",
+  },
   TICKET_OVERDUE: {
-    label: "Overdue",
+    get label() {
+      return panelsText("panels.overdue");
+    },
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
 };

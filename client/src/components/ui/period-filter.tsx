@@ -8,6 +8,8 @@ import { getPresetDates, periodFilterLabel } from "./period-filter-presets";
 export type { PeriodPreset } from "./PeriodFilterView";
 
 import type { PeriodFilterValue } from "@/lib/period-filter-types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellText, shellCatalog } from "@/i18n/catalog/shell";
 export type { PeriodFilterValue } from "@/lib/period-filter-types";
 
 interface PeriodFilterProps {
@@ -108,10 +110,12 @@ export function PeriodFilter({
   hideCustomInputs = false,
   requireBoundedRange = false,
   shortcuts,
-  allTimeLabel = "All Time",
+  allTimeLabel = shellText("shell.allTime"),
   maxDate,
   "data-testid": testId,
 }: PeriodFilterProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(shellCatalog);
   const { formatDisplayDate } = useDateFormat();
   const isMobile = useIsMobile();
   const { calendarOpen, setCalendarOpen, draftFromDate, handlePresetChange, handleDayClick, applyOpenRange } =

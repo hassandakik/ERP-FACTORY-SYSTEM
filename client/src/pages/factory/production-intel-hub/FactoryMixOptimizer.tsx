@@ -17,8 +17,11 @@ import { ViewUsd } from "@/components/ViewUsd";
 import type { MaterialRow, OptimizeSuggestion, BaleProduct, Supplier } from "./FactoryMixOptimizerTypes";
 import { labelled } from "../shared/factoryA11yProps";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export default function FactoryMixOptimizer() {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
   // The server refuses this POST for read-only roles, so the button explains why instead of failing.
   const recordChanges = useExistingRecordChangeAccess();
@@ -72,26 +75,29 @@ export default function FactoryMixOptimizer() {
   return (
     <div className="space-y-6">
       <div>
-        <PageHeader title="Mix Optimizer" subtitle="What-if calculator for optimizing bale mix ratios" />
+        <PageHeader
+          title={t("factory-production.mixOptimizer")}
+          subtitle={t("factory-production.whatIfCalculatorFor")}
+        />
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Optimization Parameters</CardTitle>
+          <CardTitle>{t("factory-production.optimizationParameters")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="target-product">Target Product</Label>
+              <Label htmlFor="target-product">{t("factory-production.targetProduct")}</Label>
               {productsQuery.isLoading ? (
                 <div className="flex items-center gap-2" data-testid="loading-products">
                   <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">Loading products...</span>
+                  <span className="text-sm text-muted-foreground">{t("factory-production.loadingProducts")}</span>
                 </div>
               ) : (
                 <Select value={targetProduct} onValueChange={setTargetProduct} data-testid="select-target-product">
-                  <SelectTrigger {...labelled("Target Product", "select-trigger-target-product")}>
-                    <SelectValue placeholder="Select a product" />
+                  <SelectTrigger {...labelled(t("factory-production.targetProduct"), "select-trigger-target-product")}>
+                    <SelectValue placeholder={t("factory-production.selectAProduct")} />
                   </SelectTrigger>
                   <SelectContent>
                     {(productsQuery.data || []).map((product) => (
@@ -109,7 +115,7 @@ export default function FactoryMixOptimizer() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="desired-margin">Desired Margin %</Label>
+              <Label htmlFor="desired-margin">{t("factory-production.desiredMargin")}</Label>
               <NumericInput
                 id="desired-margin"
                 value={desiredMargin}
@@ -121,17 +127,17 @@ export default function FactoryMixOptimizer() {
 
           <div className="space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <Label className="text-base font-semibold">Available Materials</Label>
+              <Label className="text-base font-semibold">{t("factory-production.availableMaterials")}</Label>
               <Button onClick={addMaterial} size="sm" data-testid="button-add-material">
                 <Plus className="me-1 h-4 w-4" />
-                Add Material
+                {t("factory-production.addMaterial")}
               </Button>
             </div>
 
             {suppliersQuery.isLoading ? (
               <div className="flex items-center justify-center py-8" data-testid="loading-suppliers">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                <span className="ms-2 text-muted-foreground">Loading suppliers...</span>
+                <span className="ms-2 text-muted-foreground">{t("factory-production.loadingSuppliers")}</span>
               </div>
             ) : (
               <div className="space-y-3">
@@ -142,10 +148,12 @@ export default function FactoryMixOptimizer() {
                     data-testid={`row-material-${idx}`}
                   >
                     <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">Supplier</Label>
+                      <Label className="text-xs text-muted-foreground">{t("factory-production.supplier")}</Label>
                       <Select value={mat.supplierId} onValueChange={(val) => updateMaterial(idx, "supplierId", val)}>
-                        <SelectTrigger {...labelled("Supplier", `select-trigger-supplier-${idx}`)}>
-                          <SelectValue placeholder="Select supplier" />
+                        <SelectTrigger
+                          {...labelled(t("factory-production.supplier"), `select-trigger-supplier-${idx}`)}
+                        >
+                          <SelectValue placeholder={t("factory-production.selectSupplier")} />
                         </SelectTrigger>
                         <SelectContent>
                           {(suppliersQuery.data || []).map((supplier) => (
@@ -162,20 +170,20 @@ export default function FactoryMixOptimizer() {
                     </div>
 
                     <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">KG Available</Label>
+                      <Label className="text-xs text-muted-foreground">{t("factory-production.kgAvailable")}</Label>
                       <NumericInput
                         value={mat.kgAvailable}
                         onChange={(e) => updateMaterial(idx, "kgAvailable", Number(e.target.value))}
-                        {...labelled("KG Available", `input-kg-available-${idx}`)}
+                        {...labelled(t("factory-production.kgAvailable"), `input-kg-available-${idx}`)}
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">Cost per KG</Label>
+                      <Label className="text-xs text-muted-foreground">{t("factory-production.costPerKg")}</Label>
                       <NumericInput
                         value={mat.costPerKg}
                         onChange={(e) => updateMaterial(idx, "costPerKg", Number(e.target.value))}
-                        {...labelled("Cost per KG", `input-cost-per-kg-${idx}`)}
+                        {...labelled(t("factory-production.costPerKg"), `input-cost-per-kg-${idx}`)}
                       />
                     </div>
 
@@ -184,7 +192,7 @@ export default function FactoryMixOptimizer() {
                       size="icon"
                       onClick={() => removeMaterial(idx)}
                       disabled={materials.length <= 1}
-                      {...labelled("Remove", `button-remove-material-${idx}`)}
+                      {...labelled(t("factory-production.remove"), `button-remove-material-${idx}`)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -201,7 +209,7 @@ export default function FactoryMixOptimizer() {
             data-testid="button-optimize"
           >
             {optimizeMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-            Optimize
+            {t("factory-production.optimize")}
           </Button>
         </CardContent>
       </Card>
@@ -209,21 +217,21 @@ export default function FactoryMixOptimizer() {
       {optimizeMutation.isPending && (
         <div className="flex items-center justify-center py-12" data-testid="loading-spinner">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          <span className="ms-2 text-muted-foreground">Calculating optimal mix...</span>
+          <span className="ms-2 text-muted-foreground">{t("factory-production.calculatingOptimalMix")}</span>
         </div>
       )}
 
       {optimizeMutation.isSuccess && (
         <div className="space-y-4">
           <h2 className="text-xl font-semibold" data-testid="text-results-title">
-            Optimization Results
+            {t("factory-production.optimizationResults")}
           </h2>
 
           {!Array.isArray(optimizeMutation.data) || optimizeMutation.data.length === 0 ? (
             <Card>
               <CardContent className="py-8 text-center">
                 <p className="text-muted-foreground" data-testid="text-no-suggestions">
-                  No historical data available
+                  {t("factory-production.noHistoricalDataAvailable")}
                 </p>
               </CardContent>
             </Card>
@@ -232,39 +240,30 @@ export default function FactoryMixOptimizer() {
               {(Array.isArray(optimizeMutation.data) ? optimizeMutation.data : []).map((suggestion, idx) => (
                 <Card key={idx} data-testid={`card-suggestion-${idx}`}>
                   <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-                    <CardTitle className="text-base">Suggestion {idx + 1}</CardTitle>
+                    <CardTitle className="text-base">
+                      {tNode("factory-production.suggestion", { value: idx + 1 })}
+                    </CardTitle>
                     <Badge variant="outline" data-testid={`badge-waste-${idx}`}>
-                      Waste: {suggestion.historicalWastePercent.toFixed(1)}%
+                      {tNode("factory-production.waste", {
+                        historicalWastePercent: suggestion.historicalWastePercent.toFixed(1),
+                      })}
                     </Badge>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div>
-                      <Label className="text-xs text-muted-foreground">Sources</Label>
-                      <ul className="mt-1 space-y-1">
-                        {suggestion.sources.map((source, sIdx) => (
-                          <li
-                            key={sIdx}
-                            className="flex items-center justify-between gap-2 text-sm"
-                            data-testid={`text-source-${idx}-${sIdx}`}
-                          >
-                            <span>{source.supplier}</span>
-                            <Badge variant="secondary" className="font-mono">
-                              {source.kgRatio.toFixed(1)} KG
-                            </Badge>
-                          </li>
-                        ))}
-                      </ul>
+                      <Label className="text-xs text-muted-foreground">{t("factory-production.sources")}</Label>
+                      <SourceSection suggestion={suggestion} idx={idx} />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 pt-2 border-t">
                       <div>
-                        <p className="text-xs text-muted-foreground">Expected Cost/Bale</p>
+                        <p className="text-xs text-muted-foreground">{t("factory-production.expectedCostBale")}</p>
                         <p className="font-mono font-medium" data-testid={`text-cost-${idx}`}>
                           <ViewUsd value={suggestion.expectedCostPerBale} />
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Expected Profit</p>
+                        <p className="text-xs text-muted-foreground">{t("factory-production.expectedProfit")}</p>
                         <p
                           className="font-mono font-medium text-success-soft-foreground"
                           data-testid={`text-profit-${idx}`}
@@ -285,11 +284,30 @@ export default function FactoryMixOptimizer() {
         <Card>
           <CardContent className="py-8 text-center">
             <ErrorText className="text-destructive-soft-foreground" data-testid="text-error">
-              {optimizeMutation.error?.message || "Failed to optimize mix"}
+              {optimizeMutation.error?.message || t("factory-production.failedToOptimizeMix")}
             </ErrorText>
           </CardContent>
         </Card>
       )}
     </div>
+  );
+}
+
+function SourceSection({ suggestion, idx }: { suggestion: OptimizeSuggestion; idx: number }) {
+  return (
+    <ul className="mt-1 space-y-1">
+      {suggestion.sources.map((source, sIdx) => (
+        <li
+          key={sIdx}
+          className="flex items-center justify-between gap-2 text-sm"
+          data-testid={`text-source-${idx}-${sIdx}`}
+        >
+          <span>{source.supplier}</span>
+          <Badge variant="secondary" className="font-mono">
+            {source.kgRatio.toFixed(1)} KG
+          </Badge>
+        </li>
+      ))}
+    </ul>
   );
 }

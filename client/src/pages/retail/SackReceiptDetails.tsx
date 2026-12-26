@@ -12,7 +12,7 @@ import { SackReceiptReversal, SackReceiptHistory } from "./SackReceiptReversal";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 function SackReceiptSummary({ model, record }: { model: SackManagementModel; record: Intake }) {
-  const { tNode } = useModuleTranslation(retailCatalog);
+  const { tNode, t } = useModuleTranslation(retailCatalog);
 
   const { companyId, supplierName, locationName } = model;
   return (
@@ -45,8 +45,8 @@ function SackReceiptSummary({ model, record }: { model: SackManagementModel; rec
       )}
       <p className="text-sm text-muted-foreground">
         {record.voucherId
-          ? `Accounting voucher #${record.voucherId}`
-          : "No supplier credit or inventory has been posted."}
+          ? t("retail.accountingVoucher", { voucherId: record.voucherId })
+          : t("retail.noSupplierCreditOr")}
       </p>
     </>
   );

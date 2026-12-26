@@ -5,7 +5,7 @@ import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import type { SpOffloadDialogModel, SpOffloadDialogView } from "./SpOffloadDialogModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { offloadCatalog } from "@/i18n/catalog/offload";
+import { offloadCatalog, offloadText } from "@/i18n/catalog/offload";
 
 export function SpOffloadDialogPostingPreview({
   sp,
@@ -223,21 +223,21 @@ function chargeCreditLabel(
 ) {
   if (c.chargeType === "prepaid_used") {
     const p = (container.prepaid || []).find((x) => String(x.id) === c.prepaidChargeId);
-    const label = costs.prepaidAcct?.name ?? "SP Prepaid Charges";
+    const label = costs.prepaidAcct?.name ?? offloadText("offload.spPrepaidCharges");
     const buildLabelCharge = () => (p ? `${label} — ${p.chargeType}` : label);
     return buildLabelCharge();
   }
   if (c.chargeType === "paid_now") {
     const bank = (sp.statusData?.bankAccounts || []).find((x) => String(x.id) === c.creditBankAccountId);
-    const buildBankNameBankAccount = () => (bank ? bank.bankName : "Bank Account");
+    const buildBankNameBankAccount = () => (bank ? bank.bankName : offloadText("offload.bankAccount"));
     return buildBankNameBankAccount();
   }
   if (c.chargeType === "unpaid_payable" || c.chargeType === "other") {
     const account = sp.ledgerAccounts.find((x) => String(x.id) === c.creditLedgerAccountId);
-    return account ? String(account.name) : "Ledger Account";
+    return account ? String(account.name) : offloadText("offload.ledgerAccount");
   }
   if (c.chargeType === "parent_agent") {
-    const label = costs.prepaidExpAcct?.name ?? "Prepaid Expenses";
+    const label = costs.prepaidExpAcct?.name ?? offloadText("offload.prepaidExpenses");
     const agent = sp.parentAgents.find((x) => String(x.ledger_account_id) === c.parentAgentAccountId);
     return agent ? `${label} (via ${agent.account_name})` : label;
   }

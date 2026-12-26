@@ -127,15 +127,15 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
               {(
                 [
-                  ["Allocated expense (USD)", summary.totals.expense],
+                  [t("financial.allocatedExpenseUsd"), summary.totals.expense],
                   [
-                    "Unallocated expense (USD)",
+                    t("financial.unallocatedExpenseUsd"),
                     summary.totals.unallocatedApplicable ? summary.totals.unallocated : "—",
                   ],
-                  ["Recognized expense in scope", summary.totals.recognizedExpense],
-                  ["Budget (USD)", summary.totals.budget],
-                  ["Variance: over/(under)", summary.totals.variance],
-                  ["Inventory cost — separate", summary.totals.inventoryCost],
+                  [t("financial.recognizedExpenseInScope"), summary.totals.recognizedExpense],
+                  [t("financial.budgetUsd2"), summary.totals.budget],
+                  [t("financial.varianceOverUnder"), summary.totals.variance],
+                  [t("financial.inventoryCostSeparate"), summary.totals.inventoryCost],
                 ] as Array<[string, string]>
               ).map(([label, value]) => (
                 <div key={label} className="rounded-md border p-3 min-w-0">

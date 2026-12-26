@@ -1,7 +1,11 @@
 // Extracted from ./DispatchHistoryPanel.tsx
 import { formatFixed } from "@/lib/format";
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import {
+  useQuery,
+  type QueryObserverRefetchErrorResult,
+  type QueryObserverLoadingErrorResult,
+} from "@tanstack/react-query";
 import { ChevronRight, Loader2, Trash2 } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +17,8 @@ import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { HistoryBale } from "../optimizedTypes";
 import { activationProps } from "@/lib/keyboardActivation";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export type WasteDispatchModel = ReturnType<typeof useWasteDispatchModel>;
 
@@ -23,6 +29,7 @@ export function DispatchHistoryItem({
   model: WasteDispatchModel;
   dispatch: WasteDispatchModel["historyItems"][number];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const { companyId, expandedHistoryIds, toggleHistoryItem, handleHistoryPrint, setDeleteDispatchId, historyView } =
     model;
   const isDetailed = historyView === "detailed";
@@ -61,22 +68,17 @@ export function DispatchHistoryItem({
     <div className="bg-slate-50/80 px-4 pb-4 pt-2 dark:bg-slate-950/35">
       {dispatch.notes && (
         <p className="mb-2 text-xs text-muted-foreground">
-          <span className="font-medium">Note:</span> {dispatch.notes}
+          <span className="font-medium">{t("factory-raw.note")}</span> {dispatch.notes}
         </p>
       )}
       {!nearViewport || detailQuery.isLoading || detailQuery.isPending ? (
-        <div className="py-4 text-center" role="status" aria-label="Loading bale details">
+        <div className="py-4 text-center" role="status" aria-label={t("factory-raw.loadingBaleDetails")}>
           <Loader2 className="mx-auto h-4 w-4 animate-spin" />
         </div>
       ) : detailQuery.isError ? (
-        <div className="flex items-center gap-2 text-xs text-destructive">
-          Could not load bale details.
-          <Button variant="outline" size="sm" onClick={() => void detailQuery.refetch()}>
-            Retry
-          </Button>
-        </div>
+        <CouldNotLoadBaleSection detailQuery={detailQuery} />
       ) : bales.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No bale details available.</p>
+        <p className="text-xs text-muted-foreground">{t("factory-raw.noBaleDetailsAvailable")}</p>
       ) : (
         <HistoryBaleTable bales={bales} />
       )}
@@ -104,9 +106,11 @@ export function DispatchHistoryItem({
         </button>
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <span className="text-muted-foreground">
-            {dispatch.totalBales} bale{dispatch.totalBales !== 1 ? "s" : ""}
+            {tNode("factory-raw.bales4", { count: Number(dispatch.totalBales), totalBales: dispatch.totalBales })}
           </span>
-          <span className="text-muted-foreground">{formatFixed(dispatch.totalWeightKg, 1)} kg</span>
+          <span className="text-muted-foreground">
+            {tNode("factory-raw.kg25", { totalWeightKg: formatFixed(dispatch.totalWeightKg, 1) })}
+          </span>
           <Badge variant="outline" className="border-destructive/30 text-xs text-destructive">
             <WasteDispatchViewingAmount value={dispatch.totalCostWrittenOff} />
           </Badge>
@@ -131,7 +135,7 @@ export function DispatchHistoryItem({
             }}
             data-testid={`button-delete-dispatch-${dispatch.id}`}
           >
-            <Trash2 className="me-1 h-3 w-3" /> Delete
+            <Trash2 className="me-1 h-3 w-3" /> {t("factory-raw.delete2")}
           </Button>
         </div>
       </div>
@@ -147,15 +151,16 @@ function ExpandChevron({ isOpen }: { isOpen: boolean }) {
 }
 
 function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <div className="overflow-x-auto">
       <MobileCardsTable className="mt-1 w-full min-w-[420px] border-collapse text-xs">
         <thead>
           <tr className="border-b">
-            <th className="py-1.5 text-start">Reference</th>
-            <th className="py-1.5 text-start">Product</th>
-            <th className="py-1.5 text-end">Weight (kg)</th>
-            <th className="py-1.5 text-end">Cost W/O</th>
+            <th className="py-1.5 text-start">{t("factory-raw.reference")}</th>
+            <th className="py-1.5 text-start">{t("factory-raw.product")}</th>
+            <th className="py-1.5 text-end">{t("factory-raw.weightKg")}</th>
+            <th className="py-1.5 text-end">{t("factory-raw.costWO")}</th>
           </tr>
         </thead>
         <tbody>
@@ -171,6 +176,23 @@ function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
           ))}
         </tbody>
       </MobileCardsTable>
+    </div>
+  );
+}
+
+function CouldNotLoadBaleSection({
+  detailQuery,
+}: {
+  detailQuery:
+    QueryObserverRefetchErrorResult<HistoryBale[], Error> | QueryObserverLoadingErrorResult<HistoryBale[], Error>;
+}) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <div className="flex items-center gap-2 text-xs text-destructive">
+      {t("factory-raw.couldNotLoadBale")}
+      <Button variant="outline" size="sm" onClick={() => void detailQuery.refetch()}>
+        {t("factory-raw.retry")}
+      </Button>
     </div>
   );
 }

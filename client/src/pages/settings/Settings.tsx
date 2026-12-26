@@ -1,22 +1,22 @@
-import {
-  CompanyAppearanceSettings,
-  AccessAndScheduleSettings,
-  OperationalSettings,
-  ExportAndSystemSettings,
-} from "./SettingsSections";
 import { PageHeader } from "@/components/PageHeader";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SettingsSectionPanel } from "./SettingsSectionPanel";
 import { useSettingsState } from "./useSettingsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsNavigationCatalog } from "@/i18n/catalog/settings-navigation";
 
 export default function Settings() {
-  const state = useSettingsState();
-  const { activeSection, activeSectionLabel, visibleSidebarGroups, openSection } = state;
+  const { t } = useModuleTranslation(settingsNavigationCatalog);
+  const { access, activeSection, activeSectionLabel, visibleSidebarGroups, openSection } = useSettingsState();
 
   return (
     <div className="flex flex-col sm:h-full">
       <div className="shrink-0 sm:px-6 sm:pt-4">
-        <PageHeader title="Settings" meta={activeSectionLabel ? <span>{activeSectionLabel}</span> : undefined} />
+        <PageHeader
+          title={t("settings-navigation.settings")}
+          meta={activeSectionLabel ? <span>{activeSectionLabel}</span> : undefined}
+        />
       </div>
       <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
         <SettingsNavigation
@@ -26,10 +26,7 @@ export default function Settings() {
         />
 
         <div className="flex-1 sm:overflow-y-auto py-3 sm:p-6">
-          <CompanyAppearanceSettings state={state} />
-          <AccessAndScheduleSettings state={state} />
-          <OperationalSettings state={state} />
-          <ExportAndSystemSettings state={state} />
+          <SettingsSectionPanel section={activeSection} access={access} />
         </div>
       </div>
     </div>

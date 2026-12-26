@@ -1,4 +1,5 @@
 // Extracted from ./CountryActivityKPI.tsx
+import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
 import { Container, ShoppingCart, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -99,57 +100,77 @@ export function CompanyDayGrid({ days }: { days: DayEntry[] }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-xs min-w-[360px]">
-        <thead>
-          <tr className="text-muted-foreground border-b">
-            <th className="text-start font-medium py-1.5 pe-4 w-28">{t("dashboard.date")}</th>
-            <th className="text-center font-medium py-1.5 px-3">
-              <span className="flex items-center justify-center gap-1">
-                <Container className="h-3 w-3" /> {t("dashboard.offloadedLabel")}
-              </span>
-            </th>
-            <th className="text-center font-medium py-1.5 px-3">
-              <span className="flex items-center justify-center gap-1">
-                <ShoppingCart className="h-3 w-3" /> {t("dashboard.posImported")}
-              </span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {active.map((d) => (
-            <tr
-              key={d.date}
-              className={cn("border-b last:border-0", isToday(d.date) && "bg-primary/5")}
-              data-testid={`row-activity-day-${d.date}`}
-            >
-              <td className="py-2 pe-4 text-muted-foreground whitespace-nowrap align-top">
-                {formatDayShort(d.date)}
-                {isToday(d.date) && <span className="ms-1 text-primary font-semibold">·</span>}
-              </td>
-              <td className="py-2 px-3 text-center align-top">
-                {d.offloads > 0 ? (
-                  <div>
-                    <span className="font-semibold text-foreground">{d.offloads}</span>
-                    <ContainerTags containers={d.containers ?? []} />
-                  </div>
-                ) : (
-                  <span className="text-muted-foreground/50">—</span>
-                )}
-              </td>
-              <td className="py-2 px-3 text-center align-top">
-                {d.purchases > 0 ? (
-                  <div>
-                    <span className="font-semibold text-foreground">{d.purchases}</span>
-                    <ImportedContainerTags containers={d.importedContainers ?? []} />
-                  </div>
-                ) : (
-                  <span className="text-muted-foreground/50">—</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ActivityDaysTable active={active} />
     </div>
+  );
+}
+
+function ActivityDaysTable({ active }: { active: DayEntry[] }) {
+  const { t } = useModuleTranslation(dashboardCatalog);
+  return (
+    <DataTable
+      mobileLayout="scroll"
+      rows={active}
+      rowKey={(d) => d.date}
+      rowProps={(d) => ({
+        className: cn("border-b last:border-0", isToday(d.date) && "bg-primary/5"),
+        "data-testid": `row-activity-day-${d.date}`,
+      })}
+      className={"w-full min-w-[360px] text-xs"}
+      columns={[
+        {
+          id: "date",
+          header: t("dashboard.date"),
+          className: "py-2 pe-4 text-muted-foreground whitespace-nowrap align-top",
+          headerClassName: "font-medium py-1.5 pe-4 w-28",
+          cell: (d) => (
+            <>
+              {formatDayShort(d.date)}
+              {isToday(d.date) && <span className="ms-1 text-primary font-semibold">·</span>}
+            </>
+          ),
+        },
+        {
+          id: "offloadedLabel",
+          header: (
+            <span className="flex items-center justify-center gap-1">
+              <Container className="h-3 w-3" /> {t("dashboard.offloadedLabel")}
+            </span>
+          ),
+          align: "center",
+          className: "py-2 px-3 align-top",
+          headerClassName: "font-medium py-1.5 px-3",
+          cell: (d) =>
+            d.offloads > 0 ? (
+              <div>
+                <span className="font-semibold text-foreground">{d.offloads}</span>
+                <ContainerTags containers={d.containers ?? []} />
+              </div>
+            ) : (
+              <span className="text-muted-foreground/50">—</span>
+            ),
+        },
+        {
+          id: "posImported",
+          header: (
+            <span className="flex items-center justify-center gap-1">
+              <ShoppingCart className="h-3 w-3" /> {t("dashboard.posImported")}
+            </span>
+          ),
+          align: "center",
+          className: "py-2 px-3 align-top",
+          headerClassName: "font-medium py-1.5 px-3",
+          cell: (d) =>
+            d.purchases > 0 ? (
+              <div>
+                <span className="font-semibold text-foreground">{d.purchases}</span>
+                <ImportedContainerTags containers={d.importedContainers ?? []} />
+              </div>
+            ) : (
+              <span className="text-muted-foreground/50">—</span>
+            ),
+        },
+      ]}
+    />
   );
 }

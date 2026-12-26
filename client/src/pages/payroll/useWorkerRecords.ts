@@ -10,7 +10,7 @@ import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { WorkerFormData } from "./payrollSchemas";
 import type { EmployeeDeleteConflict } from "./payrollTypes";
 import { confirmAndDeleteEmployee, forceDeleteEmployee, salaryRateFields } from "./useEmployeeRecords";
-import { payrollText as t } from "@/i18n/catalog/payroll";
+import { payrollText as t, payrollText } from "@/i18n/catalog/payroll";
 
 /** Edit-worker form values; the rate is the live rate when the edit opens. */
 export function workerEditDefaults(worker: Employee, exchangeRate: number | string | null | undefined): WorkerFormData {
@@ -41,6 +41,15 @@ export interface WorkerRecordsController {
   setDeleteWorkerConflict: (conflict: EmployeeDeleteConflict | null) => void;
   handleForceDeleteWorker: () => void;
 }
+
+/** Question before, and message after, a worker is deleted. */
+const deleteWorkerTexts = (worker: Employee) => ({
+  question: payrollText("payroll.deleteWorker2", {
+    firstName: String(worker.firstName),
+    lastName: String(worker.lastName),
+  }),
+  done: payrollText("payroll.workerDeleted"),
+});
 
 /** Worker master records: create, edit and delete. */
 export function useWorkerRecords(env: PayrollActionEnv): {
@@ -85,13 +94,13 @@ export function useWorkerRecords(env: PayrollActionEnv): {
       setNewWorkerDialogOpen(false);
       newWorkerForm.reset();
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(payrollText("payroll.saveFailed")),
   });
 
   const updateWorkerMutation = useMutation({
     mutationFn: async (data: WorkerFormData) => {
       env.assertCanChangeRecords();
-      if (!selectedWorkerForEdit) throw new Error("No worker selected");
+      if (!selectedWorkerForEdit) throw new Error(payrollText("payroll.noWorkerSelected"));
       return env.apiRequest("PATCH", `/api/employees/${selectedWorkerForEdit.id}`, {
         ...data,
         ...salaryRateFields(data.salaryCurrency, exchangeRate),
@@ -104,20 +113,20 @@ export function useWorkerRecords(env: PayrollActionEnv): {
       void invalidateEmployees();
       setEditWorkerDialogOpen(false);
     },
-    onError: env.showError("Update failed"),
+    onError: env.showError(payrollText("payroll.updateFailed")),
   });
 
   const deleteWorker = (worker: Employee) =>
     confirmAndDeleteEmployee(
       env,
       worker,
-      { question: `Delete worker ${worker.firstName} ${worker.lastName}?`, done: "Worker deleted" },
+      deleteWorkerTexts(worker),
       () => void invalidateEmployees(),
       setDeleteWorkerConflict
     );
 
   const handleForceDeleteWorker = () =>
-    forceDeleteEmployee(env, deleteWorkerConflict, "Worker force-deleted", () => {
+    forceDeleteEmployee(env, deleteWorkerConflict, payrollText("payroll.workerForceDeleted"), () => {
       void invalidateEmployees();
       setDeleteWorkerConflict(null);
     });

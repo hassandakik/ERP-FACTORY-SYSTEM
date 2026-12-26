@@ -2,6 +2,8 @@ import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContex
 import { customUserTypeText } from "@/i18n/customUserTypeTranslations";
 import { customDataReadAllowed, verifiedCustomReadRules } from "@shared/customDataReadPolicy";
 import type { CustomUserType } from "@shared/customUserTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 export function CustomDataReadEditor({
   entry,
@@ -10,6 +12,7 @@ export function CustomDataReadEditor({
   entry: CustomUserType;
   update: (entry: CustomUserType) => void;
 }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const language = useApplicationLanguageCode();
   const tr = (key: Parameters<typeof customUserTypeText>[0]) => customUserTypeText(key, language);
   return (
@@ -39,12 +42,9 @@ export function CustomDataReadEditor({
           disabled={!entry.strictDataReads}
           onChange={(event) => update({ ...entry, maskFinancialFields: event.target.checked ? true : undefined })}
         />
-        Mask financial fields on reviewed master data
+        {t("settings-users.maskFinancialFieldsOn")}
       </label>
-      <p className="text-sm text-muted-foreground">
-        Stock, supplier and customer records omit ungranted monetary fields. Opening cost and value require both
-        permissions to avoid revealing one through the other. Unreviewed reports stay blocked.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("settings-users.stockSupplierAndCustomer")}</p>
       <details>
         <summary className="cursor-pointer text-sm">{tr("verifiedDataRoutes")}</summary>
         <ul className="max-h-56 overflow-auto text-sm">

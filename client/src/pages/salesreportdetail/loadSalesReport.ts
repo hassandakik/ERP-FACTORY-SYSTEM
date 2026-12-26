@@ -2,6 +2,7 @@
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import type { SalesReportItem } from "./types";
 import { apiGetFresh } from "@/lib/api/request";
+import { salesReportText } from "@/i18n/catalog/sales-report";
 
 /** The company's sales report rows, read through the pipeline and checked against the company it was asked for. */
 export async function loadSalesReport(apiUrl: string, signal: AbortSignal): Promise<SalesReportItem[]> {
@@ -10,11 +11,11 @@ export async function loadSalesReport(apiUrl: string, signal: AbortSignal): Prom
     apiUrl,
     (status) =>
       status === 403
-        ? "Sales financial report is restricted for your account or location."
-        : "Failed to load sales report",
+        ? salesReportText("sales-report.salesFinancialReportIs")
+        : salesReportText("sales-report.failedToLoadSales"),
     { signal }
   );
   assertCompanyReadSnapshot(scope);
-  if (!Array.isArray(result)) throw new Error("Invalid sales report response");
+  if (!Array.isArray(result)) throw new Error(salesReportText("sales-report.invalidSalesReportResponse"));
   return result;
 }

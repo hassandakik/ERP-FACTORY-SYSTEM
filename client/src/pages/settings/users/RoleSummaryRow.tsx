@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Pencil, Trash2, MapPin, Monitor, Calendar, PackageMinus, ShieldCheck, Users } from "lucide-react";
 import { AdvancedRestrictionsPanel } from "@/components/AdvancedRestrictionsPanel";
 import type { UserCompanyRole } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, SettingsUsersMessage, settingsUsersText } from "@/i18n/catalog/settings-users";
 
 interface RoleSummaryRowProps {
   role: UserCompanyRole;
@@ -47,7 +49,25 @@ function getRoleBadgeClass(role: string): string {
   }
 }
 
+/** Removes the role. */
+function DeleteRoleButton({ onDelete, role }: { onDelete: () => void; role: Pick<UserCompanyRole, "id"> }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
+  return (
+    <Button
+      aria-label={t("settings-users.delete")}
+      variant="ghost"
+      size="icon"
+      className="text-destructive"
+      onClick={onDelete}
+      data-testid={`button-delete-role-${role.id}`}
+    >
+      <Trash2 className="h-3.5 w-3.5" />
+    </Button>
+  );
+}
+
 export function RoleSummaryRow({ role, companyName, locationNames, isEditing, onEdit, onDelete }: RoleSummaryRowProps) {
+  const { t, tNode } = useModuleTranslation(settingsUsersCatalog);
   const [restrictionsOpen, setRestrictionsOpen] = useState(false);
   const isPOS = hasRolePermission(role.role, "pos.terminal");
   const canShowRestrictions = !NON_RESTRICTABLE_ROLES.includes(role.role) && !!role.companyId;
@@ -56,7 +76,7 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
     queryKey: ["/api/settings/role-permissions", role.companyId],
     queryFn: async () => {
       const res = await fetch(`/api/settings/role-permissions?companyId=${role.companyId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load permissions");
+      if (!res.ok) throw new Error(settingsUsersText("settings-users.failedToLoadPermissions"));
       return res.json();
     },
     enabled: canShowRestrictions,
@@ -66,23 +86,30 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
     () => (canShowRestrictions ? countActivePermissions(role.role, allPermissions) : 0),
     [role.role, allPermissions, canShowRestrictions]
   );
-  const renderBadge = () => <div className="flex items-center gap-2 flex-wrap">
-            <span className="break-words text-sm font-semibold">{companyName}</span>
-            <Badge variant="outline" className={`text-xs ${getRoleBadgeClass(role.role)}`}>
-              {role.role}
-            </Badge>
-            {hasRolePermission(role.role, "restricted.view_only") && (
-              <span className="text-xs text-muted-foreground">Read-only in ERP + Factory</span>
-            )}
-            {hasRolePermission(role.role, "restricted.create_only") && (
-              <span className="text-xs text-muted-foreground">Add new records only</span>
-            )}
-            {customCount > 0 && (
-              <Badge variant="secondary" className="text-xs font-normal">
-                Custom · {customCount} {hasRolePermission(role.role, "company.normal_user") ? "granted" : "restricted"}
-              </Badge>
-            )}
-          </div>;
+  const renderBadge = () => (
+    <div className="flex items-center gap-2 flex-wrap">
+      <span className="break-words text-sm font-semibold">{companyName}</span>
+      <Badge variant="outline" className={`text-xs ${getRoleBadgeClass(role.role)}`}>
+        {role.role}
+      </Badge>
+      {hasRolePermission(role.role, "restricted.view_only") && (
+        <span className="text-xs text-muted-foreground">{t("settings-users.readOnlyInErp")}</span>
+      )}
+      {hasRolePermission(role.role, "restricted.create_only") && (
+        <span className="text-xs text-muted-foreground">{t("settings-users.addNewRecordsOnly")}</span>
+      )}
+      {customCount > 0 && (
+        <Badge variant="secondary" className="text-xs font-normal">
+          {tNode("settings-users.custom", {
+            customCount,
+            value: hasRolePermission(role.role, "company.normal_user")
+              ? t("settings-users.granted")
+              : t("settings-users.restricted"),
+          })}
+        </Badge>
+      )}
+    </div>
+  );
   return (
     <div
       className={`min-w-0 rounded-xl border bg-card transition-colors ${isEditing ? "border-primary/50 bg-accent/30" : ""}`}
@@ -99,19 +126,19 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
               {isPOS && role.posStation && (
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Monitor className="h-3 w-3 shrink-0" />
-                  Station {role.posStation}
+                  {tNode("settings-users.station", { posStation: role.posStation })}
                 </span>
               )}
               {role.daybookEditDays > 0 && (
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Calendar className="h-3 w-3 shrink-0" />
-                  {role.daybookEditDays}d edit window
+                  {tNode("settings-users.dEditWindow", { daybookEditDays: role.daybookEditDays })}
                 </span>
               )}
               {role.canSellNegativeStock && (
                 <span className="flex items-center gap-1 text-xs text-warning-soft-foreground">
                   <PackageMinus className="h-3 w-3 shrink-0" />
-                  Can sell 0-stock
+                  {t("settings-users.canSell0Stock")}
                 </span>
               )}
             </div>
@@ -124,8 +151,8 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
               variant="ghost"
               size="icon"
               onClick={() => setRestrictionsOpen((v) => !v)}
-              title="Advanced Restrictions"
-              aria-label="Advanced Restrictions"
+              title={t("settings-users.advancedRestrictions")}
+              aria-label={t("settings-users.advancedRestrictions")}
               aria-expanded={restrictionsOpen}
               data-testid={`button-restrictions-${role.id}`}
               className={restrictionsOpen ? "text-primary" : ""}
@@ -134,7 +161,7 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
             </Button>
           )}
           <Button
-            aria-label="Edit"
+            aria-label={t("settings-users.edit")}
             variant="ghost"
             size="icon"
             onClick={onEdit}
@@ -142,16 +169,7 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
           >
             <Pencil className="h-3.5 w-3.5" />
           </Button>
-          <Button
-            aria-label="Delete"
-            variant="ghost"
-            size="icon"
-            className="text-destructive"
-            onClick={onDelete}
-            data-testid={`button-delete-role-${role.id}`}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          <DeleteRoleButton onDelete={onDelete} role={role} />
         </div>
       </div>
 
@@ -162,7 +180,7 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Advanced Restrictions
+                {t("settings-users.advancedRestrictions")}
               </span>
             </div>
             <Button
@@ -172,7 +190,7 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
               onClick={() => setRestrictionsOpen(false)}
               data-testid={`button-close-restrictions-${role.id}`}
             >
-              Close
+              {t("settings-users.close")}
             </Button>
           </div>
           <RestrictionScopeNotice roleName={role.role} companyName={companyName} />
@@ -189,18 +207,26 @@ function renderPosLocations(isPOS: boolean, locationNames: string[]) {
     locationNames.length > 0 && (
       <span className="flex items-center gap-1 text-xs text-muted-foreground">
         <MapPin className="h-3 w-3 shrink-0" />
-        {locationNames.length === 1 ? locationNames[0] : `${locationNames.length} locations`}
+        {locationNames.length === 1 ? (
+          locationNames[0]
+        ) : (
+          <SettingsUsersMessage k="settings-users.locations" params={{ count: String(locationNames.length) }} />
+        )}
       </span>
     )
   );
 }
 
 function RestrictionScopeNotice({ roleName, companyName }: { roleName: string; companyName: string }) {
+  const { tNode } = useModuleTranslation(settingsUsersCatalog);
   return (
     <div className="flex items-start gap-2 rounded-md border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/30 px-3 py-2 text-xs text-violet-700 dark:text-violet-300 mb-3">
       <Users className="h-3.5 w-3.5 mt-0.5 shrink-0" />
       <span>
-        These restrictions apply to <strong>all {roleName} users</strong> at {companyName} — not just this user.
+        {tNode("settings-users.theseRestrictionsApplyTo2", {
+          strong: <strong>{tNode("settings-users.allUsers", { roleName })}</strong>,
+          companyName,
+        })}
       </span>
     </div>
   );

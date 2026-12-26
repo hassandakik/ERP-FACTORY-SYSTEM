@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FiscalCloseReviewCardSectionContent, useFiscalCloseReviewState } from "./FiscalCloseReviewCardSectionContent";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { fiscalCloseReviewCatalog } from "@/i18n/catalog/fiscal-close-review";
 export { useFiscalCloseReviewState } from "./FiscalCloseReviewCardSectionContent";
 
 export function FiscalCloseReviewCardSection({
@@ -31,10 +33,11 @@ export function FiscalCloseReviewCardSection({
   | "setStart"
   | "start"
 >) {
+  const { t, tNode } = useModuleTranslation(fiscalCloseReviewCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Period and retained earnings</CardTitle>
+        <CardTitle>{t("fiscal-close-review.periodAndRetainedEarnings")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <FiscalCloseReviewCardSectionContent
@@ -49,25 +52,22 @@ export function FiscalCloseReviewCardSection({
         />
         {data?.history.latestClosedEnd && (
           <p className="text-sm text-muted-foreground">
-            Latest closed period ends {data.history.latestClosedEnd}. Next period must begin{" "}
-            {data.history.expectedNextStart}.
+            {tNode("fiscal-close-review.latestClosedPeriodEnds", {
+              latestClosedEnd: data.history.latestClosedEnd,
+              expectedNextStart: data.history.expectedNextStart,
+            })}
           </p>
         )}
-        <p className="text-xs text-muted-foreground">
-          Only an existing active Equity account from this company is accepted. No account is created automatically. For
-          date periods that are still open, review only; a close cannot include today.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("fiscal-close-review.onlyAnExistingActive")}</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             disabled={!canQuery || readiness.isFetching}
             onClick={voidAsync(() => readiness.refetch())}
           >
-            Refresh financial evidence
+            {t("fiscal-close-review.refreshFinancialEvidence")}
           </Button>
-          <span className="text-xs text-muted-foreground">
-            Every refresh recalculates the evidence fingerprint from the current posted ledger.
-          </span>
+          <span className="text-xs text-muted-foreground">{t("fiscal-close-review.everyRefreshRecalculatesThe")}</span>
         </div>
       </CardContent>
     </Card>

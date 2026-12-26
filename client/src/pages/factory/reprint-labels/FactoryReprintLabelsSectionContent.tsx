@@ -1,9 +1,60 @@
 // Extracted from ./FactoryReprintLabelsSection.tsx
+import type { ReprintBaleRow } from "@/pages/factory/reprint-labels/factoryReprintLabelsPrinting";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useFactoryReprintLabelsState } from "./useFactoryReprintLabelsState";
-import { activationProps } from "@/lib/keyboardActivation";
+
+import { DataTable } from "@/components/ui/data-table";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
+
+type ReprintLabelsRow = {
+  row: ReprintBaleRow;
+  checked: boolean;
+  articleCode: string;
+  prodName: string;
+};
+
+const REFERENCE_NO_TO_PCS_COLUMNS: DataTableColumn<ReprintLabelsRow>[] = [
+  {
+    id: "referenceNo",
+    header: <FactoryStockMessage k="factory-stock.referenceNo" />,
+    className: "font-mono text-muted-foreground",
+    cell: ({ row }) => row.bale.referenceNumber || row.bale.baleCode,
+  },
+  {
+    id: "baleName",
+    header: <FactoryStockMessage k="factory-stock.baleName" />,
+    className: "font-medium",
+    cell: ({ prodName }) => prodName,
+  },
+  {
+    id: "articleCode",
+    header: <FactoryStockMessage k="factory-stock.articleCode" />,
+    className: "font-mono text-muted-foreground",
+    cell: ({ articleCode }) => articleCode,
+  },
+  {
+    id: "weightKg",
+    header: <FactoryStockMessage k="factory-stock.weightKg2" />,
+    numeric: true,
+    className: "font-mono",
+    cell: ({ row }) =>
+      formatNumber(parseFloat(row.bale.weightKg), {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+  },
+  {
+    id: "pcs",
+    header: <FactoryStockMessage k="factory-stock.pcs" />,
+    numeric: true,
+    className: "font-mono",
+    cell: ({ row }) => row.bale.quantity,
+  },
+];
 
 export function FactoryReprintLabelsSectionContent({
   balesData,
@@ -37,57 +88,55 @@ export function FactoryReprintLabelsSectionContent({
   >,
   "balesData" | "filteredBales" | "selectedIds" | "toggleSelect"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <>
       <div className="text-xs text-muted-foreground">
-        Showing {filteredBales.length} of {balesData.length} bales
+        {tNode("factory-stock.showingOfBales", { count: filteredBales.length, count2: balesData.length })}
         {selectedIds.size > 0 && (
-          <span className="ms-2 font-medium text-foreground">· {selectedIds.size} selected</span>
+          <span className="ms-2 font-medium text-foreground">
+            {tNode("factory-stock.selected3", { size: selectedIds.size })}
+          </span>
         )}
       </div>
 
       {/* Desktop table */}
       <div className="hidden sm:block rounded-md border overflow-x-auto">
-        <table className="text-sm w-full">
-          <ReprintTableHead />
-          <tbody>
-            {filteredBales.map((row) => {
-              const checked = selectedIds.has(row.bale.id);
-              const articleCode = row.product?.articleCode || row.bale.articleCode || row.bale.category || "-";
-              const prodName = row.bale.productName || row.product?.name || row.bale.category || "-";
-              return (
-                <tr
-                  key={row.bale.id}
-                  className={`border-t h-11 cursor-pointer transition-colors ${checked ? "bg-primary/5" : "hover:bg-muted/30"}`}
-                  {...activationProps(() => toggleSelect(row.bale.id), { role: null })}
-                  data-testid={`row-bale-${row.bale.id}`}
-                >
-                  <td className="px-3 text-center">
-                    <Checkbox
-                      aria-label={row.bale.referenceNumber || row.bale.baleCode}
-                      checked={checked}
-                      onCheckedChange={() => toggleSelect(row.bale.id)}
-                      data-testid={`checkbox-bale-${row.bale.id}`}
-                      onClick={(e) => e.stopPropagation()}
-                    />
-                  </td>
-                  <td className="px-3 font-mono text-xs text-muted-foreground">
-                    {row.bale.referenceNumber || row.bale.baleCode}
-                  </td>
-                  <td className="px-3 font-medium">{prodName}</td>
-                  <td className="px-3 font-mono text-xs text-muted-foreground">{articleCode}</td>
-                  <td className="px-3 text-end font-mono">
-                    {formatNumber(parseFloat(row.bale.weightKg), {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                    })}
-                  </td>
-                  <td className="px-3 text-end font-mono">{row.bale.quantity}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <DataTable
+          columns={[
+            {
+              id: "select",
+              header: "",
+              label: t("factory-stock.select2"),
+              align: "center",
+              headerClassName: "w-10",
+              cell: ({ row, checked }) => (
+                <Checkbox
+                  aria-label={row.bale.referenceNumber || row.bale.baleCode}
+                  checked={checked}
+                  onCheckedChange={() => toggleSelect(row.bale.id)}
+                  data-testid={`checkbox-bale-${row.bale.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ),
+            },
+            ...REFERENCE_NO_TO_PCS_COLUMNS,
+          ]}
+          rows={filteredBales.map((row) => {
+            const checked = selectedIds.has(row.bale.id);
+            const articleCode = row.product?.articleCode || row.bale.articleCode || row.bale.category || "-";
+            const prodName = row.bale.productName || row.product?.name || row.bale.category || "-";
+            return { row, checked, articleCode, prodName };
+          })}
+          rowKey={({ row }) => row.bale.id}
+          onRowClick={({ row }) => toggleSelect(row.bale.id)}
+          rowProps={({ row, checked }) => ({
+            className: `border-t h-11 cursor-pointer transition-colors ${checked ? "bg-primary/5" : "hover:bg-muted/30"}`,
+            "data-testid": `row-bale-${row.bale.id}`,
+          })}
+          mobileLayout="scroll"
+          wrapperClassName="rounded-none border-0"
+        />
       </div>
 
       {/* Mobile cards */}
@@ -126,7 +175,7 @@ export function FactoryReprintLabelsSectionContent({
                       })}{" "}
                       KG
                     </span>
-                    <span>{row.bale.quantity} pc(s)</span>
+                    <span>{tNode("factory-stock.pcS", { quantity: row.bale.quantity })}</span>
                   </div>
                 </div>
               </div>
@@ -135,22 +184,5 @@ export function FactoryReprintLabelsSectionContent({
         })}
       </div>
     </>
-  );
-}
-
-function ReprintTableHead() {
-  return (
-    <thead className="sticky top-0 z-30 bg-muted">
-      <tr className="h-10">
-        <th className="w-10 px-3">
-          <span className="sr-only">Select</span>
-        </th>
-        <th className="text-start px-3 font-medium">Reference No.</th>
-        <th className="text-start px-3 font-medium">Bale Name</th>
-        <th className="text-start px-3 font-medium">Article Code</th>
-        <th className="text-end px-3 font-medium">Weight (KG)</th>
-        <th className="text-end px-3 font-medium">Pcs</th>
-      </tr>
-    </thead>
   );
 }

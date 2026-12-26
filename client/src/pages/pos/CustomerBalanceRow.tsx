@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { drCrClass } from "@/lib/formatNumber";
 import { usePOSCustomersState } from "./usePOSCustomersState";
 import type { POSCustomer } from "./usePOSCustomersState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function CustomerBalanceRow({
   customer,
@@ -13,6 +15,7 @@ export function CustomerBalanceRow({
   ReturnType<typeof usePOSCustomersState>,
   "formatCashAmount" | "setStatementCustomer"
 >) {
+  const { t } = useModuleTranslation(posCatalog);
   return (
     <TableRow
       className="cursor-pointer hover-elevate"
@@ -30,7 +33,7 @@ export function CustomerBalanceRow({
           className={drCrClass(customer.balanceSide || "Dr")}
           data-testid={`badge-balance-side-${customer.id}`}
         >
-          {customer.balanceSide || "Dr"}
+          {customer.balanceSide || t("pos.dr")}
         </Badge>
       </TableCell>
     </TableRow>

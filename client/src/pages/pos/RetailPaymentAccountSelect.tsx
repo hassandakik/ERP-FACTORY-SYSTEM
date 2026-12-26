@@ -1,7 +1,7 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import type { RetailPaymentDraft } from "./retailPosTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 export interface RetailPaymentAccounts {
   ledgers: Array<{ id: number; code: string; name: string; accountType: string }>;
@@ -23,17 +23,17 @@ export function paymentFromAccount(
   if (selection === "credit") return { method: "credit", amount, tenderedAmount: null };
   const [kind, rawId] = selection.split(":");
   const id = Number(rawId);
-  if (!Number.isSafeInteger(id) || id <= 0) throw new Error("Select a valid payment account");
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error(posText("pos.selectAValidPayment"));
   if (kind === "ledger") {
     const account = accounts.ledgers.find((entry) => entry.id === id);
-    if (!account) throw new Error("The selected ledger account is not available");
+    if (!account) throw new Error(posText("pos.theSelectedLedgerAccount"));
     const method = account.accountType === "Cash" ? "cash" : "bank";
     return { method, amount, tenderedAmount: method === "cash" ? amount : null, ledgerAccountId: id };
   }
   if (kind === "bank" && accounts.banks.some((entry) => entry.id === id)) {
     return { method: "bank", amount, tenderedAmount: null, bankAccountId: id };
   }
-  throw new Error("Select a valid payment account");
+  throw new Error(posText("pos.selectAValidPayment"));
 }
 
 /** Derive the entire normal sale tender from the header account and priced total.
@@ -93,7 +93,7 @@ export function RetailPaymentAccountPicker({
       name: account.name,
     })),
     ...(allowCredit
-      ? [{ value: "credit", name: customerName ? `Customer credit · ${customerName}` : "Customer credit" }]
+      ? [{ value: "credit", name: customerName ? t("pos.customerCredit", { customerName }) : t("pos.customerCredit2") }]
       : []),
   ];
   return (
@@ -104,7 +104,7 @@ export function RetailPaymentAccountPicker({
       value={value}
       onChange={onValueChange}
       placeholder={t("pos.retailPaymentAccountSelect.selectAccount")}
-      ariaLabel={ariaLabel ?? "Payment account"}
+      ariaLabel={ariaLabel ?? t("pos.paymentAccount")}
       className={className}
       allowClear
     />

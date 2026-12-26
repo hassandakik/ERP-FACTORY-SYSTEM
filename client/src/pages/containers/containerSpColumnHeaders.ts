@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { SpContainerRowView } from "./useContainerSpViewControls";
+import { containersText } from "@/i18n/catalog/containers";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value : null);
 const day = (value: string | null | undefined) =>
@@ -14,7 +15,20 @@ const day = (value: string | null | undefined) =>
  */
 export const spContainerColumns = defineLoadedTableColumns(
   ["container", "supplier", "status", "date"] as const,
-  { container: "Container", supplier: "Supplier", status: "Status", date: "Date" },
+  {
+    get container() {
+      return containersText("containers.container2");
+    },
+    get supplier() {
+      return containersText("containers.supplier");
+    },
+    get status() {
+      return containersText("containers.status");
+    },
+    get date() {
+      return containersText("containers.date");
+    },
+  },
   { container: "text", supplier: "text", status: "text", date: "date" },
   {
     container: (row: SpContainerRowView) => text(row.displayName),

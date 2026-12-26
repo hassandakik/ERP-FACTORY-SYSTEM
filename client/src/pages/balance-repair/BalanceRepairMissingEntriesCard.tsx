@@ -33,30 +33,47 @@ export function BalanceRepairMissingEntriesCard({
           rowKey={(d) => d.voucherId}
           rowProps={(d) => ({ "data-testid": `row-voucher-missing-${d.voucherId}` })}
           columns={[
-            { id: "module", header: "Module", cell: (d) => <ModuleBadge module={d.module} /> },
-            { id: "tenant", header: "Tenant", phone: "title", className: "font-medium", cell: (d) => d.tenantName },
-            { id: "unit", header: "Unit", className: "text-muted-foreground", cell: (d) => d.unitLabel },
+            { id: "module", header: t("balance-repair.module"), cell: (d) => <ModuleBadge module={d.module} /> },
+            {
+              id: "tenant",
+              header: t("balance-repair.tenant"),
+              phone: "title",
+              className: "font-medium",
+              cell: (d) => d.tenantName,
+            },
+            {
+              id: "unit",
+              header: t("balance-repair.unit"),
+              className: "text-muted-foreground",
+              cell: (d) => d.unitLabel,
+            },
             {
               id: "type",
-              header: "Type",
+              header: t("balance-repair.type"),
               className: "text-muted-foreground text-xs",
-              cell: (d) => (d.unitType === "SHOP" ? "Shop (Expense)" : "Warehouse (Income)"),
+              cell: (d) =>
+                d.unitType === "SHOP" ? t("balance-repair.shopExpense") : t("balance-repair.warehouseIncome"),
             },
-            { id: "date", header: "Date", className: "text-muted-foreground", cell: (d) => d.paymentDate },
+            {
+              id: "date",
+              header: t("balance-repair.date"),
+              className: "text-muted-foreground",
+              cell: (d) => d.paymentDate,
+            },
             {
               id: "cash",
-              header: "Cash Account",
+              header: t("balance-repair.cashAccount"),
               className: "text-muted-foreground",
               cell: (d) => d.cashAccountName,
             },
             {
               id: "amount",
-              header: "Amount",
+              header: t("balance-repair.amount"),
               numeric: true,
               className: "font-mono",
               cell: (d) => formatFixed(d.amount),
             },
-            { id: "issue", header: "Issue", cell: (d) => <IssueBadge issue={d.issue} /> },
+            { id: "issue", header: t("balance-repair.issue"), cell: (d) => <IssueBadge issue={d.issue} /> },
           ]}
         />
       </CardContent>

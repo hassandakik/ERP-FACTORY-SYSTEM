@@ -13,6 +13,7 @@ import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "../companyCacheScope";
 import { db } from "../db";
 import type { PreparationDataset } from "./scopedOfflinePrep";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export function selectOfflinePrepPacks(companyType: CompanyType): string[] {
   switch (companyType) {
@@ -155,7 +156,7 @@ export async function recordPreparationFailure({
       success: false,
       skipped: true,
       count: 0,
-      error: "Not authorized for this account",
+      error: panelsText("panels.notAuthorizedForThis"),
       scope: url,
       state: "skipped",
     });

@@ -11,6 +11,8 @@ import type { GroupRow } from "@/pages/stockentryhistory/types";
 import type { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 export function StockEntryHistoryWorkerEntries({
   workerGroup,
@@ -26,6 +28,7 @@ export function StockEntryHistoryWorkerEntries({
   };
   seh: ReturnType<typeof useStockEntryHistoryModel>;
 }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   async function applyToGroup(group: GroupRow, emptyMessage: string, apply: (ids: number[]) => void) {
     try {
       const ids = await seh.resolveGroupBaleIds(group);
@@ -33,7 +36,7 @@ export function StockEntryHistoryWorkerEntries({
       else seh.toast({ title: emptyMessage, variant: "destructive" });
     } catch (error) {
       if (isCancelledError(error) || (error instanceof Error && error.name === "AbortError")) return;
-      seh.toast({ title: "Could not load current group bales. Try again.", variant: "destructive" });
+      seh.toast({ title: t("stock-items.couldNotLoadCurrent"), variant: "destructive" });
     }
   }
 
@@ -47,7 +50,7 @@ export function StockEntryHistoryWorkerEntries({
             {
               id: "toggle",
               header: "",
-              label: "Expand",
+              label: t("stock-items.expand"),
               phone: "hidden",
               className: "w-6 text-muted-foreground",
               cell: (group) =>
@@ -59,7 +62,7 @@ export function StockEntryHistoryWorkerEntries({
             },
             {
               id: "date",
-              header: "Date",
+              header: t("stock-items.date"),
               cell: (group) => (
                 <StopRowActivation>
                   <StockEntryHistoryEditableDateCell
@@ -69,7 +72,7 @@ export function StockEntryHistoryWorkerEntries({
                     setEditingDateKey={seh.setEditingDateKey}
                     formatDisplayDate={seh.formatDisplayDate}
                     onSave={voidAsync((newDate) =>
-                      applyToGroup(group, "No bales found", (ids) =>
+                      applyToGroup(group, t("stock-items.noBalesFound"), (ids) =>
                         seh.updateDateMutation.mutate({ ids, stockEntryDate: newDate })
                       )
                     )}
@@ -77,10 +80,10 @@ export function StockEntryHistoryWorkerEntries({
                 </StopRowActivation>
               ),
             },
-            { id: "location", header: "Location", cell: (group) => group.locationName },
+            { id: "location", header: t("stock-items.location2"), cell: (group) => group.locationName },
             {
               id: "product",
-              header: "Product",
+              header: t("stock-items.product"),
               cell: (group) => (
                 <>
                   {group.productName || "—"}
@@ -88,39 +91,32 @@ export function StockEntryHistoryWorkerEntries({
                 </>
               ),
             },
-            { id: "bales", header: "Bales", numeric: true, className: "font-medium", cell: (group) => group.baleCount },
+            {
+              id: "bales",
+              header: t("stock-items.bales"),
+              numeric: true,
+              className: "font-medium",
+              cell: (group) => group.baleCount,
+            },
             {
               id: "total",
-              header: "Total kg",
+              header: t("stock-items.totalKg"),
               numeric: true,
               cell: (group) => formatDailyNum(parseFloat(group.totalWeight || "0")),
             },
             {
               id: "avg",
-              header: "Avg kg",
+              header: t("stock-items.avgKg"),
               numeric: true,
               cell: (group) => formatDailyNum(parseFloat(group.avgWeight || "0")),
             },
             {
               id: "reassign",
-              header: "Reassign",
+              header: t("stock-items.reassign"),
               phone: "actions",
               cell: (group) => (
                 <StopRowActivation>
-                  <HistoryWorkerPicker
-                    workers={seh.workers}
-                    workerId={group.workerId}
-                    workerName={group.workerName}
-                    placeholder="Reassign…"
-                    label="Reassign"
-                    testId={`select-assign-worker-${groupKey(group)}`}
-                    className="h-6 w-36 text-xs"
-                    onAssign={voidAsync((workerId) =>
-                      applyToGroup(group, "Could not find any bales for this group.", (baleIds) =>
-                        seh.bulkAssignMutation.mutate({ baleIds, workerId })
-                      )
-                    )}
-                  />
+                  <GroupWorkerPicker applyToGroup={applyToGroup} group={group} seh={seh} />
                 </StopRowActivation>
               ),
             },
@@ -139,23 +135,29 @@ export function StockEntryHistoryWorkerEntries({
 }
 
 function GroupBales({ group, seh }: { group: GroupRow; seh: ReturnType<typeof useStockEntryHistoryModel> }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   return (
     <div className="px-10 py-1">
       <DataTable
         className="text-xs"
         loading={seh.isGroupBalesLoading(group)}
-        loadingMessage="Loading bale details…"
+        loadingMessage={t("stock-items.loadingBaleDetails")}
         columns={[
-          { id: "reference", header: "Reference", className: "font-mono", cell: (bale) => bale.referenceNumber },
+          {
+            id: "reference",
+            header: t("stock-items.reference"),
+            className: "font-mono",
+            cell: (bale) => bale.referenceNumber,
+          },
           {
             id: "weight",
-            header: "Weight (kg)",
+            header: t("stock-items.weightKg"),
             numeric: true,
             cell: (bale) => formatDailyNum(parseFloat(bale.weightKg || "0")),
           },
           {
             id: "status",
-            header: "Status",
+            header: t("stock-items.status"),
             cell: (bale) => (
               <StatusBadge
                 status={bale.status}
@@ -165,12 +167,44 @@ function GroupBales({ group, seh }: { group: GroupRow; seh: ReturnType<typeof us
               />
             ),
           },
-          { id: "finalized", header: "Finalized At", cell: (bale) => formatHistoryTime(bale.finalizedAt) },
+          {
+            id: "finalized",
+            header: t("stock-items.finalizedAt"),
+            cell: (bale) => formatHistoryTime(bale.finalizedAt),
+          },
         ]}
         rows={seh.isGroupBalesLoading(group) ? [] : seh.getGroupBales(group)}
         rowKey={(bale) => bale.id}
         rowProps={(bale) => ({ "data-testid": `row-bale-${bale.id}` })}
       />
     </div>
+  );
+}
+
+function GroupWorkerPicker({
+  applyToGroup,
+  group,
+  seh,
+}: {
+  applyToGroup: (group: GroupRow, emptyMessage: string, apply: (ids: number[]) => void) => Promise<void>;
+  group: NoInfer<GroupRow>;
+  seh: ReturnType<typeof useStockEntryHistoryModel>;
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <HistoryWorkerPicker
+      workers={seh.workers}
+      workerId={group.workerId}
+      workerName={group.workerName}
+      placeholder={t("stock-items.reassign2")}
+      label={t("stock-items.reassign")}
+      testId={`select-assign-worker-${groupKey(group)}`}
+      className="h-6 w-36 text-xs"
+      onAssign={voidAsync((workerId) =>
+        applyToGroup(group, t("stock-items.couldNotFindAny"), (baleIds) =>
+          seh.bulkAssignMutation.mutate({ baleIds, workerId })
+        )
+      )}
+    />
   );
 }

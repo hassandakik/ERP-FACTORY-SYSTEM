@@ -53,13 +53,17 @@ export function MobileFilters({
   );
 }
 
-export function NoMatches({ colSpan }: { colSpan: number }) {
+/** The "no rows match the column filters" words alone, for a DataTable's `emptyMessage`. */
+export function FilterNoMatchesMessage() {
   const { t } = useModuleTranslation(stockLedgerCatalog);
+  return <>{t("stock-ledger.columnFilterParts.noRowsMatchTheColumnFilters")}</>;
+}
 
+export function NoMatches({ colSpan }: { colSpan: number }) {
   return (
     <TableRow>
       <TableCell colSpan={colSpan} className="py-6 text-center text-sm text-muted-foreground">
-        {t("stock-ledger.columnFilterParts.noRowsMatchTheColumnFilters")}
+        <FilterNoMatchesMessage />
       </TableCell>
     </TableRow>
   );

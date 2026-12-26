@@ -142,7 +142,7 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
             )}
             {ungroupedWorkers.some((worker) => filtered.has(worker.id)) &&
               renderGroup(
-                "Ungrouped",
+                t("payroll.ungrouped"),
                 ungroupedWorkers.map((worker) => worker.id),
                 "ungrouped"
               )}

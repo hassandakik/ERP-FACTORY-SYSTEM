@@ -6,6 +6,7 @@ import { API } from "@/lib/api/endpoints";
 import { formatDateTime } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Voucher = {
   id: number;
@@ -64,6 +65,7 @@ function parse(read: SavedStockQueryRead, now: number) {
 }
 
 export function OfflineVoucherList({ reads, now }: { reads: readonly SavedStockQueryRead[]; now: number }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { t, tNode } = useModuleTranslation(savedReportCatalog);
 
   const saved = reads
@@ -86,7 +88,11 @@ export function OfflineVoucherList({ reads, now }: { reads: readonly SavedStockQ
               cachedAt: formatDateTime(saved.cachedAt),
             })}
           </p>
-          <ErpListTable pageKey="offline-voucher-list" scrollLabel="Saved vouchers" mobileLayout="cards">
+          <ErpListTable
+            pageKey="offline-voucher-list"
+            scrollLabel={mt("offline-workspace.savedVouchers")}
+            mobileLayout="cards"
+          >
             <TableHeader>
               <TableRow>
                 <TableHead>{t("saved.vouchers.number")}</TableHead>
@@ -107,7 +113,9 @@ export function OfflineVoucherList({ reads, now }: { reads: readonly SavedStockQ
                   <TableCell>
                     {row.totalAmount} {row.currency}
                   </TableCell>
-                  <TableCell>{row.optional ? "Optional" : "Posted"}</TableCell>
+                  <TableCell>
+                    {row.optional ? mt("offline-workspace.optional") : mt("offline-workspace.posted")}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

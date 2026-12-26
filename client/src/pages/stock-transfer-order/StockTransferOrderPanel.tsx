@@ -12,10 +12,16 @@ import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/formatNumber";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
+import { type ImportPreviewRow } from "@/pages/stocktransferorder/types";
+
+import { type Dispatch, type SetStateAction } from "react";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
 function AutosaveStatusText({ status }: { status: Model["autosaveStatus"] }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   return (
     <p
       className={`text-xs text-center ${
@@ -27,12 +33,17 @@ function AutosaveStatusText({ status }: { status: Model["autosaveStatus"] }) {
       }`}
       data-testid="text-autosave-status"
     >
-      {status === "saving" ? "Saving draft..." : status === "saved" ? "Draft saved" : "Draft save failed"}
+      {status === "saving"
+        ? t("stock-transfer-order.savingDraft")
+        : status === "saved"
+          ? t("stock-transfer-order.draftSaved")
+          : t("stock-transfer-order.draftSaveFailed")}
     </p>
   );
 }
 
 export function StockTransferOrderPanel({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const {
     destinationLocationId,
     locations,
@@ -54,7 +65,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
           <CardContent className="py-3">
             <div className="flex items-center gap-2 text-sm">
               <ArrowRight className="h-4 w-4 text-primary rtl:-scale-x-100" />
-              <span className="text-muted-foreground">Sending to:</span>
+              <span className="text-muted-foreground">{t("stock-transfer-order.sendingTo")}</span>
               <span className="font-medium">
                 {locations.find((location) => location.id === destinationLocationId)?.name}
               </span>
@@ -66,24 +77,13 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
       <Card>
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-base">Transfer Order</CardTitle>
+            <CardTitle className="text-base">{t("stock-transfer-order.transferOrder")}</CardTitle>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Badge variant="secondary">{orderItems.length} items</Badge>
+              <Badge variant="secondary">{tNode("stock-transfer-order.items", { count: orderItems.length })}</Badge>
               <Badge variant="default" className="font-mono">
-                {formatNumber(totalBales, 0)} bales
+                {tNode("stock-transfer-order.bales", { totalBales: formatNumber(totalBales, 0) })}
               </Badge>
-              <Button
-                size="icon"
-                variant="outline"
-                onClick={() => {
-                  setImportPreview([]);
-                  setImportDialogOpen(true);
-                }}
-                data-testid="button-open-import"
-                title="Import from Excel"
-              >
-                <Upload className="h-4 w-4" />
-              </Button>
+              <ImportFromExcelButton setImportPreview={setImportPreview} setImportDialogOpen={setImportDialogOpen} />
             </div>
           </div>
         </CardHeader>
@@ -92,9 +92,9 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
             <div className="text-center py-8 text-muted-foreground">
               <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
               <p className="text-sm hidden md:block phone-land:hidden">
-                Click on quantities or use arrow keys + spacebar to add items
+                {t("stock-transfer-order.clickOnQuantitiesOr")}
               </p>
-              <p className="text-sm md:hidden phone-land:block">Tap "Add Item" above to add items to the order</p>
+              <p className="text-sm md:hidden phone-land:block">{t("stock-transfer-order.tapAddItemAbove")}</p>
             </div>
           ) : (
             <>
@@ -109,14 +109,18 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{item.stockItemName}</p>
                         <p className="text-xs text-muted-foreground">
-                          From: {item.sourceLocationName} | {formatNumber(item.quantity, 0)} {item.uom}
+                          {tNode("stock-transfer-order.from", {
+                            sourceLocationName: item.sourceLocationName,
+                            quantity: formatNumber(item.quantity, 0),
+                            uom: item.uom,
+                          })}
                         </p>
                       </div>
                       <Button
                         variant="ghost"
                         size="icon"
                         onClick={voidAsync(() => removeFromOrder(index))}
-                        aria-label="Remove"
+                        aria-label={t("stock-transfer-order.remove")}
                         data-testid={`button-remove-order-item-${index}`}
                       >
                         <Trash2 className="h-4 w-4 text-destructive" />
@@ -128,7 +132,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
 
               <div className="pt-2 border-t space-y-3">
                 <div className="flex justify-between text-sm font-medium">
-                  <span>Total Bales:</span>
+                  <span>{t("stock-transfer-order.totalBales")}</span>
                   <span className="font-mono text-lg">{formatNumber(totalBales, 0)}</span>
                 </div>
 
@@ -142,18 +146,43 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
   );
 }
 
+function ImportFromExcelButton({
+  setImportPreview,
+  setImportDialogOpen,
+}: {
+  setImportPreview: Dispatch<SetStateAction<ImportPreviewRow[]>>;
+  setImportDialogOpen: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
+  return (
+    <Button
+      size="icon"
+      variant="outline"
+      onClick={() => {
+        setImportPreview([]);
+        setImportDialogOpen(true);
+      }}
+      data-testid="button-open-import"
+      title={t("stock-transfer-order.importFromExcel")}
+    >
+      <Upload className="h-4 w-4" />
+    </Button>
+  );
+}
+
 function MobileAddTransferItem({ model }: { model: Model }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { mobileSheetOpen, setMobileSheetOpen, mobileQty, setMobileQty, handleMobileAddItem } = model;
   return (
     <div className="lg:hidden phone-land:block">
       <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
         <Button className="w-full" onClick={() => setMobileSheetOpen(true)} data-testid="button-mobile-add-item">
           <Plus className="h-4 w-4 me-2" />
-          Add Item
+          {t("stock-transfer-order.addItem")}
         </Button>
         <SheetContent side="bottom" className="h-[85vh] flex flex-col">
           <SheetHeader className="border-b pb-3 shrink-0">
-            <SheetTitle>Add Item to Order</SheetTitle>
+            <SheetTitle>{t("stock-transfer-order.addItemToOrder")}</SheetTitle>
           </SheetHeader>
           <div className="flex-1 overflow-y-auto py-4 space-y-4">
             <MobileStockItemPicker model={model} />
@@ -161,7 +190,7 @@ function MobileAddTransferItem({ model }: { model: Model }) {
             <MobileSourcePicker model={model} />
 
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Quantity</Label>
+              <Label className="text-sm font-medium">{t("stock-transfer-order.quantity")}</Label>
               <NumericInput
                 step="0.001"
                 min="0"
@@ -176,7 +205,7 @@ function MobileAddTransferItem({ model }: { model: Model }) {
           <SheetFooter className="border-t pt-3 shrink-0">
             <Button className="w-full" onClick={handleMobileAddItem} data-testid="button-mobile-confirm-add">
               <Plus className="h-4 w-4 me-2" />
-              Add to Order
+              {t("stock-transfer-order.addToOrder")}
             </Button>
           </SheetFooter>
         </SheetContent>
@@ -186,12 +215,13 @@ function MobileAddTransferItem({ model }: { model: Model }) {
 }
 
 function MobileStockItemPicker({ model }: { model: Model }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { mobileSearchTerm, setMobileSearchTerm, stockItems, mobileSelectedItemId, setMobileSelectedItemId } = model;
   return (
     <div className="space-y-2">
-      <Label className="text-sm font-medium">Stock Item</Label>
+      <Label className="text-sm font-medium">{t("stock-transfer-order.stockItem")}</Label>
       <SearchField
-        placeholder="Search stock items..."
+        placeholder={t("stock-transfer-order.searchStockItems")}
         value={mobileSearchTerm}
         onValueChange={setMobileSearchTerm}
         data-testid="input-mobile-search"
@@ -222,15 +252,16 @@ function MobileStockItemPicker({ model }: { model: Model }) {
 }
 
 function MobileSourcePicker({ model }: { model: Model }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { selectedLocations, mobileSourceLocationId, setMobileSourceLocationId } = model;
   return (
     <div className="space-y-2">
       <Label htmlFor="sto-mobile-source" className="text-sm font-medium">
-        Source Location
+        {t("stock-transfer-order.sourceLocation")}
       </Label>
       {selectedLocations.length === 0 ? (
         <div className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-          No source locations selected. Close this sheet and tap "Source Locations" to add some.
+          {t("stock-transfer-order.noSourceLocationsSelected")}
         </div>
       ) : (
         <Select
@@ -238,7 +269,7 @@ function MobileSourcePicker({ model }: { model: Model }) {
           onValueChange={(value) => setMobileSourceLocationId(parseInt(value))}
         >
           <SelectTrigger id="sto-mobile-source" data-testid="select-mobile-source">
-            <SelectValue placeholder="Pick source location" />
+            <SelectValue placeholder={t("stock-transfer-order.pickSourceLocation")} />
           </SelectTrigger>
           <SelectContent>
             {selectedLocations.map((location) => (

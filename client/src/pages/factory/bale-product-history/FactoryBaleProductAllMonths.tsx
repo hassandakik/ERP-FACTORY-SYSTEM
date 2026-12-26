@@ -1,3 +1,5 @@
+import type { BaleItem } from "@/pages/factory/bale-product-history/types";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatQuantity } from "@/lib/format";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Package, Pencil } from "lucide-react";
@@ -5,7 +7,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { baleHistoryExportColumns } from "./baleHistoryExport";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BaleHistoryStatusBadge } from "./BaleHistoryStatusBadge";
@@ -13,9 +16,27 @@ import { BaleHistoryStatusBadge } from "./BaleHistoryStatusBadge";
 import { BaleWeightEditDialog } from "@/components/BaleWeightEditDialog";
 import { useFactoryBaleProductAllMonthsState } from "./useFactoryBaleProductAllMonthsState";
 import { ALL_STATUS_FILTER } from "./historyA11y";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
+
+const BALE_CODE_COLUMN: DataTableColumn<BaleItem> = {
+  id: "baleCode",
+  header: <FactoryProductionMessage k="factory-production.baleCode2" />,
+  className: "font-medium font-mono",
+  cellProps: (bale) => ({ "data-testid": `text-bale-code-${bale.id}` }),
+  cell: (bale) => bale.baleCode,
+};
+
+const STATUS_COLUMN: DataTableColumn<BaleItem> = {
+  id: "status",
+  header: <FactoryProductionMessage k="factory-production.status" />,
+  cellProps: (bale) => ({ "data-testid": `text-status-${bale.id}` }),
+  cell: (bale) => <BaleHistoryStatusBadge bale={bale} />,
+};
 
 // ── All-months detail view ────────────────────────────────────────────────────
 export function FactoryBaleProductAllMonths() {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const {
     navigate,
     formatAmount,
@@ -51,7 +72,7 @@ export function FactoryBaleProductAllMonths() {
   if (isError && !responseData) {
     return (
       <div className="w-full min-w-0 max-w-full p-3 sm:p-6">
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("factory-production.tryAgain")} />
       </div>
     );
   }
@@ -65,127 +86,118 @@ export function FactoryBaleProductAllMonths() {
       />
 
       <PageHeader
-        title={`All Bale Details — ${year}`}
+        title={t("factory-production.allBaleDetails", { year: String(year) })}
         backTarget={backPath}
         meta={
           <span data-testid="text-bale-count">
             <Package className="inline h-4 w-4 me-1" />
-            {filteredData.length}
-            {statusFilter !== "all" || columnRules.active ? ` of ${data?.length || 0}` : ""} bale(s)
+            {tNode("factory-production.baleS", {
+              count: filteredData.length,
+              value:
+                statusFilter !== "all" || columnRules.active
+                  ? ` ${t("factory-production.of", { count: String(data?.length || 0) })}`
+                  : "",
+            })}
           </span>
         }
       >
         <RowsExportMenu
-          title={`Bale Details ${year}`}
-          sheetName="Bale Details"
+          title={t("factory-production.baleDetails", { year: String(year) })}
+          sheetName={t("factory-production.baleDetails2")}
           rows={filteredData}
           columns={baleHistoryExportColumns({ hiddenCost, sellingPricePerBale, formatDateTime })}
-          filters={statusFilter === "all" ? undefined : [{ label: "Status", value: statusFilter }]}
+          filters={
+            statusFilter === "all" ? undefined : [{ label: t("factory-production.status"), value: statusFilter }]
+          }
           resource="factory.bales"
         />
       </PageHeader>
 
       <Card>
         <CardHeader className="pb-2">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <CardTitle className="text-lg" data-testid="text-detail-title">
-              All Bales — {year}
-            </CardTitle>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger {...ALL_STATUS_FILTER}>
-                <SelectValue placeholder="All statuses" />
-              </SelectTrigger>
-              {renderSelectContent()}
-            </Select>
-          </div>
+          <AllBalesSection year={year} statusFilter={statusFilter} setStatusFilter={setStatusFilter} />
         </CardHeader>
         <CardContent className="space-y-3">
           {columnRules.controls}
           {/* Desktop table */}
           <div className="hidden md:block">
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Bale Code</TableHead>
-                  <TableHead>Reference</TableHead>
-                  <TableHead className="text-end">Weight (KG)</TableHead>
-
-                  {!hiddenCost.includes("bale_history_total_cost") && (
-                    <TableHead className="text-end">Sell Price</TableHead>
-                  )}
-                  <TableHead>Status</TableHead>
-                  <TableHead>Date/Time</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredData.map((bale) => (
-                  <TableRow key={bale.id} data-testid={`row-bale-${bale.id}`}>
-                    <TableCell className="font-medium font-mono" data-testid={`text-bale-code-${bale.id}`}>
-                      {bale.baleCode}
-                    </TableCell>
-                    <TableCell data-testid={`text-reference-${bale.id}`}>
-                      <button
-                        className="font-mono text-sm text-primary underline-offset-2 hover:underline cursor-pointer"
-                        onClick={() =>
-                          navigate(`/factory/barcode-lookup?ref=${encodeURIComponent(bale.referenceNumber)}`)
-                        }
-                        data-testid={`button-ref-lookup-${bale.id}`}
-                      >
-                        {bale.referenceNumber}
-                      </button>
-                    </TableCell>
-                    <TableCell className="text-end font-mono" data-testid={`text-weight-${bale.id}`}>
-                      <span className="inline-flex items-center gap-1.5 group">
-                        {formatQuantity(Number(bale.weightKg))}
-                        {recordChanges.allowed && (
-                          <button
-                            className="opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity p-0.5 rounded-sm hover:bg-muted"
-                            onClick={() =>
-                              setWeightEditBale({
-                                id: bale.id,
-                                referenceNumber: bale.referenceNumber,
-                                weightKg: bale.weightKg,
-                              })
-                            }
-                            title="Correct weight"
-                            data-testid={`button-edit-weight-${bale.id}`}
-                          >
-                            <Pencil className="h-3 w-3 text-muted-foreground" />
-                          </button>
-                        )}
-                      </span>
-                    </TableCell>
-
-                    {!hiddenCost.includes("bale_history_total_cost") && (
-                      <TableCell className="text-end font-mono" data-testid={`text-sell-price-${bale.id}`}>
-                        {sellingPricePerBale > 0 ? formatAmount(sellingPricePerBale) : "—"}
-                      </TableCell>
-                    )}
-                    <TableCell data-testid={`text-status-${bale.id}`}>
-                      <BaleHistoryStatusBadge bale={bale} />
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground" data-testid={`text-date-${bale.id}`}>
-                      {formatDateTime(bale.createdAt)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {filteredData.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={8}
-                      className="text-center text-muted-foreground py-8"
-                      data-testid="text-no-data"
+            <DataTable
+              columns={[
+                BALE_CODE_COLUMN,
+                {
+                  id: "reference",
+                  header: t("factory-production.reference"),
+                  cellProps: (bale) => ({ "data-testid": `text-reference-${bale.id}` }),
+                  cell: (bale) => (
+                    <button
+                      className="font-mono text-sm text-primary underline-offset-2 hover:underline cursor-pointer"
+                      onClick={() =>
+                        navigate(`/factory/barcode-lookup?ref=${encodeURIComponent(bale.referenceNumber)}`)
+                      }
+                      data-testid={`button-ref-lookup-${bale.id}`}
                     >
-                      {columnRules.noMatches
-                        ? "No bales match the column filters"
-                        : statusFilter !== "all"
-                          ? "No bales match the selected status"
-                          : `No bales found for ${year}`}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                      {bale.referenceNumber}
+                    </button>
+                  ),
+                },
+                {
+                  id: "weightKg",
+                  header: t("factory-production.weightKg"),
+                  numeric: true,
+                  className: "font-mono",
+                  cellProps: (bale) => ({ "data-testid": `text-weight-${bale.id}` }),
+                  cell: (bale) => (
+                    <span className="inline-flex items-center gap-1.5 group">
+                      {formatQuantity(Number(bale.weightKg))}
+                      {recordChanges.allowed && (
+                        <button
+                          className="opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity p-0.5 rounded-sm hover:bg-muted"
+                          onClick={() =>
+                            setWeightEditBale({
+                              id: bale.id,
+                              referenceNumber: bale.referenceNumber,
+                              weightKg: bale.weightKg,
+                            })
+                          }
+                          title={t("factory-production.correctWeight")}
+                          data-testid={`button-edit-weight-${bale.id}`}
+                        >
+                          <Pencil className="h-3 w-3 text-muted-foreground" />
+                        </button>
+                      )}
+                    </span>
+                  ),
+                },
+                !hiddenCost.includes("bale_history_total_cost") && {
+                  id: "sellPrice",
+                  header: t("factory-production.sellPrice"),
+                  numeric: true,
+                  className: "font-mono",
+                  cellProps: (bale) => ({ "data-testid": `text-sell-price-${bale.id}` }),
+                  cell: () => (sellingPricePerBale > 0 ? formatAmount(sellingPricePerBale) : "—"),
+                },
+                STATUS_COLUMN,
+                {
+                  id: "dateTime",
+                  header: <FactoryProductionMessage k="factory-production.dateTime" />,
+                  className: "text-sm text-muted-foreground",
+                  cellProps: (bale) => ({ "data-testid": `text-date-${bale.id}` }),
+                  cell: (bale) => formatDateTime(bale.createdAt),
+                },
+              ]}
+              rows={filteredData}
+              rowKey={(bale) => bale.id}
+              emptyMessage={
+                <span data-testid="text-no-data">
+                  {columnRules.noMatches
+                    ? t("factory-production.noBalesMatchThe2")
+                    : statusFilter !== "all"
+                      ? t("factory-production.noBalesMatchThe3")
+                      : t("factory-production.noBalesFoundFor", { year: String(year) })}
+                </span>
+              }
+              rowProps={(bale) => ({ "data-testid": `row-bale-${bale.id}` })}
+            />
           </div>
 
           {/* Mobile cards */}
@@ -212,7 +224,7 @@ export function FactoryBaleProductAllMonths() {
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <div className="text-muted-foreground flex items-center gap-1">
-                      Weight
+                      {t("factory-production.weight")}
                       {recordChanges.allowed && (
                         <button
                           onClick={() =>
@@ -223,7 +235,7 @@ export function FactoryBaleProductAllMonths() {
                             })
                           }
                           className="p-0.5 rounded-sm hover:bg-muted"
-                          title="Correct weight"
+                          title={t("factory-production.correctWeight")}
                           data-testid={`button-edit-weight-mobile-${bale.id}`}
                         >
                           <Pencil className="h-2.5 w-2.5 text-muted-foreground" />
@@ -235,7 +247,7 @@ export function FactoryBaleProductAllMonths() {
 
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <div>
-                      <div className="text-muted-foreground">Sell Price</div>
+                      <div className="text-muted-foreground">{t("factory-production.sellPrice")}</div>
                       <div className="font-mono">
                         {sellingPricePerBale > 0 ? formatAmount(sellingPricePerBale) : "—"}
                       </div>
@@ -246,10 +258,13 @@ export function FactoryBaleProductAllMonths() {
               </div>
             ))}
             {(!data || data.length === 0) && (
-              <EmptyState title={`No bales found for ${year}`} data-testid="text-no-data-mobile" />
+              <EmptyState
+                title={t("factory-production.noBalesFoundFor", { year: String(year) })}
+                data-testid="text-no-data-mobile"
+              />
             )}
             {columnRules.noMatches && (
-              <EmptyState title="No bales match the column filters" data-testid="text-no-matches-mobile" />
+              <EmptyState title={t("factory-production.noBalesMatchThe2")} data-testid="text-no-matches-mobile" />
             )}
           </div>
         </CardContent>
@@ -258,17 +273,58 @@ export function FactoryBaleProductAllMonths() {
   );
 }
 
+function AllBalesSection({
+  year,
+  statusFilter,
+  setStatusFilter,
+}: {
+  year: ReturnType<typeof useFactoryBaleProductAllMonthsState>["year"];
+  statusFilter: ReturnType<typeof useFactoryBaleProductAllMonthsState>["statusFilter"];
+  setStatusFilter: ReturnType<typeof useFactoryBaleProductAllMonthsState>["setStatusFilter"];
+}) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2 flex-wrap">
+      <CardTitle className="text-lg" data-testid="text-detail-title">
+        {tNode("factory-production.allBales", { year })}
+      </CardTitle>
+      <Select value={statusFilter} onValueChange={setStatusFilter}>
+        <SelectTrigger {...ALL_STATUS_FILTER}>
+          <SelectValue placeholder={t("factory-production.allStatuses")} />
+        </SelectTrigger>
+        {renderSelectContent()}
+      </Select>
+    </div>
+  );
+}
+
 function renderSelectContent() {
   return (
     <SelectContent>
-      <SelectItem value="all">All statuses</SelectItem>
-      <SelectItem value="IN_STOCK">In Stock</SelectItem>
-      <SelectItem value="LOST">Lost</SelectItem>
-      <SelectItem value="LOADING">Loading</SelectItem>
-      <SelectItem value="SOLD">Sold</SelectItem>
-      <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
-      <SelectItem value="DISPATCHED">Dispatched</SelectItem>
-      <SelectItem value="DELETED">Deleted</SelectItem>
+      <SelectItem value="all">
+        <FactoryProductionMessage k="factory-production.allStatuses" />
+      </SelectItem>
+      <SelectItem value="IN_STOCK">
+        <FactoryProductionMessage k="factory-production.inStock" />
+      </SelectItem>
+      <SelectItem value="LOST">
+        <FactoryProductionMessage k="factory-production.lost" />
+      </SelectItem>
+      <SelectItem value="LOADING">
+        <FactoryProductionMessage k="factory-production.loading2" />
+      </SelectItem>
+      <SelectItem value="SOLD">
+        <FactoryProductionMessage k="factory-production.sold" />
+      </SelectItem>
+      <SelectItem value="RESERVED_FOR_ORDER">
+        <FactoryProductionMessage k="factory-production.reservedForOrder" />
+      </SelectItem>
+      <SelectItem value="DISPATCHED">
+        <FactoryProductionMessage k="factory-production.dispatched" />
+      </SelectItem>
+      <SelectItem value="DELETED">
+        <FactoryProductionMessage k="factory-production.deleted" />
+      </SelectItem>
     </SelectContent>
   );
 }

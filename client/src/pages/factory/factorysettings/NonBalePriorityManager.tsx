@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -16,12 +16,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 type Product = { id: number; code: string; articleCode: string | null; name: string; weightKg: string | null };
 type Selection = { selectedIds: number[]; products: Product[]; canEdit: boolean };
 const URL = "/api/factory/non-bale-priority-items";
 
 export function NonBalePriorityManager() {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const companyId = selectedCompany?.id ?? null;
@@ -70,21 +73,14 @@ export function NonBalePriorityManager() {
 
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        className="h-auto max-w-full whitespace-normal text-center"
-        onClick={() => setOpen(true)}
-      >
-        Manage Non-Bale Priority Items
-      </Button>
+      <ManageNonBalePriorityButton setOpen={setOpen} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <PriorityDialogHeader />
           <div className="grid gap-2 sm:grid-cols-3">
             <Input
-              aria-label="Search name or code"
-              placeholder="Search name or code"
+              aria-label={t("factory-setup.searchNameOrCode")}
+              placeholder={t("factory-setup.searchNameOrCode")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -98,7 +94,7 @@ export function NonBalePriorityManager() {
               disabled={!data?.canEdit}
               onClick={() => change(products.map((i) => i.id))}
             >
-              Select All
+              {t("factory-setup.selectAll")}
             </Button>
             <Button
               size="sm"
@@ -106,7 +102,7 @@ export function NonBalePriorityManager() {
               disabled={!data?.canEdit}
               onClick={() => change([...selected, ...filtered.map((i) => i.id)])}
             >
-              Select All Filtered ({filtered.length})
+              {tNode("factory-setup.selectAllFiltered", { count: filtered.length })}
             </Button>
             <Button
               size="sm"
@@ -114,14 +110,16 @@ export function NonBalePriorityManager() {
               disabled={!data?.canEdit}
               onClick={() => change(selected.filter((id) => !filtered.some((i) => i.id === id)))}
             >
-              Deselect Filtered
+              {t("factory-setup.deselectFiltered")}
             </Button>
-            <span className="text-sm text-muted-foreground">{selected.length} selected</span>
+            <span className="text-sm text-muted-foreground">
+              {tNode("factory-setup.selected", { count: selected.length })}
+            </span>
           </div>
           {isPending ? (
-            <p>Loading items…</p>
+            <p>{t("factory-setup.loadingItems")}</p>
           ) : isError ? (
-            <Button onClick={() => void refetch()}>Retry</Button>
+            <Button onClick={() => void refetch()}>{t("factory-setup.retry")}</Button>
           ) : (
             <div className="border rounded-md max-h-[45vh] overflow-y-auto divide-y max-sm:max-h-none max-sm:overflow-visible">
               {filtered.map((item) => (
@@ -150,16 +148,20 @@ export function NonBalePriorityManager() {
                 try {
                   await factoryApiRequest("PUT", URL, { selectedIds: selected });
                   setDirty(false);
-                  toast({ title: "Non-bale items saved permanently" });
+                  toast({ title: t("factory-setup.nonBaleItemsSaved") });
                   await refetch();
                 } catch (error) {
-                  toast({ title: "Unable to save non-bale items", description: String(error), variant: "destructive" });
+                  toast({
+                    title: t("factory-setup.unableToSaveNon"),
+                    description: String(error),
+                    variant: "destructive",
+                  });
                 } finally {
                   setSaving(false);
                 }
               })}
             >
-              {saving ? "Saving…" : "Save"}
+              {saving ? t("factory-setup.saving") : t("factory-setup.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -169,23 +171,22 @@ export function NonBalePriorityManager() {
 }
 
 function PriorityDialogHeader() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <DialogHeader>
-      <DialogTitle>Non-Bale Priority Items</DialogTitle>
-      <DialogDescription>
-        Permanent saved exclusions from automatic Priority Loading. Bags and toys are still automatically recorded in
-        Daily Scan at Stock Entry; other selected products retain their Daily Scan exclusion.
-      </DialogDescription>
+      <DialogTitle>{t("factory-setup.nonBalePriorityItems")}</DialogTitle>
+      <DialogDescription>{t("factory-setup.permanentSavedExclusionsFrom")}</DialogDescription>
     </DialogHeader>
   );
 }
 
 function MinWeightField({ minKg, setMinKg }: { minKg: string; setMinKg: (value: string) => void }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <NumericInput
       min="0"
-      aria-label="Minimum KG"
-      placeholder="Minimum KG"
+      aria-label={t("factory-setup.minimumKg")}
+      placeholder={t("factory-setup.minimumKg")}
       value={minKg}
       onChange={(e) => setMinKg(e.target.value)}
     />
@@ -193,13 +194,28 @@ function MinWeightField({ minKg, setMinKg }: { minKg: string; setMinKg: (value: 
 }
 
 function MaxWeightField({ maxKg, setMaxKg }: { maxKg: string; setMaxKg: (value: string) => void }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <NumericInput
       min="0"
-      aria-label="Maximum KG"
-      placeholder="Maximum KG"
+      aria-label={t("factory-setup.maximumKg")}
+      placeholder={t("factory-setup.maximumKg")}
       value={maxKg}
       onChange={(e) => setMaxKg(e.target.value)}
     />
+  );
+}
+
+function ManageNonBalePriorityButton({ setOpen }: { setOpen: Dispatch<SetStateAction<boolean>> }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="h-auto max-w-full whitespace-normal text-center"
+      onClick={() => setOpen(true)}
+    >
+      {t("factory-setup.manageNonBalePriority")}
+    </Button>
   );
 }

@@ -42,34 +42,34 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
 
   const resolveDescription = () =>
     m.voucherToDelete?.retailTransferId
-      ? "Delete this stock transfer and return all of its items to the original source? Linked accounting entries will be reversed. This cannot be undone."
+      ? t("daybook.deleteThisStockTransfer")
       : m.voucherToDelete && m.linkedVoucherIds.has(m.voucherToDelete.id)
-        ? "This is an intercompany import voucher. Deleting it removes every original PO and import voucher in BOTH companies and their linked container. No reversal voucher is created. Received stock, payments, revised charges or other dependencies will block deletion."
+        ? t("daybook.thisIsAnIntercompany")
         : m.voucherToDelete?.optional &&
             m.voucherToDelete.voucherType === "Payment" &&
             m.voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER"
-          ? "Remove this payment from Daybook only if its offload was permanently reversed? Accounting records will be preserved."
-          : "This action cannot be undone.";
+          ? t("daybook.removeThisPaymentFrom")
+          : t("daybook.thisActionCannotBe");
   return (
     <DaybookPage className="p-3 md:p-6">
       <DaybookHeader
         title={t("daybook.daybook")}
         subtitle={
           m.routineAccountingViewFiltered
-            ? "Operational activity view"
-            : "View all accounting transactions chronologically"
+            ? t("daybook.operationalActivityView")
+            : t("daybook.viewAllAccountingTransactions")
         }
         exportBusy={m.isExportingReport}
         exportOptions={[
           {
             id: "daybook-summary",
-            label: "Summary",
+            label: t("daybook.summary"),
             kind: "excel",
             onSelect: () => m.runDaybookExport(m.handleExportToExcel),
           },
           {
             id: "daybook-detail",
-            label: "Detailed",
+            label: t("daybook.detailed"),
             kind: "excel",
             onSelect: () => m.runDaybookExport(m.handleExportDetailedToExcel),
           },
@@ -145,7 +145,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
                   m.setVoucherPage(nextPage);
                   m.setDaybookRowLimit(m.DAYBOOK_PAGE_SIZE);
                 }}
-                noun="transactions"
+                noun={t("daybook.transactions")}
               />
             ) : (
               <span className="text-xs text-muted-foreground">
@@ -260,7 +260,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
         title={m.voucherToDelete?.retailTransferId ? t("daybook.deleteStockTransfer") : t("daybook.deleteVoucher")}
         description={resolveDescription()}
         tone="destructive"
-        confirmText="Delete"
+        confirmText={t("daybook.delete")}
         loading={m.deleteMutation.isPending}
         confirmDisabled={!m.voucherToDelete}
         onConfirm={async () => {

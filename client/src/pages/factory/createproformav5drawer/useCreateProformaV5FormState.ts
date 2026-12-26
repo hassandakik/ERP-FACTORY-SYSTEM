@@ -13,6 +13,8 @@ import {
   proformaCustomersQuery,
   proformaProductsQuery,
 } from "../stock-allocation-v5-proforma/proformaReferenceQueries";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export function useCreateProformaV5FormState(
   articleRows: {
@@ -28,6 +30,7 @@ export function useCreateProformaV5FormState(
     onSuccess: Props["onSuccess"];
   }["open"]
 ) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { toast } = useToast();
   const qc = useQueryClient();
 
@@ -107,15 +110,7 @@ export function useCreateProformaV5FormState(
   // Never fall back to another destination's agreed price list.
   const customerPriceListQuery = useQuery<{ article_code: string; price_per_bale: string }[]>({
     queryKey: ["/api/factory/customer-price-lists", customerId, destination.trim().toUpperCase()],
-    queryFn: async () => {
-      if (!customerId || !destination.trim()) return [];
-      const res = await fetch(
-        `/api/factory/customer-price-lists/${customerId}?destination=${encodeURIComponent(destination.trim())}`,
-        { credentials: "include" }
-      );
-      if (!res.ok) throw new Error("Failed to fetch destination agreed prices");
-      return res.json();
-    },
+    queryFn: createCustomerPriceListQueryQueryFn({ customerId, destination, t }),
     enabled: open && !!customerId && !!destination.trim(),
     staleTime: 30_000,
   });
@@ -219,5 +214,25 @@ export function useCreateProformaV5FormState(
     customersQuery,
     productsQuery,
     customerPriceListQuery,
+  };
+}
+
+function createCustomerPriceListQueryQueryFn({
+  customerId,
+  destination,
+  t,
+}: {
+  customerId: string;
+  destination: string;
+  t: typeof factorySalesText;
+}) {
+  return async () => {
+    if (!customerId || !destination.trim()) return [];
+    const res = await fetch(
+      `/api/factory/customer-price-lists/${customerId}?destination=${encodeURIComponent(destination.trim())}`,
+      { credentials: "include" }
+    );
+    if (!res.ok) throw new Error(t("factory-sales.failedToFetchDestination"));
+    return res.json();
   };
 }

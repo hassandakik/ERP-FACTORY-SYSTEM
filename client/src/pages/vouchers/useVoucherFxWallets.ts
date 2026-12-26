@@ -1,64 +1,16 @@
 // Extracted from ./useVoucherFxWalletPayment.ts
 import { useRef, useState } from "react";
-import type { UseFormReturn } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
-import type { CombinedAccount } from "@/components/AccountAutocomplete";
-import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function useVoucherFxWallets(
-  selectedCompany: {
-    selectedCompany: { id: number } | null | undefined;
-    isFactoryMode: boolean;
-    isFactoryCompany: boolean;
-    isPOS: boolean;
-    activeTab: string;
-    voucherIdToEdit: number | null;
-    paymentAccountType: string;
-    paymentAccountId: number;
-    entries: VoucherFormData["entries"];
-    form: UseFormReturn<VoucherFormData>;
-    payFromAccounts: CombinedAccount[];
-  }["selectedCompany"],
-  isFactoryMode: {
-    selectedCompany: { id: number } | null | undefined;
-    isFactoryMode: boolean;
-    isFactoryCompany: boolean;
-    isPOS: boolean;
-    activeTab: string;
-    voucherIdToEdit: number | null;
-    paymentAccountType: string;
-    paymentAccountId: number;
-    entries: VoucherFormData["entries"];
-    form: UseFormReturn<VoucherFormData>;
-    payFromAccounts: CombinedAccount[];
-  }["isFactoryMode"],
-  isFactoryCompany: {
-    selectedCompany: { id: number } | null | undefined;
-    isFactoryMode: boolean;
-    isFactoryCompany: boolean;
-    isPOS: boolean;
-    activeTab: string;
-    voucherIdToEdit: number | null;
-    paymentAccountType: string;
-    paymentAccountId: number;
-    entries: VoucherFormData["entries"];
-    form: UseFormReturn<VoucherFormData>;
-    payFromAccounts: CombinedAccount[];
-  }["isFactoryCompany"],
-  isPOS: {
-    selectedCompany: { id: number } | null | undefined;
-    isFactoryMode: boolean;
-    isFactoryCompany: boolean;
-    isPOS: boolean;
-    activeTab: string;
-    voucherIdToEdit: number | null;
-    paymentAccountType: string;
-    paymentAccountId: number;
-    entries: VoucherFormData["entries"];
-    form: UseFormReturn<VoucherFormData>;
-    payFromAccounts: CombinedAccount[];
-  }["isPOS"]
+  selectedCompany: { id: number } | null | undefined,
+  isFactoryMode: boolean,
+  isFactoryCompany: boolean,
+  isPOS: boolean
 ) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const [fxPaymentRate, setFxPaymentRate] = useState("");
   const [fxCurrencyOverride, setFxCurrencyOverride] = useState<{
     beneficiary: string;
@@ -78,7 +30,7 @@ export function useVoucherFxWallets(
     queryKey: ["/api/factory/fx-agent-wallets", selectedCompany?.id, "payment"],
     queryFn: async () => {
       const res = await fetch("/api/factory/fx-agent-wallets", { credentials: "include" });
-      if (!res.ok) throw new Error("Unable to load FX agent wallet balances");
+      if (!res.ok) throw new Error(t("vouchers.unableToLoadFx"));
       return res.json();
     },
     enabled: isFactoryMode && isFactoryCompany && !isPOS,

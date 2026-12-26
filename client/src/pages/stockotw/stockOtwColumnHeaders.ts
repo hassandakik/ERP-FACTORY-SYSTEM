@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
+import { stockotwText } from "@/i18n/catalog/stockotw";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value : null);
 const num = (value: number) => (Number.isFinite(value) ? String(Math.round(value)) : null);
@@ -14,9 +15,25 @@ export function supplierLabel(item: GroupedStockItem): string {
 /** The complete company-scoped grouped projection; costs require the resolved grant. */
 export function stockOtwColumns(costsAllowed: boolean) {
   return defineLoadedTableColumns(
-    fields.filter(field => costsAllowed || field !== "cost"),
-    { item: "Item Name", grade: "Grade", category: "Category", qty: "Quantity", containers: "Containers", supplier: "Supplier", cost: "Total Cost" },
-    { item: "text", grade: "text", category: "text", qty: "number", containers: "number", supplier: "text", cost: "number" },
+    fields.filter((field) => costsAllowed || field !== "cost"),
+    {
+      item: stockotwText("stockotw.itemName"),
+      grade: stockotwText("stockotw.grade"),
+      category: stockotwText("stockotw.category"),
+      qty: stockotwText("stockotw.quantity"),
+      containers: stockotwText("stockotw.containers3"),
+      supplier: stockotwText("stockotw.supplier"),
+      cost: stockotwText("stockotw.totalCost"),
+    },
+    {
+      item: "text",
+      grade: "text",
+      category: "text",
+      qty: "number",
+      containers: "number",
+      supplier: "text",
+      cost: "number",
+    },
     {
       item: (row: GroupedStockItem) => text(row.stockItemName),
       grade: (row: GroupedStockItem) => text(row.gradeName),
@@ -24,7 +41,7 @@ export function stockOtwColumns(costsAllowed: boolean) {
       qty: (row: GroupedStockItem) => num(row.totalQuantity),
       containers: (row: GroupedStockItem) => num(row.containerCount),
       supplier: (row: GroupedStockItem) => text(supplierLabel(row)),
-      cost: (row: GroupedStockItem) => Number.isFinite(row.totalCost) ? String(row.totalCost) : null,
+      cost: (row: GroupedStockItem) => (Number.isFinite(row.totalCost) ? String(row.totalCost) : null),
     },
     true
   );

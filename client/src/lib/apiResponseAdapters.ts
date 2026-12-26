@@ -1,3 +1,4 @@
+import { panelsText } from "@/i18n/catalog/panels";
 export interface AccountsEnvelope<TAccount> {
   accounts: TAccount[];
   asOfDate?: string;
@@ -31,7 +32,7 @@ export async function readArrayResponse<T>(response: Response, errorMessage: str
 
 export async function readAccountsResponse<TAccount>(
   response: Response,
-  errorMessage = "Failed to fetch accounts"
+  errorMessage = panelsText("panels.failedToFetchAccounts")
 ): Promise<TAccount[]> {
   return unwrapAccountsResponse<TAccount>(await readJsonResponse<unknown>(response, errorMessage));
 }

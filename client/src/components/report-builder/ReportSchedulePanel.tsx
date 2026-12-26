@@ -112,7 +112,15 @@ function RecurrenceFields({ draft }: { draft: Draft }) {
       </label>
       {draft.frequency === "weekly" && (
         <div className="flex flex-wrap gap-2">
-          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day, i) => (
+          {[
+            t("report-builder.sun"),
+            t("report-builder.mon"),
+            t("report-builder.tue"),
+            t("report-builder.wed"),
+            t("report-builder.thu"),
+            t("report-builder.fri"),
+            t("report-builder.sat"),
+          ].map((day, i) => (
             <label key={day}>
               <input
                 type="checkbox"
@@ -192,7 +200,7 @@ function ScheduleDraftForm({
 
 export function ReportSchedulePanel(props: Props) {
   const { t } = useModuleTranslation(reportBuilderCatalog);
-  const panel = useReportPanelWork(props.disabled, "Schedule request failed. Refresh before retrying.");
+  const panel = useReportPanelWork(props.disabled, t("report-builder.scheduleRequestFailedRefresh"));
   const list = useScheduleList(props, panel);
   const draft = useScheduleDraft();
   return (

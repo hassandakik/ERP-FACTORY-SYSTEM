@@ -8,6 +8,8 @@ import { DataTable } from "@/components/ui/data-table";
 import { formatNumber } from "@/lib/formatNumber";
 import type { ScannedBale } from "../types";
 import { StatusBadge } from "./StatusBadge";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 function formatProducedDate(value: string | null) {
   if (!value) return <span className="text-muted-foreground">—</span>;
@@ -15,15 +17,18 @@ function formatProducedDate(value: string | null) {
   return `${d}/${m}/${y}`;
 }
 
+interface GroundScanTableProps {
+  scannedBales: ScannedBale[];
+  onRemove: (refCode: string) => void;
+  removeDisabled: boolean;
+}
+
 export const GroundScanTable = memo(function GroundScanTable({
   scannedBales,
   onRemove,
   removeDisabled,
-}: {
-  scannedBales: ScannedBale[];
-  onRemove: (refCode: string) => void;
-  removeDisabled: boolean;
-}) {
+}: GroundScanTableProps) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <DataTable
       className="ground-scan-table"
@@ -43,7 +48,7 @@ export const GroundScanTable = memo(function GroundScanTable({
         },
         {
           id: "ref",
-          header: "Ref Code",
+          header: t("factory-stock.refCode"),
           phone: "title",
           className: "font-mono text-sm",
           cellProps: (bale) => ({ "data-testid": `text-ground-scan-ref-${bale.refCode}` }),
@@ -51,7 +56,7 @@ export const GroundScanTable = memo(function GroundScanTable({
         },
         {
           id: "article",
-          header: "Article Code",
+          header: t("factory-stock.articleCode"),
           cellProps: (bale) => ({ "data-testid": `text-ground-scan-article-${bale.refCode}` }),
           cell: (bale) =>
             bale.articleCode ? (
@@ -62,13 +67,13 @@ export const GroundScanTable = memo(function GroundScanTable({
         },
         {
           id: "product",
-          header: "Product Name",
+          header: t("factory-stock.productName"),
           cellProps: (bale) => ({ "data-testid": `text-ground-scan-product-${bale.refCode}` }),
           cell: (bale) => bale.productName,
         },
         {
           id: "weight",
-          header: "Weight (kg)",
+          header: t("factory-stock.weightKg"),
           numeric: true,
           className: "font-mono",
           cellProps: (bale) => ({ "data-testid": `text-ground-scan-weight-${bale.refCode}` }),
@@ -76,20 +81,20 @@ export const GroundScanTable = memo(function GroundScanTable({
         },
         {
           id: "status",
-          header: "Status",
+          header: t("factory-stock.status"),
           cellProps: (bale) => ({ "data-testid": `text-ground-scan-status-${bale.refCode}` }),
           cell: (bale) => <StatusBadge status={bale.status} isInLoadingOrder={bale.isInLoadingOrder} />,
         },
         {
           id: "produced",
-          header: "Date Produced",
+          header: t("factory-stock.dateProduced"),
           className: "text-sm text-muted-foreground",
           cellProps: (bale) => ({ "data-testid": `text-ground-scan-date-produced-${bale.refCode}` }),
           cell: (bale) => formatProducedDate(bale.dateBaleProduced),
         },
         {
           id: "worker",
-          header: "Worker",
+          header: t("factory-stock.worker"),
           className: "text-sm text-muted-foreground",
           cellProps: (bale) => ({ "data-testid": `text-ground-scan-worker-${bale.refCode}` }),
           cell: (bale) => bale.workerName ?? <span className="text-muted-foreground">—</span>,
@@ -97,7 +102,7 @@ export const GroundScanTable = memo(function GroundScanTable({
         {
           id: "remove",
           header: "",
-          label: "Actions",
+          label: t("factory-stock.actions"),
           phone: "actions",
           headerClassName: "w-8",
           cell: (bale) => (
@@ -105,7 +110,7 @@ export const GroundScanTable = memo(function GroundScanTable({
               size="icon"
               variant="ghost"
               className="ground-scan-remove"
-              aria-label={`Remove scan ${bale.refCode}`}
+              aria-label={t("factory-stock.removeScan", { refCode: String(bale.refCode) })}
               onClick={() => onRemove(bale.refCode)}
               disabled={removeDisabled}
               data-testid={`button-ground-scan-remove-${bale.refCode}`}

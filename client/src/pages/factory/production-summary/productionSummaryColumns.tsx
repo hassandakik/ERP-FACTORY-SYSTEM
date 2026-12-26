@@ -1,15 +1,20 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { FactoryMixBatch } from "@shared/schema";
 import { type RawStockRow } from "./ProductionSummaryHelpers";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 export const batchColumns = defineLoadedTableColumns(
   ["batch", "total", "used", "remaining", "utilization"] as const,
-  {
-    batch: "Batch",
-    total: "Total (kg)",
-    used: "Used (kg)",
-    remaining: "Remaining (kg)",
-    utilization: "Utilization (%)",
-  },
+  labelSet(
+    {
+      batch: "factory-production.batch2",
+      total: "factory-production.totalKg2",
+      used: "factory-production.usedKg",
+      remaining: "factory-production.remainingKg",
+      utilization: "factory-production.utilization2",
+    },
+    factoryProductionText
+  ),
   { batch: "text", total: "number", used: "number", remaining: "number", utilization: "number" },
   {
     batch: (r: FactoryMixBatch) => r.name || r.batchCode,
@@ -24,7 +29,15 @@ export const batchColumns = defineLoadedTableColumns(
 );
 export const rawColumns = defineLoadedTableColumns(
   ["container", "received", "used", "remaining"] as const,
-  { container: "Supplier / Container", received: "Received (kg)", used: "Used (kg)", remaining: "Remaining (kg)" },
+  labelSet(
+    {
+      container: "factory-production.supplierContainer",
+      received: "factory-production.receivedKg",
+      used: "factory-production.usedKg",
+      remaining: "factory-production.remainingKg",
+    },
+    factoryProductionText
+  ),
   { container: "text", received: "number", used: "number", remaining: "number" },
   {
     container: (r: RawStockRow) => r.containerNumber || r.supplierName || null,

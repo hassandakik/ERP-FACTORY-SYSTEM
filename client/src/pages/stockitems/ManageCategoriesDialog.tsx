@@ -8,6 +8,8 @@ import type { StockCategory } from "@/pages/stockitems/types";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 const ICON_BUTTON = { size: "icon", variant: "ghost" } as const;
 
@@ -39,6 +41,7 @@ export function ManageCategoriesDialog({
   setNewCategoryName: React.Dispatch<React.SetStateAction<string>>;
   createCategoryMutation: UseMutationResult<Response, Error, string, unknown>;
 }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const rename = (id: number) => {
     const name = editingCategoryName.trim();
     if (name) updateCategoryMutation.mutate({ id, name });
@@ -56,13 +59,13 @@ export function ManageCategoriesDialog({
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Layers className="h-4 w-4" /> Manage Categories
+            <Layers className="h-4 w-4" /> {t("stock-items.manageCategories")}
           </DialogTitle>
-          <DialogDescription>Add, rename, or remove stock categories.</DialogDescription>
+          <DialogDescription>{t("stock-items.addRenameOrRemove")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-2 py-2 max-h-72 overflow-y-auto pe-1">
           {stockCategories.length === 0 && (
-            <EmptyState title="No categories yet. Add one below." className="min-h-0 py-4" />
+            <EmptyState title={t("stock-items.noCategoriesYetAdd")} className="min-h-0 py-4" />
           )}
           {stockCategories.map((category) => (
             <div key={category.id} className="flex items-center gap-2 group">
@@ -83,7 +86,7 @@ export function ManageCategoriesDialog({
                     {...ICON_BUTTON}
                     onClick={() => rename(category.id)}
                     disabled={updateCategoryMutation.isPending}
-                    aria-label="Save"
+                    aria-label={t("stock-items.save")}
                     data-testid={`button-save-category-${category.id}`}
                   >
                     <Check className="h-4 w-4 text-success-soft-foreground" />
@@ -91,7 +94,7 @@ export function ManageCategoriesDialog({
                   <Button
                     {...ICON_BUTTON}
                     onClick={stopEditing}
-                    aria-label="Cancel"
+                    aria-label={t("stock-items.cancel")}
                     data-testid={`button-cancel-category-${category.id}`}
                   >
                     <X className="h-4 w-4" />
@@ -108,7 +111,7 @@ export function ManageCategoriesDialog({
                       setEditingCategoryId(category.id);
                       setEditingCategoryName(category.name);
                     }}
-                    aria-label="Edit"
+                    aria-label={t("stock-items.edit")}
                     data-testid={`button-edit-category-${category.id}`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -116,10 +119,10 @@ export function ManageCategoriesDialog({
                   <Button
                     {...ICON_BUTTON}
                     onClick={voidAsync(async () => {
-                      if (await confirmDestructive("Delete")) deleteCategoryMutation.mutate(category.id);
+                      if (await confirmDestructive(t("stock-items.delete"))) deleteCategoryMutation.mutate(category.id);
                     })}
                     disabled={deleteCategoryMutation.isPending}
-                    aria-label="Delete"
+                    aria-label={t("stock-items.delete")}
                     data-testid={`button-delete-category-${category.id}`}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -131,7 +134,7 @@ export function ManageCategoriesDialog({
         </div>
         <div className="flex gap-2 pt-2 border-t">
           <Input
-            placeholder="New category name..."
+            placeholder={t("stock-items.newCategoryName")}
             value={newCategoryName}
             onChange={(event) => setNewCategoryName(event.target.value)}
             onKeyDown={(event) => {
@@ -141,19 +144,32 @@ export function ManageCategoriesDialog({
             className="flex-1"
             data-testid="input-new-category"
           />
-          <Button
-            onClick={() => {
-              if (newCategoryName.trim()) createCategoryMutation.mutate(newCategoryName.trim());
-            }}
-            disabled={!newCategoryName.trim() || createCategoryMutation.isPending}
-            className="gap-1.5"
-            data-testid="button-add-category"
-          >
-            <Plus className="h-4 w-4" />
-            Add
-          </Button>
+          <AddCategoryButton createCategoryMutation={createCategoryMutation} newCategoryName={newCategoryName} />
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AddCategoryButton({
+  createCategoryMutation,
+  newCategoryName,
+}: {
+  createCategoryMutation: UseMutationResult<Response, Error, string, unknown>;
+  newCategoryName: string;
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <Button
+      onClick={() => {
+        if (newCategoryName.trim()) createCategoryMutation.mutate(newCategoryName.trim());
+      }}
+      disabled={!newCategoryName.trim() || createCategoryMutation.isPending}
+      className="gap-1.5"
+      data-testid="button-add-category"
+    >
+      <Plus className="h-4 w-4" />
+      {t("stock-items.add")}
+    </Button>
   );
 }

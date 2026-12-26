@@ -13,8 +13,12 @@ import { queryClient } from "@/lib/queryClient";
 import { markDoneToday, type DailyRateModalProps } from "./DailyRateModalHelpers";
 import { useDailyRateModalState, type RateFormData } from "./useDailyRateModalState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { currencyCatalog } from "@/i18n/catalog/currency";
+import { errorToast } from "@/lib/errorToast";
 
 export function DailyRateModal({ companyId }: DailyRateModalProps) {
+  const { t, tNode } = useModuleTranslation(currencyCatalog);
   const dailyRateModalState = useDailyRateModalState(companyId);
   const {
     toast,
@@ -37,7 +41,7 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
   const createRateMutation = useMutation({
     mutationFn: async (data: RateFormData) => {
       if (!todayRateCheck?.today || !company?.baseCurrency || !company?.displayCurrency) {
-        throw new Error("Company or business date is unavailable. Reload and try again.");
+        throw new Error(t("currency.companyOrBusinessDate"));
       }
       const savedDate = todayRateCheck.today;
       const response = await apiRequest("POST", "/api/exchange-rates", {
@@ -55,7 +59,7 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
       markDoneToday(savedCompanyId, savedDate);
       const revaluation = fxRevaluationSummary(fxRevaluation);
       toast({
-        title: "Today's exchange rate has been set",
+        title: t("currency.todaySExchangeRate"),
         description: revaluation.description,
         ...(revaluation.problem ? { variant: "destructive" as const } : {}),
       });
@@ -69,17 +73,13 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
       // so this prompt closes instead of asking again.
       void queryClient.invalidateQueries({ queryKey: ["/api/exchange-rates/check-today", companyId] });
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
+      toast({ title: t("currency.saveFailed"), description: error.message, variant: "destructive" });
     },
   });
 
   const onSubmit = (data: RateFormData) => {
     if (!todayRateCheck?.today) {
-      toast({
-        title: "Business date unavailable",
-        description: "Reload before saving an exchange rate.",
-        variant: "destructive",
-      });
+      toast(errorToast(t("currency.businessDateUnavailable"), t("currency.reloadBeforeSavingAn")));
       return;
     }
     createRateMutation.mutate(data);
@@ -100,52 +100,53 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
     return null;
   }
 
-  const renderRefreshCw = () => <div className="flex gap-2 justify-end">
-    {changeMode ? (
+  const renderRefreshCw = () => (
+    <div className="flex gap-2 justify-end">
+      {changeMode ? (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => handleOpenChange(false)}
+          disabled={createRateMutation.isPending}
+          data-testid="button-cancel-rate-change"
+        >
+          {t("currency.cancel")}
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleUsePrevious}
+          disabled={createRateMutation.isPending || !todayRateCheck?.today}
+          data-testid="button-skip-rate"
+        >
+          {previousRateValue ? t("currency.usePreviousRate") : t("currency.skipForNow")}
+        </Button>
+      )}
       <Button
-        type="button"
-        variant="outline"
-        onClick={() => handleOpenChange(false)}
-        disabled={createRateMutation.isPending}
-        data-testid="button-cancel-rate-change"
-      >
-        Cancel
-      </Button>
-    ) : (
-      <Button
-        type="button"
-        variant="outline"
-        onClick={handleUsePrevious}
+        type="submit"
         disabled={createRateMutation.isPending || !todayRateCheck?.today}
-        data-testid="button-skip-rate"
+        data-testid="button-save-daily-rate"
       >
-        {previousRateValue ? "Use Previous Rate" : "Skip for Now"}
+        {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
+        {changeMode ? t("currency.saveRate") : t("currency.setTodaySRate")}
       </Button>
-    )}
-    <Button
-      type="submit"
-      disabled={createRateMutation.isPending || !todayRateCheck?.today}
-      data-testid="button-save-daily-rate"
-    >
-      {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
-      {changeMode ? "Save Rate" : "Set Today's Rate"}
-    </Button>
-  </div>;
+    </div>
+  );
+  const currencies = { baseCurrency: company?.baseCurrency, displayCurrency: company?.displayCurrency };
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <TrendingUp className="h-5 w-5" />
-            {changeMode ? "Change Today's Exchange Rate" : "Set Today's Exchange Rate"}
+            {changeMode ? t("currency.changeTodaySExchange") : t("currency.setTodaySExchange")}
           </DialogTitle>
           <DialogDescription>
-            {changeMode
-              ? "The new rate applies to every user from now on. Sales already posted keep their rate. ("
-              : "No exchange rate has been set for today ("}
+            {changeMode ? t("currency.theNewRateApplies") : t("currency.noExchangeRateHas")}
             {todayRateCheck?.today
               ? format(new Date(`${todayRateCheck.today}T00:00:00`), "MMM d, yyyy")
-              : "business date unavailable"}
+              : t("currency.businessDateUnavailable2")}
             ).
           </DialogDescription>
         </DialogHeader>
@@ -154,11 +155,11 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
           <div className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-2 text-sm">
             <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
             <span className="text-muted-foreground">
-              {changeMode ? "Current rate" : "Last rate"} ({previousRateDate}):{" "}
+              {changeMode ? t("currency.currentRate") : t("currency.lastRate")} ({previousRateDate}):{" "}
               <strong className="text-foreground">
                 1 {company?.baseCurrency} = {previousRateValue.toLocaleString()} {company?.displayCurrency}
               </strong>
-              {changeMode ? "" : " — still being used for display"}
+              {changeMode ? "" : ` ${t("currency.stillBeingUsedFor")}`}
             </span>
           </div>
         )}
@@ -169,14 +170,12 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
               name="rate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    1 {company?.baseCurrency} = X {company?.displayCurrency} (today)
-                  </FormLabel>
+                  <FormLabel>{tNode("currency.t1XToday", currencies)}</FormLabel>
                   <FormControl>
                     <NumericInput
                       {...field}
                       step="0.000001"
-                      placeholder={`Enter ${company?.displayCurrency} per ${company?.baseCurrency}`}
+                      placeholder={t("currency.enterPer", currencies)}
                       autoFocus
                       data-testid="input-daily-rate"
                     />

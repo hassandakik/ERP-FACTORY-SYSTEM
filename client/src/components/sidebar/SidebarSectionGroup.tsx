@@ -16,6 +16,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useNavigationLabel } from "@/components/sidebar/navigationLabel";
 
 /** Styleable lucide-react navigation icon. */
 export type NavIcon = LucideIcon;
@@ -94,6 +95,7 @@ interface SidebarNavLinkProps {
 }
 
 export function SidebarNavLink({ item, color, testId, trailing, draggable }: SidebarNavLinkProps) {
+  const navigationLabel = useNavigationLabel();
   const [location] = useLocation();
   const isActive = sidebarPathMatches(location, item.url);
   const Icon = item.icon;
@@ -121,7 +123,7 @@ export function SidebarNavLink({ item, color, testId, trailing, draggable }: Sid
       ) : (
         <Icon className="h-3.5 w-3.5 shrink-0" />
       )}
-      <span className="min-w-0 flex-1 wrap-break-word leading-tight">{item.title}</span>
+      <span className="min-w-0 flex-1 wrap-break-word leading-tight">{navigationLabel(item.title)}</span>
       {trailing}
     </Link>
   );
@@ -149,6 +151,7 @@ export function SidebarFlatLink({
   trailing,
   active,
 }: SidebarFlatLinkProps) {
+  const navigationLabel = useNavigationLabel();
   const [location] = useLocation();
   const isActive = active ?? sidebarPathMatches(location, href);
   return (
@@ -169,7 +172,7 @@ export function SidebarFlatLink({
       ) : (
         <Icon className="h-3.5 w-3.5 shrink-0" />
       )}
-      <span className="min-w-0 flex-1 wrap-break-word leading-tight">{label}</span>
+      <span className="min-w-0 flex-1 wrap-break-word leading-tight">{navigationLabel(label)}</span>
       {badge != null && badge > 0 && (
         <Badge variant="default" className="text-xs min-w-5 justify-center">
           {badge}
@@ -197,6 +200,7 @@ export function SidebarSectionGroup({
   trailingFor,
   sectionTestId,
 }: SidebarSectionGroupProps) {
+  const navigationLabel = useNavigationLabel();
   const [location] = useLocation();
   const hasActive = section.items.some((i) => sidebarPathMatches(location, i.url));
   const SectionIcon = SECTION_ICONS[section.label.toLowerCase()] ?? Layers;
@@ -219,7 +223,7 @@ export function SidebarSectionGroup({
           className="flex-1 text-[11px] font-semibold uppercase tracking-widest"
           style={{ color: section.color, opacity: hasActive ? 1 : 0.65 }}
         >
-          {section.label}
+          {navigationLabel(section.label)}
         </span>
         <ChevronDown
           className="h-3 w-3 shrink-0 transition-transform duration-200"

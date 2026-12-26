@@ -1,7 +1,10 @@
+import { errorToast } from "@/lib/errorToast";
 import type { Dispatch, SetStateAction } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { formatNumber } from "@/lib/formatNumber";
 import type { Location, LocationSummaryResponse, OrderItem, StockItemOption } from "../stocktransferorder/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 type UseMobileOrderItemAdderInput = {
   mobileSelectedItemId: number | null;
@@ -30,17 +33,18 @@ export function useMobileOrderItemAdder({
   setMobileSelectedItemId,
   setMobileSheetOpen,
 }: UseMobileOrderItemAdderInput) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { toast } = useToast();
 
   return () => {
     if (!mobileSelectedItemId || !mobileSourceLocationId) {
-      toast({ title: "Select a stock item and source location", variant: "destructive" });
+      toast({ title: t("stock-transfer-order.selectAStockItem"), variant: "destructive" });
       return;
     }
 
     const quantity = parseFloat(mobileQty);
     if (!(quantity > 0)) {
-      toast({ title: "Enter a valid quantity", variant: "destructive" });
+      toast({ title: t("stock-transfer-order.enterAValidQuantity"), variant: "destructive" });
       return;
     }
 
@@ -53,11 +57,8 @@ export function useMobileOrderItemAdder({
     const rate = availability?.rate ?? 0;
     const availableQty = availability?.quantity ?? 0;
     if (hasAvailabilityData && availableQty <= 0) {
-      toast({
-        title: "No Stock",
-        description: `${stockItem.name} has no available stock at ${sourceLocation.name}`,
-        variant: "destructive",
-      });
+      const names = { name: stockItem.name, name2: sourceLocation.name };
+      toast(errorToast(t("stock-transfer-order.noStock"), t("stock-transfer-order.hasNoAvailableStock", names)));
       return;
     }
 
@@ -68,19 +69,19 @@ export function useMobileOrderItemAdder({
     const totalAfterAdd = currentAllocated + quantity;
 
     if (hasAvailabilityData && totalAfterAdd > availableQty) {
-      toast({
-        title: "Exceeds Available Stock",
-        description: `Can add up to ${formatNumber(availableQty - currentAllocated, 0)} more. Available: ${formatNumber(availableQty, 0)}, In order: ${formatNumber(currentAllocated, 0)}`,
-        variant: "destructive",
-      });
+      const amounts = {
+        value: formatNumber(availableQty - currentAllocated, 0),
+        availableQty: formatNumber(availableQty, 0),
+        currentAllocated: formatNumber(currentAllocated, 0),
+      };
+      toast(
+        errorToast(t("stock-transfer-order.exceedsAvailableStock2"), t("stock-transfer-order.canAddUpTo", amounts))
+      );
       return;
     }
 
-    const updatedItems = [...orderItems];
-    if (existingIndex >= 0) {
-      updatedItems[existingIndex] = { ...updatedItems[existingIndex], quantity: totalAfterAdd };
-    } else {
-      updatedItems.push({
+    setOrderItems(
+      withAddedQuantity(orderItems, existingIndex, {
         stockItemId: stockItem.id,
         stockItemName: stockItem.name,
         stockItemCode: stockItem.code,
@@ -90,18 +91,13 @@ export function useMobileOrderItemAdder({
         quantity,
         availableQty: hasAvailabilityData ? availableQty : quantity,
         rate,
-      });
-    }
-
-    updatedItems.sort((left, right) => left.sourceLocationName.localeCompare(right.sourceLocationName));
-    setOrderItems(updatedItems);
+      })
+    );
     setMobileQty("");
     setMobileSelectedItemId(null);
     setMobileSheetOpen(false);
-    toast({
-      title: "Added to Order",
-      description: `${formatNumber(quantity, 0)} ${stockItem.uom} of ${stockItem.name}`,
-    });
+    const added = { quantity: formatNumber(quantity, 0), uom: stockItem.uom, name: stockItem.name };
+    toast({ title: t("stock-transfer-order.addedToOrder"), description: t("stock-transfer-order.of", added) });
   };
 }
 
@@ -111,4 +107,13 @@ function lookupAvailability(summary: LocationSummaryResponse | undefined, itemId
     if (item) return item.locationData[locationId] ?? { rate: 0, quantity: 0 };
   }
   return undefined;
+}
+
+/** The order with the line added, or with its quantity added to the line that is already there. */
+function withAddedQuantity(orderItems: OrderItem[], existingIndex: number, added: OrderItem): OrderItem[] {
+  const updated = [...orderItems];
+  const existing = updated[existingIndex];
+  if (existing) updated[existingIndex] = { ...existing, quantity: existing.quantity + added.quantity };
+  else updated.push(added);
+  return updated.sort((left, right) => left.sourceLocationName.localeCompare(right.sourceLocationName));
 }

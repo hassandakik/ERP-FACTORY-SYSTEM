@@ -185,7 +185,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
         {canEdit && (
           <span className="ms-1">
             {t("pos.priceListTable.clickAnyPriceToEditIt")}
-            {isAllMode && masters.length > 0 ? " (cascades to followers)" : ""}
+            {isAllMode && masters.length > 0 ? ` ${t("pos.cascadesToFollowers")}` : ""}
           </span>
         )}
       </p>
@@ -230,7 +230,7 @@ export function PriceListBody({ model }: { model: PosPriceListModel }) {
       {isError && (
         <Alert variant="destructive">
           <AlertCircle className="w-4 h-4" />
-          <AlertDescription>{(error as Error)?.message || "Failed to load price list."}</AlertDescription>
+          <AlertDescription>{(error as Error)?.message || t("pos.failedToLoadPrice")}</AlertDescription>
         </Alert>
       )}
 

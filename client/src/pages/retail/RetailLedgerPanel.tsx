@@ -67,7 +67,7 @@ export function RetailLedgerPanel({
   const saveReasons = useCashReasonSave(draft, recordChanges);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t("retail.retailLedgerPanel.cashMovementAccounts")}</CardTitle>
@@ -80,7 +80,7 @@ export function RetailLedgerPanel({
               </Label>
               <UnifiedAccountPicker
                 options={[
-                  { value: "__none__", name: "No account (movements refused)" },
+                  { value: "__none__", name: t("retail.noAccountMovementsRefused") },
                   ...ledgers.map((account) => ({ value: `ledger:${account.id}`, name: account.name })),
                   ...banks.map((account) => ({ value: `bank:${account.id}`, name: account.name })),
                 ]}
@@ -90,7 +90,7 @@ export function RetailLedgerPanel({
                   setDraft((current) => ({ ...current, [reason.reasonCode]: v === "__none__" ? "" : v }))
                 }
                 placeholder={t("retail.retailLedgerPanel.noAccountMovementsRefused")}
-                ariaLabel={`${reason.label ?? reason.reasonCode} account`}
+                ariaLabel={t("retail.account", { label: reason.label ?? reason.reasonCode })}
                 className="mt-1 h-9"
               />
             </div>

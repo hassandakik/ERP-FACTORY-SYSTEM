@@ -86,7 +86,7 @@ for (const token of [
   // Phone month cards open through a native button, which handles Enter and Space itself.
   "onClick={() => hasData && handleMonthClick(month.month)}",
   'minimumWidth="52rem"',
-  'scrollLabel="Stock item monthly summary"',
+  'scrollLabel={t("stock-items.stockItemMonthlySummary2")}',
 ]) {
   if (!stockHistory.includes(token)) failures.push(`Stock history mobile contract missing: ${token}`);
 }

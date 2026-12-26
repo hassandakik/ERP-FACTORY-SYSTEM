@@ -5,6 +5,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { type RoleRuleKey } from "./rolePermissionMatrixModel";
 import type { AccessControlAction, AccessDecision } from "@shared/accessControlV2";
 import { type Catalog } from "./RolePermissionMatrixFilters";
+import { settingsUsersText } from "@/i18n/catalog/settings-users";
 
 export function useRolePermissionMatrixDraft() {
   const { selectedCompany } = useCompany();
@@ -23,7 +24,10 @@ export function useRolePermissionMatrixDraft() {
     queryKey: ["/api/permissions-v2/catalog", companyId],
     queryFn: async () => {
       const response = await fetch("/api/permissions-v2/catalog", { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error(`Permission catalog unavailable (HTTP ${response.status})`);
+      if (!response.ok)
+        throw new Error(
+          settingsUsersText("settings-users.permissionCatalogUnavailableHt", { status: String(response.status) })
+        );
       return response.json() as Promise<Catalog>;
     },
     enabled: !!companyId,

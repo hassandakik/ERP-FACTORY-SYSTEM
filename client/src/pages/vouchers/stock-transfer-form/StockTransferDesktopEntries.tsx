@@ -2,8 +2,11 @@ import { Boxes } from "lucide-react";
 import { StockTransferDesktopRow } from "./StockTransferDesktopRow";
 import { StockTransferRowAction } from "./StockTransferRowAction";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function StockTransferDesktopEntries({ model }: { model: StockTransferFormModel }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <div className="hidden sm:block overflow-x-auto">
       <div className="min-w-[400px]">
@@ -19,29 +22,29 @@ export function StockTransferDesktopEntries({ model }: { model: StockTransferFor
           </div>
           {!model.isPOS && (
             <div className="w-28 sm:w-40 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
-              Source
+              {t("vouchers.source")}
             </div>
           )}
           <div className="flex-1 min-w-[120px] flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
-            Item
+            {t("vouchers.item")}
           </div>
           <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
-            Qty
+            {t("vouchers.qty")}
           </div>
           {!model.isPOS && (
             <>
               <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
-                Rate
+                {t("vouchers.rate")}
               </div>
               <div className="w-20 sm:w-28 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm bg-muted/30">
-                Amt
+                {t("vouchers.amt")}
               </div>
             </>
           )}
           <div className="w-10 sm:w-12 flex items-center justify-center h-9 sm:h-10" />
         </div>
         <div className="max-h-(--workspace-side-list-max-height) overflow-y-auto">
-          {model.transferFields.map((field, index) => (
+          {model.lines.transferFields.map((field, index) => (
             <div
               key={field.id}
               className={
@@ -53,22 +56,22 @@ export function StockTransferDesktopEntries({ model }: { model: StockTransferFor
               </div>
               <StockTransferDesktopRow model={model} index={index} />
               <div className="w-10 sm:w-12 flex items-center justify-center h-9 sm:h-10">
-                {model.transferFields.length > 1 && (
+                {model.lines.transferFields.length > 1 && (
                   <StockTransferRowAction
-                    onAction={() => model.removeTransfer(index)}
+                    onAction={() => model.lines.removeTransfer(index)}
                     testId={`button-remove-transfer-${index}`}
                   />
                 )}
               </div>
             </div>
           ))}
-          {model.isPOS && model.transferEntries.every((entry) => !entry.stockItemId) && (
+          {model.isPOS && model.lines.transferEntries.every((entry) => !entry.stockItemId) && (
             <div className="pos-transfer-empty-state" data-testid="pos-transfer-empty-state">
               <div className="pos-transfer-empty-art">
                 <Boxes className="h-8 w-8" aria-hidden="true" />
               </div>
-              <p>Add items to transfer</p>
-              <span>Search and select items, then enter the quantity.</span>
+              <p>{t("vouchers.addItemsToTransfer")}</p>
+              <span>{t("vouchers.searchAndSelectItems")}</span>
             </div>
           )}
         </div>

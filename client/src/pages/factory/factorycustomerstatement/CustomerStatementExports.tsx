@@ -2,6 +2,8 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 interface CustomerStatementExportsProps {
   customerId: string | undefined;
@@ -17,6 +19,7 @@ export function CustomerStatementExports({
   filterDateTo,
   filterDestination,
 }: CustomerStatementExportsProps) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { toast } = useToast();
   const exportQuery = () => {
     const params = new URLSearchParams();
@@ -36,7 +39,7 @@ export function CustomerStatementExports({
           const url = `/api/factory/customers/${customerId}/statement/export-pdf${exportQuery()}`;
           if (!navigator.onLine) {
             // The PDF is built on the server; offline there is nothing to save (owner decision 11).
-            toast({ title: "PDF needs a connection", variant: "destructive" });
+            toast({ title: t("factory-sales.pdfNeedsAConnection"), variant: "destructive" });
             return;
           }
           try {
@@ -48,8 +51,8 @@ export function CustomerStatementExports({
             });
           } catch (error) {
             toast({
-              title: "Export failed",
-              description: error instanceof Error ? error.message : "Please try again.",
+              title: t("factory-sales.exportFailed"),
+              description: error instanceof Error ? error.message : t("factory-sales.pleaseTryAgain"),
               variant: "destructive",
             });
           }
@@ -68,8 +71,8 @@ export function CustomerStatementExports({
             });
           } catch (error) {
             toast({
-              title: "Export failed",
-              description: error instanceof Error ? error.message : "Please try again.",
+              title: t("factory-sales.exportFailed"),
+              description: error instanceof Error ? error.message : t("factory-sales.pleaseTryAgain"),
               variant: "destructive",
             });
           }

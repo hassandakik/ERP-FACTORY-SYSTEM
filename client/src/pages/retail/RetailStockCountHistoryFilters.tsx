@@ -7,17 +7,35 @@ import {
 } from "@shared/retailStockCountHistoryHeaders";
 import type { HeaderSelection } from "@shared/columnHeaderFilters";
 import type { useRetailStockCountState } from "./useRetailStockCountState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 type State = ReturnType<typeof useRetailStockCountState>;
 const labels: Record<RetailStockCountHistoryField, string> = {
-  session: "Session",
-  status: "Status",
-  location: "Location",
-  created: "Created",
-  lines: "Lines",
-  counted: "Counted",
-  variance: "Variance Units",
-  finalized: "Finalized",
+  get session() {
+    return retailText("retail.session");
+  },
+  get status() {
+    return retailText("retail.status");
+  },
+  get location() {
+    return retailText("retail.location");
+  },
+  get created() {
+    return retailText("retail.created");
+  },
+  get lines() {
+    return retailText("retail.lines");
+  },
+  get counted() {
+    return retailText("retail.counted");
+  },
+  get variance() {
+    return retailText("retail.varianceUnits");
+  },
+  get finalized() {
+    return retailText("retail.finalized");
+  },
 };
 
 export function RetailStockCountHistoryFilter({
@@ -29,11 +47,12 @@ export function RetailStockCountHistoryFilter({
   scope: "sessions" | "report";
   field: RetailStockCountHistoryField;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const encoded = scope === "sessions" ? state.sessionHeaders : state.reportHeaders;
   const setEncoded = scope === "sessions" ? state.setSessionHeaders : state.setReportHeaders;
   const headers = retailStockCountHistoryContract.parse(encoded || undefined) ?? retailStockCountHistoryContract.empty;
   function save(next: typeof headers) {
-    if (!retailStockCountHistoryContract.fits(next)) return "Too many selected values.";
+    if (!retailStockCountHistoryContract.fits(next)) return t("retail.tooManySelectedValues");
     setEncoded(retailStockCountHistoryContract.encode(next) ?? "");
   }
   function apply(selection?: HeaderSelection) {

@@ -39,19 +39,19 @@ export default function AccountingCreate() {
 
   const allSidebarGroups: SidebarGroup[] = [
     {
-      label: "Accounts",
+      label: t("accountingcreate.accounts"),
       items: [
-        { key: "location", label: "Location", icon: MapPin },
-        { key: "ledger", label: "Ledger", icon: BookOpen },
-        { key: "employee", label: "Employee", icon: Users },
-        { key: "supplier", label: "Supplier", icon: Truck },
+        { key: "location", label: t("accountingcreate.location2"), icon: MapPin },
+        { key: "ledger", label: t("accountingcreate.ledger"), icon: BookOpen },
+        { key: "employee", label: t("accountingcreate.employee"), icon: Users },
+        { key: "supplier", label: t("accountingcreate.supplier"), icon: Truck },
       ],
     },
     {
-      label: "Inventory",
+      label: t("accountingcreate.inventory"),
       items: [
-        { key: "stockGroup", label: "Stock Group", icon: FolderTree },
-        { key: "stockItem", label: "Stock Item", icon: Package },
+        { key: "stockGroup", label: t("accountingcreate.stockGroup"), icon: FolderTree },
+        { key: "stockItem", label: t("accountingcreate.stockItem"), icon: Package },
       ],
     },
   ];

@@ -5,7 +5,7 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import type { PayrollActionEnv } from "./payrollContracts";
 import type { WorkerDeductionDialogProps } from "./PayrollDialogs";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { payrollCatalog } from "@/i18n/catalog/payroll";
+import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
 /** "Add deduction" on a worker row: a pending deduction taken from a later payroll run. */
 export function useWorkerDeduction(env: PayrollActionEnv): {
@@ -21,7 +21,7 @@ export function useWorkerDeduction(env: PayrollActionEnv): {
   const mutation = useMutation({
     mutationFn: async () => {
       env.assertCanChangeRecords();
-      if (!target) throw new Error("No worker selected");
+      if (!target) throw new Error(payrollText("payroll.noWorkerSelected"));
       return await env.apiRequest("POST", `/api/payroll/workers/${target.id}/deductions`, {
         amount,
         reason: reason || null,
@@ -34,7 +34,7 @@ export function useWorkerDeduction(env: PayrollActionEnv): {
       setAmount("");
       setReason("");
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(t("payroll.saveFailed")),
   });
 
   return {

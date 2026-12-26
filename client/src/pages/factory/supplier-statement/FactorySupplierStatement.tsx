@@ -17,8 +17,11 @@ import { FactorySupplierCurrencyGroupCard } from "./FactorySupplierCurrencyGroup
 import { FactorySupplierStatementUsdEstimate } from "./FactorySupplierStatementUsdEstimate";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { brokerCommissionTableColumns } from "./brokerCommissionColumns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog, FactorySuppliersMessage } from "@/i18n/catalog/factory-suppliers";
 
 export default function FactorySupplierStatement() {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   const {
     suppliersFailed,
     refetchSuppliers,
@@ -44,7 +47,7 @@ export default function FactorySupplierStatement() {
     brokerCommissionTableColumns,
     `factory-broker-commission:${companyId ?? "none"}:${supplierId || "none"}`,
     "factory-broker-commission",
-    "Commission earned"
+    t("factory-suppliers.commissionEarned")
   );
 
   const renderStatement = () =>
@@ -81,7 +84,7 @@ export default function FactorySupplierStatement() {
         )}
 
         {noGroups(statement.currencyGroups) && (
-          <EmptyState icon={FileText} title="No containers found for this supplier." />
+          <EmptyState icon={FileText} title={t("factory-suppliers.noContainersFoundFor")} />
         )}
 
         {statement.brokerContainers && statement.brokerContainers.length > 0 && (
@@ -96,7 +99,7 @@ export default function FactorySupplierStatement() {
                     {brokerRules.noMatches && (
                       <TableRow>
                         <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
-                          No containers match the column filters.
+                          {t("factory-suppliers.noContainersMatchThe")}
                         </TableCell>
                       </TableRow>
                     )}
@@ -106,50 +109,28 @@ export default function FactorySupplierStatement() {
               </div>
               <div className="mt-3 flex justify-end">
                 <div className="text-sm font-medium">
-                  Total Commission Earned:{" "}
-                  <span className="font-mono text-success-soft-foreground" data-testid="text-broker-commission-total">
-                    {formatNumber(parseFloat(statement.summary?.totalBrokerCommission || "0"))}
-                  </span>
+                  {tNode("factory-suppliers.totalCommissionEarned", {
+                    totalBrokerCommission: <BrokerCommissionTotalSection statement={statement} />,
+                  })}
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                This is commission earned by acting as broker on another supplier's container. It is a separate
-                receivable and does not affect the goods payable shown above. The two sections never overlap.
-              </p>
+              <p className="text-xs text-muted-foreground mt-2">{t("factory-suppliers.thisIsCommissionEarned")}</p>
             </CardContent>
           </Card>
         )}
       </>
     );
   const renderRowsExportMenu = () => (
-    <PageHeader title="Supplier Statement" subtitle="Multi-currency supplier account statement">
+    <PageHeader
+      title={t("factory-suppliers.supplierStatement")}
+      subtitle={t("factory-suppliers.multiCurrencySupplierAccount")}
+    >
       {statement && !statementLoading && (
-        <RowsExportMenu
-          title="Supplier Statement"
-          filters={[
-            { label: "Supplier", value: suppliers.find((s) => String(s.id) === supplierId)?.name ?? supplierId },
-          ]}
-          sheetName={`${statement.currencyGroups?.[0]?.currencyCode ?? "USD"} Containers`}
-          rows={(statement.currencyGroups?.[0]?.containers ?? []) as StatementRow[]}
-          columns={statementContainerColumns(formatDisplayDate)}
-          extraSheets={[
-            ...((statement.currencyGroups ?? []) as CurrencyGroup[]).slice(1).map((group) => ({
-              name: `${group.currencyCode} Containers`,
-              rows: group.containers as StatementRow[],
-              columns: statementContainerColumns(formatDisplayDate),
-            })),
-            ...(statement.brokerContainers?.length
-              ? [
-                  {
-                    name: "Commission Earned",
-                    rows: statement.brokerContainers as StatementRow[],
-                    columns: brokerCommissionColumns(formatDisplayDate),
-                  },
-                ]
-              : []),
-          ]}
-          resource="factory.accounting"
-          data-testid="button-export-supplier-statement"
+        <SupplierStatementSection
+          suppliers={suppliers}
+          supplierId={supplierId}
+          statement={statement}
+          formatDisplayDate={formatDisplayDate}
         />
       )}
     </PageHeader>
@@ -165,22 +146,24 @@ export default function FactorySupplierStatement() {
         suppliersLoading={suppliersLoading}
       />
 
-      {statementLoading && <LoadingState title="Loading statement..." />}
+      {statementLoading && <LoadingState title={t("factory-suppliers.loadingStatement")} />}
 
       {statementError && !statement && !statementLoading && (
-        <ErrorState onAction={() => void refetchStatement()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetchStatement()} actionLabel={t("factory-suppliers.tryAgain")} />
       )}
 
       {renderStatement()}
 
-      {suppliersFailed && <ErrorState onAction={() => void refetchSuppliers()} actionLabel="Try again" />}
+      {suppliersFailed && (
+        <ErrorState onAction={() => void refetchSuppliers()} actionLabel={t("factory-suppliers.tryAgain")} />
+      )}
 
       {!supplierId && (
         <Card>
           <CardContent className="pt-6">
             <div className="text-center py-8">
               <FileText className="mx-auto h-10 w-10 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground mt-3">Select a supplier to view their statement.</p>
+              <p className="text-sm text-muted-foreground mt-3">{t("factory-suppliers.selectASupplierTo")}</p>
             </div>
           </CardContent>
         </Card>
@@ -215,12 +198,24 @@ function renderTableHeader() {
   return (
     <TableHeader className="sticky top-0 z-30 bg-background">
       <TableRow>
-        <TableHead>Container</TableHead>
-        <TableHead>Purchase Supplier</TableHead>
-        <TableHead>Date</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead className="text-end">Commission Earned</TableHead>
-        <TableHead className="text-end">Currency</TableHead>
+        <TableHead>
+          <FactorySuppliersMessage k="factory-suppliers.container" />
+        </TableHead>
+        <TableHead>
+          <FactorySuppliersMessage k="factory-suppliers.purchaseSupplier" />
+        </TableHead>
+        <TableHead>
+          <FactorySuppliersMessage k="factory-suppliers.date" />
+        </TableHead>
+        <TableHead>
+          <FactorySuppliersMessage k="factory-suppliers.status" />
+        </TableHead>
+        <TableHead className="text-end">
+          <FactorySuppliersMessage k="factory-suppliers.commissionEarned2" />
+        </TableHead>
+        <TableHead className="text-end">
+          <FactorySuppliersMessage k="factory-suppliers.currency" />
+        </TableHead>
       </TableRow>
     </TableHeader>
   );
@@ -243,15 +238,83 @@ function renderBrokerHeader() {
     <CardHeader>
       <CardTitle className="flex items-center gap-2">
         <TrendingUp className="h-5 w-5 text-muted-foreground" />
-        Commission Earned (as Broker)
+        <FactorySuppliersMessage k="factory-suppliers.commissionEarnedAsBroker" />
       </CardTitle>
       <p className="text-sm text-muted-foreground">
-        Containers where this supplier earns commission as broker on <em>another</em> supplier's goods. This is a
-        separate obligation and does not overlap with the goods payable above.
+        <FactorySuppliersMessage
+          k="factory-suppliers.containersWhereThisSupplier"
+          params={{
+            em: (
+              <em>
+                <FactorySuppliersMessage k="factory-suppliers.another" />
+              </em>
+            ),
+          }}
+        />
       </p>
     </CardHeader>
   );
 }
 function noGroups(groups: readonly unknown[] | null | undefined) {
   return !groups || groups.length === 0;
+}
+
+function BrokerCommissionTotalSection({
+  statement,
+}: {
+  statement: ReturnType<typeof useFactorySupplierStatementState>["statement"];
+}) {
+  return (
+    <span className="font-mono text-success-soft-foreground" data-testid="text-broker-commission-total">
+      {formatNumber(parseFloat(statement.summary?.totalBrokerCommission || "0"))}
+    </span>
+  );
+}
+
+function SupplierStatementSection({
+  suppliers,
+  supplierId,
+  statement,
+  formatDisplayDate,
+}: {
+  suppliers: ReturnType<typeof useFactorySupplierStatementState>["suppliers"];
+  supplierId: ReturnType<typeof useFactorySupplierStatementState>["supplierId"];
+  statement: ReturnType<typeof useFactorySupplierStatementState>["statement"];
+  formatDisplayDate: ReturnType<typeof useFactorySupplierStatementState>["formatDisplayDate"];
+}) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <RowsExportMenu
+      title={t("factory-suppliers.supplierStatement")}
+      filters={[
+        {
+          label: t("factory-suppliers.supplier"),
+          value: suppliers.find((s) => String(s.id) === supplierId)?.name ?? supplierId,
+        },
+      ]}
+      sheetName={t("factory-suppliers.containers4", {
+        currencyCode: String(statement.currencyGroups?.[0]?.currencyCode ?? "USD"),
+      })}
+      rows={(statement.currencyGroups?.[0]?.containers ?? []) as StatementRow[]}
+      columns={statementContainerColumns(formatDisplayDate)}
+      extraSheets={[
+        ...((statement.currencyGroups ?? []) as CurrencyGroup[]).slice(1).map((group) => ({
+          name: `${group.currencyCode} Containers`,
+          rows: group.containers as StatementRow[],
+          columns: statementContainerColumns(formatDisplayDate),
+        })),
+        ...(statement.brokerContainers?.length
+          ? [
+              {
+                name: "Commission Earned",
+                rows: statement.brokerContainers as StatementRow[],
+                columns: brokerCommissionColumns(formatDisplayDate),
+              },
+            ]
+          : []),
+      ]}
+      resource="factory.accounting"
+      data-testid="button-export-supplier-statement"
+    />
+  );
 }

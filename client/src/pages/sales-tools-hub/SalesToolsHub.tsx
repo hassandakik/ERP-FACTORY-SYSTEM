@@ -10,6 +10,8 @@ import type { AuthMe } from "@shared/apiTypes";
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { API } from "@/lib/api/endpoints";
 import { salesToolsHubTabImports } from "./salesToolsHubTabImports";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesToolsHubCatalog, salesToolsHubText } from "@/i18n/catalog/sales-tools-hub";
 
 const POSDaybook = lazy(salesToolsHubTabImports.daybook);
 const StockTransfers = lazy(salesToolsHubTabImports.transfers);
@@ -19,20 +21,51 @@ const POSItemReplacement = lazy(salesToolsHubTabImports.replacement);
 // These arrays are module-level constants so their references are stable across
 // renders — safe to pass as allowedValues to useHubQueryState without memoising.
 const POS_TABS = [
-  { key: "daybook", label: "POS Daybook", icon: Book },
-  { key: "transfers", label: "Stock Transfers", icon: ArrowLeftRight },
+  {
+    key: "daybook",
+    get label() {
+      return salesToolsHubText("sales-tools-hub.posDaybook");
+    },
+    icon: Book,
+  },
+  {
+    key: "transfers",
+    get label() {
+      return salesToolsHubText("sales-tools-hub.stockTransfers");
+    },
+    icon: ArrowLeftRight,
+  },
 ] as const;
 
 const ERP_TABS = [
-  { key: "transfers", label: "Stock Transfers", icon: ArrowLeftRight },
-  { key: "pricelist", label: "Price List", icon: Tag },
-  { key: "replacement", label: "Item Replacement", icon: Replace },
+  {
+    key: "transfers",
+    get label() {
+      return salesToolsHubText("sales-tools-hub.stockTransfers");
+    },
+    icon: ArrowLeftRight,
+  },
+  {
+    key: "pricelist",
+    get label() {
+      return salesToolsHubText("sales-tools-hub.priceList");
+    },
+    icon: Tag,
+  },
+  {
+    key: "replacement",
+    get label() {
+      return salesToolsHubText("sales-tools-hub.itemReplacement");
+    },
+    icon: Replace,
+  },
 ] as const;
 
 const POS_TAB_KEYS: readonly ("daybook" | "transfers")[] = POS_TABS.map((t) => t.key);
 const ERP_TAB_KEYS: readonly ("transfers" | "pricelist" | "replacement")[] = ERP_TABS.map((t) => t.key);
 
 export default function SalesToolsHub({ access }: { access?: ErpFeatureAccess }) {
+  const { t: mt } = useModuleTranslation(salesToolsHubCatalog);
   const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const { selectedCompany } = useCompany();
 
@@ -61,7 +94,7 @@ export default function SalesToolsHub({ access }: { access?: ErpFeatureAccess })
       className="flex min-w-0 flex-col h-full"
     >
       <div className="border-b bg-background px-3 sm:px-4 py-2.5 shrink-0">
-        <TabsList aria-label="Sales tools">
+        <TabsList aria-label={mt("sales-tools-hub.salesTools")}>
           {tabs.map((t) => (
             <TabsTrigger key={t.key} value={t.key} data-testid={`tab-${t.key}`}>
               <t.icon className="h-4 w-4 shrink-0" />

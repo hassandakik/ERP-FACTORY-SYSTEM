@@ -18,6 +18,8 @@ import { useReadOnlyProformaLineColumnRules } from "./proformaReadColumnRules";
 import type { ProformaLine } from "./types";
 import { ghostIcon, SrTableHead } from "@/pages/factory/shared/proformaA11y";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 
 interface ProformaLinesTableProps {
   proformaId: number;
@@ -66,6 +68,7 @@ export function ProformaLinesTable({
   totalAmount,
   onAddFirstLine,
 }: ProformaLinesTableProps) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const ordered = [...lines].sort((a, b) =>
     (a.productName || a.articleCode || "").localeCompare(b.productName || b.articleCode || "")
   );
@@ -84,9 +87,9 @@ export function ProformaLinesTable({
   if (detailError) {
     return (
       <div className="flex flex-col items-center py-8 text-center" data-testid={`error-proforma-lines-${proformaId}`}>
-        <p className="text-sm text-destructive">Could not load proforma items.</p>
+        <p className="text-sm text-destructive">{t("factory-sales.couldNotLoadProforma")}</p>
         <Button size="sm" variant="outline" className="mt-3" onClick={onDetailRefetch}>
-          Retry
+          {t("factory-sales.retry")}
         </Button>
       </div>
     );
@@ -100,7 +103,7 @@ export function ProformaLinesTable({
     <div className="bg-card">
       {!canEdit && <div className="px-3 pt-2">{rules.controls}</div>}
       {rules.noMatches && (
-        <p className="p-3 text-center text-sm text-muted-foreground">No price lines match the column filters.</p>
+        <p className="p-3 text-center text-sm text-muted-foreground">{t("factory-sales.noPriceLinesMatch")}</p>
       )}
       <Table
         mobileLayout="cards"
@@ -109,26 +112,26 @@ export function ProformaLinesTable({
         <TableHeader className="sticky top-0 z-30 bg-violet-50 dark:bg-[hsl(var(--factory-hue)_37%_17%)]">
           <TableRow className="border-b border-violet-500/20">
             <TableHead className="text-[11px] uppercase tracking-wider text-violet-800 dark:text-violet-200 font-bold">
-              Article Code
+              {t("factory-sales.articleCode")}
             </TableHead>
             <TableHead className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
-              Product Name
+              {t("factory-sales.productName")}
             </TableHead>
             <TableHead className="text-end text-xs uppercase tracking-wide text-muted-foreground font-medium">
-              Qty
+              {t("factory-sales.qty")}
             </TableHead>
             <TableHead className="text-end text-xs uppercase tracking-wide text-muted-foreground font-medium">
-              Kg/Bale
+              <FactorySalesMessage k="factory-sales.kgBale" />
             </TableHead>
             <TableHead className="text-end text-xs uppercase tracking-wide text-muted-foreground font-medium">
-              Total Kg
+              {t("factory-sales.totalKg")}
             </TableHead>
             {!hideProformaPrice && (
               <TableHead className="text-end text-xs uppercase tracking-wide text-muted-foreground font-medium">
-                Price/Bale
+                <FactorySalesMessage k="factory-sales.priceBale2" />
               </TableHead>
             )}
-            {canEdit && <SrTableHead className="w-[72px]" label="Actions" />}
+            {canEdit && <SrTableHead className="w-[72px]" label={t("factory-sales.actions")} />}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -170,7 +173,7 @@ export function ProformaLinesTable({
                   ) : canEdit ? (
                     <button
                       className="font-mono hover:underline hover:text-primary cursor-pointer w-full text-end"
-                      title="Click to edit quantity"
+                      title={t("factory-sales.clickToEditQuantity")}
                       onClick={() => onInlineQtyEdit(line.id, line.quantity)}
                       data-testid={`button-inline-qty-${line.id}`}
                     >
@@ -209,7 +212,7 @@ export function ProformaLinesTable({
                   <TableCell className="py-3">
                     <div className="flex items-center gap-0.5 justify-end">
                       <Button
-                        {...ghostIcon("Edit")}
+                        {...ghostIcon(t("factory-sales.edit"))}
                         className="h-7 w-7 rounded-lg hover:bg-violet-500/10"
                         onClick={() => onEditLine(line)}
                         data-testid={`button-edit-line-${line.id}`}
@@ -217,7 +220,7 @@ export function ProformaLinesTable({
                         <Pencil className="h-3 w-3" />
                       </Button>
                       <Button
-                        {...ghostIcon("Delete")}
+                        {...ghostIcon(t("factory-sales.delete"))}
                         className="h-7 w-7"
                         onClick={() => onDeleteLine(line)}
                         disabled={deleteLinePending}
@@ -237,20 +240,18 @@ export function ProformaLinesTable({
       {/* Summary footer */}
       <div className="flex flex-wrap items-center gap-6 border-t border-violet-500/15 bg-blue-500/[0.07] px-5 py-3.5 text-sm">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">Bales</span>
+          <span className="text-xs text-muted-foreground">{t("factory-sales.bales2")}</span>
           <span className="font-semibold font-mono" data-testid={`text-total-qty-${proformaId}`}>
             {totalQty.toLocaleString()}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">Weight</span>
-          <span className="font-semibold font-mono" data-testid={`text-total-weight-${proformaId}`}>
-            {formatNumber(totalWeight, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg
-          </span>
+          <span className="text-xs text-muted-foreground">{t("factory-sales.weight")}</span>
+          <KgSection proformaId={proformaId} totalWeight={totalWeight} />
         </div>
         {!hideProformaPrice && (
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-muted-foreground">Total</span>
+            <span className="text-xs text-muted-foreground">{t("factory-sales.total")}</span>
             <span className="font-semibold font-mono" data-testid={`text-total-amount-${proformaId}`}>
               {formatAmount(totalAmount)}
             </span>
@@ -261,18 +262,35 @@ export function ProformaLinesTable({
   );
 }
 
+function KgSection({
+  proformaId,
+  totalWeight,
+}: {
+  proformaId: ProformaLinesTableProps["proformaId"];
+  totalWeight: ProformaLinesTableProps["totalWeight"];
+}) {
+  const { tNode } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <span className="font-semibold font-mono" data-testid={`text-total-weight-${proformaId}`}>
+      {tNode("factory-sales.kg", {
+        totalWeight: formatNumber(totalWeight, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+      })}
+    </span>
+  );
+}
+
 function renderEmptyPriceList(proformaId: number, canEdit: boolean, onAddFirstLine: () => void) {
   return (
     <EmptyState
       icon={Package}
-      title="No price lines yet"
+      title={factorySalesText("factory-sales.noPriceLinesYet")}
       className="rounded-none border-0 py-10"
       data-testid={`text-no-lines-${proformaId}`}
       action={
         canEdit ? (
           <Button size="sm" variant="outline" className="mt-1" onClick={onAddFirstLine}>
             <Plus className="me-1.5 h-3.5 w-3.5" />
-            Add first item
+            <FactorySalesMessage k="factory-sales.addFirstItem" />
           </Button>
         ) : undefined
       }

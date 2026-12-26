@@ -6,7 +6,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { removePosDraftSummary, upsertPosDraftSummary } from "@/api/posApi";
 import type { Location, PosToast, SaleRow } from "../pos-components/posTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 import { draftSaveFields, draftSaveItems, draftItemFingerprint, type DraftMoneyView } from "../sale/posDraftDisplay";
 
 export interface PosDraftContent {
@@ -49,7 +49,7 @@ export function usePosDraftMutations({
 
   const deleteDraftMutation = useMutation({
     mutationFn: async (id: number) => {
-      if (writesDisabled) throw new Error("This POS account is view-only.");
+      if (writesDisabled) throw new Error(posText("pos.thisPosAccountIs"));
       return apiRequest("DELETE", `${API.pos.drafts.path}/${id}`);
     },
     onSuccess: (_data, draftId) => {
@@ -63,10 +63,10 @@ export function usePosDraftMutations({
 
   const saveDraftMutation = useMutation({
     mutationFn: async () => {
-      if (writesDisabled) throw new Error("This POS account is view-only.");
-      if (!activeLocation) throw new Error("No location selected");
+      if (writesDisabled) throw new Error(posText("pos.thisPosAccountIs"));
+      if (!activeLocation) throw new Error(posText("pos.noLocationSelected"));
       const validItems = rows.filter((r) => r.stockItemId && r.quantity > 0 && r.rate > 0);
-      if (validItems.length === 0) throw new Error("No items to save");
+      if (validItems.length === 0) throw new Error(posText("pos.noItemsToSave"));
       const fields = draftSaveFields(draftCurrency);
       const items = draftSaveItems(validItems, draftCurrency);
       const fingerprint = JSON.stringify({
@@ -113,7 +113,7 @@ export function usePosDraftMutations({
       if (error?._handledGlobally) return;
       toast({
         title: t("pos.usePosMutations.saveFailed"),
-        description: error.message || "Failed to save draft",
+        description: error.message || posText("pos.failedToSaveDraft"),
         variant: "destructive",
       });
     },

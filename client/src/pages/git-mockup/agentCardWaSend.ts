@@ -4,6 +4,7 @@ import { loadAgentCardWaContext } from "./loadAgentCardWaContext";
 import { buildAgentCardWaRows, type AdjEntry } from "./buildAgentCardWaRows";
 import { adjustmentsHtml, balanceRowHtml, openRowsHtml, transitHtml } from "./agentCardWaHtml";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { gitMockupText } from "@/i18n/catalog/git-mockup";
 
 export interface SendAgentDutyWaParams {
   agent: AgentDutySummary;
@@ -144,9 +145,16 @@ export async function sendAgentCardToWhatsApp(params: SendAgentDutyWaParams): Pr
     const responseBody = (await response.json().catch(() => ({}))) as { message?: string };
     if (!response.ok) throw new Error(responseBody.message || response.statusText);
 
-    toast({ title: "Sent", description: `Balance allocation sent to ${agent.agentName} WhatsApp group.` });
+    toast({
+      title: gitMockupText("git-mockup.sent"),
+      description: gitMockupText("git-mockup.balanceAllocationSentTo", { agentName: String(agent.agentName) }),
+    });
   } catch (err) {
-    toast({ title: "Failed to send", description: getErrorDetails(err).message, variant: "destructive" });
+    toast({
+      title: gitMockupText("git-mockup.failedToSend"),
+      description: getErrorDetails(err).message,
+      variant: "destructive",
+    });
   } finally {
     setWaSending(false);
   }

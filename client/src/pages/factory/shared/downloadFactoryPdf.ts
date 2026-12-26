@@ -1,5 +1,6 @@
 import type { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 
 export async function downloadFactoryPdf(
   url: string,
@@ -7,7 +8,7 @@ export async function downloadFactoryPdf(
   toast: ReturnType<typeof useToast>["toast"]
 ): Promise<void> {
   if (!navigator.onLine) {
-    toast({ title: "PDF needs a connection", variant: "destructive" });
+    toast({ title: factorySetupText("factory-setup.pdfNeedsAConnection"), variant: "destructive" });
     return;
   }
   try {
@@ -17,8 +18,8 @@ export async function downloadFactoryPdf(
     });
   } catch (error) {
     toast({
-      title: "Export failed",
-      description: error instanceof Error ? error.message : "Please try again.",
+      title: factorySetupText("factory-setup.exportFailed"),
+      description: error instanceof Error ? error.message : factorySetupText("factory-setup.pleaseTryAgain"),
       variant: "destructive",
     });
   }

@@ -3,15 +3,39 @@ import { useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColum
 import { calculateLineTotal } from "./useSupplierProformasData";
 import type { Proforma } from "@/pages/supplier-proformas/supplierProformaLineModel";
 import type { ProformaLine } from "@/pages/supplier-proformas/supplierProformaLineModel";
+import { supplierProformasText } from "@/i18n/catalog/supplier-proformas";
 
 const proformaLineColumns = [
-  { id: "barcode", label: "Barcode", kind: "text", value: (line: ProformaLine) => line.barcode },
-  { id: "item", label: "Item Name", kind: "text", value: (line: ProformaLine) => line.itemName },
-  { id: "qty", label: "Qty", kind: "number", value: (line: ProformaLine) => line.qty },
+  {
+    id: "barcode",
+    get label() {
+      return supplierProformasText("supplier-proformas.barcode");
+    },
+    kind: "text",
+    value: (line: ProformaLine) => line.barcode,
+  },
+  {
+    id: "item",
+    get label() {
+      return supplierProformasText("supplier-proformas.itemName");
+    },
+    kind: "text",
+    value: (line: ProformaLine) => line.itemName,
+  },
+  {
+    id: "qty",
+    get label() {
+      return supplierProformasText("supplier-proformas.qty");
+    },
+    kind: "number",
+    value: (line: ProformaLine) => line.qty,
+  },
   { id: "price", label: "Price/Bale", kind: "number", value: (line: ProformaLine) => line.pricePerBale },
   {
     id: "total",
-    label: "Total Amount",
+    get label() {
+      return supplierProformasText("supplier-proformas.totalAmount");
+    },
     kind: "number",
     value: (line: ProformaLine) => calculateLineTotal(line.qty, line.pricePerBale),
   },

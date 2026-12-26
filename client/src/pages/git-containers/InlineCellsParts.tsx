@@ -1,10 +1,9 @@
 // Extracted from ./InlineCells.tsx
-import { useToast } from "@/hooks/use-toast";
-import { getErrorDetails } from "@shared/errorUtils";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { trackingFieldLabel } from "./gitContainerTypes";
 import { useState } from "react";
 import { useEscapeBack } from "@/hooks/use-escape-back";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,16 +16,12 @@ import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 export function useInlinePatch(containerId: number) {
   const { t } = useModuleTranslation(gitContainersCatalog);
   const qc = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
+  return useSaveAction({
     mutationFn: (patch: Record<string, unknown>) => apiRequest("PATCH", gitTrackingPatchUrl(containerId), patch),
-    onSuccess: () => invalidateApiFamily(qc, "/api/git/containers"),
-    onError: (error) =>
-      toast({
-        title: t("git-containers.saveFailed"),
-        description: getErrorDetails(error).message,
-        variant: "destructive",
-      }),
+    onSaved: () => {
+      void invalidateApiFamily(qc, "/api/git/containers");
+    },
+    errorTitle: t("git-containers.saveFailed"),
   });
 }
 

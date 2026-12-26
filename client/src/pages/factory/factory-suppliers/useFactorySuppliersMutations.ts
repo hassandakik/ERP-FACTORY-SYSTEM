@@ -1,5 +1,4 @@
 // Extracted from ./useFactorySuppliersModel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { queryClient } from "@/lib/queryClient";
@@ -16,6 +15,9 @@ import { useFactorySuppliersDataModel } from "./useFactorySuppliersDataModel";
 import { useFactorySupplierContainerMutations } from "./useFactorySupplierContainerMutations";
 import { deriveFactorySuppliersDirectory } from "./deriveFactorySuppliersDirectory";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactorySuppliersMutations({
   activeFilter,
@@ -55,6 +57,7 @@ export function useFactorySuppliersMutations({
   | "suppliers"
   | "toast"
 >) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const refused = (title: string) => (error: Error) =>
     toast({ title, description: error.message, variant: "destructive" });
   const fxConversionMutation = useMutation({
@@ -79,34 +82,19 @@ export function useFactorySuppliersMutations({
     onSuccess: () => {
       refreshSuppliers();
       setFxConversionOpen(false);
-      toast({ title: "FX Transfer recorded" });
+      toast({ title: t("factory-suppliers.fxTransferRecorded") });
     },
-    onError: refused("Failed to record FX transfer"),
+    onError: refused(t("factory-suppliers.failedToRecordFx")),
   });
 
   const paymentMutation = useMutation({
-    mutationFn: async (data: PaymentForm) => {
-      const rate = parseFloat(data.fxRateToUsd) || 1;
-      const amount = parseFloat(data.amount) || 0;
-      const response = await factoryApiRequest("POST", "/api/factory/supplier-payments", {
-        supplierId: data.supplierId,
-        date: data.date,
-        amount: data.amount,
-        currencyCode: data.currencyCode,
-        fxRateToUsd: data.fxRateToUsd,
-        amountUsd: (data.currencyCode === "USD" ? amount : amount / rate).toFixed(4),
-        paidFromAccountId: data.paidFromAccountId ? parseInt(data.paidFromAccountId) : null,
-        notes: data.notes || null,
-        effectiveDate: data.effectiveDate || null,
-      });
-      return response.json();
-    },
+    mutationFn: paymentRequest,
     onSuccess: () => {
       refreshSuppliers();
       setPaymentDialogSupplier(null);
-      toast({ title: "Payment recorded" });
+      toast({ title: t("factory-suppliers.paymentRecorded") });
     },
-    onError: refused("Failed to record payment"),
+    onError: refused(t("factory-suppliers.failedToRecordPayment")),
   });
 
   const deletePaymentMutation = useMutation({
@@ -114,14 +102,14 @@ export function useFactorySuppliersMutations({
       return changeExisting(recordChanges, "DELETE", `/api/factory/supplier-payments/${id}`);
     },
     onSuccess: refreshSuppliers,
-    onError: refused("Failed to delete payment"),
+    onError: refused(t("factory-suppliers.failedToDeletePayment")),
   });
   const deleteFxTransferMutation = useMutation({
     mutationFn: async (id: number) => {
       return changeExisting(recordChanges, "DELETE", `/api/factory/supplier-fx-transfers/${id}`);
     },
     onSuccess: refreshSuppliers,
-    onError: refused("Failed to delete FX transfer"),
+    onError: refused(t("factory-suppliers.failedToDeleteFx")),
   });
   const deleteObCommissionMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -131,7 +119,7 @@ export function useFactorySuppliersMutations({
       });
     },
     onSuccess: refreshSuppliers,
-    onError: refused("Failed to delete commission"),
+    onError: refused(t("factory-suppliers.failedToDeleteCommission")),
   });
   const createMutation = useMutation({
     mutationFn: async (data: SupplierFormData) => factoryApiRequest("POST", API.factory.suppliers.path, data),
@@ -139,9 +127,9 @@ export function useFactorySuppliersMutations({
       setCreateOpen(false);
       resetForm();
       refreshSuppliers();
-      toast({ title: "Supplier created" });
+      toast({ title: t("factory-suppliers.supplierCreated") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to create supplier" }),
+    onError: saveErrorToast(toast, { title: t("factory-suppliers.failedToCreateSupplier") }),
   });
   const updateMutation = useMutation({
     mutationFn: async (data: SupplierPatch) => {
@@ -152,7 +140,7 @@ export function useFactorySuppliersMutations({
       refreshSuppliers();
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
     },
-    onError: saveErrorToast(toast, { title: "Failed to update supplier" }),
+    onError: saveErrorToast(toast, { title: t("factory-suppliers.failedToUpdateSupplier") }),
   });
   const deactivateMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -160,7 +148,7 @@ export function useFactorySuppliersMutations({
       return changeExisting(recordChanges, method, url);
     },
     onSuccess: refreshSuppliers,
-    onError: refused("Failed to deactivate supplier"),
+    onError: refused(t("factory-suppliers.failedToDeactivateSupplier")),
   });
   const reactivateMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -168,21 +156,21 @@ export function useFactorySuppliersMutations({
       return changeExisting(recordChanges, method, url);
     },
     onSuccess: refreshSuppliers,
-    onError: refused("Failed to reactivate supplier"),
+    onError: refused(t("factory-suppliers.failedToReactivateSupplier")),
   });
   const permanentDeleteMutation = useMutation({
     mutationFn: async (id: number) => {
       return changeExisting(recordChanges, "DELETE", `${API.factory.suppliers.path}/${id}/permanent`);
     },
     onSuccess: refreshSuppliers,
-    onError: refused("Failed to delete supplier"),
+    onError: refused(t("factory-suppliers.failedToDeleteSupplier")),
   });
   const renameSupplierMutation = useMutation({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
       return changeExisting(recordChanges, "PATCH", `/api/factory/suppliers/${id}`, { name });
     },
     onSuccess: refreshSuppliers,
-    onError: refused("Failed to rename supplier"),
+    onError: refused(t("factory-suppliers.failedToRenameSupplier")),
   });
   const makeBrokerMutation = useMutation({
     mutationFn: async ({ id, isBroker }: { id: number; isBroker: boolean }) => {
@@ -193,9 +181,13 @@ export function useFactorySuppliersMutations({
     },
     onSuccess: (_data, variables) => {
       refreshSuppliers();
-      toast({ title: variables.isBroker ? "Supplier marked as Broker" : "Broker flag removed" });
+      toast({
+        title: variables.isBroker
+          ? t("factory-suppliers.supplierMarkedAsBroker")
+          : t("factory-suppliers.brokerFlagRemoved"),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-suppliers.failed") }),
   });
 
   const { moveContainerMutation, assignContainersMutation, updateObCommissionMutation } =
@@ -261,4 +253,21 @@ export function useFactorySuppliersMutations({
     updateMutation,
     updateObCommissionMutation,
   };
+}
+
+async function paymentRequest(data: PaymentForm) {
+  const rate = parseFloat(data.fxRateToUsd) || 1;
+  const amount = parseFloat(data.amount) || 0;
+  const response = await factoryApiRequest("POST", "/api/factory/supplier-payments", {
+    supplierId: data.supplierId,
+    date: data.date,
+    amount: data.amount,
+    currencyCode: data.currencyCode,
+    fxRateToUsd: data.fxRateToUsd,
+    amountUsd: (data.currencyCode === "USD" ? amount : amount / rate).toFixed(4),
+    paidFromAccountId: data.paidFromAccountId ? parseInt(data.paidFromAccountId) : null,
+    notes: data.notes || null,
+    effectiveDate: data.effectiveDate || null,
+  });
+  return response.json();
 }

@@ -3,7 +3,7 @@ import { FileCheck, X, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StockTransferDraft, VerifyContainerDraft, DataQueryResult } from "./chatWidgetTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { chatCatalog } from "@/i18n/catalog/chat";
+import { chatCatalog, chatText } from "@/i18n/catalog/chat";
 
 type OtwDetail = NonNullable<StockTransferDraft["items"][number]["otwDetails"]>[number];
 // ── Compact OTW (on-the-way) line for the AI stock transfer confirmation card ──
@@ -22,15 +22,19 @@ export function formatOtwLine(
     const d = counted[0];
     const resolveMatchUnknownShop = () => (d.matchType === "unknown" ? ", shop unknown" : "");
     const shopText = d.matchType === "direct" && d.shopName ? ` for ${d.shopName}` : resolveMatchUnknownShop();
-    const etaText = d.eta ? `, ETA ${d.eta}` : d.trackingStatus ? `, ${d.trackingStatus}` : ", ETA unavailable";
+    const etaText = d.eta
+      ? chatText("chat.eta", { eta: d.eta })
+      : d.trackingStatus
+        ? `, ${d.trackingStatus}`
+        : ", ETA unavailable";
     return `OTW: ${d.quantity}${shopText} in ${d.containerNumber}${etaText}`;
   }
   if (counted.length > 1) {
     const total = counted.reduce((s, d) => s + d.quantity, 0);
-    return `OTW: ${total} across ${counted.length} containers`;
+    return chatText("chat.otwAcrossContainers", { total, count: String(counted.length) });
   }
   // Only "other-shop" containers exist — none counted for this destination.
-  return summary || "OTW exists but assigned to another shop, not counted for this destination";
+  return summary || chatText("chat.otwExistsButAssigned");
 }
 // ── Verify Container Card ─────────────────────────────────────────────
 export function VerifyContainerCard({ draft, onDismiss }: { draft: VerifyContainerDraft; onDismiss: () => void }) {

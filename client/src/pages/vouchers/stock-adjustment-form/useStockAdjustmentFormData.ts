@@ -17,6 +17,8 @@ import type {
 } from "../stockadjustmentform/types";
 import { stockAdjustmentFormSchema } from "../stockadjustmentform/utils";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
 
 interface StockAdjustmentItemResponse {
   stockItemId: number;
@@ -33,6 +35,7 @@ interface StockAdjustmentResponse {
 }
 
 export function useStockAdjustmentFormData(voucherIdToEdit: StockAdjustmentFormProps["voucherIdToEdit"]) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const appMode = useAppMode();
@@ -57,7 +60,7 @@ export function useStockAdjustmentFormData(voucherIdToEdit: StockAdjustmentFormP
     enabled: !!voucherIdToEdit,
     queryFn: async () => {
       const res = await fetch(`/api/vouchers/${voucherIdToEdit}`);
-      if (!res.ok) throw new Error("Failed to fetch voucher");
+      if (!res.ok) throw new Error(t("vouchers.failedToFetchVoucher"));
       return res.json();
     },
   });
@@ -65,12 +68,7 @@ export function useStockAdjustmentFormData(voucherIdToEdit: StockAdjustmentFormP
   const { data: stockAdjustmentToEdit } = useQuery<StockAdjustmentResponse>({
     queryKey: ["/api/stock-adjustments", voucherIdToEdit],
     enabled: !!voucherIdToEdit,
-    queryFn: async () => {
-      const res = await fetch(`/api/stock-adjustments?voucherId=${voucherIdToEdit}`);
-      if (!res.ok) throw new Error("Failed to fetch stock adjustment");
-      const data = await res.json();
-      return Array.isArray(data) ? data[0] : data;
-    },
+    queryFn: async () => loadStockAdjustmentToEdit(voucherIdToEdit),
   });
 
   const stockAdjustmentForm = useForm<StockAdjustmentFormData>({
@@ -108,4 +106,11 @@ export function useStockAdjustmentFormData(voucherIdToEdit: StockAdjustmentFormP
     appendAdjustment,
     removeAdjustment,
   };
+}
+
+async function loadStockAdjustmentToEdit(voucherIdToEdit: number | null) {
+  const res = await fetch(`/api/stock-adjustments?voucherId=${voucherIdToEdit}`);
+  if (!res.ok) throw new Error(vouchersText("vouchers.failedToFetchStock"));
+  const data = await res.json();
+  return Array.isArray(data) ? data[0] : data;
 }

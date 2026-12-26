@@ -12,6 +12,7 @@
 // `meta: { silent: true }` on the query.
 import { QueryObserver, type Query } from "@tanstack/react-query";
 import { isAbortError } from "./abortError";
+import { shellText } from "@/i18n/catalog/shell";
 
 const ERROR_STATE_PROPS: ReadonlySet<string> = new Set([
   "error",
@@ -131,7 +132,7 @@ export function createQueryErrorSurface(deps: QueryErrorSurfaceDeps): QueryError
     // One fixed title (translated by the interface translator); the messages
     // of up to three distinct failures go in the description.
     deps.notify({
-      title: "Some data could not be loaded",
+      title: shellText("shell.someDataCouldNot"),
       description: messages.slice(0, 3).join(" · "),
     });
   }

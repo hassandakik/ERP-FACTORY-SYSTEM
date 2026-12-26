@@ -8,7 +8,7 @@ import type { SpreadsheetListItem } from "./spreadsheetEditorModel";
 import { isExcelMode, type SpreadsheetData } from "@/lib/excelSync";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { spreadsheetEditorText as t } from "@/i18n/catalog/spreadsheet-editor";
+import { spreadsheetEditorText as t, spreadsheetEditorText } from "@/i18n/catalog/spreadsheet-editor";
 
 type UpdateFields = { id: number; fields: { name?: string; data?: unknown } };
 
@@ -114,7 +114,7 @@ export function useSpreadsheetEditorData() {
     queryKey: sheetKey(openSheetId),
     queryFn: async () => {
       const res = await fetch(`/api/spreadsheets/${openSheetId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load spreadsheet");
+      if (!res.ok) throw new Error(spreadsheetEditorText("spreadsheet-editor.failedToLoadSpreadsheet"));
       return res.json();
     },
     enabled: openSheetId !== null,

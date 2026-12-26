@@ -16,6 +16,7 @@ import { ConfirmDialog, type ConfirmDialogTone } from "@/components/ConfirmDialo
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { COMPANY_WORKSPACE_TRANSITION_EVENT } from "@/lib/companyWorkspaceEvents";
+import { shellText } from "@/i18n/catalog/shell";
 
 export interface ConfirmActionOptions {
   title: string;
@@ -73,8 +74,8 @@ export function confirmAction(options: ConfirmActionOptions): Promise<boolean> {
  */
 export function confirmDestructive(confirmText: string, details?: ConfirmActionOptions["details"]): Promise<boolean> {
   return confirmAction({
-    title: "Are you sure?",
-    description: "This action cannot be undone.",
+    title: shellText("shell.areYouSure"),
+    description: shellText("shell.thisActionCannotBe"),
     confirmText,
     tone: "destructive",
     details,

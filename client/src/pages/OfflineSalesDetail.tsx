@@ -6,6 +6,7 @@ import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { offlineWorkspaceCatalog, offlineWorkspaceText } from "@/i18n/catalog/offline-workspace";
 
 type Row = { activityDate: string; locationName: string; stockItemName: string; quantity: number; totalValue: number };
 type SavedSection = { rows?: unknown; page?: unknown; totalPages?: unknown };
@@ -99,7 +100,12 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
       scope: `${start} to ${end}${locationScope(url)}`,
       stockIn: inRows,
       stockOut: outRows,
-      pages: `Stock in page ${String(stockIn.page)} of ${String(stockIn.totalPages)}; sales page ${String(stockOut.page)} of ${String(stockOut.totalPages)}`,
+      pages: offlineWorkspaceText("offline-workspace.stockInPageOf", {
+        page: String(stockIn.page),
+        totalPages: String(stockIn.totalPages),
+        page2: String(stockOut.page),
+        totalPages2: String(stockOut.totalPages),
+      }),
       revision: typeof value.revision === "string" && /^[a-f0-9]{64}$/.test(value.revision) ? value.revision : null,
     };
   } catch {
@@ -134,6 +140,7 @@ export function OfflineSalesDetail({
   now: number;
   query: string;
 }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { t, tNode } = useModuleTranslation(savedReportCatalog);
 
   const captures = reads
@@ -155,12 +162,14 @@ export function OfflineSalesDetail({
                 pages: capture.pages,
                 cachedAt: formatDateTime(capture.cachedAt),
               })}
-              {capture.revision ? ` · verified revision ${capture.revision.slice(0, 12)}` : " · independent capture"}
+              {capture.revision
+                ? ` ${mt("offline-workspace.verifiedRevision", { revision: capture.revision.slice(0, 12) })}`
+                : ` ${mt("offline-workspace.independentCapture")}`}
             </p>
             <ErpListTable
               companyId={companyId}
               pageKey={`offline-sales-detail-${capture.cachedAt}`}
-              scrollLabel="Saved stock flow detail"
+              scrollLabel={mt("offline-workspace.savedStockFlowDetail")}
             >
               <TableHeader>
                 <TableRow>

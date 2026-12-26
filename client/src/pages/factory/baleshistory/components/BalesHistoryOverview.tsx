@@ -10,10 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatLabelNum } from "@/lib/labelHtml";
 import type { useBalesHistoryModel } from "../useBalesHistoryModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 type Model = ReturnType<typeof useBalesHistoryModel>;
 
 export function BalesHistoryOverview({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const {
     setShowExportDialog,
     setDateFilter,
@@ -40,14 +43,8 @@ export function BalesHistoryOverview({ model }: { model: Model }) {
               <Boxes className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>
-              <Badge
-                variant="secondary"
-                data-testid="badge-total-bales"
-                className="bales-modern-kpi-value border-0 bg-transparent px-0 py-0 text-foreground shadow-none"
-              >
-                {totalBales} bales
-              </Badge>
-              <div className="bales-modern-kpi-caption">Bales</div>
+              <BalesSection totalBales={totalBales} />
+              <div className="bales-modern-kpi-caption">{t("factory-stock.bales2")}</div>
             </div>
           </div>
           <div className="bales-modern-kpi">
@@ -60,9 +57,9 @@ export function BalesHistoryOverview({ model }: { model: Model }) {
                 data-testid="badge-total-weight"
                 className="bales-modern-kpi-value border-0 bg-transparent px-0 py-0 text-foreground shadow-none"
               >
-                {formatLabelNum(totalWeight)} kg
+                {tNode("factory-stock.kg6", { totalWeight: formatLabelNum(totalWeight) })}
               </Badge>
-              <div className="bales-modern-kpi-caption">Total weight</div>
+              <div className="bales-modern-kpi-caption">{t("factory-stock.totalWeight")}</div>
             </div>
           </div>
           <Button
@@ -73,7 +70,7 @@ export function BalesHistoryOverview({ model }: { model: Model }) {
             data-testid="button-export-stock-register"
           >
             <Download className="h-3.5 w-3.5 me-1.5" />
-            Export Register
+            {t("factory-stock.exportRegister")}
           </Button>
         </div>
       </div>
@@ -86,45 +83,58 @@ export function BalesHistoryOverview({ model }: { model: Model }) {
           onChange={(e) => setDateFilter(e.target.value || todayStr)}
           className="h-8 w-36 text-xs"
           data-testid="input-summary-date"
-          aria-label="Bale summary date"
+          aria-label={t("factory-stock.baleSummaryDate")}
         />
         <div className="bales-modern-stat">
           <span className="bales-modern-stat-icon stock">
             <PackageCheck className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="bales-modern-stat-label">In Stock</span>
+          <span className="bales-modern-stat-label">{t("factory-stock.inStock")}</span>
           <span className="bales-modern-stat-value" data-testid="text-today-qty">
             {regularQty}
           </span>
           <span className="bales-modern-stat-unit" data-testid="text-today-kg">
-            {formatLabelNum(regularKg)} kg
+            {tNode("factory-stock.kg7", { regularKg: formatLabelNum(regularKg) })}
           </span>
         </div>
         <div className="bales-modern-stat">
           <span className="bales-modern-stat-icon garbage">
             <Trash2 className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="bales-modern-stat-label">Garbage</span>
+          <span className="bales-modern-stat-label">{t("factory-stock.garbage")}</span>
           <span className="bales-modern-stat-value" data-testid="text-today-garbage-qty">
             {garbageQty}
           </span>
           <span className="bales-modern-stat-unit" data-testid="text-today-garbage-kg">
-            {formatLabelNum(garbageKg)} kg
+            {tNode("factory-stock.kg8", { garbageKg: formatLabelNum(garbageKg) })}
           </span>
         </div>
         <div className="bales-modern-stat">
           <span className="bales-modern-stat-icon wipers">
             <Shirt className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="bales-modern-stat-label">Wipers</span>
+          <span className="bales-modern-stat-label">{t("factory-stock.wipers")}</span>
           <span className="bales-modern-stat-value" data-testid="text-today-wipers-qty">
             {wipersQty}
           </span>
           <span className="bales-modern-stat-unit" data-testid="text-today-wipers-kg">
-            {formatLabelNum(wipersKg)} kg
+            {tNode("factory-stock.kg9", { wipersKg: formatLabelNum(wipersKg) })}
           </span>
         </div>
       </div>
     </>
+  );
+}
+
+function BalesSection({ totalBales }: { totalBales: number }) {
+  const { tNode } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <Badge
+      variant="secondary"
+      data-testid="badge-total-bales"
+      className="bales-modern-kpi-value border-0 bg-transparent px-0 py-0 text-foreground shadow-none"
+    >
+      {tNode("factory-stock.bales4", { totalBales })}
+    </Badge>
   );
 }

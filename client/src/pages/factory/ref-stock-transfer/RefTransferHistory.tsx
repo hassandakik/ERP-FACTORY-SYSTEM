@@ -5,9 +5,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiRequest } from "@/lib/queryClient";
 import type { FactoryTransferReceipt } from "@shared/factoryRefStockTransfer";
 import { REF_TRANSFER_BASE, type ExportRows } from "./refTransferShared";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 const statusOf = (item: FactoryTransferReceipt) =>
-  item.reversed ? "Reversed" : item.reversalOf ? "Reversal" : "Completed";
+  item.reversed
+    ? factoryStockText("factory-stock.reversed")
+    : item.reversalOf
+      ? factoryStockText("factory-stock.reversal")
+      : factoryStockText("factory-stock.completed");
 
 function HistoryEntry({
   item,
@@ -24,6 +30,7 @@ function HistoryEntry({
   exportRows: ExportRows;
   onReverse: (item: FactoryTransferReceipt) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="rounded-md border p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -32,19 +39,24 @@ function HistoryEntry({
             {item.sourceLocationName} → {item.destinationLocationName}
           </div>
           <div className="text-xs text-muted-foreground break-all">
-            {item.businessDate} · {item.items.length} bales · {statusOf(item)} · {item.voucherNumber}
+            {tNode("factory-stock.bales10", {
+              businessDate: item.businessDate,
+              count: item.items.length,
+              statusOf: statusOf(item),
+              voucherNumber: item.voucherNumber,
+            })}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={onToggle}>
-            Details
+            {t("factory-stock.details")}
           </Button>
           <Button size="sm" variant="outline" onClick={() => exportRows(item.voucherNumber, item.items)}>
-            Excel
+            {t("factory-stock.excel")}
           </Button>
           {!item.reversed && !item.reversalOf && (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => onReverse(item)}>
-              Reverse
+              {t("factory-stock.reverse")}
             </Button>
           )}
         </div>
@@ -57,7 +69,12 @@ function HistoryEntry({
           <div className="max-h-60 overflow-auto rounded border p-2 text-sm">
             {item.items.map((row) => (
               <div key={row.reference}>
-                {row.reference} · {row.articleCode} · {row.productName} · {row.weightKg} kg
+                {tNode("factory-stock.kg13", {
+                  reference: row.reference,
+                  articleCode: row.articleCode,
+                  productName: row.productName,
+                  weightKg: row.weightKg,
+                })}
               </div>
             ))}
           </div>
@@ -78,6 +95,7 @@ export function RefTransferHistory({
   exportRows: ExportRows;
   onReverse: (item: FactoryTransferReceipt) => void;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const [expanded, setExpanded] = useState<string | null>(null);
   const history = useQuery<FactoryTransferReceipt[]>({
     queryKey: [REF_TRANSFER_BASE, companyId],
@@ -88,17 +106,19 @@ export function RefTransferHistory({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Transfer history</CardTitle>
-        <p className="text-sm text-muted-foreground">Latest 100 transfers and reversals</p>
+        <CardTitle>{t("factory-stock.transferHistory")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t("factory-stock.latest100TransfersAnd")}</p>
       </CardHeader>
       <CardContent className="space-y-3">
-        {history.isLoading && <p>Loading history…</p>}
+        {history.isLoading && <p>{t("factory-stock.loadingHistory2")}</p>}
         {history.isError && (
           <Button variant="outline" onClick={() => void history.refetch()}>
-            Retry history
+            {t("factory-stock.retryHistory")}
           </Button>
         )}
-        {history.data?.length === 0 && <p className="text-muted-foreground text-sm">No REF transfers yet.</p>}
+        {history.data?.length === 0 && (
+          <p className="text-muted-foreground text-sm">{t("factory-stock.noRefTransfersYet")}</p>
+        )}
         {history.data?.map((item) => (
           <HistoryEntry
             key={item.voucherNumber}

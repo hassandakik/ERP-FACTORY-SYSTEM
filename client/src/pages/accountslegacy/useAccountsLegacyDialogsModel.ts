@@ -9,7 +9,7 @@ import { updateLedgerAccountSchema } from "@shared/schema";
 import type { UpdateLedgerAccount } from "@shared/schema";
 import { useAccountsLegacyDialogsState } from "./useAccountsLegacyDialogsState";
 import { API } from "@/lib/api/endpoints";
-import { accountsText as t } from "@/i18n/catalog/accounts";
+import { accountsText as t, accountsText } from "@/i18n/catalog/accounts";
 
 export function useAccountsLegacyDialogsModel() {
   const dialogsState = useAccountsLegacyDialogsState();
@@ -71,7 +71,7 @@ export function useAccountsLegacyDialogsModel() {
       const res = await apiRequest("DELETE", `/api/ledger-accounts/${id}`);
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.message ?? "Delete failed");
+        throw new Error(body.message ?? accountsText("accounts.deleteFailed"));
       }
       return res.json();
     },

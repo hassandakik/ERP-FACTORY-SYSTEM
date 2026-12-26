@@ -17,6 +17,8 @@ import {
 } from "./ProductionSummaryMetric";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
 import { type SummaryState, type SummaryFormulas, ProductionMoneySummary } from "./ProductionMoneySummary";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function ProductionTabPanelCardSummaryBar({
   data,
@@ -36,6 +38,7 @@ export function ProductionTabPanelCardSummaryBar({
   | "showMoneySummary"
   | "valuationMode"
 >) {
+  const { tNode } = useModuleTranslation(factoryProductionCatalog);
   const money = useCompactDisplayUsdFormatter();
   const formulas = getProductionSummaryFormulas(data, valuationMode, productionProfitValue, productionProfitMarginPct, {
     money,
@@ -62,8 +65,10 @@ export function ProductionTabPanelCardSummaryBar({
 
               {showMoneySummary && data && data.summary.missingSellingPriceBales > 0 && (
                 <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-300">
-                  Missing selling prices for {data.summary.missingSellingPriceBales}{" "}
-                  {data.summary.missingSellingPriceBales === 1 ? "bale" : "bales"}. Selling value may be incomplete.
+                  {tNode("factory-production.missingSellingPricesFor", {
+                    count: Number(data.summary.missingSellingPriceBales),
+                    missingSellingPriceBales: data.summary.missingSellingPriceBales,
+                  })}
                 </p>
               )}
 
@@ -84,6 +89,7 @@ function ProductionWeightSummary({
 }: Pick<SummaryState, "data" | "showMoneySummary"> & {
   formulas: SummaryFormulas;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const origKg = data?.rawMaterial.totalWeightKg ?? 0;
   const productionsKg = (data?.production.totalWeightKg ?? 0) + (data?.wipersGarbage.totalWeightKg ?? 0);
   // Total = Productions − Original Batches (material consumed → finished goods + waste)
@@ -98,7 +104,7 @@ function ProductionWeightSummary({
       }
     >
       <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">Productions</span>
+        <span className="text-sm font-semibold text-muted-foreground">{t("factory-production.productions")}</span>
         <ProductionSummaryMetric
           className="text-base font-bold"
           testId="text-weight-productions"
@@ -109,7 +115,7 @@ function ProductionWeightSummary({
       </div>
       <span className="text-muted-foreground text-base font-semibold">&#8722;</span>
       <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">Original Batches</span>
+        <span className="text-sm font-semibold text-muted-foreground">{t("factory-production.originalBatches")}</span>
         <ProductionSummaryMetric
           className="text-base font-bold"
           testId="text-weight-batches"
@@ -120,7 +126,7 @@ function ProductionWeightSummary({
       </div>
       <span className="text-muted-foreground text-base font-semibold">=</span>
       <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">Total</span>
+        <span className="text-sm font-semibold text-muted-foreground">{t("factory-production.total")}</span>
         <ProductionSummaryMetric
           className={`text-base font-bold ${isPositive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
           testId="text-weight-total"
@@ -137,7 +143,14 @@ type MixRow = NonNullable<ReturnType<typeof useProductionTabPanelState>["data"]>
 const batchColumns = (costsHidden: boolean) =>
   defineLoadedTableColumns(
     ["code", "name", "date", "weight", "rate", "cost"] as const,
-    { code: "Batch Code", name: "Name", date: "Date", weight: "Weight (kg)", rate: "Cost / kg", cost: "Total Cost" },
+    {
+      code: factoryProductionText("factory-production.batchCode"),
+      name: factoryProductionText("factory-production.name"),
+      date: factoryProductionText("factory-production.date"),
+      weight: factoryProductionText("factory-production.weightKg2"),
+      rate: factoryProductionText("factory-production.costKg"),
+      cost: factoryProductionText("factory-production.totalCost"),
+    },
     { code: "text", name: "text", date: "date", weight: "number", rate: "number", cost: "number" },
     {
       rate: (r: MixRow) => (costsHidden ? null : String(r.costPerKg)),
@@ -149,15 +162,18 @@ const batchColumns = (costsHidden: boolean) =>
     }
   );
 
+type ProductionTabPanelExpandableCardSectionProps = Pick<
+  ReturnType<typeof useProductionTabPanelState>,
+  "costsHidden" | "data" | "isLoading" | "setSelectedMixBatchId"
+>;
+
 export function ProductionTabPanelExpandableCardSection({
   costsHidden,
   data,
   isLoading,
   setSelectedMixBatchId,
-}: Pick<
-  ReturnType<typeof useProductionTabPanelState>,
-  "costsHidden" | "data" | "isLoading" | "setSelectedMixBatchId"
->) {
+}: ProductionTabPanelExpandableCardSectionProps) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useCompactDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
   const columns = useMemo(() => batchColumns(costsHidden), [costsHidden]);
@@ -199,7 +215,7 @@ export function ProductionTabPanelExpandableCardSection({
       <tfoot>
         <tr className="border-t-2">
           <td colSpan={3} className="px-4 py-2 text-sm font-semibold text-muted-foreground">
-            Totals
+            {t("factory-production.totals")}
           </td>
           <td className="px-4 py-2 text-end font-mono font-bold">
             {formatKg(
@@ -224,7 +240,7 @@ export function ProductionTabPanelExpandableCardSection({
   );
   return (
     <ExpandableCard
-      title="Mix Batches"
+      title={t("factory-production.mixBatches")}
       badge={
         isLoading
           ? undefined
@@ -240,7 +256,7 @@ export function ProductionTabPanelExpandableCardSection({
           ))}
         </div>
       ) : !data || data.rawMaterial.batches.length === 0 ? (
-        <p className="text-center text-muted-foreground py-6 text-sm">No mix batches in this period</p>
+        <p className="text-center text-muted-foreground py-6 text-sm">{t("factory-production.noMixBatchesIn")}</p>
       ) : (
         <div className="table-responsive">
           {rules.active && (
@@ -252,7 +268,7 @@ export function ProductionTabPanelExpandableCardSection({
             />
           )}
           {rules.active && !rules.filteredRows.length && (
-            <p className="text-sm text-muted-foreground">No batches match the column filters.</p>
+            <p className="text-sm text-muted-foreground">{t("factory-production.noBatchesMatchThe")}</p>
           )}
           {renderProductionMixBatchRow()}
         </div>
@@ -265,6 +281,7 @@ function ProductionMixBatchRow({
   costsHidden,
   setSelectedMixBatchId,
 }: Pick<SummaryState, "costsHidden" | "setSelectedMixBatchId"> & { batch: MixRow }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useCompactDisplayUsdFormatter();
   const fmtUnitRate = useDisplayUsdNumberFormatter(false);
   return (
@@ -273,7 +290,7 @@ function ProductionMixBatchRow({
       className="cursor-pointer hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
       role="button"
       tabIndex={0}
-      aria-label={`View mix batch ${b.batchCode} details`}
+      aria-label={t("factory-production.viewMixBatchDetails", { batchCode: String(b.batchCode) })}
       onClick={() => setSelectedMixBatchId(b.id)}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {

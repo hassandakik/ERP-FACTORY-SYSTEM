@@ -8,6 +8,28 @@ import {
   type ImportedPriceRow,
 } from "./useSupplierProfitCheckState";
 import { useSupplierProfitCheckImportConfirm } from "./useSupplierProfitCheckImportConfirm";
+import { supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
+
+/** Why the file could not be read. */
+const parseFailedMessage = (error: unknown) => ({
+  title: supplierprofitcheckText("supplierprofitcheck.failedToParseFile"),
+  description: errorMessage(error, supplierprofitcheckText("supplierprofitcheck.failedToParseFile")),
+  variant: "destructive" as const,
+});
+
+/** Why the import failed. */
+const importFailedMessage = (error: unknown) => ({
+  title: supplierprofitcheckText("supplierprofitcheck.importFailed"),
+  description: errorMessage(error, supplierprofitcheckText("supplierprofitcheck.importFailed")),
+  variant: "destructive" as const,
+});
+
+/** The file has no rows. */
+const emptyFileMessage = () => ({
+  title: supplierprofitcheckText("supplierprofitcheck.emptyFile"),
+  description: supplierprofitcheckText("supplierprofitcheck.theExcelFileHas"),
+  variant: "destructive" as const,
+});
 
 export function useSupplierProfitCheckItemEditing({
   duties,
@@ -30,11 +52,6 @@ export function useSupplierProfitCheckItemEditing({
   setImportedRows,
   setManualAvgPrices,
   setManualPoPrices,
-  setNewItemAvgSell,
-  setNewItemCode,
-  setNewItemDubaiPrice,
-  setNewItemGroupId,
-  setNewItemName,
   setQtyMap,
   setSavedProforma,
   setShowAddItemDialog,
@@ -64,11 +81,6 @@ export function useSupplierProfitCheckItemEditing({
   | "setImportedRows"
   | "setManualAvgPrices"
   | "setManualPoPrices"
-  | "setNewItemAvgSell"
-  | "setNewItemCode"
-  | "setNewItemDubaiPrice"
-  | "setNewItemGroupId"
-  | "setNewItemName"
   | "setQtyMap"
   | "setSavedProforma"
   | "setShowAddItemDialog"
@@ -86,7 +98,7 @@ export function useSupplierProfitCheckItemEditing({
         const worksheet = workbook.Sheets[workbook.SheetNames[0]];
         const raw = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1, defval: "" }) as unknown[][];
         if (raw.length < 2) {
-          toast({ title: "Empty file", description: "The Excel file has no data rows.", variant: "destructive" });
+          toast(emptyFileMessage());
           return;
         }
         const headers = raw[0].map((heading) => String(heading).toLowerCase().trim());
@@ -115,7 +127,10 @@ export function useSupplierProfitCheckItemEditing({
           parseProduct(parsed, code, costPrice, sellPrice, qty);
         }
         if (!parsed.length) {
-          toast({ title: "No valid codes found", variant: "destructive" });
+          toast({
+            title: supplierprofitcheckText("supplierprofitcheck.noValidCodesFound"),
+            variant: "destructive" as const,
+          });
           return;
         }
         setImportParsed(parsed);
@@ -134,16 +149,12 @@ export function useSupplierProfitCheckItemEditing({
           });
           setImportPreview((await response.json()) as ImportPreview);
         } catch (error: unknown) {
-          toast({ title: "Import failed", description: errorMessage(error, "Import failed"), variant: "destructive" });
+          toast(importFailedMessage(error));
         } finally {
           setImportLoading(false);
         }
       } catch (error: unknown) {
-        toast({
-          title: "Failed to parse file",
-          description: errorMessage(error, "Failed to parse file"),
-          variant: "destructive",
-        });
+        toast(parseFailedMessage(error));
       }
     },
     [
@@ -167,11 +178,6 @@ export function useSupplierProfitCheckItemEditing({
     setImportedRows,
     setManualAvgPrices,
     setManualPoPrices,
-    setNewItemAvgSell,
-    setNewItemCode,
-    setNewItemDubaiPrice,
-    setNewItemGroupId,
-    setNewItemName,
     setQtyMap,
     setShowAddItemDialog,
     setShowImportDialog,

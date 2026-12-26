@@ -7,8 +7,41 @@
 import { FileImage, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
-export function DocumentPreviewDialog({ setViewingDoc, viewingDoc }: { setViewingDoc: React.Dispatch<React.SetStateAction<{ id: number; companyId: number; fileUrl: string; fileName: string; fileType: string | null; fileSize: number | null; fileData: string | null; uploadedAt: Date | null; workerId: number; originalName: string; } | null>>; viewingDoc: { id: number; companyId: number; fileUrl: string; fileName: string; fileType: string | null; fileSize: number | null; fileData: string | null; uploadedAt: Date | null; workerId: number; originalName: string; } | null }) {
+export function DocumentPreviewDialog({
+  setViewingDoc,
+  viewingDoc,
+}: {
+  setViewingDoc: React.Dispatch<
+    React.SetStateAction<{
+      id: number;
+      companyId: number;
+      fileUrl: string;
+      fileName: string;
+      fileType: string | null;
+      fileSize: number | null;
+      fileData: string | null;
+      uploadedAt: Date | null;
+      workerId: number;
+      originalName: string;
+    } | null>
+  >;
+  viewingDoc: {
+    id: number;
+    companyId: number;
+    fileUrl: string;
+    fileName: string;
+    fileType: string | null;
+    fileSize: number | null;
+    fileData: string | null;
+    uploadedAt: Date | null;
+    workerId: number;
+    originalName: string;
+  } | null;
+}) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Dialog
       open={viewingDoc !== null}
@@ -38,28 +71,50 @@ export function DocumentPreviewDialog({ setViewingDoc, viewingDoc }: { setViewin
             {viewingDoc?.fileSize ? `${(viewingDoc.fileSize / 1024).toFixed(1)} KB` : ""}
           </p>
           <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                if (viewingDoc) {
-                  const a = document.createElement("a");
-                  a.href = viewingDoc.fileUrl;
-                  a.download = viewingDoc.originalName;
-                  a.click();
-                }
-              }}
-              data-testid="button-download-viewing-doc"
-            >
-              <Download className="h-3.5 w-3.5 me-1.5" />
-              Download
-            </Button>
+            <DownloadButton viewingDoc={viewingDoc} />
             <Button size="sm" onClick={() => setViewingDoc(null)} data-testid="button-close-doc-viewer">
-              Close
+              {t("factory-staff.close")}
             </Button>
           </div>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DownloadButton({
+  viewingDoc,
+}: {
+  viewingDoc: {
+    id: number;
+    companyId: number;
+    fileUrl: string;
+    fileName: string;
+    fileType: string | null;
+    fileSize: number | null;
+    fileData: string | null;
+    uploadedAt: Date | null;
+    workerId: number;
+    originalName: string;
+  } | null;
+}) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => {
+        if (viewingDoc) {
+          const a = document.createElement("a");
+          a.href = viewingDoc.fileUrl;
+          a.download = viewingDoc.originalName;
+          a.click();
+        }
+      }}
+      data-testid="button-download-viewing-doc"
+    >
+      <Download className="h-3.5 w-3.5 me-1.5" />
+      {t("factory-staff.download")}
+    </Button>
   );
 }

@@ -1,3 +1,4 @@
+import type { ArticleRow } from "@/pages/factory/createproformav5drawer/types";
 import { formatQuantity } from "@/lib/formatNumber";
 // Extracted from ./CreateProformaV5DrawerSection.tsx
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -5,6 +6,8 @@ import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 
 export function CreateProformaV5DrawerSectionContent({
   errors,
@@ -62,6 +65,7 @@ export function CreateProformaV5DrawerSectionContent({
   | "setSellingPrices"
   | "visibleRows"
 >) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <tbody>
       {visibleRows.map((row, idx) => {
@@ -74,19 +78,21 @@ export function CreateProformaV5DrawerSectionContent({
         const shortBy = Math.abs(balance);
         const hasError = !!errors[`qty_${row.articleCode}`];
 
-        const renderAlertTriangle = () => <td
-              className={cn(
-                "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
-                row.freeToPromise < 0
-                  ? "text-destructive"
-                  : row.freeToPromise === 0
-                    ? "text-muted-foreground"
-                    : "text-success-soft-foreground"
-              )}
-            >
-              {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 me-0.5 mb-0.5" />}
-              {row.freeToPromise > 0 ? `+${row.freeToPromise}` : row.freeToPromise}
-            </td>;
+        const renderAlertTriangle = () => (
+          <td
+            className={cn(
+              "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
+              row.freeToPromise < 0
+                ? "text-destructive"
+                : row.freeToPromise === 0
+                  ? "text-muted-foreground"
+                  : "text-success-soft-foreground"
+            )}
+          >
+            {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 me-0.5 mb-0.5" />}
+            {row.freeToPromise > 0 ? `+${row.freeToPromise}` : row.freeToPromise}
+          </td>
+        );
         return (
           <tr
             key={row.articleCode}
@@ -98,14 +104,7 @@ export function CreateProformaV5DrawerSectionContent({
             data-testid={`row-v5-create-${row.articleCode}`}
           >
             <td className="sticky start-0 z-10 border-e bg-inherit px-4 py-2.5">
-              <div className="flex min-w-0 items-center gap-2">
-                {row.freeToPromise < 0 && (
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive-soft-foreground" />
-                )}
-                <span className="block truncate text-xs font-semibold sm:text-sm" title={row.productName}>
-                  {row.productName}
-                </span>
-              </div>
+              <AlertTriangleSection row={row} />
             </td>
             <td className="border-e px-3 py-2.5 font-mono text-xs text-muted-foreground" title={row.articleCode}>
               {row.articleCode}
@@ -132,7 +131,7 @@ export function CreateProformaV5DrawerSectionContent({
                 {shortage && !hasError && (
                   <span className="text-[11px] text-warning-soft-foreground flex items-center gap-0.5 whitespace-nowrap">
                     <AlertTriangle className="h-2.5 w-2.5" />
-                    short {shortBy}
+                    {tNode("factory-sales.short", { shortBy })}
                   </span>
                 )}
               </div>
@@ -163,7 +162,7 @@ export function CreateProformaV5DrawerSectionContent({
                         )}
                         onClick={() => setPricingModes((prev) => ({ ...prev, [row.articleCode]: "per_bale" }))}
                         data-testid={`button-v5-mode-bale-${row.articleCode}`}
-                        title="Price per bale"
+                        title={t("factory-sales.pricePerBale3")}
                       >
                         /bale
                       </button>
@@ -176,7 +175,7 @@ export function CreateProformaV5DrawerSectionContent({
                         )}
                         onClick={() => setPricingModes((prev) => ({ ...prev, [row.articleCode]: "per_kg" }))}
                         data-testid={`button-v5-mode-kg-${row.articleCode}`}
-                        title="Price per kg"
+                        title={t("factory-sales.pricePerKg")}
                       >
                         /kg
                       </button>
@@ -262,7 +261,12 @@ function renderTd(rowKg: number | null) {
   return (
     <td className="border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs text-muted-foreground">
       {rowKg != null ? (
-        <span className="text-foreground font-medium">{formatNumber(rowKg, { maximumFractionDigits: 1 })} kg</span>
+        <span className="text-foreground font-medium">
+          <FactorySalesMessage
+            k="factory-sales.kg3"
+            params={{ rowKg: formatNumber(rowKg, { maximumFractionDigits: 1 }) }}
+          />
+        </span>
       ) : (
         <span className="text-muted-foreground/40">—</span>
       )}
@@ -290,5 +294,16 @@ function sendToLoadingClass(sendToLoading: boolean, n: number, shortage: boolean
         )}
       </td>
     )
+  );
+}
+
+function AlertTriangleSection({ row }: { row: ArticleRow }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      {row.freeToPromise < 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive-soft-foreground" />}
+      <span className="block truncate text-xs font-semibold sm:text-sm" title={row.productName}>
+        {row.productName}
+      </span>
+    </div>
   );
 }

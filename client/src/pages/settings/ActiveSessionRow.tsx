@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Monitor, Smartphone, Globe, LogOut, MapPin, Clock } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSessionsCatalog, settingsSessionsText } from "@/i18n/catalog/settings-sessions";
 
 export interface ActiveSession {
   sid: string;
@@ -37,7 +39,7 @@ const BROWSER_RULES: Array<[(ua: string) => boolean, string]> = [
 ];
 
 function parseBrowser(ua: string | null) {
-  if (!ua) return "Unknown browser";
+  if (!ua) return settingsSessionsText("settings-sessions.unknownBrowser");
   return BROWSER_RULES.find(([matches]) => matches(ua))?.[1] ?? ua.slice(0, 40);
 }
 
@@ -53,6 +55,7 @@ function parseOS(ua: string | null) {
 }
 
 function SessionDetails({ session }: { session: ActiveSession }) {
+  const { t, tNode } = useModuleTranslation(settingsSessionsCatalog);
   const browser = parseBrowser(session.userAgent);
   const os = parseOS(session.userAgent);
   const expiresIn = session.expires ? formatDistanceToNow(new Date(session.expires), { addSuffix: true }) : "unknown";
@@ -65,11 +68,11 @@ function SessionDetails({ session }: { session: ActiveSession }) {
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-sm font-medium">
           {browser}
-          {os ? ` on ${os}` : ""}
+          {os ? ` ${t("settings-sessions.on", { os: String(os) })}` : ""}
         </span>
         {session.isCurrent && (
           <Badge variant="secondary" data-testid="badge-current-session">
-            This device
+            {t("settings-sessions.thisDevice")}
           </Badge>
         )}
         {session.role && (
@@ -91,10 +94,10 @@ function SessionDetails({ session }: { session: ActiveSession }) {
         {loginAtFormatted && (
           <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Clock className="h-3 w-3" />
-            Signed in {loginAtFormatted}
+            {tNode("settings-sessions.signedIn", { loginAtFormatted })}
           </span>
         )}
-        <span className="text-xs text-muted-foreground">Expires {expiresIn}</span>
+        <span className="text-xs text-muted-foreground">{tNode("settings-sessions.expires", { expiresIn })}</span>
       </div>
     </div>
   );
@@ -109,6 +112,7 @@ export function SessionRow({
   onRevoke: () => void;
   isRevoking: boolean;
 }) {
+  const { t } = useModuleTranslation(settingsSessionsCatalog);
   const DeviceIcon = getDeviceIcon(session.userAgent);
 
   return (
@@ -129,7 +133,7 @@ export function SessionRow({
             data-testid={`button-revoke-${session.sid.slice(0, 8)}`}
           >
             <LogOut className="h-4 w-4 me-2" />
-            Revoke
+            {t("settings-sessions.revoke")}
           </Button>
         )}
       </CardContent>

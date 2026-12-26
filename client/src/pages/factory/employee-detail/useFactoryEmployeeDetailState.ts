@@ -1,3 +1,4 @@
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./FactoryEmployeeDetail.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
@@ -5,8 +6,11 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useFactoryEmployeeDetailData } from "./useFactoryEmployeeDetailData";
 import { invalidateFactoryEmployeeWithStatement } from "./factoryEmployeeDetailQueries";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function useFactoryEmployeeDetailState() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const factoryEmployeeDetailData = useFactoryEmployeeDetailData();
   const {
     wrapAdminAction,
@@ -41,14 +45,10 @@ export function useFactoryEmployeeDetailState() {
   } = factoryEmployeeDetailData;
 
   const recalcMutation = useMutation({
-    mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await factoryApiRequest("POST", `/api/factory/employees/${employeeId}/recalculate-balance`);
-      return res.json();
-    },
+    mutationFn: createRecalcRequest({ recordChanges, employeeId }),
     onSuccess: (data) => {
       invalidateFactoryEmployeeWithStatement(selectedCompany?.id, employeeId);
-      toast({ title: "Balance recalculated", description: formatUsd(data.newBalance, 2) });
+      toast({ title: t("factory-staff.balanceRecalculated"), description: formatUsd(data.newBalance, 2) });
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
@@ -85,5 +85,19 @@ export function useFactoryEmployeeDetailState() {
     stmtLoading,
     updateMutation,
     wrapAdminAction,
+  };
+}
+
+function createRecalcRequest({
+  recordChanges,
+  employeeId,
+}: {
+  recordChanges: ExistingRecordChangeAccess;
+  employeeId: number | null;
+}) {
+  return async () => {
+    if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+    const res = await factoryApiRequest("POST", `/api/factory/employees/${employeeId}/recalculate-balance`);
+    return res.json();
   };
 }

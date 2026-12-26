@@ -1,8 +1,8 @@
 // Extracted from ./usePosImportModel.ts to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { defined } from "@shared/defined";
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useReactToPrint } from "react-to-print";
 import { formatNumber } from "@/lib/formatNumber";
@@ -137,28 +137,28 @@ export function usePosImportState() {
         }))
       : items;
 
-  const parseMutation = useMutation({
+  const parseMutation = useSaveAction({
     mutationFn: parseImportFile,
-    onSuccess: (data) => {
+    success: (data) => ({
+      title: t("pos.usePosImportState.fileParsedSuccessfully"),
+      description: t("pos.usePosImportState.foundItemSTotalingClickValidate", {
+        count: String(data.items.length),
+        totalValue: String(formatNumber(data.totalValue)),
+      }),
+    }),
+    onSaved: (data) => {
       setPreview(data);
       setValidationResult(null);
-      toast({
-        title: t("pos.usePosImportState.fileParsedSuccessfully"),
-        description: t("pos.usePosImportState.foundItemSTotalingClickValidate", {
-          count: String(data.items.length),
-          totalValue: String(formatNumber(data.totalValue)),
-        }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("pos.usePosImportState.parseError") }),
+    errorTitle: t("pos.usePosImportState.parseError"),
   });
 
-  const validateMutation = useMutation({
+  const validateMutation = useSaveAction({
     mutationFn: async (data: unknown) => {
       const res = await apiRequest("POST", "/api/pos-import/validate", data);
       return await res.json();
     },
-    onSuccess: (data) => {
+    onSaved: (data) => {
       setValidationResult(data);
       const errorCount = data.errors?.length || 0;
       if (errorCount === 0) {
@@ -178,7 +178,7 @@ export function usePosImportState() {
         }, 100);
       }
     },
-    onError: saveErrorToast(toast, { title: t("pos.usePosImportState.validationError") }),
+    errorTitle: t("pos.usePosImportState.validationError"),
   });
 
   const handlePrint = useReactToPrint({
@@ -190,12 +190,12 @@ export function usePosImportState() {
     },
   });
 
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: async (data: unknown) => {
       const res = await apiRequest("POST", "/api/pos-import/import", data);
       return await res.json();
     },
-    onSuccess: (data) => {
+    onSaved: (data) => {
       toast({
         title: t("pos.usePosImportState.importSuccessful"),
         description: t("pos.usePosImportState.itemsImportedTotalSales", {
@@ -222,7 +222,7 @@ export function usePosImportState() {
       setShowPrintDialog(true);
       refreshImportIdentity();
     },
-    onError: saveErrorToast(toast, { title: t("pos.usePosImportState.importError") }),
+    errorTitle: t("pos.usePosImportState.importError"),
   });
   return {
     applicableExchangeRate,

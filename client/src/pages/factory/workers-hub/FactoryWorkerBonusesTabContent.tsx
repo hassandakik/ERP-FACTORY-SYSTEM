@@ -1,11 +1,64 @@
 // Extracted from ./FactoryWorkerBonusesTab.tsx
+import type { BonusRecord } from "@/pages/factory/workers-hub/useFactoryWorkerBonusesTabState";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatFixed } from "@/lib/format";
 import { Trash2, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { today, useFactoryWorkerBonusesTabState } from "./useFactoryWorkerBonusesTabState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, FactoryStaffMessage, factoryStaffText } from "@/i18n/catalog/factory-staff";
+
+const WORKER_TO_NOTES_COLUMNS: DataTableColumn<BonusRecord>[] = [
+  {
+    id: "worker",
+    header: <FactoryStaffMessage k="factory-staff.worker" />,
+    className: "font-medium",
+    cell: (b) => b.workerName,
+  },
+  {
+    id: "date",
+    header: <FactoryStaffMessage k="factory-staff.date2" />,
+    className: "text-sm",
+    cell: (b) => b.bonusDate,
+  },
+  {
+    id: "amount",
+    header: <FactoryStaffMessage k="factory-staff.amount" />,
+    numeric: true,
+    className: "font-mono",
+    cell: (b) => formatFixed(b.amount),
+  },
+  {
+    id: "status",
+    header: <FactoryStaffMessage k="factory-staff.status" />,
+    cell: (b) => (
+      <Badge variant={b.status === "paid" ? "outline" : "secondary"}>
+        {b.status === "paid" ? (
+          <FactoryStaffMessage k="factory-staff.paid" />
+        ) : b.status === "reversed" ? (
+          <FactoryStaffMessage k="factory-staff.reversed" />
+        ) : (
+          <FactoryStaffMessage k="factory-staff.pending" />
+        )}
+      </Badge>
+    ),
+  },
+  {
+    id: "notes",
+    header: <FactoryStaffMessage k="factory-staff.notes" />,
+    className: "text-sm text-muted-foreground max-w-32 truncate",
+    cell: (b) => (
+      <>
+        {b.notes || "—"}
+        {b.voucherId ? ` ${factoryStaffText("factory-staff.voucher", { voucherId: String(b.voucherId) })}` : ""}
+      </>
+    ),
+  },
+];
 
 export function FactoryWorkerBonusesTabContent({
   bonuses,
@@ -17,31 +70,21 @@ export function FactoryWorkerBonusesTabContent({
   ReturnType<typeof useFactoryWorkerBonusesTabState>,
   "bonuses" | "recordChanges" | "setDeleteConfirm" | "setPayForm" | "setPayOpen"
 >) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <>
       <div className="hidden sm:block rounded-md border">
-        <Table mobileLayout="cards">
-          <WorkerBonusesHeader />
-          <TableBody>
-            {bonuses.map((b) => (
-              <TableRow
-                key={`${b.source ?? "worker"}-${b.id}`}
-                data-testid={`row-worker-bonus-${b.source ?? "worker"}-${b.id}`}
-              >
-                <TableCell className="font-medium">{b.workerName}</TableCell>
-                <TableCell className="text-sm">{b.bonusDate}</TableCell>
-                <TableCell className="text-end font-mono">{formatFixed(b.amount)}</TableCell>
-                <TableCell>
-                  <Badge variant={b.status === "paid" ? "outline" : "secondary"}>
-                    {b.status === "paid" ? "Paid" : b.status === "reversed" ? "Reversed" : "Pending"}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-sm text-muted-foreground max-w-32 truncate">
-                  {b.notes || "—"}
-                  {b.voucherId ? ` · Voucher #${b.voucherId}` : ""}
-                </TableCell>
-                <TableCell>
-                  {recordChanges.allowed && (
+        <DataTable
+          columns={[
+            ...WORKER_TO_NOTES_COLUMNS,
+            {
+              id: "actions",
+              header: "",
+              label: t("factory-staff.actions"),
+              phone: "actions",
+              cell: (b) => {
+                return (
+                  recordChanges.allowed && (
                     <div className="flex gap-1 justify-end">
                       {b.status === "pending" && (!b.source || b.source === "worker") && (
                         <Button
@@ -53,12 +96,12 @@ export function FactoryWorkerBonusesTabContent({
                           }}
                           data-testid={`button-pay-bonus-${b.id}`}
                         >
-                          <Banknote className="h-3 w-3 me-1" /> Pay
+                          <Banknote className="h-3 w-3 me-1" /> {t("factory-staff.pay")}
                         </Button>
                       )}
                       {(!b.source || b.source === "worker") && (
                         <Button
-                          aria-label="Delete"
+                          aria-label={t("factory-staff.delete")}
                           size="icon"
                           variant="ghost"
                           onClick={() => setDeleteConfirm(b)}
@@ -68,12 +111,15 @@ export function FactoryWorkerBonusesTabContent({
                         </Button>
                       )}
                     </div>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                  )
+                );
+              },
+            },
+          ]}
+          rows={bonuses}
+          rowKey={(b) => `${b.source ?? "worker"}-${b.id}`}
+          rowProps={(b) => ({ "data-testid": `row-worker-bonus-${b.source ?? "worker"}-${b.id}` })}
+        />
       </div>
 
       <div className="sm:hidden space-y-2">
@@ -90,9 +136,7 @@ export function FactoryWorkerBonusesTabContent({
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="font-mono text-sm font-medium">{formatFixed(b.amount)}</span>
-                  <Badge variant={b.status === "paid" ? "outline" : "secondary"}>
-                    {b.status === "paid" ? "Paid" : b.status === "reversed" ? "Reversed" : "Pending"}
-                  </Badge>
+                  <PaidSection b={b} />
                 </div>
               </div>
               {b.notes && <p className="text-xs text-muted-foreground">{b.notes}</p>}
@@ -108,11 +152,16 @@ export function FactoryWorkerBonusesTabContent({
                         setPayForm({ cashAccountId: "", paidDate: today() });
                       }}
                     >
-                      <Banknote className="h-3 w-3 me-1" /> Mark Paid
+                      <Banknote className="h-3 w-3 me-1" /> {t("factory-staff.markPaid")}
                     </Button>
                   )}
                   {(!b.source || b.source === "worker") && (
-                    <Button aria-label="Delete" size="icon" variant="ghost" onClick={() => setDeleteConfirm(b)}>
+                    <Button
+                      aria-label={t("factory-staff.delete")}
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => setDeleteConfirm(b)}
+                    >
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   )}
@@ -126,19 +175,15 @@ export function FactoryWorkerBonusesTabContent({
   );
 }
 
-function WorkerBonusesHeader() {
+function PaidSection({ b }: { b: BonusRecord }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead>Worker</TableHead>
-        <TableHead>Date</TableHead>
-        <TableHead className="text-end">Amount</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead>Notes</TableHead>
-        <TableHead>
-          <span className="sr-only">Actions</span>
-        </TableHead>
-      </TableRow>
-    </TableHeader>
+    <Badge variant={b.status === "paid" ? "outline" : "secondary"}>
+      {b.status === "paid"
+        ? t("factory-staff.paid")
+        : b.status === "reversed"
+          ? t("factory-staff.reversed")
+          : t("factory-staff.pending")}
+    </Badge>
   );
 }

@@ -1,3 +1,4 @@
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { BaleGradeOptions } from "@/components/BaleGradeOptions";
 import { Printer, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -21,6 +23,8 @@ import { QUICK_CREATE_CATEGORY_TRIGGER, QUICK_CREATE_GRADE_TRIGGER } from "./sto
 import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
 interface CartItem {
   productId: number;
   product: FactoryBaleProduct;
@@ -29,6 +33,53 @@ interface CartItem {
   finalizedBy: number | null;
   overrideLogoId: number | null;
 }
+
+const CONFIRM_STOCK_ENTRY_DIALOG_COLUMNS: DataTableColumn<CartItem>[] = [
+  {
+    id: "product",
+    header: <FactoryProductionMessage k="factory-production.product" />,
+    cell: (item) => (
+      <>
+        <div className="font-medium">{item.product?.name}</div>
+        <div className="text-xs text-muted-foreground font-mono">{item.product?.articleCode || item.product?.code}</div>
+      </>
+    ),
+  },
+  {
+    id: "qty",
+    header: <FactoryProductionMessage k="factory-production.qty" />,
+    align: "center",
+    className: "font-medium",
+    cell: (item) => item.qty,
+  },
+  {
+    id: "wtBale",
+    header: <FactoryProductionMessage k="factory-production.wtBale" />,
+    align: "end",
+    cell: (item) => (
+      <>
+        <FactoryProductionMessage
+          k="factory-production.kg6"
+          params={{ weightPerBaleKg: formatNumber(item.weightPerBaleKg) }}
+        />
+      </>
+    ),
+  },
+  {
+    id: "totalKg",
+    header: <FactoryProductionMessage k="factory-production.totalKg" />,
+    align: "end",
+    className: "font-medium",
+    cell: (item) => (
+      <>
+        <FactoryProductionMessage
+          k="factory-production.kg7"
+          params={{ value: formatNumber(item.qty * item.weightPerBaleKg) }}
+        />
+      </>
+    ),
+  },
+];
 
 export function ConfirmStockEntryDialog({
   open,
@@ -51,14 +102,14 @@ export function ConfirmStockEntryDialog({
   isPending: boolean;
   onConfirm: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Confirm Stock Entry</DialogTitle>
+          <DialogTitle>{t("factory-production.confirmStockEntry")}</DialogTitle>
           <DialogDescription>
-            {totalQty} bale(s) will be entered into stock. Labels ({getPaperFormat()} format) and sticker labels will
-            print for each bale.
+            {tNode("factory-production.baleSWillBe", { totalQty, getPaperFormat: getPaperFormat() })}
           </DialogDescription>
         </DialogHeader>
         <div className="text-sm space-y-3 overflow-y-auto flex-1 pe-1">
@@ -66,59 +117,33 @@ export function ConfirmStockEntryDialog({
             <div className="flex items-center gap-2 rounded-md bg-warning-soft border border-warning-soft-border px-3 py-2 text-warning-soft-foreground text-xs">
               <CalendarDays className="h-3.5 w-3.5 shrink-0" />
               <span>
-                Backdated entry — will be recorded on <strong>{entryDate}</strong>
+                {tNode("factory-production.backdatedEntryWillBe", { entryDate: <strong>{entryDate}</strong> })}
               </span>
             </div>
           )}
-          <Table mobileLayout="cards">
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead className="text-center">Qty</TableHead>
-                <TableHead className="text-end">Wt/Bale</TableHead>
-                <TableHead className="text-end">Total KG</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {cart.map((item) => (
-                <TableRow key={item.productId}>
-                  <TableCell>
-                    <div className="font-medium">{item.product?.name}</div>
-                    <div className="text-xs text-muted-foreground font-mono">
-                      {item.product?.articleCode || item.product?.code}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center font-medium">{item.qty}</TableCell>
-                  <TableCell className="text-end">{formatNumber(item.weightPerBaleKg)} kg</TableCell>
-                  <TableCell className="text-end font-medium">
-                    {formatNumber(item.qty * item.weightPerBaleKg)} kg
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable columns={CONFIRM_STOCK_ENTRY_DIALOG_COLUMNS} rows={cart} rowKey={(item) => item.productId} />
           <div className="border-t pt-2 flex justify-between items-center font-semibold">
-            <span>Total: {totalQty} bales</span>
-            <span>{formatNumber(totalKg)} kg</span>
+            <span>{tNode("factory-production.totalBales", { totalQty })}</span>
+            <span>{tNode("factory-production.kg8", { totalKg: formatNumber(totalKg) })}</span>
           </div>
           {selectedLogoId && (
             <div className="border-t pt-2 flex items-center gap-2 text-xs text-muted-foreground">
               <img
                 src={`/api/factory/customer-logos/${selectedLogoId}/image`}
-                alt="Selected logo"
+                alt={t("factory-production.selectedLogo")}
                 className="h-6 w-10 object-contain rounded-sm"
               />
-              <span>Custom logo will be used on labels</span>
+              <span>{t("factory-production.customLogoWillBe")}</span>
             </div>
           )}
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("factory-production.cancel")}
           </Button>
           <Button onClick={onConfirm} disabled={isPending} data-testid="button-dialog-confirm-entry">
             <Printer className="h-4 w-4 me-2" />
-            {isPending ? "Processing..." : "Enter Stock & Print"}
+            {isPending ? t("factory-production.processing") : t("factory-production.enterStockPrint")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -155,19 +180,20 @@ export function QuickCreateProductDialog({
   isPending: boolean;
   onSubmit: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Quick Create Product</DialogTitle>
-          <DialogDescription>Select the grade to auto-generate the article code.</DialogDescription>
+          <DialogTitle>{t("factory-production.quickCreateProduct")}</DialogTitle>
+          <DialogDescription>{t("factory-production.selectTheGradeTo")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="quick-create-grade">Grade</Label>
+            <Label htmlFor="quick-create-grade">{t("factory-production.grade")}</Label>
             <Select value={grade} onValueChange={onGradeChange}>
               <SelectTrigger {...QUICK_CREATE_GRADE_TRIGGER}>
-                <SelectValue placeholder="Select grade..." />
+                <SelectValue placeholder={t("factory-production.selectGrade")} />
               </SelectTrigger>
               <SelectContent>
                 <BaleGradeOptions />
@@ -175,20 +201,14 @@ export function QuickCreateProductDialog({
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="quick-create-name">Name</Label>
-            <Input
-              id="quick-create-name"
-              value={name}
-              onChange={(e) => onNameChange(e.target.value)}
-              placeholder="Product name..."
-              data-testid="input-quick-create-name"
-            />
+            <Label htmlFor="quick-create-name">{t("factory-production.name")}</Label>
+            <ProductName3Section name={name} onNameChange={onNameChange} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="quick-create-category">Category</Label>
+            <Label htmlFor="quick-create-category">{t("factory-production.category")}</Label>
             <Select value={categoryId} onValueChange={onCategoryChange}>
               <SelectTrigger {...QUICK_CREATE_CATEGORY_TRIGGER}>
-                <SelectValue placeholder="Select category..." />
+                <SelectValue placeholder={t("factory-production.selectCategory")} />
               </SelectTrigger>
               <SelectContent>
                 {activeCategories?.map((cat) => (
@@ -200,12 +220,12 @@ export function QuickCreateProductDialog({
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="quick-create-weight">Weight per Bale (kg)</Label>
+            <Label htmlFor="quick-create-weight">{t("factory-production.weightPerBaleKg")}</Label>
             <NumericInput
               id="quick-create-weight"
               value={weight}
               onChange={(e) => onWeightChange(e.target.value)}
-              placeholder="Optional - leave empty for default"
+              placeholder={t("factory-production.optionalLeaveEmptyFor")}
               step="0.1"
               min={0}
               data-testid="input-quick-create-weight"
@@ -214,18 +234,31 @@ export function QuickCreateProductDialog({
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("factory-production.cancel")}
           </Button>
           <Button
             onClick={onSubmit}
             disabled={!name.trim() || !grade || isPending}
             data-testid="button-quick-create-submit"
           >
-            {isPending ? "Creating..." : "Create & Add to Cart"}
+            {isPending ? t("factory-production.creating") : t("factory-production.createAddToCart")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ProductName3Section({ name, onNameChange }: { name: string; onNameChange: (val: string) => void }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <Input
+      id="quick-create-name"
+      value={name}
+      onChange={(e) => onNameChange(e.target.value)}
+      placeholder={t("factory-production.productName3")}
+      data-testid="input-quick-create-name"
+    />
   );
 }
 

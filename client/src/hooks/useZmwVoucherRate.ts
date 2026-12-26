@@ -2,6 +2,7 @@ import { defined } from "@shared/defined";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { panelsText } from "@/i18n/catalog/panels";
 
 /**
  * Company/date-scoped USD/ZMW posting rate. Unlike daily currency-display
@@ -22,7 +23,7 @@ export function useZmwVoucherRate(voucherDate: string | null | undefined) {
         asOf: defined(voucherDate, "voucher date"),
       });
       const response = await fetch("/api/exchange-rates/latest?" + query.toString(), { credentials: "include" });
-      if (!response.ok) throw new Error("No approved company/date USD/ZMW rate available");
+      if (!response.ok) throw new Error(panelsText("panels.noApprovedCompanyDate"));
       return response.json();
     },
     enabled: isZmw && !!companyId && !!voucherDate,

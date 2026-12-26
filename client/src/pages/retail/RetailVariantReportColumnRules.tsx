@@ -41,7 +41,7 @@ export function useVariantReportColumnRules<Field extends string>(
       state={state}
       testId={`${prefix}-${layout}-${field}`}
       facetKey={`${prefix}-facet`}
-      fallbackError="Could not load the variant report."
+      fallbackError={t("retail.couldNotLoadThe")}
     />
   );
   return {

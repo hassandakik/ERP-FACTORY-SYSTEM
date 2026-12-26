@@ -5,6 +5,8 @@ import type { CustomerOrder } from "./types";
 import { cn } from "@/lib/utils";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd } from "@/lib/usdReportProjection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 const num = (value: string | number | null | undefined) => {
   const n = Number(value ?? 0);
@@ -26,6 +28,7 @@ function Card({
   icon: ReactNode;
   tone: "blue" | "green" | "amber" | "violet" | "cyan";
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const styles = {
     blue: [
       "border-blue-500/30 dark:bg-[hsl(var(--factory-hue)_63%_17%)] ",
@@ -60,9 +63,9 @@ function Card({
       {totalValue && (
         <p
           className="mt-1 truncate text-[11px] font-semibold tabular-nums text-foreground"
-          title={`Total value: ${totalValue}`}
+          title={t("factory-sales.totalValue2", { totalValue: String(totalValue) })}
         >
-          Total value: {totalValue}
+          {tNode("factory-sales.totalValue2", { totalValue })}
         </p>
       )}
     </div>
@@ -74,7 +77,7 @@ const sumOrderValues = (orders: CustomerOrder[]) => orders.reduce((sum, order) =
 function caption(orders: CustomerOrder[]) {
   const bales = orders.reduce((total, order) => total + num(order.totalQtyBales), 0);
   const kg = orders.reduce((total, order) => total + num(order.totalWeightKg), 0);
-  return formatQuantity(bales, 1) + " bales · " + formatQuantity(kg, 1) + " kg";
+  return factorySalesText("factory-sales.balesKg", { bales: formatQuantity(bales, 1), kg: formatQuantity(kg, 1) });
 }
 
 /** All dashboard amounts are derived from the same invoice rows already in view. */
@@ -85,6 +88,7 @@ export function InvoiceDashboardMetrics({
   orders: CustomerOrder[];
   hideTotalsUsd: boolean;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const projection = useUsdReportProjection();
   const formatOrderValue = (rows: CustomerOrder[]) => formatProjectedUsd(projection, sumOrderValues(rows), 2);
   const loading = orders.filter((order) => order.status === "LOADING");
@@ -94,9 +98,12 @@ export function InvoiceDashboardMetrics({
   const displayValue = (statusOrders: CustomerOrder[]) => (hideTotalsUsd ? undefined : formatOrderValue(statusOrders));
 
   return (
-    <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 2xl:grid-cols-5" aria-label="Invoice summary metrics">
+    <section
+      className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 2xl:grid-cols-5"
+      aria-label={t("factory-sales.invoiceSummaryMetrics")}
+    >
       <Card
-        label="Total orders"
+        label={t("factory-sales.totalOrders")}
         value={formatQuantity(orders.length, 1)}
         caption={caption(orders)}
         totalValue={displayValue(orders)}
@@ -104,7 +111,7 @@ export function InvoiceDashboardMetrics({
         tone="blue"
       />
       <Card
-        label="Verified"
+        label={t("factory-sales.verified")}
         value={formatQuantity(verified.length, 1)}
         caption={caption(verified)}
         totalValue={displayValue(verified)}
@@ -112,7 +119,7 @@ export function InvoiceDashboardMetrics({
         tone="green"
       />
       <Card
-        label="Loading"
+        label={t("factory-sales.loading2")}
         value={formatQuantity(loading.length, 1)}
         caption={caption(loading)}
         totalValue={displayValue(loading)}
@@ -120,7 +127,7 @@ export function InvoiceDashboardMetrics({
         tone="amber"
       />
       <Card
-        label="Finalized"
+        label={t("factory-sales.finalized")}
         value={formatQuantity(finalized.length, 1)}
         caption={caption(finalized)}
         totalValue={displayValue(finalized)}
@@ -129,9 +136,9 @@ export function InvoiceDashboardMetrics({
       />
       {!hideTotalsUsd && (
         <Card
-          label="Total value"
+          label={t("factory-sales.totalValue3")}
           value={formatOrderValue(orders)}
-          caption={`Visible orders · ${projection.currencyCode}`}
+          caption={t("factory-sales.visibleOrders", { currencyCode: String(projection.currencyCode) })}
           icon={<Wallet className="h-5 w-5" />}
           tone="cyan"
         />

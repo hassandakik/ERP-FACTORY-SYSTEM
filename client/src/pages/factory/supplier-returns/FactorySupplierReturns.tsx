@@ -6,9 +6,9 @@ import { FactorySupplierReturnsEntryForm } from "./FactorySupplierReturnsEntryFo
 import { FactorySupplierReturnsContent } from "./FactorySupplierReturnsContent";
 
 export default function FactorySupplierReturns() {
+  const state = useFactorySupplierReturnsState();
   const {
     addAllocation,
-    addManual,
     busy,
     changeAllocation,
     combined,
@@ -21,39 +21,18 @@ export default function FactorySupplierReturns() {
     exporting,
     exportingBatch,
     history,
-    manualCode,
-    manualQty,
-    mapRows,
     openBatch,
     post,
     preview,
     previewSupplierId,
-    rawRows,
     ready,
-    reason,
     receipt,
     removeAllocation,
-    returnDate,
     selectedBatch,
-    setAllocations,
     setConfirm,
-    setManualCode,
-    setManualQty,
-    setPreview,
-    setPreviewSupplierId,
-    setRawRows,
-    setReason,
-    setReceipt,
-    setRequestKey,
-    setReturnDate,
-    setSourceFile,
-    setSupplierId,
-    sourceFile,
     supplierId,
-    suppliers,
     totalBales,
-    upload,
-  } = useFactorySupplierReturnsState();
+  } = state;
   return (
     <div className="space-y-5 max-w-full" data-testid="factory-supplier-returns">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -63,35 +42,7 @@ export default function FactorySupplierReturns() {
           {copy.template}
         </Button>
       </div>
-      <FactorySupplierReturnsEntryForm
-        addManual={addManual}
-        busy={busy}
-        copy={copy}
-        manualCode={manualCode}
-        manualQty={manualQty}
-        mapRows={mapRows}
-        rawRows={rawRows}
-        reason={reason}
-        receipt={receipt}
-        returnDate={returnDate}
-        setAllocations={setAllocations}
-        setConfirm={setConfirm}
-        setManualCode={setManualCode}
-        setManualQty={setManualQty}
-        setPreview={setPreview}
-        setPreviewSupplierId={setPreviewSupplierId}
-        setRawRows={setRawRows}
-        setReason={setReason}
-        setReceipt={setReceipt}
-        setRequestKey={setRequestKey}
-        setReturnDate={setReturnDate}
-        setSourceFile={setSourceFile}
-        setSupplierId={setSupplierId}
-        sourceFile={sourceFile}
-        supplierId={supplierId}
-        suppliers={suppliers}
-        upload={upload}
-      />
+      <FactorySupplierReturnsEntryForm state={state} />
       {preview.length > 0 && (
         <div className="rounded-lg border overflow-hidden">
           <div className="px-4 py-3 border-b flex flex-wrap gap-3 justify-between">

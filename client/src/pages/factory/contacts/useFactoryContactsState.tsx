@@ -1,5 +1,4 @@
 // Extracted from ./FactoryContacts.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { searchAny } from "@shared/searchNormalization";
 import { useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,6 +17,9 @@ import { factoryContactColumns } from "./factoryContactColumns";
 import { useToast } from "@/hooks/use-toast";
 import { Check, Copy, NotebookText, PhoneCall, Tags, UsersRound } from "lucide-react";
 import { EMPTY_FORM, type Contact, type ContactFilter } from "./useFactoryContactsStateModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export { CONTACT_COLUMNS, type Contact, type ContactFilter } from "./useFactoryContactsStateModel";
 
 export function roleAccent(role: string): string {
@@ -35,6 +37,7 @@ export function roleAccent(role: string): string {
 }
 
 export function CopyButton({ text }: { text: string }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const [copied, setCopied] = useState(false);
   const handleCopy = () => {
     void navigator.clipboard.writeText(text).then(() => {
@@ -46,9 +49,9 @@ export function CopyButton({ text }: { text: string }) {
     <button
       onClick={handleCopy}
       type="button"
-      aria-label={copied ? "Phone number copied" : "Copy phone number"}
+      aria-label={copied ? t("factory-staff.phoneNumberCopied") : t("factory-staff.copyPhoneNumber")}
       className="ms-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-indigo-100 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-indigo-400/20 dark:hover:text-indigo-200"
-      title="Copy"
+      title={t("factory-staff.copy")}
     >
       {copied ? <Check className="h-3 w-3 text-success-soft-foreground" /> : <Copy className="h-3 w-3" />}
     </button>
@@ -64,6 +67,7 @@ function fetchContacts(modeApiRequest: ReturnType<typeof getApiRequest>, signal:
 }
 
 export function useFactoryContactsState() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const formId = useId();
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateContact = recordChanges.canCreate("POST", "/api/factory/contacts");
@@ -100,28 +104,28 @@ export function useFactoryContactsState() {
   // Counts always use actual contact records, not demo values or current page size.
   const summaryCards = [
     {
-      label: "Total Contacts",
+      label: t("factory-staff.totalContacts"),
       value: contacts.length,
       icon: UsersRound,
       tone: "border-blue-200 bg-blue-50 dark:border-blue-400/30 dark:bg-blue-900/60  ",
       iconTone: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
     },
     {
-      label: "With Phone Number",
+      label: t("factory-staff.withPhoneNumber2"),
       value: contacts.filter((c) => c.numbers.some((n) => n.number.trim())).length,
       icon: PhoneCall,
       tone: "border-success-soft-border bg-emerald-50 dark:bg-emerald-900/50  ",
       iconTone: "bg-success-soft text-success-soft-foreground",
     },
     {
-      label: "With Notes",
+      label: t("factory-staff.withNotes2"),
       value: contacts.filter((c) => Boolean(c.notes?.trim())).length,
       icon: NotebookText,
       tone: "border-warning-soft-border bg-amber-50 dark:bg-amber-900/50  ",
       iconTone: "bg-warning-soft text-warning-soft-foreground",
     },
     {
-      label: "Unique Roles",
+      label: t("factory-staff.uniqueRoles"),
       value: new Set(contacts.map((c) => c.role?.trim().toLocaleLowerCase()).filter(Boolean)).size,
       icon: Tags,
       tone: "border-violet-200 bg-blue-50 dark:border-violet-400/30 dark:bg-blue-900/50  ",
@@ -138,7 +142,7 @@ export function useFactoryContactsState() {
     factoryContactColumns,
     `factory-contacts:${selectedCompany?.id ?? "none"}`,
     "factory-contacts",
-    "Contacts"
+    t("factory-staff.contacts")
   );
   const orderedContacts = contactsComplete ? columnRules.filteredRows : sortedContacts;
   const {
@@ -159,10 +163,10 @@ export function useFactoryContactsState() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] });
-      toast({ title: editingContact ? "Contact updated" : "Contact added" });
+      toast({ title: editingContact ? t("factory-staff.contactUpdated") : t("factory-staff.contactAdded") });
       setDialogOpen(false);
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
   });
 
   const deleteMutation = useMutation({
@@ -172,12 +176,10 @@ export function useFactoryContactsState() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] });
-      toast({ title: "Contact deleted" });
+      toast({ title: t("factory-staff.contactDeleted") });
       setDeleteTarget(null);
     },
-    onError: () => {
-      toast({ title: "Delete failed", description: "Could not delete contact", variant: "destructive" });
-    },
+    onError: createDeleteOnError({ toast, t }),
   });
 
   const openNew = () => {
@@ -193,7 +195,7 @@ export function useFactoryContactsState() {
     setForm({
       name: c.name,
       role: c.role ?? "",
-      numbers: c.numbers.length > 0 ? c.numbers : [{ label: "Mobile", number: "" }],
+      numbers: c.numbers.length > 0 ? c.numbers : [{ label: t("factory-staff.mobile"), number: "" }],
       notes: c.notes ?? "",
     });
     setDialogOpen(true);
@@ -214,7 +216,7 @@ export function useFactoryContactsState() {
   const handleSubmit = () => {
     if (saveMutation.isPending || saving) return;
     if (!form.name.trim()) {
-      toast({ title: "Name is required", variant: "destructive" });
+      toast({ title: t("factory-staff.nameIsRequired"), variant: "destructive" });
       return;
     }
     void executeSave(() =>
@@ -288,4 +290,20 @@ function useFiltered(contacts: Contact[], search: string, contactFilter: Contact
       }),
     [contacts, search, contactFilter]
   );
+}
+
+function createDeleteOnError({
+  toast,
+  t,
+}: {
+  toast: ReturnType<typeof useToast>["toast"];
+  t: typeof factoryStaffText;
+}) {
+  return () => {
+    toast({
+      title: t("factory-staff.deleteFailed"),
+      description: t("factory-staff.couldNotDeleteContact"),
+      variant: "destructive",
+    });
+  };
 }

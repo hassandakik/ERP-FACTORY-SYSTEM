@@ -10,6 +10,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockHubCatalog } from "@/i18n/catalog/stock-hub";
 
 interface OffloadResult {
   itemName: string;
@@ -26,6 +28,7 @@ interface OffloadResult {
 }
 
 export default function OffloadItemSearch() {
+  const { t, tNode } = useModuleTranslation(stockHubCatalog);
   const [input, setInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -39,7 +42,7 @@ export default function OffloadItemSearch() {
     queryFn: async () => {
       if (!searchTerm) return [];
       const r = await fetch(`/api/offload-item-search?q=${encodeURIComponent(searchTerm)}`);
-      if (!r.ok) throw new Error("Search failed");
+      if (!r.ok) throw new Error(t("stock-hub.searchFailed"));
       return r.json();
     },
     enabled: !!searchTerm,
@@ -64,33 +67,34 @@ export default function OffloadItemSearch() {
   const fmtMoney = (v: string | number) =>
     "$\u200b" + formatNumber(Number(v), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
-  const renderErrorState = () => searchTerm && !isLoading && isError && results.length === 0 && (
-      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
+  const renderErrorState = () =>
+    searchTerm &&
+    !isLoading &&
+    isError &&
+    results.length === 0 && (
+      <ErrorState onAction={() => void refetch()} actionLabel={t("stock-hub.tryAgain")} className="py-20" />
     );
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
-      <PageHeader
-        title="Offload Item Search"
-        subtitle="Search any item name to see every offloaded container it arrived in"
-      >
+      <PageHeader title={t("stock-hub.offloadItemSearch")} subtitle={t("stock-hub.searchAnyItemName")}>
         <RowsExportMenu
-          title={`Offload Item Search ${searchTerm}`}
-          sheetName="Offload Item Search"
+          title={t("stock-hub.offloadItemSearch2", { searchTerm })}
+          sheetName={t("stock-hub.offloadItemSearch")}
           rows={results}
           columns={[
-            { header: "Item Name", value: (row) => row.itemName },
-            { header: "Container", value: (row) => row.containerNumber },
+            { header: t("stock-hub.itemName"), value: (row) => row.itemName },
+            { header: t("stock-hub.container"), value: (row) => row.containerNumber },
             {
-              header: "Offload Date",
+              header: t("stock-hub.offloadDate"),
               value: (row) => (row.offloadDate ? format(new Date(row.offloadDate), "dd MMM yyyy") : ""),
             },
-            { header: "Qty", value: (row) => row.quantity, type: "number" },
-            { header: "Price / BL", value: (row) => row.rate, type: "number" },
-            { header: "Total", value: (row) => row.lineTotal, type: "number" },
+            { header: t("stock-hub.qty"), value: (row) => row.quantity, type: "number" },
+            { header: t("stock-hub.priceBl"), value: (row) => row.rate, type: "number" },
+            { header: t("stock-hub.total"), value: (row) => row.lineTotal, type: "number" },
           ]}
           footer={["Total", null, null, totalQty, null, totalValue]}
-          filters={searchTerm ? [{ label: "Search", value: searchTerm }] : undefined}
+          filters={searchTerm ? [{ label: t("stock-hub.search"), value: searchTerm }] : undefined}
           resource="erp.inventory"
         />
       </PageHeader>
@@ -99,13 +103,13 @@ export default function OffloadItemSearch() {
           value={input}
           onValueChange={setInput}
           onKeyDown={handleKeyDown}
-          placeholder="e.g. MJS MIX CH WINTER BOOTS"
+          placeholder={t("stock-hub.eGMjsMix")}
           wrapperClassName="flex-1"
           data-testid="input-item-search"
         />
         <Button onClick={handleSearch} disabled={!input.trim() || isLoading} data-testid="button-search">
           {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-          <span className="ms-1.5">Search</span>
+          <span className="ms-1.5">{t("stock-hub.search")}</span>
         </Button>
       </div>
 
@@ -114,20 +118,20 @@ export default function OffloadItemSearch() {
         <div className="flex flex-wrap gap-3">
           <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
             <Container className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">Containers</span>
+            <span className="text-muted-foreground">{t("stock-hub.containers")}</span>
             <span className="font-semibold" data-testid="stat-containers">
               {uniqueContainers}
             </span>
           </div>
           <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
             <Package className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">Total Qty</span>
+            <span className="text-muted-foreground">{t("stock-hub.totalQty")}</span>
             <span className="font-semibold" data-testid="stat-qty">
               {fmtQty(totalQty)} BL
             </span>
           </div>
           <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
-            <span className="text-muted-foreground">Total Value</span>
+            <span className="text-muted-foreground">{t("stock-hub.totalValue")}</span>
             <span className="font-semibold" data-testid="stat-value">
               {fmtMoney(totalValue)}
             </span>
@@ -138,8 +142,11 @@ export default function OffloadItemSearch() {
       {/* ── Result label ── */}
       {results.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{results.length}</span> line{results.length !== 1 ? "s" : ""}{" "}
-          for &ldquo;{searchTerm}&rdquo;
+          {tNode("stock-hub.linesFor", {
+            count: results.length,
+            count2: <span className="font-medium text-foreground">{results.length}</span>,
+            searchTerm,
+          })}
         </p>
       )}
 
@@ -147,8 +154,8 @@ export default function OffloadItemSearch() {
       {!searchTerm && (
         <div className="flex flex-col items-center justify-center py-20 gap-3 text-muted-foreground">
           <Search className="h-10 w-10 opacity-25" />
-          <p className="text-sm font-medium">Enter an item name above to search offloaded containers</p>
-          <p className="text-xs">Shows supplier price (Dubai price) — not the offloaded landed cost</p>
+          <p className="text-sm font-medium">{t("stock-hub.enterAnItemName")}</p>
+          <p className="text-xs">{t("stock-hub.showsSupplierPriceDubai")}</p>
         </div>
       )}
       {/* ── No results state ── */}
@@ -156,8 +163,8 @@ export default function OffloadItemSearch() {
       {searchTerm && !isLoading && !isError && results.length === 0 && (
         <EmptyState
           icon={Package}
-          title={`No offloaded containers found for “${searchTerm}”`}
-          description="Try a different item name or partial name"
+          title={t("stock-hub.noOffloadedContainersFound", { searchTerm })}
+          description={t("stock-hub.tryADifferentItem")}
           className="py-20"
         />
       )}
@@ -169,14 +176,7 @@ export default function OffloadItemSearch() {
           <div className="hidden md:block phone-land:hidden border rounded-xl overflow-hidden">
             <MobileCardsTable className="w-full text-sm">
               <thead>
-                <tr className="h-11 bg-muted/40 border-b">
-                  <th className="text-start px-4 font-medium">Item Name</th>
-                  <th className="text-start px-4 font-medium">Container</th>
-                  <th className="text-start px-4 font-medium">Offload Date</th>
-                  <th className="text-end px-4 font-medium">Qty</th>
-                  <th className="text-end px-4 font-medium">Price / BL</th>
-                  <th className="text-end px-4 font-medium">Total</th>
-                </tr>
+                <OffloadHeadRow />
               </thead>
               <tbody>
                 {results.map((row, i) => (
@@ -197,7 +197,7 @@ export default function OffloadItemSearch() {
               <tfoot>
                 <tr className="border-t bg-muted/40">
                   <td colSpan={3} className="px-4 py-2 text-sm font-medium">
-                    Total
+                    {t("stock-hub.total")}
                   </td>
                   <td className="px-4 py-2 text-end tabular-nums font-semibold">{fmtQty(totalQty)}</td>
                   <td />
@@ -219,28 +219,42 @@ export default function OffloadItemSearch() {
                 </div>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <div>
-                    <span className="text-foreground font-medium">Date:</span>{" "}
+                    <span className="text-foreground font-medium">{t("stock-hub.date")}</span>{" "}
                     {row.offloadDate ? format(new Date(row.offloadDate), "dd MMM yyyy") : "—"}
                   </div>
                   <div>
-                    <span className="text-foreground font-medium">Qty:</span> {fmtQty(row.quantity)} BL
+                    <span className="text-foreground font-medium">{t("stock-hub.qty2")}</span> {fmtQty(row.quantity)} BL
                   </div>
                 </div>
                 <div className="flex justify-between items-center pt-1 border-t text-sm">
-                  <span className="text-muted-foreground">{fmtMoney(row.rate)} / BL</span>
+                  <span className="text-muted-foreground">
+                    {tNode("stock-hub.bl", { fmtMoney: fmtMoney(row.rate) })}
+                  </span>
                   <span className="font-semibold">{fmtMoney(row.lineTotal)}</span>
                 </div>
               </div>
             ))}
             <div className="border rounded-xl px-4 py-3 bg-muted/40 flex justify-between text-sm font-semibold">
-              <span>
-                Total ({uniqueContainers} container{uniqueContainers !== 1 ? "s" : ""})
-              </span>
+              <span>{tNode("stock-hub.totalContainers", { count: Number(uniqueContainers), uniqueContainers })}</span>
               <span>{fmtMoney(totalValue)}</span>
             </div>
           </div>
         </>
       )}
     </div>
+  );
+}
+
+function OffloadHeadRow() {
+  const { t } = useModuleTranslation(stockHubCatalog);
+  return (
+    <tr className="h-11 bg-muted/40 border-b">
+      <th className="text-start px-4 font-medium">{t("stock-hub.itemName")}</th>
+      <th className="text-start px-4 font-medium">{t("stock-hub.container")}</th>
+      <th className="text-start px-4 font-medium">{t("stock-hub.offloadDate")}</th>
+      <th className="text-end px-4 font-medium">{t("stock-hub.qty")}</th>
+      <th className="text-end px-4 font-medium">{t("stock-hub.priceBl")}</th>
+      <th className="text-end px-4 font-medium">{t("stock-hub.total")}</th>
+    </tr>
   );
 }

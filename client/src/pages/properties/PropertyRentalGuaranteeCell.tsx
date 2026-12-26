@@ -3,8 +3,11 @@ import { guaranteePaid } from "./property-rental/paidStatus";
 import { TableCell } from "@/components/ui/table";
 import type { Unit } from "./property-rental/types";
 import { useRentalDisplayMoney } from "./property-rental/rentalDisplayCurrency";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 
 export function PropertyRentalGuaranteeCell({ u, isPropertiesRental }: { u: Unit; isPropertiesRental: boolean }) {
+  const { tNode } = useModuleTranslation(propertyRentalCatalog);
   const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <TableCell
@@ -24,7 +27,11 @@ export function PropertyRentalGuaranteeCell({ u, isPropertiesRental }: { u: Unit
       !isPropertiesRental &&
       guaranteePaid(u.contract) &&
       Number(u.guaranteeRemaining ?? u.contract.guaranteeAmount) === Number(u.contract.guaranteeAmount) ? (
-        <>Paid · {fmtMoneyCurrency(u.guaranteeRemaining ?? u.contract.guaranteeAmount, u.contract.currency)}</>
+        <>
+          {tNode("property-rental.paid", {
+            fmtMoneyCurrency: fmtMoneyCurrency(u.guaranteeRemaining ?? u.contract.guaranteeAmount, u.contract.currency),
+          })}
+        </>
       ) : u.contract ? (
         fmtMoneyCurrency(u.guaranteeRemaining ?? u.contract.guaranteeAmount, u.contract.currency)
       ) : (

@@ -2,8 +2,14 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./AccountTransactionRows.tsx
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { HISTORICAL_FACTORY_INVOICE_TYPE, type AccountTransactionRowsProps } from "./AccountTransactionRowsModel";
+import {
+  type AccountStatementRow,
+  HISTORICAL_FACTORY_INVOICE_TYPE,
+  type AccountTransactionRowsProps,
+} from "./AccountTransactionRowsModel";
 import { useAccountTransactionRowsState } from "./useAccountTransactionRowsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 const REFERENCE_ROW_CLASS = "bg-muted/15 border-b border-border/40 last:border-0";
 const VOUCHER_ROW_CLASS = "group hover:bg-muted/30 cursor-pointer border-b border-border/40 last:border-0";
@@ -57,6 +63,7 @@ export function AccountTransactionRowsTableBody({
     | "totalDebit"
     | "virtualRows"
   >) {
+  const { t } = useModuleTranslation(accountsCatalog);
   function openingSide() {
     return openingBalance >= 0 ? "Dr" : "Cr";
   }
@@ -84,16 +91,7 @@ export function AccountTransactionRowsTableBody({
             <span className="text-muted-foreground/40">—</span>
           )}
         </TableCell>
-        <TableCell className="py-3 text-end font-mono text-sm tabular-nums font-semibold">
-          {v.runningBalance != null ? (
-            <>
-              {fmt(Math.abs(v.runningBalance))}
-              <span className="ms-1 text-[11px] font-normal opacity-50">{v.runningBalance >= 0 ? "Dr" : "Cr"}</span>
-            </>
-          ) : (
-            <span className="text-muted-foreground/40">—</span>
-          )}
-        </TableCell>
+        <RunningBalanceCell v={v} fmt={fmt} />
       </>
     );
   }
@@ -144,14 +142,14 @@ export function AccountTransactionRowsTableBody({
             <TableCell className="py-3 max-w-[420px]">
               <div className="text-sm font-medium text-foreground leading-snug truncate">
                 {v.voucherDescription || v.narration || (
-                  <span className="text-muted-foreground italic">No description</span>
+                  <span className="text-muted-foreground italic">{t("accounts.noDescription")}</span>
                 )}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
                 {isReference
                   ? v.voucherType === HISTORICAL_FACTORY_INVOICE_TYPE
-                    ? "Historical factory invoice · included in customer balance"
-                    : "Historical PO reference · reference only · balance unchanged"
+                    ? t("accounts.historicalFactoryInvoiceInclud")
+                    : t("accounts.historicalPoReferenceReference")
                   : v.voucherType}
               </div>
             </TableCell>
@@ -197,7 +195,9 @@ export function AccountTransactionRowsTableBody({
           <TableRow className="bg-muted/20 text-xs font-medium text-muted-foreground">
             <TableCell className="py-2 print:hidden" />
             <TableCell colSpan={colSpanMid} className="py-2 text-end pe-4 text-xs text-muted-foreground">
-              {showDestination && destinationFilter !== "all" ? "Period Total (all destinations)" : "Period Total"}
+              {showDestination && destinationFilter !== "all"
+                ? t("accounts.periodTotalAllDestinations")
+                : t("accounts.periodTotal")}
             </TableCell>
             <TableCell className="py-2 text-end font-mono tabular-nums text-sm">
               {totalDebit > 0 ? fmt(totalDebit) : "—"}
@@ -225,17 +225,36 @@ export function AccountTransactionRowsTableBody({
   );
 }
 
+function RunningBalanceCell({ v, fmt }: { v: AccountStatementRow; fmt: (amt: number) => string }) {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <TableCell className="py-3 text-end font-mono text-sm tabular-nums font-semibold">
+      {v.runningBalance != null ? (
+        <>
+          {fmt(Math.abs(v.runningBalance))}
+          <span className="ms-1 text-[11px] font-normal opacity-50">
+            {v.runningBalance >= 0 ? t("accounts.dr") : t("accounts.cr")}
+          </span>
+        </>
+      ) : (
+        <span className="text-muted-foreground/40">—</span>
+      )}
+    </TableCell>
+  );
+}
+
 function VoucherSelectCheckbox(props: {
   voucher: { voucherId: number; voucherNumber: string };
   selected: Set<number>;
   onToggle: (voucherId: number) => void;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const { voucherId, voucherNumber } = props.voucher;
   return (
     <Checkbox
       checked={props.selected.has(voucherId)}
       onCheckedChange={() => props.onToggle(voucherId)}
-      aria-label={`Select ${voucherNumber}`}
+      aria-label={t("accounts.select", { voucherNumber })}
     />
   );
 }

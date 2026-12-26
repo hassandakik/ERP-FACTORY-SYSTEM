@@ -3,6 +3,7 @@ import { db, type OfflineColdStartTicket } from "@/lib/db";
 import { enterOfflineSavedWorkspace } from "@/lib/offline/coldStartState";
 import { syntheticPreviewDevicePassphrase } from "@/lib/offline/syntheticPreviewDevice";
 import { type Workspace, availableTickets, openWorkspace } from "./offlineWorkspaceAccess";
+import { panelsText } from "@/i18n/catalog/panels";
 
 /** Isolated read-only viewer: never mounts authenticated ERP providers, never
  * changes the server session and never sends business requests. */
@@ -34,9 +35,9 @@ export function useOfflineWorkspaceSession() {
         setWorkspace(result);
         setIndex(0);
         setSearch("");
-      } else setError("Saved workspace unavailable or expired.");
+      } else setError(panelsText("panels.savedWorkspaceUnavailableOr"));
     } catch {
-      setError("Unable to unlock this saved workspace.");
+      setError(panelsText("panels.unableToUnlockThis"));
     } finally {
       setPassphrase("");
       setBusy(false);

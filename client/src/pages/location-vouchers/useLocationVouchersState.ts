@@ -13,6 +13,7 @@ import type { DisplayRow, LocationVouchersData, RangeVouchersData, Transaction }
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import { locationVoucherContract, locationVoucherKinds, locationVoucherValues } from "@shared/locationVoucherHeaders";
 import { getTransactionEditUrl } from "./getTransactionEditUrl";
+import { voucherListsText } from "@/i18n/catalog/voucher-lists";
 
 const useView = scopedHistoryViewState("location-vouchers");
 
@@ -50,7 +51,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
       if (periodFilter.toDate) p.set("endDate", periodFilter.toDate);
       const url = `/api/locations/${locationId}/stock-items/${stockItemId}/vouchers/${year}/${month}?${p.toString()}`;
       const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch vouchers");
+      if (!res.ok) throw new Error(voucherListsText("voucher-lists.failedToFetchVouchers"));
       return res.json();
     },
     enabled: locationId > 0 && stockItemId > 0 && year > 0 && month > 0 && !showAllMonths,
@@ -64,7 +65,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
     queryFn: async () => {
       const url = `/api/locations/${locationId}/stock-items/${stockItemId}/transactions?startDate=${allMonthsStart}&endDate=${allMonthsEnd}`;
       const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch transactions");
+      if (!res.ok) throw new Error(voucherListsText("voucher-lists.failedToFetchTransactions"));
       return res.json();
     },
     enabled: locationId > 0 && stockItemId > 0 && year > 0 && showAllMonths,

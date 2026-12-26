@@ -18,16 +18,6 @@ export const TIMEZONES: { value: string; label: string }[] = [
   { value: "America/Los_Angeles", label: "Los Angeles (PST/PDT)" },
 ];
 
-export const DAYS = [
-  { value: "0", label: "Sunday" },
-  { value: "1", label: "Monday" },
-  { value: "2", label: "Tuesday" },
-  { value: "3", label: "Wednesday" },
-  { value: "4", label: "Thursday" },
-  { value: "5", label: "Friday" },
-  { value: "6", label: "Saturday" },
-];
-
 export function formatHour(h: number): string {
   if (h === 0) return "12:00 AM";
   if (h < 12) return `${h}:00 AM`;

@@ -3,6 +3,7 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
 import type ExcelJS from "exceljs";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export interface WeeklyBonusPaymentExportRow {
   reviewId: number | string;
@@ -110,88 +111,7 @@ function complete(sheet: ExcelJS.Worksheet, cols: number, note: string) {
 }
 
 /** One immutable worker/week row; never multiply category-level amounts or linked shares. */
-export function buildWeeklyBonusPaymentsWorkbook(
-  rows: WeeklyBonusPaymentExportRow[],
-  start: string,
-  end: string,
-  WorkbookCtor: new () => ExcelJS.Workbook
-): ExcelJS.Workbook {
-  const book = new WorkbookCtor();
-  book.creator = "Factory Production Targets";
-  const subtitle = "Monday production weeks: " + start + " to " + end + " | USD · approved and paid are separate";
-  const detail = setup(book, "Weekly Bonus Audit", "PRODUCTION TARGETS | WEEKLY FLAT BONUSES", subtitle, {
-    headers: [
-      "Week Start",
-      "Week End",
-      "Worker",
-      "Worker ID",
-      "Weekly Target",
-      "Credited Bales",
-      "Above Target",
-      "Categories",
-      "Flat Bonus (USD)",
-      "Decision",
-      "Payment Status",
-      "Payment Date",
-      "Paying Account",
-      "Payment Voucher",
-      "Reversal Voucher",
-      "Fee Version",
-      "Reviewer",
-      "Reviewed At",
-    ],
-    widths: [16, 16, 32, 13, 17, 17, 17, 45, 19, 15, 17, 16, 26, 18, 18, 15, 26, 22],
-    currencyCols: [9],
-  });
-  const ordered = [...rows].sort(
-    (a, b) =>
-      a.weekStart.localeCompare(b.weekStart) || a.workerName.localeCompare(b.workerName) || a.workerId - b.workerId
-  );
-  for (const item of ordered) {
-    const categories = (item.snapshot?.categories ?? [])
-      .map((c) => c.categoryLabel + " (" + c.creditedBales + ")")
-      .join(", ");
-    const resolvePaymentDecisionApprovedUnpaid = () => item.paymentStatus ?? (item.decisionStatus === "approved" ? "UNPAID" : "NOT PAYABLE");
-    row(detail, [
-      item.weekStart,
-      item.weekEnd,
-      item.workerName,
-      item.workerId,
-      Number(item.targetBales),
-      item.creditedBales,
-      Number(item.extraBales),
-      categories,
-      money(item.approvedAmount),
-      item.decisionStatus,
-      resolvePaymentDecisionApprovedUnpaid(),
-      item.paymentDate,
-      item.cashAccountName,
-      item.voucherId,
-      item.reversalVoucherId,
-      item.methodVersionId,
-      item.reviewedBy,
-      item.reviewedAt,
-    ]);
-  }
-  complete(
-    detail,
-    18,
-    "Every row is one immutable reviewed worker/week, even when workers switched categories. A REVERSED payment is not a fresh entitlement."
-  );
-  const totals = setup(book, "Worker Totals", "WEEKLY BONUSES | WORKER TOTALS", subtitle, {
-    headers: [
-      "Worker",
-      "Worker ID",
-      "Reviewed Weeks",
-      "Approved & Unpaid USD",
-      "Paid USD",
-      "Reversed Gross USD",
-      "Approved Decisions",
-      "Rejected Decisions",
-    ],
-    widths: [33, 15, 18, 24, 18, 23, 20, 20],
-    currencyCols: [4, 5, 6],
-  });
+function totalsByWorker(rows: WeeklyBonusPaymentExportRow[]) {
   const byWorker = new Map<
     number,
     { name: string; count: number; unpaid: number; paid: number; reversed: number; approved: number; rejected: number }
@@ -216,6 +136,102 @@ export function buildWeeklyBonusPaymentsWorkbook(
     } else rec.rejected++;
     byWorker.set(item.workerId, rec);
   }
+  return byWorker;
+}
+
+export function buildWeeklyBonusPaymentsWorkbook(
+  rows: WeeklyBonusPaymentExportRow[],
+  start: string,
+  end: string,
+  WorkbookCtor: new () => ExcelJS.Workbook
+): ExcelJS.Workbook {
+  const book = new WorkbookCtor();
+  book.creator = "Factory Production Targets";
+  const subtitle = factoryProductionText("factory-production.mondayProductionWeeksTo", {
+    start: String(start),
+    end: String(end),
+  });
+  const detail = setup(
+    book,
+    "Weekly Bonus Audit",
+    factoryProductionText("factory-production.productionTargetsWeeklyFlat"),
+    subtitle,
+    {
+      headers: [
+        factoryProductionText("factory-production.weekStart"),
+        factoryProductionText("factory-production.weekEnd"),
+        factoryProductionText("factory-production.worker"),
+        factoryProductionText("factory-production.workerId"),
+        factoryProductionText("factory-production.weeklyTarget2"),
+        factoryProductionText("factory-production.creditedBales2"),
+        factoryProductionText("factory-production.aboveTarget"),
+        factoryProductionText("factory-production.categories2"),
+        factoryProductionText("factory-production.flatBonusUsd2"),
+        factoryProductionText("factory-production.decision"),
+        factoryProductionText("factory-production.paymentStatus"),
+        factoryProductionText("factory-production.paymentDate2"),
+        factoryProductionText("factory-production.payingAccount"),
+        factoryProductionText("factory-production.paymentVoucher"),
+        factoryProductionText("factory-production.reversalVoucher"),
+        factoryProductionText("factory-production.feeVersion"),
+        factoryProductionText("factory-production.reviewer"),
+        factoryProductionText("factory-production.reviewedAt"),
+      ],
+      widths: [16, 16, 32, 13, 17, 17, 17, 45, 19, 15, 17, 16, 26, 18, 18, 15, 26, 22],
+      currencyCols: [9],
+    }
+  );
+  const ordered = [...rows].sort(
+    (a, b) =>
+      a.weekStart.localeCompare(b.weekStart) || a.workerName.localeCompare(b.workerName) || a.workerId - b.workerId
+  );
+  for (const item of ordered) {
+    const categories = (item.snapshot?.categories ?? [])
+      .map((c) => c.categoryLabel + " (" + c.creditedBales + ")")
+      .join(", ");
+    row(detail, [
+      item.weekStart,
+      item.weekEnd,
+      item.workerName,
+      item.workerId,
+      Number(item.targetBales),
+      item.creditedBales,
+      Number(item.extraBales),
+      categories,
+      money(item.approvedAmount),
+      item.decisionStatus,
+      paymentStatusText(item),
+      item.paymentDate,
+      item.cashAccountName,
+      item.voucherId,
+      item.reversalVoucherId,
+      item.methodVersionId,
+      item.reviewedBy,
+      item.reviewedAt,
+    ]);
+  }
+  complete(detail, 18, factoryProductionText("factory-production.everyRowIsOne"));
+  const totals = setup(
+    book,
+    "Worker Totals",
+    factoryProductionText("factory-production.weeklyBonusesWorkerTotals"),
+    subtitle,
+    {
+      headers: [
+        factoryProductionText("factory-production.worker"),
+        factoryProductionText("factory-production.workerId"),
+        factoryProductionText("factory-production.reviewedWeeks"),
+        factoryProductionText("factory-production.approvedUnpaidUsd"),
+        factoryProductionText("factory-production.paidUsd"),
+        factoryProductionText("factory-production.reversedGrossUsd"),
+        factoryProductionText("factory-production.approvedDecisions"),
+        factoryProductionText("factory-production.rejectedDecisions"),
+      ],
+      widths: [33, 15, 18, 24, 18, 23, 20, 20],
+      currencyCols: [4, 5, 6],
+    }
+  );
+  const byWorker = totalsByWorker(rows);
   for (const [workerId, rec] of [...byWorker].sort((a, b) => a[1].name.localeCompare(b[1].name))) {
     row(totals, [
       rec.name,
@@ -228,11 +244,7 @@ export function buildWeeklyBonusPaymentsWorkbook(
       rec.rejected,
     ]);
   }
-  complete(
-    totals,
-    8,
-    "Paid = posted and not reversed. Reversed gross is shown separately; it is NOT an unpaid amount eligible for repayment."
-  );
+  complete(totals, 8, factoryProductionText("factory-production.paidPostedAndNot"));
   styleFactoryOperationalWorkbook(
     book,
     book.worksheets.map((worksheet) => ({
@@ -264,3 +276,11 @@ type SheetColumns = {
   widths: number[];
   currencyCols: number[];
 };
+
+/** A recorded payment status as stored, otherwise whether the week is still owed. */
+function paymentStatusText(item: WeeklyBonusPaymentExportRow) {
+  if (item.paymentStatus) return item.paymentStatus;
+  return item.decisionStatus === "approved"
+    ? factoryProductionText("factory-production.unpaid2")
+    : factoryProductionText("factory-production.notPayable");
+}

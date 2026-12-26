@@ -8,8 +8,11 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import type { MixBatchListProps } from "./MixBatchListTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function useMixBatchListExport(mixBatches: MixBatchListProps["mixBatches"]) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const recordChanges = useExistingRecordChangeAccess();
   const recordChangeReason = recordChanges.reason ?? undefined;
   const selectedCompany = useOptionalCompany()?.selectedCompany;
@@ -35,7 +38,7 @@ export function useMixBatchListExport(mixBatches: MixBatchListProps["mixBatches"
         credentials: "same-origin",
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Could not load historical supplier costs. Please try again.");
+      if (!response.ok) throw new Error(t("factory-raw.couldNotLoadHistorical"));
       const supplierSources = (await response.json()) as import("./mixBatchCostExport").MixBatchCostSourceRow[];
       const { exportMixBatchCostAnalysis } = await import("./mixBatchCostExport");
       await exportMixBatchCostAnalysis(
@@ -44,13 +47,13 @@ export function useMixBatchListExport(mixBatches: MixBatchListProps["mixBatches"
         supplierSources
       );
       toast({
-        title: "Excel exported",
-        description: "Supplier-by-day costs, daily totals, monthly averages and source details downloaded.",
+        title: t("factory-raw.excelExported"),
+        description: t("factory-raw.supplierByDayCosts"),
       });
     } catch (error) {
       toast({
-        title: "Excel export failed",
-        description: error instanceof Error ? error.message : "Could not generate the Excel workbook.",
+        title: t("factory-raw.excelExportFailed"),
+        description: error instanceof Error ? error.message : t("factory-raw.couldNotGenerateThe"),
         variant: "destructive",
       });
     } finally {

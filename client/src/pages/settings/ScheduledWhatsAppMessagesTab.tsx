@@ -1,3 +1,4 @@
+import { weekdayName } from "@/lib/format/dates";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +29,7 @@ function DayTimeRow({
   ReturnType<typeof useScheduledWhatsAppMessagesTabState>,
   "setForm"
 >) {
+  const { t } = useModuleTranslation(settingsCatalog);
   const on = !!times[dayKey];
   const setTimes = (change: (times: Form["weeklyTimes"]) => void) =>
     setForm((prev) => {
@@ -39,7 +41,7 @@ function DayTimeRow({
     <div className="flex items-center gap-3 rounded-lg border p-3">
       <Switch
         checked={on}
-        aria-label={"Send on " + day}
+        aria-label={t("settings.sendOnDay", { day })}
         onCheckedChange={(checked) =>
           setTimes((next) => {
             if (checked) next[dayKey] = "09:00";
@@ -60,6 +62,24 @@ function DayTimeRow({
           if (value) setTimes((next) => (next[dayKey] = value));
         }}
       />
+    </div>
+  );
+}
+
+/** Title with the button for a new message. */
+function ScheduledMessagesHeading({ beginNew }: { beginNew: () => void }) {
+  const { t } = useModuleTranslation(settingsCatalog);
+  return (
+    <div className="flex flex-wrap gap-3 items-start justify-between">
+      <div>
+        <SectionHeading>
+          <MessageSquare className="h-6 w-6" /> {t("settings.scheduledWhatsapp")}
+        </SectionHeading>
+        <p className="text-sm text-muted-foreground mt-2">{t("settings.createCustomText")}</p>
+      </div>
+      <Button onClick={beginNew} data-testid="button-add-scheduled-whatsapp-message">
+        <Plus className="w-4 h-4 me-2" /> {t("settings.newMessage")}
+      </Button>
     </div>
   );
 }
@@ -93,7 +113,7 @@ export function ScheduledWhatsAppMessagesTab() {
     <CardContent className="space-y-3">
       {loading && <LoadingState title={t("settings.loadingSchedules")} />}
       {!loading && schedulesError && !schedules.length && (
-        <ErrorState onAction={() => void refetchSchedules()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetchSchedules()} actionLabel={t("settings.tryAgain")} />
       )}
       {!loading && !schedulesError && !schedules.length && <EmptyState title={t("settings.noScheduledMessages")} />}
       {schedules.map((item) => (
@@ -115,14 +135,14 @@ export function ScheduledWhatsAppMessagesTab() {
                 disabled={remove.isPending}
                 onClick={voidAsync(async () => {
                   const confirmed = await confirmAction({
-                    title: "Delete this scheduled message?",
-                    description: "The message and its history will be deleted.",
-                    confirmText: "Delete",
+                    title: t("settings.deleteThisScheduledMessage"),
+                    description: t("settings.theMessageAndIts"),
+                    confirmText: t("settings.delete"),
                     tone: "destructive",
                   });
                   if (confirmed) remove.mutate(item.id);
                 })}
-                aria-label={"Delete " + item.title}
+                aria-label={t("settings.deleteTitle", { title: item.title })}
               >
                 <Trash2 className="w-4 h-4" />
               </Button>
@@ -134,7 +154,9 @@ export function ScheduledWhatsAppMessagesTab() {
           </p>
           <p className="text-xs text-muted-foreground">
             {t("settings.groups")}{" "}
-            {item.recipientIds.map((id) => recipients.find((r) => r.id === id)?.name || "Removed group").join(", ")}
+            {item.recipientIds
+              .map((id) => recipients.find((r) => r.id === id)?.name || t("settings.removedGroup"))
+              .join(", ")}
           </p>
           {(item.startDate || item.endDate) && (
             <p className="text-xs text-muted-foreground">
@@ -150,17 +172,7 @@ export function ScheduledWhatsAppMessagesTab() {
   );
   return (
     <div className="space-y-6 max-w-5xl" data-testid="scheduled-whatsapp-messages-settings">
-      <div className="flex flex-wrap gap-3 items-start justify-between">
-        <div>
-          <SectionHeading>
-            <MessageSquare className="h-6 w-6" /> {t("settings.scheduledWhatsapp")}
-          </SectionHeading>
-          <p className="text-sm text-muted-foreground mt-2">{t("settings.createCustomText")}</p>
-        </div>
-        <Button onClick={beginNew} data-testid="button-add-scheduled-whatsapp-message">
-          <Plus className="w-4 h-4 me-2" /> {t("settings.newMessage")}
-        </Button>
-      </div>
+      <ScheduledMessagesHeading beginNew={beginNew} />
 
       {whatsappSettings && (!whatsappSettings.enabled || !whatsappSettings.hasCredentials) && (
         <Card>
@@ -212,8 +224,14 @@ export function ScheduledWhatsAppMessagesTab() {
               </h3>
               <p className="text-sm text-muted-foreground">{t("settings.switchDayOffSkip")}</p>
               <div className="grid gap-2 sm:grid-cols-2">
-                {days.map((day, index) => (
-                  <DayTimeRow key={day} day={day} dayKey={String(index)} times={form.weeklyTimes} setForm={setForm} />
+                {days.map((day) => (
+                  <DayTimeRow
+                    key={day}
+                    day={weekdayName(day)}
+                    dayKey={String(day)}
+                    times={form.weeklyTimes}
+                    setForm={setForm}
+                  />
                 ))}
               </div>
             </div>

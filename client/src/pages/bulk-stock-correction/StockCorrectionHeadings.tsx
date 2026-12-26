@@ -5,14 +5,21 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { bulkStockCorrectionCatalog } from "@/i18n/catalog/bulk-stock-correction";
 
 export function StockCorrectionHeadings() {
+  const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
   return (
     <TableHeader>
       <TableRow>
-        {["Date", "Location", "Item", "Produced", "Qty to remove", "Remaining", "Original voucher / status"].map(
-          (label) => (
-            <TableHead key={label}>{label}</TableHead>
-          )
-        )}
+        {[
+          t("bulk-stock-correction.date"),
+          t("bulk-stock-correction.location"),
+          t("bulk-stock-correction.item"),
+          t("bulk-stock-correction.produced"),
+          t("bulk-stock-correction.qtyToRemove"),
+          t("bulk-stock-correction.remaining"),
+          t("bulk-stock-correction.originalVoucherStatus"),
+        ].map((label) => (
+          <TableHead key={label}>{label}</TableHead>
+        ))}
       </TableRow>
     </TableHeader>
   );

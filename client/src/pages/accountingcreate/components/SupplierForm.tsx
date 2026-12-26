@@ -13,9 +13,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
+import { accountingcreateText, accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
 
-const SUPPLIER_FORM_DESCRIPTION = "Add a supplier to your accounts, ready for purchases and payments.";
+const supplierFormDescription = () => accountingcreateText("accountingcreate.addASupplierToYour");
 
 export // Supplier Form Component
 function SupplierForm({
@@ -31,7 +31,7 @@ function SupplierForm({
 }) {
   const { t } = useModuleTranslation(accountingcreateCatalog);
   return (
-    <CreateFormShell icon={Truck} title={t("accountingcreate.newSupplier")} description={SUPPLIER_FORM_DESCRIPTION}>
+    <CreateFormShell icon={Truck} title={t("accountingcreate.newSupplier")} description={supplierFormDescription()}>
       <Form {...form}>
         <form
           noValidate
@@ -40,7 +40,7 @@ function SupplierForm({
         >
           <LegalNameSection form={form} />
 
-          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create supplier" />
+          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel={t("accountingcreate.createSupplier")} />
         </form>
       </Form>
     </CreateFormShell>

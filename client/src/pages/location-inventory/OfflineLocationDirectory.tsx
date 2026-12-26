@@ -38,14 +38,7 @@ export function OfflineLocationDirectory({
     .sort((a, b) => b.cachedAt - a.cachedAt)[0];
   return (
     <section className="flex flex-col gap-4 sm:p-4 md:p-6" aria-labelledby="offline-location-directory-heading">
-      <div>
-        <h2 className="text-xl font-semibold" id="offline-location-directory-heading">
-          {t("location-inventory.inventoryByLocation")}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {t("location-inventory.savedLocationDirectoryAndCompleteStock")}
-        </p>
-      </div>
+      <InventoryByLocationSection />
       {!saved ? (
         <p role="status">{t("location-inventory.theInventoryByLocationDirectoryWasn")}</p>
       ) : (
@@ -56,7 +49,11 @@ export function OfflineLocationDirectory({
           {saved.locations.length === 0 ? (
             <p>{t("location-inventory.noLocationsInThisSavedDirectory")}</p>
           ) : (
-            <ErpListTable companyId={companyId} pageKey="inventory-locations" scrollLabel="Saved inventory locations">
+            <ErpListTable
+              companyId={companyId}
+              pageKey="inventory-locations"
+              scrollLabel={t("location-inventory.savedInventoryLocations")}
+            >
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("location-inventory.code")}</TableHead>
@@ -86,6 +83,18 @@ export function OfflineLocationDirectory({
   );
 }
 
+function InventoryByLocationSection() {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <div>
+      <h2 className="text-xl font-semibold" id="offline-location-directory-heading">
+        {t("location-inventory.inventoryByLocation")}
+      </h2>
+      <p className="text-sm text-muted-foreground">{t("location-inventory.savedLocationDirectoryAndCompleteStock")}</p>
+    </div>
+  );
+}
+
 function SavedInventoryRows({
   inventory,
   companyId,
@@ -111,7 +120,11 @@ function SavedInventoryRows({
           {inventory.rows.length === 0 ? (
             <p>{t("location-inventory.noStockRowsInThisSaved")}</p>
           ) : (
-            <ErpListTable companyId={companyId} pageKey="inventory-stock-rows" scrollLabel="Saved inventory stock rows">
+            <ErpListTable
+              companyId={companyId}
+              pageKey="inventory-stock-rows"
+              scrollLabel={t("location-inventory.savedInventoryStockRows")}
+            >
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("location-inventory.offlineLocationDirectory.location")}</TableHead>

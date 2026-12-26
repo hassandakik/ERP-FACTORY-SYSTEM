@@ -17,6 +17,8 @@ import {
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
+import { type RetailStockCountSession } from "@/pages/pos/retailTypes";
+
 export { RetailStockCountSection3 } from "./StockCountSessionForm";
 
 export function RetailStockCountSection({
@@ -94,50 +96,35 @@ export function RetailStockCountCardSection({
             <RetailStockCountHistoryFilter key={field} state={state} scope="report" field={field} />
           ))}
         </div>
-        {report && (
-          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-            <div className="rounded-sm border p-2">
-              <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.sessions")}</div>
-              <strong>{report.summary.sessionCount}</strong>
-            </div>
-            <div className="rounded-sm border p-2">
-              <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.finalized")}</div>
-              <strong>{report.summary.finalizedCount}</strong>
-            </div>
-            <div className="rounded-sm border p-2">
-              <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.netVarianceUnits")}</div>
-              <strong>{report.summary.varianceQuantityTotal}</strong>
-            </div>
-            <div className="rounded-sm border p-2">
-              <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.varianceValue")}</div>
-              <strong>{report.summary.varianceValueTotal}</strong>
-            </div>
-          </div>
-        )}
+        {report && <CountTotals report={report} />}
         <DataTable
           columns={[
-            { id: "session", header: "Session", className: "font-medium", cell: (entry) => entry.code },
+            { id: "session", header: t("retail.session"), className: "font-medium", cell: (entry) => entry.code },
             {
               id: "status",
-              header: "Status",
+              header: t("retail.status"),
               cell: (entry) => (
                 <span className={cn("rounded-full px-2 py-0.5 text-xs", statusClass(entry.status))}>
                   {STATUS_LABELS[entry.status] ?? entry.status}
                 </span>
               ),
             },
-            { id: "location", header: "Location", cell: (entry) => entry.locationName ?? `#${entry.locationId}` },
-            { id: "lines", header: "Lines", align: "end", cell: (entry) => entry.lineCount },
-            { id: "counted", header: "Counted", align: "end", cell: (entry) => entry.countedLineCount },
+            {
+              id: "location",
+              header: t("retail.location"),
+              cell: (entry) => entry.locationName ?? `#${entry.locationId}`,
+            },
+            { id: "lines", header: t("retail.lines"), align: "end", cell: (entry) => entry.lineCount },
+            { id: "counted", header: t("retail.counted"), align: "end", cell: (entry) => entry.countedLineCount },
             {
               id: "variance",
-              header: "Variance",
+              header: t("retail.variance"),
               align: "end",
               cell: (entry) => `${entry.varianceQuantityTotal} · ${entry.varianceValueTotal}`,
             },
             {
               id: "finalized",
-              header: "Finalized",
+              header: t("retail.finalized"),
               className: "text-xs text-muted-foreground",
               cell: (entry) => (entry.finalizedAt ? new Date(entry.finalizedAt).toLocaleString() : "—"),
             },
@@ -154,11 +141,47 @@ export function RetailStockCountCardSection({
             total={state.reportQuery.data.total}
             pageSize={state.reportQuery.data.pageSize}
             onPageChange={state.setReportPage}
-            noun="sessions"
+            noun={t("retail.sessions")}
           />
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function CountTotals({
+  report,
+}: {
+  report: {
+    summary: {
+      sessionCount: number;
+      finalizedCount: number;
+      varianceQuantityTotal: number;
+      varianceValueTotal: number;
+    };
+    sessions: RetailStockCountSession[];
+  };
+}) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+      <div className="rounded-sm border p-2">
+        <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.sessions")}</div>
+        <strong>{report.summary.sessionCount}</strong>
+      </div>
+      <div className="rounded-sm border p-2">
+        <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.finalized")}</div>
+        <strong>{report.summary.finalizedCount}</strong>
+      </div>
+      <div className="rounded-sm border p-2">
+        <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.netVarianceUnits")}</div>
+        <strong>{report.summary.varianceQuantityTotal}</strong>
+      </div>
+      <div className="rounded-sm border p-2">
+        <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.varianceValue")}</div>
+        <strong>{report.summary.varianceValueTotal}</strong>
+      </div>
+    </div>
   );
 }
 
@@ -228,7 +251,7 @@ export function RetailStockCountCardSection2({
             total={sessionsQuery.data.total}
             pageSize={sessionsQuery.data.pageSize}
             onPageChange={state.setSessionPage}
-            noun="sessions"
+            noun={t("retail.sessions")}
           />
         )}
       </CardContent>

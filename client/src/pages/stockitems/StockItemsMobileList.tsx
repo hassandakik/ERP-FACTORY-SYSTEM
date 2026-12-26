@@ -10,6 +10,8 @@ import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import type { StockItemLookups, StockItemsListProps } from "./stockItemsFeatureTypes";
 import type { StockItem } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 export function StockItemsMobileList({
   page,
@@ -21,6 +23,7 @@ export function StockItemsMobileList({
   formatAmount,
   hideStockRates,
 }: StockItemsListProps & { formatAmount: (value: string) => string; hideStockRates: boolean }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { displayItems, totalItems, totalPages, aliasMap } = page;
   const { currentPage, setCurrentPage, debouncedSearch } = filters;
   const { openDetails: handleStockItemClick, openEdit: handleEditClick } = rowActions;
@@ -29,18 +32,10 @@ export function StockItemsMobileList({
   const { gradeName: getGradeName, categoryName: getCategoryName } = lookups;
   return (
     <div className="stock-items-mobile-list md:hidden phone-land:block space-y-2">
-      <div className="flex items-center gap-2 pb-2 border-b">
-        <Checkbox
-          checked={allPageSelected}
-          onCheckedChange={(checked) => handleSelectAll(checked === true)}
-          aria-label="Select all"
-          data-testid="checkbox-select-all-mobile"
-        />
-        <span className="text-sm text-muted-foreground">Select All</span>
-      </div>
+      <SelectAllItems allPageSelected={allPageSelected} handleSelectAll={handleSelectAll} />
       {displayItems.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
-          {debouncedSearch ? "No items match your search" : "No stock items found"}
+          {debouncedSearch ? t("stock-items.noItemsMatchYour") : t("stock-items.noStockItemsFound")}
         </div>
       ) : (
         displayItems.map((item) => (
@@ -83,12 +78,12 @@ export function StockItemsMobileList({
                 onClick={(event) => handleEditClick(item.id, event)}
                 disabled={!recordChanges.allowed}
                 title={recordChangeReason}
-                aria-label={recordChanges.reason ?? "Edit stock item"}
+                aria-label={recordChanges.reason ?? t("stock-items.editStockItem2")}
                 data-testid={`button-edit-mobile-${item.id}`}
                 className="gap-1 shrink-0"
               >
                 <Edit className="h-3.5 w-3.5" />
-                Edit
+                {t("stock-items.edit")}
               </Button>
             </div>
           </div>
@@ -100,9 +95,30 @@ export function StockItemsMobileList({
         total={totalItems}
         pageSize={PAGE_SIZE}
         onPageChange={setCurrentPage}
-        noun="items"
+        noun={t("stock-items.items")}
         data-testid="stock-items-pagination-mobile"
       />
+    </div>
+  );
+}
+
+function SelectAllItems({
+  allPageSelected,
+  handleSelectAll,
+}: {
+  allPageSelected: boolean;
+  handleSelectAll: (checked: boolean) => void;
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <div className="flex items-center gap-2 pb-2 border-b">
+      <Checkbox
+        checked={allPageSelected}
+        onCheckedChange={(checked) => handleSelectAll(checked === true)}
+        aria-label={t("stock-items.selectAll")}
+        data-testid="checkbox-select-all-mobile"
+      />
+      <span className="text-sm text-muted-foreground">{t("stock-items.selectAll2")}</span>
     </div>
   );
 }
@@ -118,6 +134,7 @@ function StockItemMobileBadges({
   getGradeName: StockItemLookups["gradeName"];
   getCategoryName: StockItemLookups["categoryName"];
 }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   return (
     <div className="flex flex-wrap gap-1.5 mt-2">
       <Badge
@@ -125,7 +142,7 @@ function StockItemMobileBadges({
         className="text-xs"
         data-testid={`status-mobile-${item.id}`}
       >
-        {item.active ? "Active" : "Inactive"}
+        {item.active ? t("stock-items.active") : t("stock-items.inactive2")}
       </Badge>
       {getGradeName(item.gradeId) && (
         <Badge variant="outline" className="text-xs font-normal" data-testid={`grade-mobile-${item.id}`}>

@@ -1,6 +1,7 @@
 /** Worksheet styling and internal-link helpers for the Monthly Production drill-down sheets. */
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { ExcelJS } from "@/lib/excelHelper";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export const numberFormat = "#,##0";
 export const weightFormat = excelNumberFormat("weight");
@@ -16,7 +17,8 @@ const tabLink = (sheet: string, row: number) => "#'" + sheet + "'!A" + row;
 
 /** Numeric internal hyperlink: cached number ensures the report is readable without recalculation. */
 export function numericSheetLink(sheet: string, row: number, quantity: number): ExcelJS.CellFormulaValue {
-  if (!Number.isSafeInteger(row) || row <= 0) throw new Error("Missing worksheet drill-down target");
+  if (!Number.isSafeInteger(row) || row <= 0)
+    throw new Error(factoryProductionText("factory-production.missingWorksheetDrillDown"));
   return {
     formula: 'HYPERLINK("' + tabLink(sheet, row) + '",' + quantity + ")",
     result: quantity,
@@ -66,7 +68,14 @@ export function initializeSheet(sheet: ExcelJS.Worksheet, title: string, heading
 }
 
 export function section(sheet: ExcelJS.Worksheet, label: string, matrixRow: number): number {
-  const row = sheet.addRow([label, "", "", "", "", textSheetLink("Monthly Production", matrixRow, "Back to matrix")]);
+  const row = sheet.addRow([
+    label,
+    "",
+    "",
+    "",
+    "",
+    textSheetLink("Monthly Production", matrixRow, factoryProductionText("factory-production.backToMatrix")),
+  ]);
   sheet.mergeCells("A" + row.number + ":E" + row.number);
   row.height = 26;
   row.eachCell({ includeEmpty: true }, (cell) => {

@@ -11,6 +11,8 @@ import { getThisMonthRange } from "./payrollSchemas";
 import type { BaleBonusRow, SalesPreview } from "./payrollTypes";
 import { decodeLocationOption, encodeLocationOption, errorMessage } from "./payrollUtils";
 import type { PayrollDirectory } from "./usePayrollData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
 /** Bonuses saved from the single-employee dialog, waiting to be deposited together. */
 export interface PendingBonuses {
@@ -46,6 +48,7 @@ function savedSalesLocation(employee: Employee): string {
 
 /** The sales % tab: location, period, loaded sales summary and the percentage. */
 function useBonusSalesTab(env: PayrollActionEnv) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const [bonusSalesPeriod, setBonusSalesPeriod] = useState<BonusPeriod>("thisMonth");
   const [bonusSalesLocationId, setBonusSalesLocationId] = useState("");
   const [bonusSalesStart, setBonusSalesStart] = useState("");
@@ -73,7 +76,7 @@ function useBonusSalesTab(env: PayrollActionEnv) {
       const { locationId, sourceCompanyId } = decodeLocationOption(bonusSalesLocationId);
       setBonusSalesPreview(await fetchSalesSummary(locationId, range, sourceCompanyId));
     } catch (error: unknown) {
-      env.showError("Load failed")(error);
+      env.showError(t("payroll.loadFailed"))(error);
     } finally {
       setBonusSalesLoading(false);
     }
@@ -102,6 +105,7 @@ function useBonusSalesTab(env: PayrollActionEnv) {
 
 /** The bales/units tab: rows of location × quantity × rate, quantities loaded per row. */
 function useBonusBalesTab(env: PayrollActionEnv) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const [balesRows, setBalesRows] = useState<BaleBonusRow[]>([emptyBalesRow("")]);
   const [balesPeriod, setBalesPeriod] = useState<BonusPeriod>("thisMonth");
   const [balesStart, setBalesStart] = useState("");
@@ -127,7 +131,7 @@ function useBonusBalesTab(env: PayrollActionEnv) {
       setRowLoading(idx, false, data.totalQuantity);
     } catch (error: unknown) {
       setRowLoading(idx, false);
-      env.toast({ title: "Error fetching qty", description: errorMessage(error), variant: "destructive" });
+      env.toast({ title: t("payroll.errorFetchingQty"), description: errorMessage(error), variant: "destructive" });
     }
   };
 
@@ -185,6 +189,15 @@ export interface EmployeeBonusController {
   dialogProps: BonusDialogProps;
 }
 
+/** The bonus kept for the bulk list. */
+const savedToBulkMessage = (amount: number, selectedEmployee: Employee) => ({
+  title: payrollText("payroll.savedToBulk"),
+  description: payrollText("payroll.bonusOfSavedFor", {
+    amount: String(amount.toFixed(2)),
+    firstName: String(selectedEmployee.firstName),
+  }),
+});
+
 /**
  * The single-employee bonus calculator: a sales % bonus or a bales/units bonus,
  * either deposited now or saved to the pending bulk bonus.
@@ -194,6 +207,7 @@ export function useEmployeeBonusDialog(
   directory: Pick<PayrollDirectory, "locations" | "allCompanyLocations">,
   pending: Pick<PendingBonuses, "savePendingBonus">
 ): EmployeeBonusController {
+  const { t } = useModuleTranslation(payrollCatalog);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [open, setOpen] = useState(false);
   const [bonusTab, setBonusTab] = useState<BonusTab>("sales");
@@ -225,10 +239,7 @@ export function useEmployeeBonusDialog(
       employeeName: `${selectedEmployee.firstName} ${selectedEmployee.lastName}`,
     });
     setOpen(false);
-    env.toast({
-      title: "Saved to bulk",
-      description: `Bonus of ${amount.toFixed(2)} saved for ${selectedEmployee.firstName}`,
-    });
+    env.toast(savedToBulkMessage(amount, selectedEmployee));
   };
 
   const bonusMutation = useMutation({
@@ -242,13 +253,13 @@ export function useEmployeeBonusDialog(
       });
     },
     onSuccess: () => {
-      env.toast({ title: "Saved", description: "Bonus recorded successfully" });
+      env.toast({ title: t("payroll.saved"), description: t("payroll.bonusRecordedSuccessfully") });
       void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
       if (selectedEmployee)
         void queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee.id] });
       setOpen(false);
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(t("payroll.saveFailed")),
   });
 
   const submitSmartBonus = () => {

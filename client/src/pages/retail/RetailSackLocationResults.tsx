@@ -5,13 +5,24 @@ import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog, RetailMessage } from "@/i18n/catalog/retail";
+import { retailCatalog, RetailMessage, retailText } from "@/i18n/catalog/retail";
+import { type Dispatch, type SetStateAction } from "react";
 const statusLabel = {
-  receiving: "Receiving — not offloaded",
-  available: "Available — offloaded",
-  in_transit: "In transit",
-  sold: "Sold",
-  discarded: "Discarded",
+  get receiving() {
+    return retailText("retail.receivingNotOffloaded");
+  },
+  get available() {
+    return retailText("retail.availableOffloaded");
+  },
+  get in_transit() {
+    return retailText("retail.inTransit");
+  },
+  get sold() {
+    return retailText("retail.sold");
+  },
+  get discarded() {
+    return retailText("retail.discarded");
+  },
 };
 const pieces = (n: number) => n.toLocaleString();
 const usd = (s: string) => "USD " + s;
@@ -51,14 +62,14 @@ function inventoryColumns(view: LocationInventoryView): DataTableColumnInput<Row
   return [
     canOffload && {
       id: "select",
-      header: "Select",
+      header: retailText("retail.select"),
       phone: "actions",
       cell: (r) =>
         r.status === "receiving" &&
         r.remainingQuantity > 0 && (
           <input
             type="checkbox"
-            aria-label={"Select sack " + r.sackReference}
+            aria-label={retailText("retail.selectSackSackreference", { sackReference: r.sackReference })}
             checked={selectedSacks.includes(r.sackId)}
             disabled={!selectedSacks.includes(r.sackId) && selectedSacks.length >= 50}
             onChange={() => toggleSack(r.sackId)}
@@ -67,7 +78,7 @@ function inventoryColumns(view: LocationInventoryView): DataTableColumnInput<Row
     },
     {
       id: "sack",
-      header: "Sack / origin",
+      header: retailText("retail.sackOrigin"),
       phone: "title",
       cell: (r) => (
         <>
@@ -87,20 +98,13 @@ function inventoryColumns(view: LocationInventoryView): DataTableColumnInput<Row
               params={{ supplierName: supplierName(r.supplierId), locationName: locationName(r.originalLocationId) }}
             />
           </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-auto p-0 underline underline-offset-2"
-            onClick={() => setOffloadIds([r.sackId])}
-          >
-            {canOffload && r.status === "receiving" ? "Offload sack" : "Movement history"}
-          </Button>
+          <SackActionButton setOffloadIds={setOffloadIds} r={r} canOffload={canOffload} />
         </>
       ),
     },
     {
       id: "item",
-      header: "Item / barcode",
+      header: retailText("retail.itemBarcode"),
       phone: "wide",
       cell: (r) => (
         <>
@@ -115,10 +119,10 @@ function inventoryColumns(view: LocationInventoryView): DataTableColumnInput<Row
         </>
       ),
     },
-    { id: "location", header: "Current or last location", cell: (r) => locationName(r.locationId) },
+    { id: "location", header: retailText("retail.currentOrLastLocation"), cell: (r) => locationName(r.locationId) },
     {
       id: "status",
-      header: "Status",
+      header: retailText("retail.status"),
       cell: (r) => (
         <Badge
           variant={r.status === "available" ? "success" : r.status === "receiving" ? "warning" : "muted"}
@@ -128,11 +132,41 @@ function inventoryColumns(view: LocationInventoryView): DataTableColumnInput<Row
         </Badge>
       ),
     },
-    { id: "pieces", header: "Pieces", numeric: true, cell: (r) => pieces(r.quantity) },
-    { id: "remaining", header: "Remaining", numeric: true, cell: (r) => pieces(r.remainingQuantity) },
-    { id: "unitCost", header: "Unit cost", numeric: true, value: (r) => r.averageCost },
-    { id: "remainingCost", header: "Remaining cost", numeric: true, value: (r) => r.remainingValue },
+    { id: "pieces", header: retailText("retail.pieces"), numeric: true, cell: (r) => pieces(r.quantity) },
+    {
+      id: "remaining",
+      header: retailText("retail.remaining"),
+      numeric: true,
+      cell: (r) => pieces(r.remainingQuantity),
+    },
+    { id: "unitCost", header: retailText("retail.unitCost"), numeric: true, value: (r) => r.averageCost },
+    { id: "remainingCost", header: retailText("retail.remainingCost"), numeric: true, value: (r) => r.remainingValue },
   ];
+}
+
+function SackActionButton({
+  setOffloadIds,
+  r,
+  canOffload,
+}: {
+  setOffloadIds: Dispatch<SetStateAction<number[]>>;
+  r: Row;
+  canOffload: boolean;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-auto p-0 underline underline-offset-2"
+      onClick={() => setOffloadIds([r.sackId])}
+    >
+      {canOffload && r.status === "receiving" ? (
+        <RetailMessage k="retail.offloadSack" />
+      ) : (
+        <RetailMessage k="retail.movementHistory" />
+      )}
+    </Button>
+  );
 }
 
 function offloadSelection(view: LocationInventoryView) {
@@ -208,11 +242,11 @@ function inventoryBalances(summary: Result["summary"]) {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
       {[
-        ["Remaining pieces", pieces(summary.remainingQuantity)],
-        ["Remaining cost", usd(summary.remainingValue)],
-        ["Receiving pieces", pieces(summary.receivingQuantity)],
-        ["Available pieces", pieces(summary.availableQuantity)],
-        ["In transit", pieces(summary.inTransitQuantity ?? 0)],
+        [retailText("retail.remainingPieces"), pieces(summary.remainingQuantity)],
+        [retailText("retail.remainingCost"), usd(summary.remainingValue)],
+        [retailText("retail.receivingPieces"), pieces(summary.receivingQuantity)],
+        [retailText("retail.availablePieces"), pieces(summary.availableQuantity)],
+        [retailText("retail.inTransit"), pieces(summary.inTransitQuantity ?? 0)],
       ].map(([label, value]) => (
         <RetailReportMetric key={label} label={label} value={value} />
       ))}
@@ -227,7 +261,7 @@ export function InventoryResults({ view }: { view: LocationInventoryView }) {
   return inventory.isError ? (
     <ErrorState
       description={inventory.error.message}
-      actionLabel="Try again"
+      actionLabel={t("retail.tryAgain")}
       onAction={() => void inventory.refetch()}
     />
   ) : inventory.isLoading ? (
@@ -248,7 +282,7 @@ export function InventoryResults({ view }: { view: LocationInventoryView }) {
           columns={inventoryColumns(view)}
           rows={data.rows}
           rowKey={(r) => r.key}
-          emptyMessage="No matching tracked sack stock. Try All statuses / history for exhausted sacks."
+          emptyMessage={t("retail.noMatchingTrackedSack")}
         />
         {inventoryPagination(view, data)}
       </>

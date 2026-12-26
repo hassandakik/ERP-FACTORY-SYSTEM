@@ -1,8 +1,8 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { SearchField } from "@/components/ui/search-field";
-import { useEffect, useState } from "react";
+import { type SetStateAction, type Dispatch, useEffect, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,9 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BaleProductArabicEditBridge } from "@/components/BaleProductArabicEditBridge";
 import { FACTORY_CATALOG_LANGUAGE_EVENT } from "@/components/FactoryCatalogLanguageSwitch";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { queryClient } from "@/lib/queryClient";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useAppMode } from "@/contexts/AppModeContext";
 import type { FactoryCatalogLanguage } from "@shared/factoryBilingualContract";
@@ -21,8 +19,11 @@ import { readFactoryCatalogLanguagePreference } from "@/lib/factoryCatalogPrefer
 import { BaleProductsContent } from "../baleproducts/BaleProducts";
 import type { TranslationFilter } from "./BaleProductsBilingualHelpers";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { productNamesCatalog } from "@/i18n/catalog/product-names";
 
 export default function BaleProductsBilingual({ embedded = false }: { embedded?: boolean }) {
+  const { t } = useModuleTranslation(productNamesCatalog);
   const [language, setLanguage] = useState<FactoryCatalogLanguage>(() =>
     readFactoryCatalogLanguagePreference(typeof window === "undefined" ? null : window.localStorage)
   );
@@ -35,7 +36,6 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
   const appMode = useAppMode();
   const { selectedCompany } = useCompany();
   const modeApiRequest = getApiRequest(appMode);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   const isAdmin = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
@@ -56,24 +56,24 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
     return () => window.clearTimeout(timeout);
   }, [catalogSearch]);
 
-  const createCategoryMutation = useMutation({
+  const createCategoryMutation = useSaveAction({
     mutationFn: async () => {
       const response = await modeApiRequest("POST", API.factory.categories.path, {
         name: categoryNameEn.trim(),
         nameAr: categoryNameAr.trim() || null,
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || "Failed to create category");
+      if (!response.ok) throw new Error(payload.message || t("product-names.failedToCreateCategory"));
       return payload;
     },
-    onSuccess: () => {
+    invalidate: [[API.factory.categories.path]],
+    success: language === "ar" ? "تم إنشاء الفئة" : t("product-names.categoryCreated"),
+    onSaved: () => {
       setCategoryNameEn("");
       setCategoryNameAr("");
       setCategoryDialogOpen(false);
-      void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
-      toast({ title: language === "ar" ? "تم إنشاء الفئة" : "Category created" });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("product-names.saveFailed"),
   });
 
   return (
@@ -96,10 +96,10 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All translations</SelectItem>
-                <SelectItem value="complete">Complete</SelectItem>
-                <SelectItem value="missing-product">Missing Arabic product name</SelectItem>
-                <SelectItem value="missing-category">Missing Arabic category</SelectItem>
+                <SelectItem value="all">{t("product-names.allTranslations")}</SelectItem>
+                <SelectItem value="complete">{t("product-names.complete")}</SelectItem>
+                <SelectItem value="missing-product">{t("product-names.missingArabicProductName")}</SelectItem>
+                <SelectItem value="missing-category">{t("product-names.missingArabicCategory")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -111,28 +111,15 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
                 language === "ar"
                   ? "بحث بالعربي أو الإنجليزي أو الرمز..."
                   : language === "fr"
-                    ? "Rechercher en français, anglais, arabe ou par code..."
-                    : "Search English, Arabic, or article code..."
+                    ? t("product-names.rechercherEnFranAis")
+                    : t("product-names.searchEnglishArabicOr")
               }
               wrapperClassName="min-w-[220px] flex-1 sm:w-80 sm:flex-none"
               className="h-10 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
               dir="auto"
             />
             {isAdmin && recordChanges.canCreate("POST", API.factory.categories.path) && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-10 rounded-xl border-border bg-white/90 shadow-sm dark:border-blue-300/20 dark:bg-card"
-                onClick={() => setCategoryDialogOpen(true)}
-              >
-                <Plus className="h-3.5 w-3.5 me-1.5" />
-                {language === "ar"
-                  ? "فئة ثنائية اللغة"
-                  : language === "fr"
-                    ? "Catégorie multilingue"
-                    : "Bilingual category"}
-              </Button>
+              <BilingualCategoryButton setCategoryDialogOpen={setCategoryDialogOpen} language={language} />
             )}
           </div>
         </div>
@@ -148,12 +135,12 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
       <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
         <DialogContent className="max-w-lg" dir="ltr">
           <DialogHeader>
-            <DialogTitle>Create bilingual category</DialogTitle>
-            <DialogDescription>English and Arabic are stored on one category record.</DialogDescription>
+            <DialogTitle>{t("product-names.createBilingualCategory")}</DialogTitle>
+            <DialogDescription>{t("product-names.englishAndArabicAre")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="category-name-en">Category name — English *</Label>
+              <Label htmlFor="category-name-en">{t("product-names.categoryNameEnglish")}</Label>
               <Input
                 id="category-name-en"
                 value={categoryNameEn}
@@ -171,19 +158,45 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
             </div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setCategoryDialogOpen(false)}>
-                Cancel
+                {t("product-names.cancel")}
               </Button>
               <Button
                 type="button"
                 disabled={!categoryNameEn.trim() || createCategoryMutation.isPending}
                 onClick={() => createCategoryMutation.mutate()}
               >
-                {createCategoryMutation.isPending ? "Creating..." : "Create category"}
+                {createCategoryMutation.isPending ? t("product-names.creating") : t("product-names.createCategory")}
               </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function BilingualCategoryButton({
+  setCategoryDialogOpen,
+  language,
+}: {
+  setCategoryDialogOpen: Dispatch<SetStateAction<boolean>>;
+  language: string;
+}) {
+  const { t } = useModuleTranslation(productNamesCatalog);
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="h-10 rounded-xl border-border bg-white/90 shadow-sm dark:border-blue-300/20 dark:bg-card"
+      onClick={() => setCategoryDialogOpen(true)}
+    >
+      <Plus className="h-3.5 w-3.5 me-1.5" />
+      {language === "ar"
+        ? "فئة ثنائية اللغة"
+        : language === "fr"
+          ? t("product-names.catGorieMultilingue")
+          : t("product-names.bilingualCategory")}
+    </Button>
   );
 }

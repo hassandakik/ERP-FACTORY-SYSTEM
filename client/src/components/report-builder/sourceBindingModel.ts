@@ -2,6 +2,7 @@ import type { ReportAccountIdentity, ReportSourceId } from "@shared/reportBuilde
 import type { ManualInputSelection } from "@shared/reportBuilder/manualInputs";
 import type { TemplateBinding } from "@shared/reportBuilder/templateDefinition";
 import { checkedBinding, makeAccountBinding, type MappingCatalog } from "./mappingModel";
+import { reportBuilderText } from "@/i18n/catalog/report-builder";
 
 export const datedSources = new Set<ReportSourceId>([
   "account-balances",
@@ -37,7 +38,7 @@ export function manualEntry(key: string, kind: ManualEntry["kind"], unit: string
 function parseRecordIds(ids: string): number[] | undefined {
   if (!ids.trim()) return undefined;
   return ids.split(",").map((s) => {
-    if (!/^\s*\d+\s*$/.test(s)) throw Error("Enter comma-separated numeric IDs");
+    if (!/^\s*\d+\s*$/.test(s)) throw Error(reportBuilderText("report-builder.enterCommaSeparatedNumeric"));
     return Number(s);
   });
 }
@@ -86,8 +87,9 @@ function manualSourceBinding(input: SourceBindingInput): TemplateBinding {
 function recordSourceBinding(input: SourceBindingInput): TemplateBinding {
   const { key, source, companyIds, period } = input;
   const recordIds = parseRecordIds(input.ids);
-  if (!recordIds && source === "intercompany-links") throw Error("Explicit link IDs required");
-  if (!recordIds && !input.allRecords) throw Error("Select explicit record IDs or confirm the complete company cohort");
+  if (!recordIds && source === "intercompany-links")
+    throw Error(reportBuilderText("report-builder.explicitLinkIdsRequired"));
+  if (!recordIds && !input.allRecords) throw Error(reportBuilderText("report-builder.selectExplicitRecordIds"));
   return checkedBinding({ key, source, companyIds, period, recordIds, maxRows: Number(input.maxRows) }, input.catalog);
 }
 /** Builds one validated binding from the source mapping form; throws the form's user-facing errors. */

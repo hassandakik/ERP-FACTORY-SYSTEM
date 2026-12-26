@@ -190,7 +190,9 @@ export function OfflinePrepPanelContent() {
               <div key={`${scope.packId}:${scope.datasetId}`} className="text-xs flex justify-between gap-3">
                 <span className="truncate">{scope.label}</span>
                 <span className="text-muted-foreground text-end">
-                  {scope.completeness === "complete" ? `${scope.recordCount} records · complete` : "not authorized"}
+                  {scope.completeness === "complete"
+                    ? mt("offline-workspace.recordsComplete2", { recordCount: scope.recordCount })
+                    : mt("offline-workspace.notAuthorized")}
                   <span className="block font-mono text-xs break-all">{scope.url}</span>
                 </span>
               </div>
@@ -223,23 +225,28 @@ export function OfflinePrepPanelContent() {
               <p className="font-medium text-foreground mb-1">{t("offlineReads.writeLimitTitle")}</p>
               <p>{t("offlineReads.writeLimitDetail")}</p>
             </div>
-            <div>
-              <p className="font-medium text-foreground mb-1">
-                {mt("offline-workspace.offlinePrepPanelContent.featuresThatTrulyRequireInternet")}
-              </p>
-              <ul className="list-disc list-inside space-y-1">
-                <li>{mt("offline-workspace.offlinePrepPanelContent.excelPdfExportsFilesAreGenerated")}</li>
-                <li>
-                  {mt("offline-workspace.offlinePrepPanelContent.payrollProcessingComplexServerSideCalculations")}
-                </li>
-                <li>{mt("offline-workspace.offlinePrepPanelContent.chatNotificationsRealTimeOnly")}</li>
-                <li>{mt("offline-workspace.offlinePrepPanelContent.firstLoginAValidSessionMust")}</li>
-              </ul>
-            </div>
+            <FeaturesThatTrulyRequireInternetSection />
             <p>{t("offlineReads.exactCoverageDetail")}</p>
           </div>
         </CollapsibleContent>
       </Collapsible>
+    </div>
+  );
+}
+
+function FeaturesThatTrulyRequireInternetSection() {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
+  return (
+    <div>
+      <p className="font-medium text-foreground mb-1">
+        {mt("offline-workspace.offlinePrepPanelContent.featuresThatTrulyRequireInternet")}
+      </p>
+      <ul className="list-disc list-inside space-y-1">
+        <li>{mt("offline-workspace.offlinePrepPanelContent.excelPdfExportsFilesAreGenerated")}</li>
+        <li>{mt("offline-workspace.offlinePrepPanelContent.payrollProcessingComplexServerSideCalculations")}</li>
+        <li>{mt("offline-workspace.offlinePrepPanelContent.chatNotificationsRealTimeOnly")}</li>
+        <li>{mt("offline-workspace.offlinePrepPanelContent.firstLoginAValidSessionMust")}</li>
+      </ul>
     </div>
   );
 }

@@ -12,6 +12,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { SupplierStatementRows } from "./SupplierStatementRows";
 import type { SupplierStatementProps } from "./SupplierStatement";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 interface SupplierFxSettlementLogProps {
   fxTransfers: FxTransfer[];
@@ -49,6 +51,7 @@ function FxTransferRow({
   wrapAdminAction,
   deleteFxTransferMutation,
 }: FxTransferRowProps & { transfer: FxTransfer }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const displayRate = parseFloat(f.fxRateToUsd) > 0 ? 1 / parseFloat(f.fxRateToUsd) : 0;
   return (
     <TableRow data-testid={`row-fx-transfer-${f.id}`}>
@@ -64,11 +67,13 @@ function FxTransferRow({
       <TableCell className="text-end">
         {canChangeExistingRecords && (
           <Button
-            aria-label="Delete"
+            aria-label={t("factory-suppliers.delete")}
             variant="ghost"
             size="icon"
             className="text-destructive"
-            onClick={() => wrapAdminAction(() => deleteFxTransferMutation.mutate(f.id), "Delete FX Transfer")}
+            onClick={() =>
+              wrapAdminAction(() => deleteFxTransferMutation.mutate(f.id), t("factory-suppliers.deleteFxTransfer"))
+            }
             disabled={deleteFxTransferMutation.isPending}
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -86,6 +91,7 @@ function SupplierFxSettlementLog({
   toggleStmtSection,
   ...rowProps
 }: SupplierFxSettlementLogProps) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const { statementSupplierId } = rowProps;
   const columns = useMemo(() => fxTransferColumns(statementSupplierId), [statementSupplierId]);
   const rules = useToolbarColumnRules(
@@ -93,7 +99,7 @@ function SupplierFxSettlementLog({
     columns,
     filterScope,
     "factory-supplier-fx-log",
-    "FX Settlement Log"
+    t("factory-suppliers.fxSettlementLog")
   );
   if (fxTransfers.length === 0) return null;
   return (
@@ -104,7 +110,7 @@ function SupplierFxSettlementLog({
       >
         <span className="flex items-center gap-2 flex-1">
           <ArrowRightLeft className="h-4 w-4" />
-          <span className="text-sm font-semibold">FX Settlement Log</span>
+          <span className="text-sm font-semibold">{t("factory-suppliers.fxSettlementLog")}</span>
           <ChevronDown
             className={`h-4 w-4 text-muted-foreground transition-transform ${collapsed ? "" : "rotate-180"}`}
           />
@@ -117,12 +123,12 @@ function SupplierFxSettlementLog({
             <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow className="bg-muted/50">
-                  <TableHead className="w-32">Date</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead className="text-end">From</TableHead>
-                  <TableHead className="text-end">Cost (USD)</TableHead>
+                  <TableHead className="w-32">{t("factory-suppliers.date")}</TableHead>
+                  <TableHead>{t("factory-suppliers.type")}</TableHead>
+                  <TableHead className="text-end">{t("factory-suppliers.from")}</TableHead>
+                  <TableHead className="text-end">{t("factory-suppliers.costUsd")}</TableHead>
                   <TableHead className="w-12">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t("factory-suppliers.actions")}</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -211,13 +217,7 @@ export function SupplierStatementTransfers({
           className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 cursor-pointer hover-elevate"
           {...activationProps(() => toggleStmtSection("allActivity"))}
         >
-          <span className="flex items-center gap-2 flex-1">
-            <BookOpen className="h-4 w-4" />
-            <span className="text-sm font-semibold">Account Ledger</span>
-            <ChevronDown
-              className={`h-4 w-4 text-muted-foreground transition-transform ${collapsedStmtSections.has("allActivity") ? "" : "rotate-180"}`}
-            />
-          </span>
+          <AccountLedgerSection collapsedStmtSections={collapsedStmtSections} />
         </div>
         {!collapsedStmtSections.has("allActivity") && (
           <div className="p-4">
@@ -242,5 +242,22 @@ export function SupplierStatementTransfers({
         )}
       </div>
     </>
+  );
+}
+
+function AccountLedgerSection({
+  collapsedStmtSections,
+}: {
+  collapsedStmtSections: SupplierStatementProps["collapsedStmtSections"];
+}) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <span className="flex items-center gap-2 flex-1">
+      <BookOpen className="h-4 w-4" />
+      <span className="text-sm font-semibold">{t("factory-suppliers.accountLedger")}</span>
+      <ChevronDown
+        className={`h-4 w-4 text-muted-foreground transition-transform ${collapsedStmtSections.has("allActivity") ? "" : "rotate-180"}`}
+      />
+    </span>
   );
 }

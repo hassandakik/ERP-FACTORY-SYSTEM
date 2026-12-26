@@ -1,6 +1,7 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { StockItemSummary } from "./StockItemHistoryTypes";
 import type { Transaction } from "@/pages/stock-item-vouchers/StockItemVouchersTypes";
+import { stockItemsText } from "@/i18n/catalog/stock-items";
 
 type MonthRow = StockItemSummary["monthlyData"][number];
 
@@ -20,13 +21,27 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
 export const stockItemMonthColumns = defineLoadedTableColumns(
   ["month", "inwardQty", "inwardValue", "outwardQty", "outwardValue", "closingQty", "closingValue"] as const,
   {
-    month: "Month",
-    inwardQty: "Inwards Qty",
-    inwardValue: "Inwards Value",
-    outwardQty: "Outwards Qty",
-    outwardValue: "Outwards Value",
-    closingQty: "Closing Qty",
-    closingValue: "Closing Value",
+    get month() {
+      return stockItemsText("stock-items.month");
+    },
+    get inwardQty() {
+      return stockItemsText("stock-items.inwardsQty");
+    },
+    get inwardValue() {
+      return stockItemsText("stock-items.inwardsValue");
+    },
+    get outwardQty() {
+      return stockItemsText("stock-items.outwardsQty");
+    },
+    get outwardValue() {
+      return stockItemsText("stock-items.outwardsValue");
+    },
+    get closingQty() {
+      return stockItemsText("stock-items.closingQty");
+    },
+    get closingValue() {
+      return stockItemsText("stock-items.closingValue");
+    },
   },
   {
     month: "text",
@@ -76,18 +91,42 @@ export const stockItemVoucherColumns = defineLoadedTableColumns(
     "closingValue",
   ] as const,
   {
-    date: "Date",
-    particulars: "Particulars",
-    vchType: "Vch Type",
-    inwardQty: "Inwards Qty",
-    inwardRate: "Inwards Rate",
-    inwardValue: "Inwards Value",
-    outwardQty: "Outwards Qty",
-    outwardRate: "Outwards Rate",
-    outwardValue: "Outwards Value",
-    closingQty: "Closing Qty",
-    closingRate: "Closing Rate",
-    closingValue: "Closing Value",
+    get date() {
+      return stockItemsText("stock-items.date");
+    },
+    get particulars() {
+      return stockItemsText("stock-items.particulars");
+    },
+    get vchType() {
+      return stockItemsText("stock-items.vchType");
+    },
+    get inwardQty() {
+      return stockItemsText("stock-items.inwardsQty");
+    },
+    get inwardRate() {
+      return stockItemsText("stock-items.inwardsRate");
+    },
+    get inwardValue() {
+      return stockItemsText("stock-items.inwardsValue");
+    },
+    get outwardQty() {
+      return stockItemsText("stock-items.outwardsQty");
+    },
+    get outwardRate() {
+      return stockItemsText("stock-items.outwardsRate");
+    },
+    get outwardValue() {
+      return stockItemsText("stock-items.outwardsValue");
+    },
+    get closingQty() {
+      return stockItemsText("stock-items.closingQty");
+    },
+    get closingRate() {
+      return stockItemsText("stock-items.closingRate");
+    },
+    get closingValue() {
+      return stockItemsText("stock-items.closingValue");
+    },
   },
   {
     date: "date",

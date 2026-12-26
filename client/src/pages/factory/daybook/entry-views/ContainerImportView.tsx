@@ -17,6 +17,8 @@ import { resolveContainerImportTotals } from "./containerImportAmounts";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export function ContainerImportView({
   entry,
@@ -33,6 +35,7 @@ export function ContainerImportView({
   formatDisplayDate: DisplayDate;
   onNavigate: Navigate;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const projection = useUsdReportProjection();
   const c = containerDetail;
   const csym = c ? currencySymbol(c.currencyCode || "USD") : "$";
@@ -43,33 +46,42 @@ export function ContainerImportView({
 
   const rowClass = () =>
     !c ? (
-      <p className="text-sm text-muted-foreground">Loading container details…</p>
+      <p className="text-sm text-muted-foreground">{t("factory-books.loadingContainerDetails")}</p>
     ) : (
       <>
         <div className="flex items-start justify-between gap-2 flex-wrap">
           <div>
-            <p className="font-semibold text-base">{c.supplierName || "Unknown Supplier"}</p>
+            <p className="font-semibold text-base">{c.supplierName || t("factory-books.unknownSupplier")}</p>
             {balanceUsd !== null && (
               <p className="text-sm text-muted-foreground mt-0.5">
-                Balance:{" "}
-                <span className="font-mono font-medium text-foreground">
-                  {formatProjectedUsd(projection, balanceUsd, 0, 2)}
-                </span>
+                {tNode("factory-books.balance", {
+                  projection: (
+                    <span className="font-mono font-medium text-foreground">
+                      {formatProjectedUsd(projection, balanceUsd, 0, 2)}
+                    </span>
+                  ),
+                })}
               </p>
             )}
-            <p className="text-xs text-muted-foreground mt-0.5">Container: {c.containerNumber}</p>
-            {c.origin && <p className="text-xs text-muted-foreground">Origin: {c.origin}</p>}
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {tNode("factory-books.container", { containerNumber: c.containerNumber })}
+            </p>
+            {c.origin && (
+              <p className="text-xs text-muted-foreground">{tNode("factory-books.origin", { origin: c.origin })}</p>
+            )}
             {totalKg > 0 && apiNumber(c.actualReceivedKg || "0") < totalKg && (
               <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                <span className="text-xs text-muted-foreground">Total KG imported:</span>
-                <span className="font-mono text-sm font-semibold">{formatNumber(totalKg)} kg</span>
+                <span className="text-xs text-muted-foreground">{t("factory-books.totalKgImported")}</span>
+                <span className="font-mono text-sm font-semibold">
+                  {tNode("factory-books.kg3", { totalKg: formatNumber(totalKg) })}
+                </span>
                 {apiNumber(c.actualReceivedKg || "0") === 0 ? (
                   <Badge variant="warning" className="text-xs">
-                    Pending
+                    {t("factory-books.pending")}
                   </Badge>
                 ) : (
                   <span className="text-xs text-muted-foreground">
-                    ({formatNumber(apiNumber(c.actualReceivedKg))} kg received)
+                    {tNode("factory-books.kgReceived", { apiNumber: formatNumber(apiNumber(c.actualReceivedKg)) })}
                   </span>
                 )}
               </div>
@@ -84,19 +96,21 @@ export function ContainerImportView({
             }}
             data-testid="button-open-container"
           >
-            Open
+            {t("factory-books.open")}
           </Button>
         </div>
       </>
     );
-  const renderTd = (activeC: NonNullable<typeof c>) => <td className="px-3 py-2 text-end font-mono font-medium">
-    {currencySymbol(activeC.freightCurrencyCode || activeC.currencyCode || "USD")}
-    {formatNumber(freight)}
-  </td>;
+  const renderTd = (activeC: NonNullable<typeof c>) => (
+    <td className="px-3 py-2 text-end font-mono font-medium">
+      {currencySymbol(activeC.freightCurrencyCode || activeC.currencyCode || "USD")}
+      {formatNumber(freight)}
+    </td>
+  );
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Transaction Details</DialogTitle>
+        <DialogTitle>{t("factory-books.transactionDetails")}</DialogTitle>
         <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
       </DialogHeader>
       <div className="space-y-4">
@@ -106,27 +120,14 @@ export function ContainerImportView({
         {c && (
           <div className="rounded-md border overflow-x-auto">
             <MobileCardsTable className="w-full text-sm">
-              <thead>
-                <tr className="bg-muted/40 border-b">
-                  <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Item
-                  </th>
-                  <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Qty / KG
-                  </th>
-                  <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Rate
-                  </th>
-                  <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Total
-                  </th>
-                </tr>
-              </thead>
+              <ItemSection />
               <tbody>
                 {/* Goods row */}
                 <tr className="border-b">
-                  <td className="px-3 py-2 font-medium">Goods (Raw Stock)</td>
-                  <td className="px-3 py-2 text-end font-mono text-muted-foreground">{formatNumber(totalKg)} kg</td>
+                  <td className="px-3 py-2 font-medium">{t("factory-books.goodsRawStock")}</td>
+                  <td className="px-3 py-2 text-end font-mono text-muted-foreground">
+                    {tNode("factory-books.kg3", { totalKg: formatNumber(totalKg) })}
+                  </td>
                   <td className="px-3 py-2 text-end font-mono text-muted-foreground">
                     {csym}
                     {formatNumber(ratePerKg)}/kg
@@ -139,7 +140,7 @@ export function ContainerImportView({
                 {/* Freight row */}
                 {freight > 0 && (
                   <tr className="border-b">
-                    <td className="px-3 py-2 font-medium">Freight</td>
+                    <td className="px-3 py-2 font-medium">{t("factory-books.freight")}</td>
                     <td className="px-3 py-2 text-end text-muted-foreground">—</td>
                     <td className="px-3 py-2 text-end text-muted-foreground">—</td>
                     {renderTd(c)}
@@ -148,7 +149,7 @@ export function ContainerImportView({
                 {/* Commission row */}
                 {commission > 0 && (
                   <tr className="border-b">
-                    <td className="px-3 py-2 font-medium">Commission</td>
+                    <td className="px-3 py-2 font-medium">{t("factory-books.commission")}</td>
                     <td className="px-3 py-2 text-end text-muted-foreground">—</td>
                     <td className="px-3 py-2 text-end text-muted-foreground">—</td>
                     <td className="px-3 py-2 text-end font-mono font-medium">
@@ -161,10 +162,10 @@ export function ContainerImportView({
                 {apiNumber(c.actualReceivedKg || "0") > 0 && apiNumber(c.actualReceivedKg || "0") !== totalKg && (
                   <tr className="border-b bg-muted/20">
                     <td className="px-3 py-2 text-muted-foreground text-xs" colSpan={2}>
-                      Actual Received
+                      {t("factory-books.actualReceived")}
                     </td>
                     <td className="px-3 py-2 text-end text-xs text-muted-foreground font-mono" colSpan={2}>
-                      {formatNumber(apiNumber(c.actualReceivedKg))} kg
+                      {tNode("factory-books.kg4", { apiNumber: formatNumber(apiNumber(c.actualReceivedKg)) })}
                     </td>
                   </tr>
                 )}
@@ -172,7 +173,7 @@ export function ContainerImportView({
               <tfoot>
                 <tr className="bg-muted/50 font-bold border-t">
                   <td className="px-3 py-2" colSpan={3}>
-                    Grand Total
+                    {t("factory-books.grandTotal")}
                   </td>
                   <td className="px-3 py-2 text-end font-mono">
                     <ContainerImportTotal totals={resolveContainerImportTotals(c)} projection={projection} />
@@ -184,6 +185,28 @@ export function ContainerImportView({
         )}
       </div>
     </>
+  );
+}
+
+function ItemSection() {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <thead>
+      <tr className="bg-muted/40 border-b">
+        <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {t("factory-books.item")}
+        </th>
+        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {t("factory-books.qtyKg")}
+        </th>
+        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {t("factory-books.rate")}
+        </th>
+        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {t("factory-books.total")}
+        </th>
+      </tr>
+    </thead>
   );
 }
 

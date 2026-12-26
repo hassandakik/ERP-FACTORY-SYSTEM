@@ -1,8 +1,13 @@
 import type { KeyboardEvent } from "react";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export function navigateQuantity(e: KeyboardEvent<HTMLInputElement>) {
   e.stopPropagation();
-  if (!["ArrowUp", "ArrowDown", "Enter"].includes(e.key) || e.nativeEvent.isComposing) return;
+  if (
+    !["ArrowUp", "ArrowDown", locationInventoryText("location-inventory.enter")].includes(e.key) ||
+    e.nativeEvent.isComposing
+  )
+    return;
   e.preventDefault();
   const field = e.currentTarget;
   const inputs = Array.from(

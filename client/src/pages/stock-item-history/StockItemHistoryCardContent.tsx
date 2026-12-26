@@ -21,6 +21,10 @@ import { useStockItemHistoryState } from "./useStockItemHistoryState";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { stockItemMonthColumns } from "./stockItemHistoryColumnHeaders";
 import { FilteredNote, MobileFilters, NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
+import { type Currency } from "@/contexts/CurrencyContextValueProvider";
+import { type StockItemSummary } from "@/pages/stock-item-history/StockItemHistoryTypes";
 
 // Phone month cards open through a real button in the title (a list item cannot take role="button").
 export function StockItemHistoryCardContent({
@@ -32,6 +36,7 @@ export function StockItemHistoryCardContent({
   /** Company, item, year and period; a change starts with no header rules. */
   filterScope: string;
 }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const allMonths = data?.monthlyData ?? [];
   const months = useLoadedTableColumnMenus(allMonths, stockItemMonthColumns, filterScope, "stock-history-months");
   const heading = (field: (typeof stockItemMonthColumns.fields)[number], label: string) => (
@@ -60,30 +65,30 @@ export function StockItemHistoryCardContent({
         <ErpListTable
           pageKey="stock-item-monthly-history"
           minimumWidth="52rem"
-          scrollLabel="Stock item monthly summary"
+          scrollLabel={t("stock-items.stockItemMonthlySummary2")}
         >
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead rowSpan={2} className="align-bottom border-e">
-                {heading("month", "Month")}
+                {heading("month", t("stock-items.month"))}
               </TableHead>
               <TableHead colSpan={2} className="border-e text-center">
-                Inwards
+                {t("stock-items.inwards")}
               </TableHead>
               <TableHead colSpan={2} className="border-e text-center">
-                Outwards
+                {t("stock-items.outwards")}
               </TableHead>
               <TableHead colSpan={2} className="text-center">
-                Closing Balance
+                {t("stock-items.closingBalance")}
               </TableHead>
             </TableRow>
             <TableRow>
-              <TableHead className="text-end">{heading("inwardQty", "Qty")}</TableHead>
-              <TableHead className="border-e text-end">{heading("inwardValue", "Value")}</TableHead>
-              <TableHead className="text-end">{heading("outwardQty", "Qty")}</TableHead>
-              <TableHead className="border-e text-end">{heading("outwardValue", "Value")}</TableHead>
-              <TableHead className="text-end">{heading("closingQty", "Qty")}</TableHead>
-              <TableHead className="text-end">{heading("closingValue", "Value")}</TableHead>
+              <TableHead className="text-end">{heading("inwardQty", t("stock-items.qty2"))}</TableHead>
+              <TableHead className="border-e text-end">{heading("inwardValue", t("stock-items.value"))}</TableHead>
+              <TableHead className="text-end">{heading("outwardQty", t("stock-items.qty2"))}</TableHead>
+              <TableHead className="border-e text-end">{heading("outwardValue", t("stock-items.value"))}</TableHead>
+              <TableHead className="text-end">{heading("closingQty", t("stock-items.qty2"))}</TableHead>
+              <TableHead className="text-end">{heading("closingValue", t("stock-items.value"))}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -121,7 +126,7 @@ export function StockItemHistoryCardContent({
             })}
 
             <TableRow className="bg-muted/50 font-bold">
-              <TableCell className="border-e">Grand Total</TableCell>
+              <TableCell className="border-e">{t("stock-items.grandTotal")}</TableCell>
               <TableCell className="text-end tabular-nums">{formatFixed(data?.grandTotal.inwardQty || 0, 0)}</TableCell>
               <TableCell className="border-e text-end tabular-nums">
                 {formatAmount(data?.grandTotal.inwardValue || 0)}
@@ -146,7 +151,7 @@ export function StockItemHistoryCardContent({
       <div className="space-y-3 md:hidden phone-land:block">
         <ResponsiveDataList>
           {months.active && shownMonths.length === 0 && (
-            <p className="py-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">{t("stock-items.noRowsMatchThe")}</p>
           )}
           {shownMonths.map((month) => {
             const hasData = month.inwardQty > 0 || month.outwardQty > 0 || month.closingQty !== 0;
@@ -154,33 +159,44 @@ export function StockItemHistoryCardContent({
           })}
         </ResponsiveDataList>
 
-        {data && (
-          <CoreErpSummaryGrid>
-            <CoreErpSummaryItem>
-              <CoreErpSummaryLabel>Total inwards</CoreErpSummaryLabel>
-              <CoreErpSummaryValue>{formatFixed(data.grandTotal.inwardQty, 0)}</CoreErpSummaryValue>
-              <p className="mt-1 wrap-break-word text-xs text-muted-foreground">
-                {formatAmount(data.grandTotal.inwardValue)}
-              </p>
-            </CoreErpSummaryItem>
-            <CoreErpSummaryItem>
-              <CoreErpSummaryLabel>Total outwards</CoreErpSummaryLabel>
-              <CoreErpSummaryValue>{formatFixed(data.grandTotal.outwardQty, 0)}</CoreErpSummaryValue>
-              <p className="mt-1 wrap-break-word text-xs text-muted-foreground">
-                {formatAmount(data.grandTotal.outwardValue)}
-              </p>
-            </CoreErpSummaryItem>
-            <CoreErpSummaryItem>
-              <CoreErpSummaryLabel>Closing balance</CoreErpSummaryLabel>
-              <CoreErpSummaryValue>{formatFixed(data.grandTotal.closingQty, 0)}</CoreErpSummaryValue>
-              <p className="mt-1 wrap-break-word text-xs text-muted-foreground">
-                {formatAmount(data.grandTotal.closingValue)}
-              </p>
-            </CoreErpSummaryItem>
-          </CoreErpSummaryGrid>
-        )}
+        {data && <TotalInwardsSection data={data} formatAmount={formatAmount} />}
       </div>
     </CardContent>
+  );
+}
+
+function TotalInwardsSection({
+  data,
+  formatAmount,
+}: {
+  data: StockItemSummary;
+  formatAmount: (amount: number | string | null | undefined, currency?: Currency) => string;
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <CoreErpSummaryGrid>
+      <CoreErpSummaryItem>
+        <CoreErpSummaryLabel>{t("stock-items.totalInwards")}</CoreErpSummaryLabel>
+        <CoreErpSummaryValue>{formatFixed(data.grandTotal.inwardQty, 0)}</CoreErpSummaryValue>
+        <p className="mt-1 wrap-break-word text-xs text-muted-foreground">
+          {formatAmount(data.grandTotal.inwardValue)}
+        </p>
+      </CoreErpSummaryItem>
+      <CoreErpSummaryItem>
+        <CoreErpSummaryLabel>{t("stock-items.totalOutwards")}</CoreErpSummaryLabel>
+        <CoreErpSummaryValue>{formatFixed(data.grandTotal.outwardQty, 0)}</CoreErpSummaryValue>
+        <p className="mt-1 wrap-break-word text-xs text-muted-foreground">
+          {formatAmount(data.grandTotal.outwardValue)}
+        </p>
+      </CoreErpSummaryItem>
+      <CoreErpSummaryItem>
+        <CoreErpSummaryLabel>{t("stock-items.closingBalance2")}</CoreErpSummaryLabel>
+        <CoreErpSummaryValue>{formatFixed(data.grandTotal.closingQty, 0)}</CoreErpSummaryValue>
+        <p className="mt-1 wrap-break-word text-xs text-muted-foreground">
+          {formatAmount(data.grandTotal.closingValue)}
+        </p>
+      </CoreErpSummaryItem>
+    </CoreErpSummaryGrid>
   );
 }
 
@@ -213,27 +229,27 @@ function renderResponsiveDataListItem(
       </ResponsiveDataListHeader>
       <ResponsiveDataListFields>
         <ResponsiveDataListField
-          label="Inward quantity"
+          label={stockItemsText("stock-items.inwardQuantity")}
           value={month.inwardQty > 0 ? formatFixed(month.inwardQty, 0) : "—"}
         />
         <ResponsiveDataListField
-          label="Inward value"
+          label={stockItemsText("stock-items.inwardValue")}
           value={month.inwardValue > 0 ? formatAmount(month.inwardValue) : "—"}
         />
         <ResponsiveDataListField
-          label="Outward quantity"
+          label={stockItemsText("stock-items.outwardQuantity")}
           value={month.outwardQty > 0 ? formatFixed(month.outwardQty, 0) : "—"}
         />
         <ResponsiveDataListField
-          label="Outward value"
+          label={stockItemsText("stock-items.outwardValue")}
           value={month.outwardValue > 0 ? formatAmount(month.outwardValue) : "—"}
         />
         <ResponsiveDataListField
-          label="Closing quantity"
+          label={stockItemsText("stock-items.closingQuantity2")}
           value={month.closingQty !== 0 ? formatFixed(month.closingQty, 0) : "—"}
         />
         <ResponsiveDataListField
-          label="Closing value"
+          label={stockItemsText("stock-items.closingValue2")}
           value={month.closingValue !== 0 ? formatAmount(month.closingValue) : "—"}
         />
       </ResponsiveDataListFields>

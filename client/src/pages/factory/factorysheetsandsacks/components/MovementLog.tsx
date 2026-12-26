@@ -14,8 +14,11 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useMovementLogState } from "./useMovementLogState";
 import { MovementLogContent } from "./MovementLogContent";
 import { MovementLogColumnFilters, MovementLogSummary } from "./MovementLogSummary";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const {
     period,
     setPeriod,
@@ -54,23 +57,23 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
             value={direction}
             onValueChange={(v) => setDirection(v as React.SetStateAction<"all" | "IN" | "OUT">)}
           >
-            <SelectTrigger aria-label="Direction" className="w-32">
+            <SelectTrigger aria-label={t("factory-stock.direction")} className="w-32">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Moves</SelectItem>
-              <SelectItem value="IN">Stock In ↑</SelectItem>
-              <SelectItem value="OUT">Stock Out ↓</SelectItem>
+              <SelectItem value="all">{t("factory-stock.allMoves")}</SelectItem>
+              <SelectItem value="IN">{t("factory-stock.stockIn")}</SelectItem>
+              <SelectItem value="OUT">{t("factory-stock.stockOut")}</SelectItem>
             </SelectContent>
           </Select>
 
           {/* Item filter */}
           <Select value={filterItemId} onValueChange={setFilterItemId}>
-            <SelectTrigger aria-label="Item" className="w-40">
-              <SelectValue placeholder="All Items" />
+            <SelectTrigger aria-label={t("factory-stock.item")} className="w-40">
+              <SelectValue placeholder={t("factory-stock.allItems")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Items</SelectItem>
+              <SelectItem value="all">{t("factory-stock.allItems")}</SelectItem>
               {items.map((i) => (
                 <SelectItem key={i.id} value={String(i.id)}>
                   {i.name}
@@ -79,19 +82,22 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
             </SelectContent>
           </Select>
           <RowsExportMenu
-            title="Sheets and Sacks Movements"
-            sheetName="Movements"
+            title={t("factory-stock.sheetsAndSacksMovements")}
+            sheetName={t("factory-stock.movements")}
             rows={logEntries}
             columns={[
-              { header: "Date", value: (e) => fmtDateTime(e.createdAt) },
-              { header: "Item", value: (e) => e.itemName },
-              { header: "Type", value: (e) => e.itemType },
-              { header: "Action", value: (e) => (e.action === "IN" ? "IN" : e.action === "OUT" ? "OUT" : "ADJ") },
-              { header: "Packs", value: (e) => e.packs, type: "number" },
-              { header: "Pcs", value: (e) => e.pieces, type: "number" },
-              { header: "Unit $", value: (e) => e.unitPrice, type: "number" },
-              { header: "Value", value: (e) => e.totalValue, type: "number" },
-              { header: "Notes", value: (e) => e.notes },
+              { header: t("factory-stock.date"), value: (e) => fmtDateTime(e.createdAt) },
+              { header: t("factory-stock.item"), value: (e) => e.itemName },
+              { header: t("factory-stock.type"), value: (e) => e.itemType },
+              {
+                header: t("factory-stock.action"),
+                value: (e) => (e.action === "IN" ? "IN" : e.action === "OUT" ? "OUT" : "ADJ"),
+              },
+              { header: t("factory-stock.packs"), value: (e) => e.packs, type: "number" },
+              { header: t("factory-stock.pcs"), value: (e) => e.pieces, type: "number" },
+              { header: t("factory-stock.unit"), value: (e) => e.unitPrice, type: "number" },
+              { header: t("factory-stock.value"), value: (e) => e.totalValue, type: "number" },
+              { header: t("factory-stock.notes"), value: (e) => e.notes },
             ]}
             period={{ from: from || null, to: to || null }}
             resource="factory.production"
@@ -101,9 +107,9 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
 
       {isError && (
         <ErrorState
-          title="Could not load movement records"
-          description={logEntriesData ? "Showing the last loaded movement records." : error?.message}
-          actionLabel="Retry"
+          title={t("factory-stock.couldNotLoadMovement")}
+          description={logEntriesData ? t("factory-stock.showingTheLastLoaded4") : error?.message}
+          actionLabel={t("factory-stock.retry")}
           onAction={() => void refetch()}
           actionPending={isFetching}
         />
@@ -114,20 +120,25 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
 
       {/* Day-by-day log */}
       {isLoading ? (
-        <LoadingState title="Loading movement records…" />
+        <LoadingState title={t("factory-stock.loadingMovementRecords")} />
       ) : shownEntries.length === 0 ? (
-        !isError && (
-          <EmptyState
-            icon={History}
-            title="No movement records for this period."
-            description='Use "Add Stock" (↑) or "Deduct" (↓) buttons to log movements.'
-            className="py-16"
-          />
-        )
+        !isError && <NoMovementRecordsForSection />
       ) : (
         <MovementLogContent byDay={byDay} dayTotal={dayTotal} />
       )}
     </div>
+  );
+}
+
+function NoMovementRecordsForSection() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <EmptyState
+      icon={History}
+      title={t("factory-stock.noMovementRecordsFor")}
+      description={t("factory-stock.useAddStockOr")}
+      className="py-16"
+    />
   );
 }
 

@@ -47,11 +47,16 @@ function variantImageUploader({ draft, setDraft, toast, setUploadingVariantIndex
             : variant
         ),
       }));
-      toast({ title: selected.length === 1 ? "Variant image uploaded" : `${selected.length} variant images uploaded` });
+      toast({
+        title:
+          selected.length === 1
+            ? retailText("retail.variantImageUploaded")
+            : retailText("retail.variantImagesUploaded", { count: String(selected.length) }),
+      });
     } catch (error) {
       toast({
         title: retailText("retail.useProductEditorState.variantImageUploadFailed"),
-        description: error instanceof Error ? error.message : "Could not upload variant image",
+        description: error instanceof Error ? error.message : retailText("retail.couldNotUploadVariant"),
         variant: "destructive",
       });
     } finally {
@@ -85,7 +90,7 @@ function useSaveProductMutation({
       void queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] });
       void queryClient.invalidateQueries({ queryKey: ["retail-product"] });
       void queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
-      toast({ title: product ? "Product updated" : "Product created" });
+      toast({ title: product ? retailText("retail.productUpdated") : retailText("retail.productCreated") });
       onOpenChange(false);
     },
     onError: saveErrorToast(toast, { title: t("retail.useProductEditorState.couldNotSaveProduct") }),

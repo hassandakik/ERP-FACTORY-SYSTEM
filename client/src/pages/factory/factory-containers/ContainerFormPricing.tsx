@@ -7,6 +7,12 @@ import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/formatNumber";
 import type { ContainerFormBodyProps } from "./ContainerFormBody";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  factoryContainersCatalog,
+  factoryContainersText,
+  FactoryContainersMessage,
+} from "@/i18n/catalog/factory-containers";
 
 export function ContainerFormPricing({
   formData,
@@ -33,15 +39,16 @@ export function ContainerFormPricing({
   fxIsSuggestion: ContainerFormBodyProps["fxIsSuggestion"];
   ledgerAccounts: ContainerFormBodyProps["ledgerAccounts"];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <p className="text-sm font-semibold">Money &amp; Commission</p>
+        <p className="text-sm font-semibold">{t("factory-containers.moneyCommission")}</p>
         <Separator className="flex-1" />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <Label>Total Kg</Label>
+          <Label>{t("factory-containers.totalKg")}</Label>
           <Input
             type="text"
             inputMode="decimal"
@@ -52,7 +59,7 @@ export function ContainerFormPricing({
           />
         </div>
         <div>
-          <Label>Rate per Kg</Label>
+          <Label>{t("factory-containers.ratePerKg")}</Label>
           <Input
             type="text"
             inputMode="decimal"
@@ -78,7 +85,7 @@ export function ContainerFormPricing({
             data-testid="text-edit-container-value-preview"
           >
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Estimated total value</span>
+              <span className="text-muted-foreground">{t("factory-containers.estimatedTotalValue")}</span>
               <span className="font-semibold font-mono tabular-nums">
                 {sym}
                 {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -86,14 +93,16 @@ export function ContainerFormPricing({
                   <span className="text-xs text-muted-foreground font-normal ms-1"> {currency}</span>
                 )}
                 <span className="text-xs text-muted-foreground font-normal ms-1.5">
-                  ({rate.toLocaleString("en-US", { maximumFractionDigits: 7 })} ×{" "}
-                  {kg.toLocaleString("en-US", { maximumFractionDigits: 2 })} kg)
+                  {tNode("factory-containers.kg3", {
+                    rate: rate.toLocaleString("en-US", { maximumFractionDigits: 7 }),
+                    kg: kg.toLocaleString("en-US", { maximumFractionDigits: 2 }),
+                  })}
                 </span>
               </span>
             </div>
             {totalUsd !== null && (
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs">≈ in USD</span>
+                <span className="text-muted-foreground text-xs">{t("factory-containers.inUsd")}</span>
                 <span className="font-mono tabular-nums text-xs text-muted-foreground">
                   ${totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
                   <span className="ms-1.5 opacity-70">
@@ -117,57 +126,33 @@ export function ContainerFormPricing({
       })}
       {currency !== "USD" && fxRateSource === "auto" && fxIsSuggestion && (
         <p className="text-xs text-warning-soft-foreground" data-testid="container-auto-fx-suggestion">
-          This is a suggested dated FX quote, not yet a recorded rate. Create/Update will confirm and audit the rate
-          before saving. Admin or Owner permission is required.
+          {t("factory-containers.thisIsASuggested")}
         </p>
       )}
       {currency !== "USD" && fxRate && parseFloat(fxRate) > 0 && (
         <div className="text-sm text-muted-foreground">
-          1 {currency} = {formatNumber(parseFloat(fxRate))} USD &nbsp;&nbsp;·&nbsp;&nbsp; 1 USD ={" "}
-          {formatNumber(1 / parseFloat(fxRate))} {currency}
-          {formData.ratePerKg && (
-            <span>
-              {" "}
-              &nbsp;&nbsp;·&nbsp;&nbsp; Rate/Kg ≈ {formatNumber(
-                parseFloat(formData.ratePerKg) * parseFloat(fxRate)
-              )}{" "}
-              USD
-            </span>
-          )}
+          {tNode("factory-containers.t1Usd1Usd", {
+            currency,
+            fxRate: formatNumber(parseFloat(fxRate)),
+            value: formatNumber(1 / parseFloat(fxRate)),
+          })}
+          {formData.ratePerKg && <RateKgUsdSection formData={formData} fxRate={fxRate} />}
         </div>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <Label>Commission Amount</Label>
-          <NumericInput
-            value={formData.commissionAmount}
-            onChange={(e) => setFormData((f) => ({ ...f, commissionAmount: e.target.value }))}
-            placeholder="0.00"
-            data-testid="input-container-commission"
-          />
+          <Label>{t("factory-containers.commissionAmount")}</Label>
+          <ContainerCommissionSection formData={formData} setFormData={setFormData} />
         </div>
         <div>
-          <Label>Commission Currency</Label>
-          <Select
-            value={formData.commissionCurrencyCode}
-            onValueChange={(val) => setFormData((f) => ({ ...f, commissionCurrencyCode: val }))}
-          >
-            <SelectTrigger aria-label="Commission Currency" data-testid="select-commission-currency">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {["USD", "EUR", "AUD", "GBP", "LBP"].map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label>{t("factory-containers.commissionCurrency")}</Label>
+          <CommissionCurrencySelect formData={formData} setFormData={setFormData} />
         </div>
       </div>
       <div>
         <Label>
-          ERP Commission Account <span className="text-muted-foreground text-xs font-normal">(optional)</span>
+          {t("factory-containers.erpCommissionAccount")}{" "}
+          <span className="text-muted-foreground text-xs font-normal">{t("factory-containers.optional")}</span>
         </Label>
         <UnifiedAccountPicker
           options={ledgerAccounts
@@ -175,15 +160,75 @@ export function ContainerFormPricing({
             .map((account) => ({ value: String(account.id), name: String(account.name ?? "") }))}
           value={formData.commissionAccountId || ""}
           onChange={(val) => setFormData((f) => ({ ...f, commissionAccountId: val }))}
-          placeholder={"None (leave empty)"}
+          placeholder={t("factory-containers.noneLeaveEmpty")}
           testId={"select-commission-account"}
           allowClear
         />
-        <p className="text-xs text-muted-foreground mt-1">
-          Commission flows into the broker's balance automatically via the "Broker / Commission To" field above.
-        </p>
+        <p className="text-xs text-muted-foreground mt-1">{t("factory-containers.commissionFlowsIntoThe")}</p>
       </div>
     </div>
+  );
+}
+
+function ContainerCommissionSection({
+  formData,
+  setFormData,
+}: {
+  formData: ContainerFormBodyProps["formData"];
+  setFormData: ContainerFormBodyProps["setFormData"];
+}) {
+  return (
+    <NumericInput
+      value={formData.commissionAmount}
+      onChange={(e) => setFormData((f) => ({ ...f, commissionAmount: e.target.value }))}
+      placeholder="0.00"
+      data-testid="input-container-commission"
+    />
+  );
+}
+
+function RateKgUsdSection({
+  formData,
+  fxRate,
+}: {
+  formData: ContainerFormBodyProps["formData"];
+  fxRate: ContainerFormBodyProps["fxRate"];
+}) {
+  const { tNode } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <span>
+      {" "}
+      {tNode("factory-containers.rateKgUsd", {
+        value: formatNumber(parseFloat(formData.ratePerKg) * parseFloat(fxRate)),
+      })}
+    </span>
+  );
+}
+
+function CommissionCurrencySelect({
+  formData,
+  setFormData,
+}: {
+  formData: ContainerFormBodyProps["formData"];
+  setFormData: ContainerFormBodyProps["setFormData"];
+}) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <Select
+      value={formData.commissionCurrencyCode}
+      onValueChange={(val) => setFormData((f) => ({ ...f, commissionCurrencyCode: val }))}
+    >
+      <SelectTrigger aria-label={t("factory-containers.commissionCurrency")} data-testid="select-commission-currency">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {["USD", "EUR", "AUD", "GBP", "LBP"].map((c) => (
+          <SelectItem key={c} value={c}>
+            {c}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -202,9 +247,14 @@ function renderCurrencyFields({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <Label>Currency</Label>
+        <Label>
+          <FactoryContainersMessage k="factory-containers.currency" />
+        </Label>
         <Select value={currency} onValueChange={setCurrency}>
-          <SelectTrigger aria-label="Currency" data-testid="select-container-currency">
+          <SelectTrigger
+            aria-label={factoryContainersText("factory-containers.currency")}
+            data-testid="select-container-currency"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -219,23 +269,26 @@ function renderCurrencyFields({
       <div>
         <div className="flex items-center justify-between mb-1">
           <Label>
-            FX Rate{" "}
-            {currency !== "USD"
-              ? fxRateSource === "auto"
-                ? `(Auto${fxEffectiveDate ? ` — ${fxEffectiveDate}` : ""})`
-                : "(Manual)"
-              : ""}
+            <FactoryContainersMessage
+              k="factory-containers.fxRate2"
+              params={{
+                value:
+                  currency !== "USD" ? (
+                    fxRateSource === "auto" ? (
+                      <FactoryContainersMessage
+                        k="factory-containers.auto"
+                        params={{ value: String(fxEffectiveDate ? ` — ${fxEffectiveDate}` : "") }}
+                      />
+                    ) : (
+                      <FactoryContainersMessage k="factory-containers.manual" />
+                    )
+                  ) : (
+                    ""
+                  ),
+              }}
+            />
           </Label>
-          {currency !== "USD" && (
-            <button
-              type="button"
-              className="text-xs text-muted-foreground underline"
-              onClick={() => setFxRateSource(fxRateSource === "auto" ? "manual" : "auto")}
-              data-testid="button-toggle-fx-source"
-            >
-              {fxRateSource === "auto" ? "Switch to Manual" : "Switch to Auto"}
-            </button>
-          )}
+          {currency !== "USD" && <ToggleFxSourceButton setFxRateSource={setFxRateSource} fxRateSource={fxRateSource} />}
         </div>
         <NumericInput
           value={fxRate}
@@ -247,5 +300,28 @@ function renderCurrencyFields({
         />
       </div>
     </div>
+  );
+}
+
+function ToggleFxSourceButton({
+  setFxRateSource,
+  fxRateSource,
+}: {
+  setFxRateSource: (v: "auto" | "manual") => void;
+  fxRateSource: "auto" | "manual";
+}) {
+  return (
+    <button
+      type="button"
+      className="text-xs text-muted-foreground underline"
+      onClick={() => setFxRateSource(fxRateSource === "auto" ? "manual" : "auto")}
+      data-testid="button-toggle-fx-source"
+    >
+      {fxRateSource === "auto" ? (
+        <FactoryContainersMessage k="factory-containers.switchToManual" />
+      ) : (
+        <FactoryContainersMessage k="factory-containers.switchToAuto" />
+      )}
+    </button>
   );
 }

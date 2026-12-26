@@ -30,7 +30,7 @@ export function ContainerToolbar({
           {
             id: "filtered",
             kind: "excel",
-            label: "Export Excel (Filtered)",
+            label: t("containers.exportExcelFiltered"),
             disabled: !canExportFiltered,
             onSelect: onExportExcel,
             testId: "button-export-excel",
@@ -38,7 +38,7 @@ export function ContainerToolbar({
           {
             id: "full",
             kind: "excel",
-            label: "Export All (Full)",
+            label: t("containers.exportAllFull"),
             onSelect: onExportAllFull,
             testId: "button-export-all-full",
           },

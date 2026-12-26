@@ -6,6 +6,6 @@ import { isStaleDocumentError } from "@/lib/voucherEditVersion";
 export function useSaveErrorText() {
   const language = useOptionalApplicationLanguage();
   const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
-  return (error: { message?: string }, fallback: string) =>
+  return <Fallback extends string | undefined>(error: { message?: string }, fallback: Fallback) =>
     isStaleDocumentError(error) ? staleEditText : error.message || fallback;
 }

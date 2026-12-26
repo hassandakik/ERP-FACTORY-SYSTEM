@@ -96,10 +96,7 @@ export default function AccountMigration() {
     );
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t("account-migration.accountMigration")}
-        subtitle="Move one or more ledger accounts with their complete statement history to another company"
-      />
+      <PageHeader title={t("account-migration.accountMigration")} subtitle={t("account-migration.moveOneOrMore")} />
 
       <AccountMigrationCard
         companies={companies}
@@ -243,7 +240,8 @@ export default function AccountMigration() {
             <DialogTitle>{t("account-migration.moveAccountsBack")}</DialogTitle>
             <DialogDescription>
               {tNode("account-migration.returnAccountS", { count: undoTarget?.accounts.length ?? 0 })}{" "}
-              {companies.find((company) => company.id === undoTarget?.srcCompanyId)?.name ?? "the original company"}
+              {companies.find((company) => company.id === undoTarget?.srcCompanyId)?.name ??
+                t("account-migration.theOriginalCompany")}
               {t("account-migration.includingAnyNew")}
             </DialogDescription>
           </DialogHeader>
@@ -286,9 +284,9 @@ function MigrationRoute(props: { migration: Migration; source?: MigrationCompany
   return (
     <div className="space-y-1">
       <p className="text-sm font-medium">
-        {source?.name ?? t("account-migration.company", { srcCompanyId: String(migration.srcCompanyId) })}{" "}
+        {source?.name ?? t("account-migration.company", { srcCompanyId: migration.srcCompanyId })}{" "}
         <ArrowRight className="inline h-3 w-3 rtl:-scale-x-100" />{" "}
-        {destination?.name ?? t("account-migration.companyLabel", { destCompanyId: String(migration.destCompanyId) })}
+        {destination?.name ?? t("account-migration.companyLabel", { destCompanyId: migration.destCompanyId })}
       </p>
       <p className="text-xs text-muted-foreground">
         {(migration.accounts ?? []).map((account) => account.originalCode).join(", ")}

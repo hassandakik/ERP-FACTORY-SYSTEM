@@ -1,12 +1,20 @@
 import type { DesignColorOption } from "@/hooks/useLabelDesignColors";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { baleproductsCatalog } from "@/i18n/catalog/baleproducts";
+import { baleproductsCatalog, baleproductsText } from "@/i18n/catalog/baleproducts";
 
 const defaultNames: Record<string, string> = {
-  white: "Cream",
-  purple: "Purple",
-  green: "Green",
-  gold: "Gold",
+  get white() {
+    return baleproductsText("baleproducts.cream");
+  },
+  get purple() {
+    return baleproductsText("baleproducts.purple");
+  },
+  get green() {
+    return baleproductsText("baleproducts.green");
+  },
+  get gold() {
+    return baleproductsText("baleproducts.gold");
+  },
 };
 
 export function AutomaticBaleLabelDesign({

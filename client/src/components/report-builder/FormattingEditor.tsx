@@ -52,8 +52,8 @@ export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) 
       <div className="flex flex-wrap items-center gap-3">
         <ColorOverride
           label={t("report-builder.fill")}
-          overrideLabel="Override fill"
-          colorLabel="Fill color"
+          overrideLabel={t("report-builder.overrideFill")}
+          colorLabel={t("report-builder.fillColor")}
           enabled={changeFill}
           onEnabled={setChangeFill}
           color={fill}
@@ -61,8 +61,8 @@ export function FormattingEditor({ sheet, sectionKey, disabled, apply }: Props) 
         />
         <ColorOverride
           label={t("report-builder.text")}
-          overrideLabel="Override text color"
-          colorLabel="Text color"
+          overrideLabel={t("report-builder.overrideTextColor")}
+          colorLabel={t("report-builder.textColor")}
           enabled={changeFont}
           onEnabled={setChangeFont}
           color={fontColor}

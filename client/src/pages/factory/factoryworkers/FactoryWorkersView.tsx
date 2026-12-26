@@ -6,6 +6,8 @@ import { FactoryWorkerCategoriesPanel } from "./FactoryWorkerCategoriesPanel";
 import { FactoryWorkersDialogs } from "./FactoryWorkersDialogs";
 import { FactoryWorkersRosterPanel } from "./FactoryWorkersRosterPanel";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 interface FactoryWorkersModelProps {
   model: ReturnType<typeof useFactoryWorkersModel>;
@@ -17,13 +19,12 @@ interface FactoryWorkersModelProps {
  * The parent hubs clear "mode" whenever a different tab is selected.
  */
 export function FactoryWorkersView({ model }: FactoryWorkersModelProps) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const { showWorkersList, showCategories, categories, mode, setMode } = model;
 
   if (!showWorkersList && !showCategories) {
     return (
-      <div className="rounded-xl border p-5 text-sm text-muted-foreground">
-        No Workers pages are available for this user.
-      </div>
+      <div className="rounded-xl border p-5 text-sm text-muted-foreground">{t("factory-staff.noWorkersPagesAre")}</div>
     );
   }
 
@@ -35,7 +36,7 @@ export function FactoryWorkersView({ model }: FactoryWorkersModelProps) {
             {showWorkersList && (
               <Button variant="outline" size="sm" onClick={() => setMode("list")} data-testid="button-back-to-workers">
                 <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" />
-                Back to Workers
+                {t("factory-staff.backToWorkers")}
               </Button>
             )}
             <div className="flex items-center gap-3">
@@ -43,8 +44,10 @@ export function FactoryWorkersView({ model }: FactoryWorkersModelProps) {
                 <Layers className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-xl font-semibold tracking-tight">Worker Categories</h2>
-                <p className="text-sm text-muted-foreground">{categories.length} categories · Manage worker groups</p>
+                <h2 className="text-xl font-semibold tracking-tight">{t("factory-staff.workerCategories")}</h2>
+                <p className="text-sm text-muted-foreground">
+                  {tNode("factory-staff.categoriesManageWorkerGroups", { count: categories.length })}
+                </p>
               </div>
             </div>
           </div>
@@ -53,7 +56,7 @@ export function FactoryWorkersView({ model }: FactoryWorkersModelProps) {
           </Tabs>
         </section>
       ) : showWorkersList ? (
-        <section aria-label="Workers roster" data-testid="workers-roster-page">
+        <section aria-label={t("factory-staff.workersRoster")} data-testid="workers-roster-page">
           <Tabs value="workers">
             <FactoryWorkersRosterPanel model={model} onOpenCategories={() => setMode("categories")} />
           </Tabs>
@@ -61,7 +64,7 @@ export function FactoryWorkersView({ model }: FactoryWorkersModelProps) {
       ) : (
         <div className="flex items-center gap-2 text-muted-foreground">
           <Users className="h-4 w-4" />
-          No workers list available.
+          {t("factory-staff.noWorkersListAvailable")}
         </div>
       )}
       <FactoryWorkersDialogs model={model} />

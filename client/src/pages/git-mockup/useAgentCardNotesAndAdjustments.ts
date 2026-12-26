@@ -1,15 +1,17 @@
 // Extracted from ./useAgentCardState.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCallback, useMemo } from "react";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
-import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { sendAgentCardToWhatsApp } from "./agentCardWaSend";
 import type { AgentDutySummary } from "./types";
 import type { AdjEntry } from "./AgentCardTypes";
 import type { useAgentCardUiState } from "./useAgentCardUiState";
 import type { useAgentCardPrepaid } from "./useAgentCardPrepaid";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
+import { errorToast } from "@/lib/errorToast";
 
 export function useAgentCardNotesAndAdjustments(
   {
@@ -57,6 +59,7 @@ export function useAgentCardNotesAndAdjustments(
     waGroupChatId?: string;
   }["agent"]
 ) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   // ── Note ──────────────────────────────────────────────────────────────────
   const formatDisplayAmount = useDisplayUsdFormatter();
   const { note, saveNote, cancelNote } = useAgentNote({ draftNote, setEditingNote, setDraftNote }, companyId, agent);
@@ -65,32 +68,28 @@ export function useAgentCardNotesAndAdjustments(
   const adjQKey = [`/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}`];
   const { data: adjData } = useQuery<AdjEntry[]>({ queryKey: adjQKey, staleTime: 120_000 });
   const adjustments: AdjEntry[] = useMemo(() => adjData ?? [], [adjData]);
-  const createAdjMutation = useMutation({
+  const createAdjMutation = useSaveAction({
     mutationFn: (body: { description: string; amount: number; type: "debit" | "credit" }) =>
       apiRequest("POST", `/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}`, body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: adjQKey });
+    invalidate: [{ queryKey: adjQKey }],
+    onSaved: () => {
       setNewDesc("");
       setNewAmount("");
       setNewType("debit");
       setShowAdjForm(false);
     },
-    onError: saveErrorToast(toast, { title: "Failed to add entry" }),
+    errorTitle: t("git-mockup.failedToAddEntry"),
   });
-  const deleteAdjMutation = useMutation({
+  const deleteAdjMutation = useSaveAction({
     mutationFn: (id: number) =>
       apiRequest("DELETE", `/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: adjQKey }),
-    onError: saveErrorToast(toast, { title: "Failed to delete" }),
+    invalidate: [{ queryKey: adjQKey }],
+    errorTitle: t("git-mockup.failedToDelete"),
   });
   const saveAdj = () => {
     const amt = parseFloat(newAmount);
     if (!newDesc.trim() || isNaN(amt) || amt <= 0) {
-      toast({
-        title: "Invalid entry",
-        description: "Please enter a description and a positive amount.",
-        variant: "destructive",
-      });
+      toast(errorToast(t("git-mockup.invalidEntry"), t("git-mockup.pleaseEnterADescription")));
       return;
     }
     createAdjMutation.mutate({ description: newDesc.trim(), amount: amt, type: newType });
@@ -161,15 +160,15 @@ function useAgentNote(
   companyId: number,
   agent: AgentDutySummary
 ) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const noteQKey = [`/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`];
   const { data: noteData } = useQuery<{ note: string }>({ queryKey: noteQKey, staleTime: 120_000 });
   const note = noteData?.note ?? "";
-  const noteMutation = useMutation({
+  const noteMutation = useSaveAction({
     mutationFn: (newNote: string) =>
       apiRequest("PUT", `/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`, { note: newNote }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: noteQKey }),
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    invalidate: [{ queryKey: noteQKey }],
+    errorTitle: t("git-mockup.saveFailed"),
   });
   const saveNote = () => {
     noteMutation.mutate(draftNote.trim());

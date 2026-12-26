@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchField } from "@/components/ui/search-field";
 import { ReportExportMenu, type ReportExportOption } from "@/components/export/ReportExportMenu";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 /** One header style for both roster tables. */
 export const PEOPLE_TABLE_HEAD_CLASS = "py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground";
@@ -52,6 +54,7 @@ export function PeopleRosterToolbar({
   statusTestId,
   addTestId,
 }: PeopleRosterToolbarProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="flex flex-wrap items-center gap-3">
       <SearchField
@@ -63,13 +66,13 @@ export function PeopleRosterToolbar({
         data-testid={searchTestId}
       />
       <Select value={status} onValueChange={onStatusChange}>
-        <SelectTrigger className="h-10 w-32" data-testid={statusTestId} aria-label="Status">
+        <SelectTrigger className="h-10 w-32" data-testid={statusTestId} aria-label={t("factory-staff.status")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="All">All</SelectItem>
-          <SelectItem value="Active">Active</SelectItem>
-          <SelectItem value="Inactive">Inactive</SelectItem>
+          <SelectItem value="All">{t("factory-staff.all")}</SelectItem>
+          <SelectItem value="Active">{t("factory-staff.active")}</SelectItem>
+          <SelectItem value="Inactive">{t("factory-staff.inactive")}</SelectItem>
         </SelectContent>
       </Select>
       {children}
@@ -93,6 +96,7 @@ export interface PeopleFilterChip {
 }
 
 export function PeopleFilterChips({ chips, resultCount }: { chips: readonly PeopleFilterChip[]; resultCount: number }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   if (chips.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2" data-testid="people-filter-chips">
@@ -112,15 +116,15 @@ export function PeopleFilterChips({ chips, resultCount }: { chips: readonly Peop
             type="button"
             onClick={chip.onRemove}
             className="hover:opacity-70"
-            aria-label="Remove filter"
-            title="Remove filter"
+            aria-label={t("factory-staff.removeFilter")}
+            title={t("factory-staff.removeFilter")}
           >
             <X className="h-3 w-3" />
           </button>
         </span>
       ))}
       <span className="self-center text-xs text-muted-foreground">
-        {resultCount} {resultCount === 1 ? "result" : "results"}
+        {resultCount} {resultCount === 1 ? t("factory-staff.result") : t("factory-staff.results")}
       </span>
     </div>
   );

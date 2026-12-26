@@ -1,5 +1,6 @@
+import { useAttendanceApproval } from "../factoryattendance/useAttendanceApproval";
+import { useAttendanceDateRange } from "../factoryattendance/useAttendanceDateRange";
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -11,7 +12,6 @@ import {
   type AttendanceAdminCredentials,
   attendancePastDates,
   attendanceSaveDates,
-  attendanceToday,
   canSkipAttendanceApproval,
 } from "../factoryattendance/attendanceEditPolicy";
 import {
@@ -21,27 +21,30 @@ import {
   type EmployeeAttendanceBulkRecord,
 } from "./useFactoryEmployeeAttendanceTabState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function usePerEmployeeViewState() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const [selectedEmpId, setSelectedEmpId] = useState<string>("");
   const [empComboOpen, setEmpComboOpen] = useState(false);
-  const [startDate, setStartDate] = useState(attendanceToday);
-  const [endDate, setEndDate] = useState(attendanceToday);
+  const range = useAttendanceDateRange();
+  const { startDate, endDate } = range;
   const [initialDates, setInitialDates] = useState<Record<string, boolean>>({});
   const [checkedDates, setCheckedDates] = useState<Record<string, boolean>>({});
-  const [approvalOpen, setApprovalOpen] = useState(false);
-  const [approvalDates, setApprovalDates] = useState<string[]>([]);
-  const [pendingApprovalRecords, setPendingApprovalRecords] = useState<EmployeeAttendanceBulkRecord[] | null>(null);
+  const { approvalDialog, pendingApprovalRecords, requestApproval, closeApproval } =
+    useAttendanceApproval<EmployeeAttendanceBulkRecord>();
 
   const { data: empList } = useQuery<EmpRow[]>({
     queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch(API.factory.employees.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) throw new Error(t("factory-payroll.failed"));
       return res.json();
     },
   });
@@ -94,8 +97,7 @@ export function usePerEmployeeViewState() {
       });
     },
     onSuccess: (_, { records }) => {
-      setApprovalOpen(false);
-      setPendingApprovalRecords(null);
+      closeApproval();
       void queryClient.invalidateQueries({
         queryKey: companyQueryKey(
           "/api/factory/employee-attendance/employee",
@@ -105,9 +107,12 @@ export function usePerEmployeeViewState() {
           endDate
         ),
       });
-      toast({ title: "Attendance saved", description: `${records.length} days saved.` });
+      toast({
+        title: t("factory-payroll.attendanceSaved"),
+        description: t("factory-payroll.daysSaved", { count: String(records.length) }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
   });
 
   const handleSave = () => {
@@ -120,9 +125,7 @@ export function usePerEmployeeViewState() {
       return { employeeId: empIdNum, attendanceDate: d, status: checkedDates[d] ? presentStatus : "Absent" };
     });
     if (approvalRequired) {
-      setApprovalDates(priorDates);
-      setPendingApprovalRecords(records);
-      setApprovalOpen(true);
+      requestApproval(priorDates, records);
     } else {
       saveMutation.mutate({ records });
     }
@@ -138,6 +141,8 @@ export function usePerEmployeeViewState() {
 
   const weeks = groupIntoWeeks(dates);
   return {
+    ...approvalDialog,
+    ...range,
     approvalRequired,
     attendanceFailed,
     // Saving before the marked days are known would overwrite them as absent.
@@ -145,28 +150,21 @@ export function usePerEmployeeViewState() {
     markAllDates,
     reloadAttendance,
     absentCount,
-    approvalDates,
-    approvalOpen,
     approveAttendanceSave,
     checkedDates,
     dates,
     empComboOpen,
     empIdNum,
     empList,
-    endDate,
     handleSave,
     presentCount,
     recordChanges,
     saveMutation,
     selectedEmp,
     selectedEmpId,
-    setApprovalOpen,
     setCheckedDates,
     setEmpComboOpen,
-    setEndDate,
     setSelectedEmpId,
-    setStartDate,
-    startDate,
     weeks,
   };
 }
@@ -176,7 +174,7 @@ async function readEmployeeAttendance(employeeId: number, startDate: string, end
     `/api/factory/employee-attendance/employee/${employeeId}?startDate=${startDate}&endDate=${endDate}`,
     { credentials: "include" }
   );
-  if (!res.ok) throw new Error("Failed");
+  if (!res.ok) throw new Error(factoryPayrollText("factory-payroll.failed"));
   return res.json();
 }
 

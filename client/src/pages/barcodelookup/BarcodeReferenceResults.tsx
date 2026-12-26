@@ -190,12 +190,12 @@ function BaleHistory({ model, result }: ReferenceProps) {
           const changedFields = entry.changes ? Object.keys(entry.changes) : [];
           const actionLabel =
             entry.action === "create"
-              ? "Created"
+              ? t("barcodelookup.created")
               : entry.action === "delete"
-                ? "Deleted"
+                ? t("barcodelookup.deleted")
                 : entry.action === "restore"
-                  ? "Restored"
-                  : "Updated";
+                  ? t("barcodelookup.restored")
+                  : t("barcodelookup.updated");
           return (
             <div key={entry.id} className="flex items-start gap-3 py-2.5">
               <div className="flex-1 min-w-0">

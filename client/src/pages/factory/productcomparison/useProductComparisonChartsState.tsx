@@ -1,7 +1,8 @@
-import { BrowseDateNavigation, BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
+import { ProductComparisonAnchorDate } from "./ProductComparisonAnchorDate";
+import { ProductComparisonCustomPeriods } from "./ProductComparisonCustomPeriods";
 // Extracted from ./ProductComparisonCharts.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
-import { AlertTriangle, CalendarDays } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { pctChange } from "@/pages/factory/productioncomparison/utils";
 import { formatRangeLabel, metricValue, reportMap, type BaleProductCatalogRow } from "./ProductComparisonChartsStat";
@@ -177,105 +178,25 @@ export function ProductComparisonChartsCardSection({
     <Card className="pc-date-panel">
       <CardContent className="p-4 sm:p-5">
         {period === "custom" ? (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {[
-              { label: copy.periodA, value: customA, setter: setCustomA },
-              { label: copy.periodB, value: customB, setter: setCustomB },
-            ].map(({ label, value, setter }) => (
-              <div key={label} className="space-y-2">
-                <p className="text-sm font-semibold">{label}</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <BrowseRangeNavigation
-                    className="sm:col-span-2"
-                    from={value[0]}
-                    to={value[1]}
-                    onChange={(from, to) => setter([from, to])}
-                    scopeKey={`product-comparison:${label}`}
-                    primary={label === copy.periodA}
-                    navigationLabel={label}
-                    showKeyboardDefault
-                  >
-                    <div className="grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-2">
-                      <label className="space-y-1 text-xs text-muted-foreground">
-                        <span>{copy.from}</span>
-                        <input
-                          type="date"
-                          className="pc-date-input w-full rounded-lg border px-3 py-2 text-sm"
-                          value={value[0]}
-                          onChange={(event) => setter([event.target.value, value[1]])}
-                        />
-                      </label>
-                      <label className="space-y-1 text-xs text-muted-foreground">
-                        <span>{copy.to}</span>
-                        <input
-                          type="date"
-                          className="pc-date-input w-full rounded-lg border px-3 py-2 text-sm"
-                          value={value[1]}
-                          onChange={(event) => setter([value[0], event.target.value])}
-                        />
-                      </label>
-                    </div>
-                  </BrowseRangeNavigation>
-                </div>
-              </div>
-            ))}
-          </div>
+          <ProductComparisonCustomPeriods
+            copy={copy}
+            customA={customA}
+            setCustomA={setCustomA}
+            customB={customB}
+            setCustomB={setCustomB}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(220px,320px)_1fr] lg:items-end">
-            <div className="space-y-1 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <CalendarDays className="h-3.5 w-3.5" />
-                {period === "day" ? copy.day : period === "month" ? copy.month : copy.year}
-              </span>
-              {period === "day" ? (
-                <BrowseDateNavigation value={day} onChange={setDay} scopeKey="product-comparison-day">
-                  <input
-                    type="date"
-                    aria-label={copy.day}
-                    className="pc-date-input w-full rounded-lg border px-3 py-2 text-sm"
-                    value={day}
-                    onChange={(event) => setDay(event.target.value)}
-                    data-testid="product-comparison-anchor-day"
-                  />
-                </BrowseDateNavigation>
-              ) : period === "month" ? (
-                <BrowseDateNavigation
-                  value={month}
-                  onChange={setMonth}
-                  scopeKey="product-comparison-month"
-                  unit="month"
-                >
-                  <input
-                    type="month"
-                    aria-label={copy.month}
-                    className="pc-date-input w-full rounded-lg border px-3 py-2 text-sm"
-                    value={month}
-                    onChange={(event) => setMonth(event.target.value)}
-                    data-testid="product-comparison-anchor-month"
-                  />
-                </BrowseDateNavigation>
-              ) : (
-                <BrowseDateNavigation
-                  value={year}
-                  onChange={setYear}
-                  scopeKey="product-comparison-year"
-                  unit="year"
-                  min="1900"
-                  max="2200"
-                >
-                  <input
-                    type="number"
-                    aria-label={copy.year}
-                    min="1900"
-                    max="2200"
-                    className="pc-date-input w-full rounded-lg border px-3 py-2 text-sm"
-                    value={year}
-                    onChange={(event) => setYear(event.target.value)}
-                    data-testid="product-comparison-anchor-year"
-                  />
-                </BrowseDateNavigation>
-              )}
-            </div>
+            <ProductComparisonAnchorDate
+              period={period}
+              copy={copy}
+              day={day}
+              setDay={setDay}
+              month={month}
+              setMonth={setMonth}
+              year={year}
+              setYear={setYear}
+            />
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="pc-period-summary rounded-xl border p-3">

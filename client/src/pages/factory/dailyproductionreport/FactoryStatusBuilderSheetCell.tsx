@@ -13,6 +13,7 @@ import {
   resolveCellValue,
 } from "../factorystatusbuilder/utils";
 import { StatusCellLinkMenu } from "../factorystatusbuilder/components/StatusCellLinkMenu";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 type DisplayValue = CellValue | "#REF!" | "#CYCLE!";
 
@@ -116,11 +117,11 @@ function readOnlyTone(r: ResolvedCell, isErrorVal: boolean, isNeg: boolean): str
 
 function readOnlyTitle(r: ResolvedCell, linkInfo: string | null): string {
   return r.isDiff
-    ? "Auto-calculated: DIFF"
+    ? factoryProductionText("factory-production.autoCalculatedDiff")
     : r.isTotal
-      ? "Auto-calculated: sum of all columns"
+      ? factoryProductionText("factory-production.autoCalculatedSumOf")
       : r.isLinked && linkInfo
-        ? `Linked from: ${linkInfo}`
+        ? factoryProductionText("factory-production.linkedFrom", { linkInfo: String(linkInfo) })
         : "";
 }
 
@@ -232,7 +233,7 @@ function CellLinkMenu({
 
 /** A manual cell's accessible name: its row label and column label. */
 function cellName(row: SheetRow, col: { label: string }, ri: number, ci: number): string {
-  return `${row.label || `Row ${ri + 1}`} ${col.label || `Column ${ci + 1}`}`;
+  return `${row.label || factoryProductionText("factory-production.row2", { number: ri + 1 })} ${col.label || factoryProductionText("factory-production.column2", { number: ci + 1 })}`;
 }
 
 export function StatusSheetCell({

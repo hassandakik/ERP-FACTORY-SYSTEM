@@ -9,22 +9,30 @@ import { type SupplierPurchaseOrder } from "./supplierDisplay";
 import { useSupplierDetailDialogState } from "./useSupplierDetailDialogState";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { suppliersCatalog, SuppliersMessage } from "@/i18n/catalog/suppliers";
+import { suppliersCatalog, SuppliersMessage, suppliersText } from "@/i18n/catalog/suppliers";
 
 const supplierPoColumns = defineLoadedTableColumns(
   ["container", "importDate", "company", "destination"] as const,
   {
-    container: "Container",
-    importDate: "Import Date",
-    company: "Company",
-    destination: "Destination",
+    get container() {
+      return suppliersText("suppliers.container");
+    },
+    get importDate() {
+      return suppliersText("suppliers.importDate");
+    },
+    get company() {
+      return suppliersText("suppliers.company");
+    },
+    get destination() {
+      return suppliersText("suppliers.destination");
+    },
   },
   { container: "text", importDate: "date", company: "text", destination: "text" },
   {
     container: (row: SupplierPurchaseOrder) => row.containerNumber || null,
     importDate: (row: SupplierPurchaseOrder) => row.importDate || null,
     company: (row: SupplierPurchaseOrder) => row.companyName || null,
-    destination: (row: SupplierPurchaseOrder) => row.destinationCompanyName || "Unassigned",
+    destination: (row: SupplierPurchaseOrder) => row.destinationCompanyName || suppliersText("suppliers.unassigned"),
   }
 );
 
@@ -189,7 +197,7 @@ function orderValueColumns(
     },
     {
       id: "total",
-      header: "Total",
+      header: suppliersText("suppliers.total"),
       headerClassName: "h-9 text-xs font-semibold text-end",
       className: "py-3 text-end font-mono font-semibold",
       cell: (po) => <>{formatAmount(po.totalAmount)}</>,

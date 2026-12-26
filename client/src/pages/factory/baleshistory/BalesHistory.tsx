@@ -28,6 +28,8 @@ import { BalesHistoryPagination } from "./BalesHistoryPagination";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { API } from "@/lib/api/endpoints";
 import { BaleResults } from "./BaleResults";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 function useSelectedInStockIds(rows: BaleRow[] | null, selected: Set<number>) {
   return useMemo(() => {
@@ -39,6 +41,7 @@ function useSelectedInStockIds(rows: BaleRow[] | null, selected: Set<number>) {
 
 /** `embedded`: rendered as the Bales hub "History" tab, whose PageHeader already titles the page. */
 export default function BalesHistory(props: EmbeddablePageProps) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const {
     AdminDialog,
     authError,
@@ -111,8 +114,8 @@ export default function BalesHistory(props: EmbeddablePageProps) {
     <div className="bales-history-modern">
       {!embedded && (
         <PageHeader
-          title="Bales"
-          subtitle="Stock history, status management and removal"
+          title={t("factory-stock.bales2")}
+          subtitle={t("factory-stock.stockHistoryStatusManagement")}
           icon={<Package className="h-5 w-5" />}
         />
       )}
@@ -206,11 +209,10 @@ export default function BalesHistory(props: EmbeddablePageProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Lock className="h-5 w-5" />
-              Supervisor Authorization Required
+              {t("factory-stock.supervisorAuthorizationRequire")}
             </DialogTitle>
             <DialogDescription>
-              Removing {selectedInStockIds.length} IN STOCK bale(s) requires supervisor credentials. This action will be
-              logged.
+              {tNode("factory-stock.removingInStockBale", { count: selectedInStockIds.length })}
             </DialogDescription>
           </DialogHeader>
           <BalesHistoryRemovalAuthFields
@@ -223,7 +225,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
           />
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setRemoveDialogOpen(false)}>
-              Cancel
+              {t("factory-stock.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -238,7 +240,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
               }}
               data-testid="button-confirm-remove"
             >
-              {removeMutation.isPending ? "Removing..." : "Remove from Stock"}
+              {removeMutation.isPending ? t("factory-stock.removing") : t("factory-stock.removeFromStock")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -6,7 +6,7 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { dashboardCatalog } from "@/i18n/catalog/dashboard";
+import { dashboardCatalog, dashboardText } from "@/i18n/catalog/dashboard";
 
 export interface ContainerEntry {
   id: number;
@@ -73,8 +73,8 @@ export function formatRange(startStr: string, endStr: string) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const diff = Math.round((today.getTime() - d.getTime()) / 86400000);
-    if (diff === 0) return "Today";
-    if (diff === 1) return "Yesterday";
+    if (diff === 0) return dashboardText("dashboard.today");
+    if (diff === 1) return dashboardText("dashboard.yesterday");
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   }
   const start = new Date(startStr + "T00:00:00");
@@ -94,8 +94,8 @@ export function formatDayShort(dateStr: string) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const diff = Math.round((today.getTime() - d.getTime()) / 86400000);
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Yesterday";
+  if (diff === 0) return dashboardText("dashboard.today");
+  if (diff === 1) return dashboardText("dashboard.yesterday");
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
@@ -155,7 +155,7 @@ export function ContainerChargesDialog({
                 )}
               </span>
             ) : (
-              "Offload Charges"
+              t("dashboard.offloadCharges")
             )}
           </DialogTitle>
         </DialogHeader>

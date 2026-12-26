@@ -74,22 +74,14 @@ export function useWasteDispatchPageState() {
     placeholderData: (previous) => previous,
   });
 
-  const {
-    data: history,
-    isLoading: historyLoading,
-    isError: historyError,
-    error: historyFetchError,
-    isFetchingNextPage: historyFetchingNextPage,
-    hasNextPage: historyHasNextPage,
-    fetchNextPage: fetchNextHistoryPage,
-    refetch: refetchHistory,
-  } = useWasteDispatchHistory(companyId, historyStartDate, historyEndDate);
+  const dispatchHistory = useWasteDispatchHistory(companyId, historyStartDate, historyEndDate);
 
   useEffect(() => {
     const totalPages = summary?.pagination.totalPages || 1;
     if (balePage > totalPages) setBalePage(totalPages);
   }, [balePage, summary?.pagination.totalPages]);
   return {
+    ...dispatchHistory,
     companyId,
     toast,
     search,
@@ -123,21 +115,13 @@ export function useWasteDispatchPageState() {
     summaryLoading,
     summaryError: summaryError && !summary,
     refetchSummary,
-    history,
-    historyLoading,
-    historyError,
-    historyFetchError,
-    historyFetchingNextPage,
-    historyHasNextPage,
-    fetchNextHistoryPage,
-    refetchHistory,
   };
 }
 
 // Load dispatches as the user scrolls; query keys include dates so old results never
 // appear in a newly filtered history. The server returns grand totals on page 1.
 function useWasteDispatchHistory(companyId: number | undefined, startDate: string, endDate: string) {
-  return useInfiniteQuery({
+  const query = useInfiniteQuery({
     queryKey: companyQueryKey("/api/factory/waste-dispatch/history-summary", companyId, startDate, endDate),
     initialPageParam: 1,
     queryFn: ({ pageParam }) => {
@@ -152,4 +136,14 @@ function useWasteDispatchHistory(companyId: number | undefined, startDate: strin
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  return {
+    history: query.data,
+    historyLoading: query.isLoading,
+    historyError: query.isError,
+    historyFetchError: query.error,
+    historyFetchingNextPage: query.isFetchingNextPage,
+    historyHasNextPage: query.hasNextPage,
+    fetchNextHistoryPage: query.fetchNextPage,
+    refetchHistory: query.refetch,
+  };
 }

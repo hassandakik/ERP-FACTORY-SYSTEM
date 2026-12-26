@@ -10,6 +10,7 @@ import {
   type ChargeOrderForm,
 } from "./stockTransferChargeActions";
 import type { StockTransferCharge } from "./stockTransferCharges";
+import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 export interface StockTransferOrderSubmitContext {
   hasDraft: boolean;
@@ -113,20 +114,21 @@ export function clearSubmittedDraft(draftKey: string | null) {
 
 function savedOrderDescription(result: StockTransferOrderSaveResult, editVoucherId: number | null) {
   if (editVoucherId) {
-    if (result.status === "draft")
-      return "Saved the Optional order with its charges. No stock or charges remain posted.";
+    if (result.status === "draft") return stockTransferOrderText("stock-transfer-order.savedTheOptionalOrder");
     return result.status === "reversed"
-      ? "Reversed stock and charges; cash was not changed."
-      : "Successfully updated stock transfer voucher";
+      ? stockTransferOrderText("stock-transfer-order.reversedStockAndCharges")
+      : stockTransferOrderText("stock-transfer-order.successfullyUpdatedStockTransf");
   }
   return result.transfer?.chargeLifecycleStatus === "draft"
-    ? "Saved charged draft without moving stock or posting accounts."
-    : "Successfully created stock transfer voucher";
+    ? stockTransferOrderText("stock-transfer-order.savedChargedDraftWithout")
+    : stockTransferOrderText("stock-transfer-order.successfullyCreatedStockTransf");
 }
 
 export function savedOrderToast(result: StockTransferOrderSaveResult, editVoucherId: number | null) {
   return {
-    title: editVoucherId ? "Order Updated" : "Order Processed",
+    title: editVoucherId
+      ? stockTransferOrderText("stock-transfer-order.orderUpdated")
+      : stockTransferOrderText("stock-transfer-order.orderProcessed"),
     description: savedOrderDescription(result, editVoucherId),
   };
 }

@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Popover,PopoverContent,PopoverTrigger } from "@/components/ui/popover";
-import { Search,Eye,SlidersHorizontal,ChevronDown,ListFilter } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Search, Eye, SlidersHorizontal, ChevronDown, ListFilter } from "lucide-react";
 import type { SortField } from "./types";
 import { SearchField } from "@/components/ui/search-field";
 import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryProductView";
@@ -12,6 +12,8 @@ import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { createFactoryLocationProductRenderers } from "./FactoryLocationInventoryProductRenderers";
 import type { createFactoryLocationProductMetrics } from "./productMetrics";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function FactoryLocationInventoryProductToolbar({
   inventory,
@@ -42,15 +44,10 @@ export function FactoryLocationInventoryProductToolbar({
     matchingCategoryNames: string[];
   }["metrics"];
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="inventory-toolbar flex flex-col gap-2 px-4 py-3 border-b bg-muted/20">
-      <SearchField
-        placeholder="Search product or article code..."
-        value={inventory.productSearch}
-        onValueChange={inventory.setProductSearch}
-        className="inventory-search-input"
-        data-testid="input-search-products"
-      />
+      <SearchProductOrArticleSection inventory={inventory} />
       <div className="flex items-center gap-2 flex-wrap">
         <Popover
           onOpenChange={(open) => {
@@ -66,10 +63,10 @@ export function FactoryLocationInventoryProductToolbar({
             >
               <ListFilter className="h-3.5 w-3.5" />
               {inventory.categoryFilter.length === 0
-                ? "All Categories"
+                ? t("factory-stock.allCategories2")
                 : inventory.categoryFilter.length === 1
                   ? inventory.categoryFilter[0]
-                  : `${inventory.categoryFilter.length} categories`}
+                  : t("factory-stock.categories", { count: String(inventory.categoryFilter.length) })}
               <ChevronDown className="h-3 w-3 opacity-50 ms-0.5" />
             </Button>
           </PopoverTrigger>
@@ -79,8 +76,8 @@ export function FactoryLocationInventoryProductToolbar({
               <Input
                 value={categorySearch}
                 onChange={(event) => setCategorySearch(event.target.value)}
-                placeholder="Search categories..."
-                aria-label="Search categories"
+                placeholder={t("factory-stock.searchCategories")}
+                aria-label={t("factory-stock.searchCategories2")}
                 className="h-8 ps-8 text-xs"
                 data-testid="input-search-categories"
               />
@@ -96,7 +93,7 @@ export function FactoryLocationInventoryProductToolbar({
                   onCheckedChange={() => inventory.setCategoryFilter([])}
                   className="h-3 w-3 shrink-0"
                 />
-                <span className="font-medium">All Categories</span>
+                <span className="font-medium">{t("factory-stock.allCategories2")}</span>
               </div>
               <div className="border-t my-1" />
               {matchingCategoryNames.map((name) => (
@@ -108,19 +105,14 @@ export function FactoryLocationInventoryProductToolbar({
                 />
               ))}
               {matchingCategoryNames.length === 0 && (
-                <p className="px-2 py-3 text-xs text-muted-foreground text-center">No matching categories</p>
+                <p className="px-2 py-3 text-xs text-muted-foreground text-center">
+                  {t("factory-stock.noMatchingCategories")}
+                </p>
               )}
             </div>
             {inventory.categoryFilter.length > 0 && (
               <div className="border-t mt-1 pt-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-full text-xs text-muted-foreground"
-                  onClick={() => inventory.setCategoryFilter([])}
-                >
-                  Clear selection
-                </Button>
+                <ClearSelectionButton inventory={inventory} />
               </div>
             )}
           </PopoverContent>
@@ -134,12 +126,18 @@ export function FactoryLocationInventoryProductToolbar({
               onClick={() => inventory.setProdSortField(field)}
               data-testid={`badge-sort-${field}`}
             >
-              {field === "name" ? "Name" : field === "bales" ? "Bales" : field === "kg" ? "KG" : "Value"}
+              {field === "name"
+                ? t("factory-stock.name")
+                : field === "bales"
+                  ? t("factory-stock.bales2")
+                  : field === "kg"
+                    ? "KG"
+                    : t("factory-stock.value")}
             </Badge>
           ))}
         </div>
         <Button
-          aria-label="Sort"
+          aria-label={t("factory-stock.sort")}
           variant="outline"
           size="icon"
           onClick={() => inventory.setProdSortDir((d) => (d === "asc" ? "desc" : "asc"))}
@@ -156,7 +154,7 @@ export function FactoryLocationInventoryProductToolbar({
             className="gap-1.5"
           >
             <Eye className="h-4 w-4" />
-            {inventory.showZeroStock ? "Hide zero" : "Show zero"}
+            {inventory.showZeroStock ? t("factory-stock.hideZero") : t("factory-stock.showZero")}
           </Button>
         )}
         <Popover>
@@ -168,7 +166,7 @@ export function FactoryLocationInventoryProductToolbar({
               data-testid="button-columns"
             >
               <SlidersHorizontal className="h-4 w-4" />
-              Columns
+              {t("factory-stock.columns")}
               {inventory.hiddenColumns.size > 0 && (
                 <Badge variant="secondary" className="ms-1 text-xs px-1 py-0">
                   {inventory.hiddenColumns.size}
@@ -178,20 +176,20 @@ export function FactoryLocationInventoryProductToolbar({
           </PopoverTrigger>
           <PopoverContent className="w-48 p-3" align="end">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-              Show / Hide Columns
+              {t("factory-stock.showHideColumns")}
             </p>
             <div className="space-y-1">
               {[
-                { key: "category", label: "Category" },
-                { key: "avg_kg", label: "Avg KG/Bale" },
+                { key: "category", label: t("factory-stock.category") },
+                { key: "avg_kg", label: t("factory-stock.avgKgBale") },
                 ...(!inventory.hideSellingPrice
                   ? [
-                      { key: "sell_price", label: "Sell Price" },
-                      { key: "sell_value", label: "Sell Value" },
+                      { key: "sell_price", label: t("factory-stock.sellPrice") },
+                      { key: "sell_value", label: t("factory-stock.sellValue2") },
                     ]
                   : []),
-                { key: "total_kg", label: "Total KG" },
-                ...(!inventory.proformaMode ? [{ key: "actions", label: "Actions" }] : []),
+                { key: "total_kg", label: t("factory-stock.totalKg") },
+                ...(!inventory.proformaMode ? [{ key: "actions", label: t("factory-stock.actions") }] : []),
               ].map(({ key, label }) => (
                 <label key={key} className="flex items-center gap-2 py-0.5 cursor-pointer">
                   <Checkbox
@@ -207,6 +205,31 @@ export function FactoryLocationInventoryProductToolbar({
         </Popover>
       </div>
     </div>
+  );
+}
+
+function SearchProductOrArticleSection({
+  inventory,
+}: {
+  inventory: {
+    inventory: FactoryLocationInventoryModel;
+    metrics: ReturnType<typeof createFactoryLocationProductMetrics>;
+    renderers: ReturnType<typeof createFactoryLocationProductRenderers>;
+    mhd: ReturnType<typeof useFactoryMhdView>;
+    categorySearch: string;
+    setCategorySearch: (value: string) => void;
+    matchingCategoryNames: string[];
+  }["inventory"];
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <SearchField
+      placeholder={t("factory-stock.searchProductOrArticle")}
+      value={inventory.productSearch}
+      onValueChange={inventory.setProductSearch}
+      className="inventory-search-input"
+      data-testid="input-search-products"
+    />
   );
 }
 
@@ -235,5 +258,31 @@ function CategoryFilterOption({
       />
       <span className="truncate">{name}</span>
     </div>
+  );
+}
+
+function ClearSelectionButton({
+  inventory,
+}: {
+  inventory: {
+    inventory: FactoryLocationInventoryModel;
+    metrics: ReturnType<typeof createFactoryLocationProductMetrics>;
+    renderers: ReturnType<typeof createFactoryLocationProductRenderers>;
+    mhd: ReturnType<typeof useFactoryMhdView>;
+    categorySearch: string;
+    setCategorySearch: (value: string) => void;
+    matchingCategoryNames: string[];
+  }["inventory"];
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-6 w-full text-xs text-muted-foreground"
+      onClick={() => inventory.setCategoryFilter([])}
+    >
+      {t("factory-stock.clearSelection")}
+    </Button>
   );
 }

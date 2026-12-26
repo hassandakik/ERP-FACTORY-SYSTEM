@@ -5,6 +5,7 @@ import type { ComputedRow } from "./types";
 import { STATUS_OPTIONS } from "./utils";
 import { useSupplierProfitCheckState } from "./useSupplierProfitCheckState";
 import { useSupplierProfitCheckItemEditing } from "./useSupplierProfitCheckItemEditing";
+import { supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
 
 export function useSupplierProfitCheckStatusFilter(
   setActiveStatuses: Pick<
@@ -189,10 +190,10 @@ export function useSupplierProfitCheckStatusFilter(
   const statusFilterLabel = useMemo(
     () =>
       activeStatuses.length === 0
-        ? "All Statuses"
+        ? supplierprofitcheckText("supplierprofitcheck.allStatuses")
         : activeStatuses.length === 1
           ? (STATUS_OPTIONS.find((status) => status.value === activeStatuses[0])?.label ?? activeStatuses[0])
-          : `${activeStatuses.length} statuses`,
+          : supplierprofitcheckText("supplierprofitcheck.statusCount", { count: activeStatuses.length }),
     [activeStatuses]
   );
   const filteredRows = useMemo(

@@ -1,3 +1,4 @@
+import { monthShortName } from "@/lib/format/dates";
 // Extracted from ./PropertiesPaymentsPremium.tsx
 import { AlertTriangle, CalendarDays, Ellipsis, Trash2 } from "lucide-react";
 import {
@@ -14,12 +15,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cashCents } from "../paymentsReceiptMath";
-import { MONTH_NAMES, type Props } from "./PropertiesPaymentsPremiumModel";
+import { type Props } from "./PropertiesPaymentsPremiumModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 
 type PaymentRow = Props["payments"][number];
 type DeletePayment = NonNullable<Props["onDelete"]>;
 
 function CashReceivedCell({ p }: { p: PaymentRow }) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   return (
     <td data-label="Cash Received" className="properties-payments-right">
       {cashCents(p) !== 0 ? (
@@ -27,7 +31,9 @@ function CashReceivedCell({ p }: { p: PaymentRow }) {
           {p.currency?.trim() ? (
             <MoneyAmount amount={cashCents(p) / 100} currency={p.currency} />
           ) : (
-            <span title="Recorded currency not verified">{(cashCents(p) / 100).toFixed(2)} (currency unverified)</span>
+            <span title={t("property-rental.recordedCurrencyNotVerified")}>
+              {tNode("property-rental.currencyUnverified", { value: (cashCents(p) / 100).toFixed(2) })}
+            </span>
           )}
         </span>
       ) : (
@@ -38,6 +44,7 @@ function CashReceivedCell({ p }: { p: PaymentRow }) {
 }
 
 function PaymentActionsMenu({ p, onDelete }: { p: PaymentRow; onDelete: DeletePayment }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   const readOnly = !mayOfferRentalPaymentDelete(p.sourceModule, p.readOnly, "PROPERTIES");
   return (
     <DropdownMenu>
@@ -46,7 +53,7 @@ function PaymentActionsMenu({ p, onDelete }: { p: PaymentRow; onDelete: DeletePa
           size="icon"
           variant="ghost"
           className="properties-payments-row-menu"
-          aria-label={`Actions for payment ${p.id}`}
+          aria-label={t("property-rental.actionsForPayment", { id: String(p.id) })}
           data-testid={`button-payment-menu-${p.id}`}
         >
           <Ellipsis className="h-4 w-4" aria-hidden="true" />
@@ -60,7 +67,7 @@ function PaymentActionsMenu({ p, onDelete }: { p: PaymentRow; onDelete: DeletePa
           data-testid={`button-delete-payment-${p.id}`}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
-          {readOnly ? "Read-only record" : "Delete payment"}
+          {readOnly ? t("property-rental.readOnlyRecord") : t("property-rental.deletePayment")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -68,6 +75,7 @@ function PaymentActionsMenu({ p, onDelete }: { p: PaymentRow; onDelete: DeletePa
 }
 
 export function PropertiesPaymentRow({ p, onDelete }: { p: PaymentRow; onDelete?: DeletePayment }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <tr data-testid={`row-payment-${p.id}`}>
       <td data-label="Date">
@@ -86,18 +94,18 @@ export function PropertiesPaymentRow({ p, onDelete }: { p: PaymentRow; onDelete?
       <CashReceivedCell p={p} />
       <td data-label="For Month">
         <span className="properties-payments-month">
-          {MONTH_NAMES[p.forMonth]} {p.forYear}
+          {monthShortName(p.forMonth)} {p.forYear}
         </span>
       </td>
       <td data-label="Notes" className="properties-payments-notes">
         {p.sourceModule === "ERP" && (
           <Badge variant="outline" className="me-1 text-[11px]">
-            ERP source
+            {t("property-rental.erpSource")}
           </Badge>
         )}
         {p.readOnly && (
           <Badge variant="outline" className="me-1 text-[11px]">
-            Voucher-only guarantee receipt
+            {t("property-rental.voucherOnlyGuaranteeReceipt")}
           </Badge>
         )}
         {p.notes || (!p.readOnly ? "—" : "")}
@@ -106,9 +114,9 @@ export function PropertiesPaymentRow({ p, onDelete }: { p: PaymentRow; onDelete?
         {p.voucherId ? (
           <span className="properties-payments-voucher">#{p.voucherId}</span>
         ) : (
-          <span className="properties-payments-no-entry" title="No accounting entry">
+          <span className="properties-payments-no-entry" title={t("property-rental.noAccountingEntry")}>
             <AlertTriangle className="h-3.5 w-3.5" />
-            No entry
+            {t("property-rental.noEntry")}
           </span>
         )}
       </td>

@@ -6,6 +6,7 @@ import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { projectSalesReportItemToZmw } from "../salesreportdetail/projectSalesReportItemToZmw";
 import type { SalesReportItem } from "./types";
+import { salesReportText } from "@/i18n/catalog/sales-report";
 
 /**
  * Detailed ERP sales report. The shared engine owns its layout while original
@@ -45,12 +46,12 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
   const { workbook } = buildUniversalExcelWorkbook({
     schemaVersion: 1,
     mode: "report",
-    title: "Detailed Sales Report",
+    title: salesReportText("sales-report.detailedSalesReport"),
     currencyCode,
     sheets: [
       {
         kind: "table",
-        name: "Detailed Sales Report",
+        name: salesReportText("sales-report.detailedSalesReport"),
         columns,
         rows,
       },
@@ -58,7 +59,10 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
   });
 
   applyProfitColors(
-    defined(workbook.getWorksheet("Detailed Sales Report"), "Detailed Sales Report worksheet"),
+    defined(
+      workbook.getWorksheet(salesReportText("sales-report.detailedSalesReport")),
+      "Detailed Sales Report worksheet"
+    ),
     rows.length
   );
 
@@ -72,21 +76,39 @@ function reportNumber(value: string | number | null | undefined): number {
 
 function salesReportColumns(money: string): UniversalExcelColumn[] {
   return [
-    { key: "location", header: "Location", width: 15 },
-    { key: "itemCode", header: "Item Code", width: 15 },
-    { key: "itemName", header: "Item Name", width: 30 },
-    { key: "quantity", header: "Quantity", type: "decimal", width: 10 },
-    { key: "soldPrice", header: "Sold Price", type: "money", numFmt: money, width: 12 },
-    { key: "costPrice", header: "Cost Price", type: "money", numFmt: money, width: 12 },
-    { key: "hassansPrice", header: "Hassan's Price", type: "money", numFmt: money, width: 14 },
-    { key: "unitProfit", header: "Unit Profit", type: "money", numFmt: money, width: 12 },
-    { key: "totalSales", header: "Total Sales", type: "money", numFmt: money, width: 12 },
-    { key: "totalCost", header: "Total Cost", type: "money", numFmt: money, width: 12 },
-    { key: "costProfit", header: "Cost Profit", type: "money", numFmt: money, width: 12 },
+    { key: "location", header: salesReportText("sales-report.location"), width: 15 },
+    { key: "itemCode", header: salesReportText("sales-report.itemCode"), width: 15 },
+    { key: "itemName", header: salesReportText("sales-report.itemName"), width: 30 },
+    { key: "quantity", header: salesReportText("sales-report.quantity"), type: "decimal", width: 10 },
+    { key: "soldPrice", header: salesReportText("sales-report.soldPrice"), type: "money", numFmt: money, width: 12 },
+    { key: "costPrice", header: salesReportText("sales-report.costPrice"), type: "money", numFmt: money, width: 12 },
+    {
+      key: "hassansPrice",
+      header: salesReportText("sales-report.hassanSPrice"),
+      type: "money",
+      numFmt: money,
+      width: 14,
+    },
+    { key: "unitProfit", header: salesReportText("sales-report.unitProfit"), type: "money", numFmt: money, width: 12 },
+    { key: "totalSales", header: salesReportText("sales-report.totalSales"), type: "money", numFmt: money, width: 12 },
+    { key: "totalCost", header: salesReportText("sales-report.totalCost"), type: "money", numFmt: money, width: 12 },
+    { key: "costProfit", header: salesReportText("sales-report.costProfit"), type: "money", numFmt: money, width: 12 },
     // Source percentages are already in units 0–100. Do not multiply by 100.
-    { key: "costPercent", header: "Cost %", type: "decimal", numFmt: '0.0"%"', width: 10 },
-    { key: "hassansProfit", header: "Hassan's Profit", type: "money", numFmt: money, width: 14 },
-    { key: "hassansPercent", header: "Hassan's %", type: "decimal", numFmt: '0.0"%"', width: 12 },
+    { key: "costPercent", header: salesReportText("sales-report.cost3"), type: "decimal", numFmt: '0.0"%"', width: 10 },
+    {
+      key: "hassansProfit",
+      header: salesReportText("sales-report.hassanSProfit"),
+      type: "money",
+      numFmt: money,
+      width: 14,
+    },
+    {
+      key: "hassansPercent",
+      header: salesReportText("sales-report.hassanS2"),
+      type: "decimal",
+      numFmt: '0.0"%"',
+      width: 12,
+    },
   ];
 }
 

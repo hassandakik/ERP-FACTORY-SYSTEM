@@ -1,5 +1,5 @@
 // Extracted from ./useWipersReEntryPrinting.ts
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -18,7 +18,11 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export function useWipersReEntryData() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -118,12 +122,7 @@ export function useWipersReEntryData() {
   const updateQty = (productId: number, delta: number) => {
     setCart((prev) => prev.map((i) => (i.productId === productId ? { ...i, qty: Math.max(1, i.qty + delta) } : i)));
   };
-  const setQtyDirect = (productId: number, val: string) => {
-    const n = parseInt(val);
-    if (!isNaN(n) && n >= 1) {
-      setCart((prev) => prev.map((i) => (i.productId === productId ? { ...i, qty: n } : i)));
-    }
-  };
+  const setQtyDirect = createSetQtyDirect({ setCart });
   const updateWeight = (productId: number, val: string) => {
     const n = parseFloat(val);
     if (!isNaN(n) && n > 0) {
@@ -146,14 +145,7 @@ export function useWipersReEntryData() {
     }
   };
 
-  const toggleCleanupSelect = (id: number) => {
-    setCleanupSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+  const toggleCleanupSelect = createToggleCleanupSelect({ setCleanupSelectedIds });
 
   const toggleSelectAll = () => {
     if (cleanupSelectedIds.size === currentWipersBales.length) {
@@ -189,11 +181,15 @@ export function useWipersReEntryData() {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      toast({ title: "Bales Created", description: `${data.bales?.length || 0} bales entered under ${entryDate}` });
+      toast({
+        title: t("factory-raw.balesCreated"),
+        description: t("factory-raw.balesEnteredUnder", {
+          count: String(data.bales?.length || 0),
+          entryDate: String(entryDate),
+        }),
+      });
     },
-    onError: (err: Error) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("factory-raw.saveFailed") }),
   });
 
   const cleanupMutation = useMutation({
@@ -213,13 +209,11 @@ export function useWipersReEntryData() {
       setSupervisorPassword("");
       void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
       toast({
-        title: "Bales Removed",
-        description: `${data.removed} bales removed from stock`,
+        title: t("factory-raw.balesRemoved"),
+        description: t("factory-raw.balesRemovedFromStock", { removed: String(data.removed) }),
       });
     },
-    onError: (err: Error) => {
-      toast({ title: "Removal Failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("factory-raw.removalFailed") }),
   });
   return {
     activeLocations,
@@ -276,5 +270,29 @@ export function useWipersReEntryData() {
     updateWeight,
     wiperProducts,
     workers,
+  };
+}
+
+function createSetQtyDirect({ setCart }: { setCart: Dispatch<SetStateAction<CartItem[]>> }) {
+  return (productId: number, val: string) => {
+    const n = parseInt(val);
+    if (!isNaN(n) && n >= 1) {
+      setCart((prev) => prev.map((i) => (i.productId === productId ? { ...i, qty: n } : i)));
+    }
+  };
+}
+
+function createToggleCleanupSelect({
+  setCleanupSelectedIds,
+}: {
+  setCleanupSelectedIds: Dispatch<SetStateAction<Set<number>>>;
+}) {
+  return (id: number) => {
+    setCleanupSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 }

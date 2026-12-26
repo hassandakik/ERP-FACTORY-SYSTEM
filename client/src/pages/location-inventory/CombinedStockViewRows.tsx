@@ -8,6 +8,9 @@ import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import type { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { activationProps } from "@/lib/keyboardActivation";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
+import { type CombinedStockRow } from "@/pages/location-inventory/locationInventoryTypes";
 
 type CombinedRow = CombinedStockViewProps["filteredCombinedRows"][number];
 type VisibleLocation = ReturnType<typeof useCombinedStockViewState>["visibleLocations"][number];
@@ -23,6 +26,7 @@ export function CombinedStockGroupRow({
   colSpan: number;
   formatAmount: CombinedStockViewProps["formatAmount"];
 }) {
+  const { tNode } = useModuleTranslation(locationInventoryCatalog);
   const groupTotal = groupRows.reduce((s, r) => s + r.totalQty, 0);
   const groupValue = sumFinancialInventoryRows(groupRows);
   return (
@@ -32,11 +36,13 @@ export function CombinedStockGroupRow({
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             {groupName}
             <span className="ms-2 font-normal normal-case text-muted-foreground/70">
-              ({groupRows.length} item{groupRows.length !== 1 ? "s" : ""})
+              {tNode("location-inventory.items2", { count: groupRows.length })}
             </span>
           </span>
           <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
-            {formatNumber(groupTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} units
+            {tNode("location-inventory.units", {
+              groupTotal: formatNumber(groupTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
+            })}
             {groupValue !== 0 && <span className="ms-3">{formatAmount(groupValue)}</span>}
           </span>
         </div>
@@ -54,11 +60,12 @@ function CombinedStockLocationCell({
   loc: VisibleLocation;
   openMovement: CombinedStockViewProps["openMovement"];
 }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const cellQty = row.qtyByLocationName[loc.name] || 0;
   return (
     <td
       className="px-4 py-2 text-end font-mono whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
-      title={cellQty !== 0 ? `View movement at ${loc.name}` : undefined}
+      title={cellQty !== 0 ? t("location-inventory.viewMovementAt", { name: loc.name }) : undefined}
       {...activationProps(
         (e) => {
           e.stopPropagation();
@@ -95,6 +102,7 @@ export function CombinedStockItemRow({
   openMovement: CombinedStockViewProps["openMovement"];
   formatAmount: CombinedStockViewProps["formatAmount"];
 }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <tr
       className={cn(
@@ -109,7 +117,7 @@ export function CombinedStockItemRow({
           "px-4 py-2 font-medium whitespace-nowrap sticky start-0 z-10 transition-colors cursor-pointer",
           isSelected ? "bg-accent" : "bg-background"
         )}
-        title="View stock movement across all locations"
+        title={t("location-inventory.viewStockMovementAcross")}
         {...activationProps(() => openMovement(null, null, row.stockItemId, row.stockItemName), {
           role: null,
         })}
@@ -119,17 +127,7 @@ export function CombinedStockItemRow({
           <MhdName id={row.stockItemId} name={row.stockItemName} />
         </span>
       </td>
-      {showCategory && (
-        <td className="px-4 py-2 whitespace-nowrap" data-testid={`allstock-category-${row.stockItemId}`}>
-          {row.categoryName ? (
-            <Badge variant="secondary" className="text-xs font-normal">
-              {row.categoryName}
-            </Badge>
-          ) : (
-            <span className="text-muted-foreground/40 text-xs">—</span>
-          )}
-        </td>
-      )}
+      {showCategory && <StockCategoryCell row={row} />}
       {visibleLocations.map((loc) => (
         <CombinedStockLocationCell key={loc.name} row={row} loc={loc} openMovement={openMovement} />
       ))}
@@ -151,5 +149,19 @@ export function CombinedStockItemRow({
       <SoldCell id={row.stockItemId} />
       <DraftCell row={row} />
     </tr>
+  );
+}
+
+function StockCategoryCell({ row }: { row: CombinedStockRow }) {
+  return (
+    <td className="px-4 py-2 whitespace-nowrap" data-testid={`allstock-category-${row.stockItemId}`}>
+      {row.categoryName ? (
+        <Badge variant="secondary" className="text-xs font-normal">
+          {row.categoryName}
+        </Badge>
+      ) : (
+        <span className="text-muted-foreground/40 text-xs">—</span>
+      )}
+    </td>
   );
 }

@@ -1,13 +1,19 @@
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 /** UI-only scan feedback. Never treat a locally queued scan as confirmed. */
 export type FactoryScanUiState = "confirmed" | "duplicate" | "rejected" | "queued" | "syncing" | "pending";
 export function factoryScanStateLabel(state: FactoryScanUiState): string {
   switch (state) {
-    case "confirmed": return "Server confirmed";
-    case "duplicate": return "Already scanned";
-    case "rejected": return "Rejected";
-    case "syncing": return "Sending";
+    case "confirmed":
+      return factorySetupText("factory-setup.serverConfirmed");
+    case "duplicate":
+      return factorySetupText("factory-setup.alreadyScanned");
+    case "rejected":
+      return factorySetupText("factory-setup.rejected");
+    case "syncing":
+      return factorySetupText("factory-setup.sending");
     case "queued":
-    case "pending": return "Saved locally — pending";
+    case "pending":
+      return factorySetupText("factory-setup.savedLocallyPending");
   }
 }
 /** Only server receipts count as confirmed; retries must not produce new counts. */

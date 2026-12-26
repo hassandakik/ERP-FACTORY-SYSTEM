@@ -13,38 +13,34 @@ import { Textarea } from "@/components/ui/textarea";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { formatNum } from "./utils";
 import type { FactoryPosModel } from "./useFactoryPosModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { ccPrefix, filteredInventory } = model;
   return (
     <div className="sticky top-4 flex w-full flex-col gap-3 self-start lg:w-96">
       <Card className="rounded-2xl border-border/70 p-4 shadow-sm">
         <label htmlFor="factory-pos-desktop-notes" className="mb-2 flex items-center gap-2 text-sm font-semibold">
           <NotepadText className="h-4 w-4 text-warning-soft-foreground" aria-hidden="true" />
-          Notes (optional)
+          {t("factory-sales.notesOptional")}
         </label>
-        <Textarea
-          id="factory-pos-desktop-notes"
-          placeholder="Notes (optional)"
-          value={model.notes}
-          onChange={(e) => model.setNotes(e.target.value)}
-          className="min-h-20 resize-y rounded-xl border-border/70 bg-background/60"
-          data-testid="input-notes"
-        />
+        <NotesOptionalSection model={model} />
       </Card>
       <Card className="flex min-h-[280px] flex-col overflow-hidden rounded-2xl border-border/70 shadow-sm">
         <div className="border-b border-border/70 p-4">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
             <Package className="h-4 w-4 text-warning-soft-foreground" aria-hidden="true" />
-            Products
+            {t("factory-sales.products3")}
           </h3>
-          <p className="text-xs text-muted-foreground mb-3">Type or scan a barcode — ↑↓ to navigate, Enter to add</p>
+          <p className="text-xs text-muted-foreground mb-3">{t("factory-sales.typeOrScanA")}</p>
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 ref={model.searchRef}
-                placeholder="Scan barcode or search..."
+                placeholder={t("factory-sales.scanBarcodeOrSearch")}
                 value={model.search}
                 onChange={(e) => {
                   model.setSearch(e.target.value);
@@ -63,12 +59,12 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
           {!model.locationId ? (
             <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-warning-soft-border bg-warning-soft text-muted-foreground">
               <Package className="h-9 w-9 text-orange-500/70" />
-              <span className="text-sm">Select a location first</span>
+              <span className="text-sm">{t("factory-sales.selectALocationFirst")}</span>
             </div>
           ) : model.invLoading ? (
-            <div className="text-center text-muted-foreground text-sm py-8">Loading inventory...</div>
+            <div className="text-center text-muted-foreground text-sm py-8">{t("factory-sales.loadingInventory")}</div>
           ) : filteredInventory.length === 0 ? (
-            <div className="text-center text-muted-foreground text-sm py-8">No products in stock</div>
+            <div className="text-center text-muted-foreground text-sm py-8">{t("factory-sales.noProductsInStock")}</div>
           ) : (
             <div className="space-y-1" ref={model.itemListRef}>
               {filteredInventory.map((item, idx) => {
@@ -93,7 +89,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
                       <div className="text-sm font-medium truncate">{item.productName}</div>
                       <div className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
                         {item.articleCode && <span className="font-mono">{item.articleCode}</span>}
-                        <span>Stock: {item.quantity}</span>
+                        <span>{tNode("factory-sales.stock3", { quantity: item.quantity })}</span>
                         {price > 0 && (
                           <span className="font-semibold">
                             {ccPrefix}
@@ -122,5 +118,19 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
         </div>
       </Card>
     </div>
+  );
+}
+
+function NotesOptionalSection({ model }: { model: FactoryPosModel }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Textarea
+      id="factory-pos-desktop-notes"
+      placeholder={t("factory-sales.notesOptional")}
+      value={model.notes}
+      onChange={(e) => model.setNotes(e.target.value)}
+      className="min-h-20 resize-y rounded-xl border-border/70 bg-background/60"
+      data-testid="input-notes"
+    />
   );
 }

@@ -1,5 +1,4 @@
 // Extracted from ./ProductionTargetWeeklyBonusPaymentsPanel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -10,6 +9,9 @@ import { queryClient } from "@/lib/queryClient";
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
 import { localDateStr } from "../factoryProductionTargetsModel";
 import { ProductionTargetWeeklyBonusPaymentsTable, type WeeklyRow } from "./ProductionTargetWeeklyBonusPaymentsTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export { usd } from "./ProductionTargetWeeklyBonusPaymentsTable";
 
 type WeeklyHistory = { start: string; end: string; currency: "USD"; payments: WeeklyRow[] };
@@ -33,11 +35,13 @@ const base = "/api/factory/production-target-bonuses/weekly-payments";
 async function api<T>(method: "GET" | "POST", url: string, body?: unknown): Promise<T> {
   const response = await factoryApiRequest(method, url, body);
   const result = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(result?.message || "Weekly bonus payment request failed");
+  if (!response.ok)
+    throw new Error(result?.message || factoryProductionText("factory-production.weeklyBonusPaymentRequest"));
   return result as T;
 }
 
 export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }: { initialDate: string }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const monday = mondayOfProductionBonusWeek(initialDate) ?? initialDate;
@@ -95,13 +99,9 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
   const total = chosen.reduce((sum, r) => sum + Number(r.approvedAmount), 0);
   const canPay = chosen.length > 0 && Boolean(accountId) && Boolean(paymentDate) && !isLoading;
   const reconcile = useMutation({
-    mutationFn: () =>
-      api<WeeklyReconciliation>(
-        "GET",
-        "/api/factory/production-target-bonuses/weekly-reconciliation?" + new URLSearchParams({ start, end }).toString()
-      ),
+    mutationFn: createReconcileRequest({ start, end }),
     onSuccess: (data) => setAudit(data),
-    onError: saveErrorToast(toast, { title: "Could not reconcile weekly bonuses" }),
+    onError: createReconcileOnError({ toast, t }),
   });
   const payment = useMutation({
     mutationFn: () => {
@@ -120,8 +120,11 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
     },
     onSuccess: (result) => {
       toast({
-        title: "Weekly flat bonus payments posted",
-        description: result.posted + " new vouchers; " + result.replayed + " exact retries. Check Daybook.",
+        title: t("factory-production.weeklyFlatBonusPayments2"),
+        description: t("factory-production.newVouchersExactRetries", {
+          posted: String(result.posted),
+          replayed: String(result.replayed),
+        }),
       });
       setSelected([]);
       setConfirmOpen(false);
@@ -130,7 +133,7 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
     },
     onError: (error: Error) => {
       setConfirmOpen(false);
-      toast({ title: "No weekly bonus payment posted", description: error.message, variant: "destructive" });
+      saveErrorToast(toast, { title: t("factory-production.noWeeklyBonusPayment") })(error);
     },
   });
   const reversal = useMutation({
@@ -144,13 +147,13 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
     },
     onSuccess: () => {
       toast({
-        title: "Weekly bonus payment reversed",
-        description: "A reversing Receipt voucher was created; the worker/week cannot be paid twice.",
+        title: t("factory-production.weeklyBonusPaymentReversed"),
+        description: t("factory-production.aReversingReceiptVoucher2"),
       });
       setReverseRow(null);
       void queryClient.invalidateQueries({ queryKey: [base] });
     },
-    onError: saveErrorToast(toast, { title: "Reversal not posted" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.reversalNotPosted") }),
   });
   return {
     accountError,
@@ -225,4 +228,27 @@ export function ProductionTargetWeeklyBonusPaymentsPanelSection({
       setReversalDate={setReversalDate}
     />
   );
+}
+
+function createReconcileRequest({ start, end }: { start: string; end: string }) {
+  return () =>
+    api<WeeklyReconciliation>(
+      "GET",
+      "/api/factory/production-target-bonuses/weekly-reconciliation?" + new URLSearchParams({ start, end }).toString()
+    );
+}
+
+function createReconcileOnError({
+  toast,
+  t,
+}: {
+  toast: ReturnType<typeof useToast>["toast"];
+  t: typeof factoryProductionText;
+}) {
+  return (error: Error) =>
+    toast({
+      title: t("factory-production.couldNotReconcileWeekly"),
+      description: error.message,
+      variant: "destructive",
+    });
 }

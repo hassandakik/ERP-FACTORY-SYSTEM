@@ -21,6 +21,7 @@ import {
   mergePageCache,
   scrollHost,
 } from "./v5AllocationPaginationClientHelpers";
+import { shellText } from "@/i18n/catalog/shell";
 
 export type { V5AllocationRow, V5AllocationData } from "./v5AllocationPaginationClientTypes";
 export { fetchAllV5AllocationData } from "./v5AllocationPaginationClientFetchAll";
@@ -122,7 +123,7 @@ if (typeof window !== "undefined" && !window.__erpV5AllocationPaginationInstalle
     // `total` is non-null here: a null total hides the indicator above.
     const total = meta.total ?? meta.loadedCount;
     root.textContent = loadingMore
-      ? `Loading more… ${meta.loadedCount} of ${total} products loaded`
+      ? shellText("shell.loadingMoreOfProducts", { loadedCount: meta.loadedCount, total })
       : `${meta.loadedCount} of ${total} products loaded · scroll to load more`;
   }
 

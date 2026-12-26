@@ -21,6 +21,7 @@ import {
   textValue,
   type MixBatchCostSourceRow,
 } from "./mixBatchCostExportGroupDailySupplierCosts";
+import { factoryRawText } from "@/i18n/catalog/factory-raw";
 
 type CompiledBatchRow = ReturnType<typeof compileRows>[number];
 
@@ -30,14 +31,18 @@ function addSourceDetailRow(sourceDetails: ExcelJS.Worksheet, source: MixBatchCo
   const row = sourceDetails.addRow([
     excelDate(batch.date),
     batch.code,
-    textValue(source.supplierName || "Unassigned supplier"),
-    textValue(source.categoryName || "Uncategorized"),
+    textValue(source.supplierName || factoryRawText("factory-raw.unassignedSupplier")),
+    textValue(source.categoryName || factoryRawText("factory-raw.uncategorized")),
     textValue(source.containerNumber || ""),
     kg,
     null,
     cost,
     source.sourceBatchId ?? "",
-    kg <= 0 || cost <= 0 ? "CHECK SOURCE COST" : !source.supplierId && !source.sourceBatchId ? "CHECK SUPPLIER" : "",
+    kg <= 0 || cost <= 0
+      ? factoryRawText("factory-raw.checkSourceCost")
+      : !source.supplierId && !source.sourceBatchId
+        ? factoryRawText("factory-raw.checkSupplier")
+        : "",
   ]);
   row.getCell(7).value = { formula: `IFERROR(H${row.number}/F${row.number},0)`, result: kg > 0 ? cost / kg : 0 };
   row.getCell(1).numFmt = "dd mmm yyyy";
@@ -59,21 +64,21 @@ function fillSourceDetailsSheet(
   });
   banner(
     sourceDetails,
-    "MIX BATCH SOURCE DETAILS",
-    "Every supplier / container contribution · historical recorded USD values · original batches only",
+    factoryRawText("factory-raw.mixBatchSourceDetails"),
+    factoryRawText("factory-raw.everySupplierContainerContributionHistorical"),
     "J"
   );
   header(sourceDetails, [
-    "Date",
-    "Batch",
-    "Supplier / source",
-    "Category",
-    "Container",
-    "KG",
-    "Recorded $/KG",
-    "Cost USD",
-    "Source batch ID",
-    "Review",
+    factoryRawText("factory-raw.date"),
+    factoryRawText("factory-raw.batch"),
+    factoryRawText("factory-raw.supplierSource"),
+    factoryRawText("factory-raw.category"),
+    factoryRawText("factory-raw.container"),
+    factoryRawText("factory-raw.kg26"),
+    factoryRawText("factory-raw.recordedKg"),
+    factoryRawText("factory-raw.costUsd"),
+    factoryRawText("factory-raw.sourceBatchId"),
+    factoryRawText("factory-raw.review"),
   ]);
   [18, 24, 37, 26, 22, 19, 20, 23, 19, 25].forEach((width, i) => {
     sourceDetails.getColumn(i + 1).width = width;
@@ -83,6 +88,21 @@ function fillSourceDetailsSheet(
   for (let r = 5; r <= sourceDetails.rowCount; r++) {
     for (const c of [2, 3, 4, 5, 10]) sourceDetails.getRow(r).getCell(c).alignment = { horizontal: "left" };
     if (sourceDetails.getCell(`J${r}`).value) sourceDetails.getCell(`J${r}`).fill = color(ALERT);
+  }
+}
+
+type CostSheet = Parameters<typeof banner>[0];
+
+/** Left-align the text columns and highlight every row that needs a review. */
+function flagReviewRows(detail: CostSheet) {
+  for (let r = 5; r <= detail.rowCount; r++) {
+    detail.getCell(`C${r}`).alignment = { horizontal: "left" };
+    detail.getCell(`D${r}`).alignment = { horizontal: "left" };
+    detail.getCell(`H${r}`).alignment = { horizontal: "left" };
+    if (detail.getCell(`I${r}`).value) {
+      detail.getCell(`I${r}`).fill = color(ALERT);
+      detail.getCell(`I${r}`).font = { bold: true, color: { argb: "FF9A3412" } };
+    }
   }
 }
 
@@ -126,7 +146,7 @@ export async function createMixBatchCostAnalysisWorkbook(
       : selectedMonthlyRow >= 5
         ? { formula: `'Monthly Average'!${column}${selectedMonthlyRow}`, result: fallback }
         : fallback;
-  const resolveWeightedAverage = () => current && current.kg > 0 ? current.cost / current.kg : 0;
+  const resolveWeightedAverage = () => (current && current.kg > 0 ? current.cost / current.kg : 0);
   const weightedAverage = resolveWeightedAverage();
   const previousAverage = previous && previous.kg > 0 ? previous.cost / previous.kg : 0;
   const dashboard = workbook.addWorksheet("Dashboard", { properties: { tabColor: { argb: TEAL } } });
@@ -137,17 +157,22 @@ export async function createMixBatchCostAnalysisWorkbook(
   const detail = workbook.addWorksheet("Mix Batch Details", { properties: { tabColor: { argb: NAVY } } });
 
   // Details are the auditable source for all downstream Excel calculations.
-  banner(detail, "MIX BATCH DETAILS", "Saved historical valuation · original batches only · all dates · USD", "I");
+  banner(
+    detail,
+    factoryRawText("factory-raw.mixBatchDetails"),
+    factoryRawText("factory-raw.savedHistoricalValuationOriginalBatches"),
+    "I"
+  );
   header(detail, [
-    "Production date",
-    "Month",
-    "Batch code",
-    "Mix name / origins",
-    "Mixed KG",
-    "Recorded cost (USD)",
-    "Cost per KG",
-    "Status",
-    "Review",
+    factoryRawText("factory-raw.productionDate"),
+    factoryRawText("factory-raw.month"),
+    factoryRawText("factory-raw.batchCode"),
+    factoryRawText("factory-raw.mixNameOrigins"),
+    factoryRawText("factory-raw.mixedKg"),
+    factoryRawText("factory-raw.recordedCostUsd"),
+    factoryRawText("factory-raw.costPerKg2"),
+    factoryRawText("factory-raw.status"),
+    factoryRawText("factory-raw.review"),
   ]);
   [19, 14, 23, 39, 19, 23, 17, 17, 20].forEach((width, index) => {
     detail.getColumn(index + 1).width = width;
@@ -174,15 +199,7 @@ export async function createMixBatchCostAnalysisWorkbook(
     row.getCell(7).numFmt = RATE_FMT;
   });
   styleData(detail, detail.rowCount, 9);
-  for (let r = 5; r <= detail.rowCount; r++) {
-    detail.getCell(`C${r}`).alignment = { horizontal: "left" };
-    detail.getCell(`D${r}`).alignment = { horizontal: "left" };
-    detail.getCell(`H${r}`).alignment = { horizontal: "left" };
-    if (detail.getCell(`I${r}`).value) {
-      detail.getCell(`I${r}`).fill = color(ALERT);
-      detail.getCell(`I${r}`).font = { bold: true, color: { argb: "FF9A3412" } };
-    }
-  }
+  flagReviewRows(detail);
 
   const sourceEnd = Math.max(5, detail.rowCount);
   const sourceDate = `'Mix Batch Details'!$A$5:$A$${sourceEnd}`;
@@ -193,20 +210,20 @@ export async function createMixBatchCostAnalysisWorkbook(
   fillSourceDetailsSheet(sourceDetails, rows, sources);
   banner(
     bySupplier,
-    "DAILY COST BY SUPPLIER",
-    "Separate historical weighted-average cost for each supplier each day, with a bold combined daily total",
+    factoryRawText("factory-raw.dailyCostBySupplier"),
+    factoryRawText("factory-raw.separateHistoricalWeightedAverageCost"),
     "I"
   );
   header(bySupplier, [
-    "Date",
-    "Supplier / source",
-    "Category",
-    "Batches",
-    "KG used",
-    "Cost USD",
-    "Avg USD / KG",
-    "Containers",
-    "Review",
+    factoryRawText("factory-raw.date"),
+    factoryRawText("factory-raw.supplierSource"),
+    factoryRawText("factory-raw.category"),
+    factoryRawText("factory-raw.batches"),
+    factoryRawText("factory-raw.kgUsed"),
+    factoryRawText("factory-raw.costUsd"),
+    factoryRawText("factory-raw.avgUsdKg"),
+    factoryRawText("factory-raw.containers"),
+    factoryRawText("factory-raw.review"),
   ]);
   [19, 38, 26, 15, 21, 24, 21, 32, 30].forEach((width, i) => {
     bySupplier.getColumn(i + 1).width = width;
@@ -224,7 +241,7 @@ export async function createMixBatchCostAnalysisWorkbook(
         source.containers,
         source.review,
       ]);
-      const resolveResult = () => source.kg > 0 ? source.cost / source.kg : 0;
+      const resolveResult = () => (source.kg > 0 ? source.cost / source.kg : 0);
       row.getCell(7).value = {
         formula: `IFERROR(F${row.number}/E${row.number},0)`,
         result: resolveResult(),
@@ -234,7 +251,8 @@ export async function createMixBatchCostAnalysisWorkbook(
       row.getCell(6).numFmt = USD_FMT;
       row.getCell(7).numFmt = RATE_FMT;
     }
-    const resolveDayZeroCostBatch = () => day.zeroCost ? `${day.zeroCost} batch review(s)` : "";
+    const resolveDayZeroCostBatch = () =>
+      day.zeroCost ? factoryRawText("factory-raw.batchReviewS", { zeroCost: String(day.zeroCost) }) : "";
     const total = bySupplier.addRow([
       excelDate(day.key),
       "DAILY TOTAL",

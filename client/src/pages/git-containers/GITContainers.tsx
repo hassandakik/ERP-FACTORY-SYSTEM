@@ -257,7 +257,7 @@ function ContainersOtwPageHeader() {
   return (
     <PageHeader
       title={t("git-containers.containersOtw")}
-      subtitle="Active container logistics and tracking"
+      subtitle={t("git-containers.activeContainerLogisticsAnd")}
       icon={<Ship className="h-5 w-5" aria-hidden="true" />}
     />
   );

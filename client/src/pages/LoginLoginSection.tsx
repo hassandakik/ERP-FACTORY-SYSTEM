@@ -1,4 +1,5 @@
 // Extracted from ./Login.tsx to keep that module under the source-size cap.
+import type { CSSProperties } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
@@ -6,12 +7,29 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { BTN_BG, BTN_SHADOW, GOLD, GOLD_DARK, GOLD_LIGHT } from "./LoginIsPasskeySnoozed";
 import { useLoginState } from "./LoginUseLoginState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { loginCatalog } from "@/i18n/catalog/login";
+
+function signInCardStyle(isDark: boolean): CSSProperties {
+  return isDark
+    ? {
+        background: "rgba(13,13,13,0.92)",
+        border: "1px solid rgba(212,175,55,0.22)",
+        boxShadow: "0 0 0 1px rgba(212,175,55,0.06), 0 8px 60px rgba(0,0,0,0.6), 0 0 80px rgba(212,175,55,0.05)",
+        backdropFilter: "blur(16px)",
+      }
+    : {
+        background: "rgba(255,255,255,0.94)",
+        border: "1px solid rgba(212,175,55,0.18)",
+        boxShadow: "0 4px 6px rgba(0,0,0,0.04), 0 12px 40px rgba(0,0,0,0.08), 0 0 0 1px rgba(212,175,55,0.06)",
+        backdropFilter: "blur(8px)",
+      };
+}
 
 export function LoginSection({
   BiometricIcon,
   biometricLabel,
   biometryPending,
-  cardStyle,
   handleLogin,
   handlePasskeyLogin,
   hasSavedPasskey,
@@ -33,7 +51,6 @@ export function LoginSection({
   | "BiometricIcon"
   | "biometricLabel"
   | "biometryPending"
-  | "cardStyle"
   | "handleLogin"
   | "handlePasskeyLogin"
   | "hasSavedPasskey"
@@ -51,21 +68,24 @@ export function LoginSection({
   | "triggerBiometric"
   | "username"
 >) {
-  const renderBiometricIcon = () => <button
-              type="button"
-              onClick={voidAsync(() => triggerBiometric())}
-              disabled={biometryPending || loginMutation.isPending}
-              data-testid="button-biometric-login"
-              className="w-full h-11 rounded-xl font-semibold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 transition-opacity"
-              style={{
-                background: isDark ? "rgba(212,175,55,0.08)" : "rgba(212,175,55,0.10)",
-                border: `1px solid rgba(212,175,55,0.30)`,
-                color: GOLD_LIGHT,
-              }}
-            >
-              <BiometricIcon className="h-4.5 w-4.5" />
-              {biometryPending ? "Verifying…" : `Sign in with ${biometricLabel}`}
-            </button>;
+  const { t } = useModuleTranslation(loginCatalog);
+  const renderBiometricIcon = () => (
+    <button
+      type="button"
+      onClick={voidAsync(() => triggerBiometric())}
+      disabled={biometryPending || loginMutation.isPending}
+      data-testid="button-biometric-login"
+      className="w-full h-11 rounded-xl font-semibold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 transition-opacity"
+      style={{
+        background: isDark ? "rgba(212,175,55,0.08)" : "rgba(212,175,55,0.10)",
+        border: `1px solid rgba(212,175,55,0.30)`,
+        color: GOLD_LIGHT,
+      }}
+    >
+      <BiometricIcon className="h-4.5 w-4.5" />
+      {biometryPending ? t("login.verifying") : t("login.signInWith", { biometricLabel })}
+    </button>
+  );
   return (
     <div className="flex flex-1 flex-col relative overflow-hidden bg-card dark:bg-card">
       {/* Light mode: warm champagne center radial */}
@@ -105,19 +125,7 @@ export function LoginSection({
       />
 
       {/* ── MOBILE BRANDING ── */}
-      <div className="xl:hidden flex flex-col items-center pt-14 pb-6 px-6">
-        <div
-          className="w-20 h-20 rounded-full overflow-hidden mb-4"
-          style={{
-            background: "#0D0D0D",
-            boxShadow: `0 0 0 2px rgba(212,175,55,0.35), 0 0 20px rgba(212,175,55,0.15), 0 4px 20px rgba(0,0,0,0.3)`,
-          }}
-        >
-          <img src="/hmd-logo-new.jpeg" alt="HMD International Group" className="w-full h-full object-cover" />
-        </div>
-        <h1 className="text-base font-bold text-foreground tracking-tight">HMD International Group</h1>
-        <p className="text-[0.7rem] text-muted-foreground tracking-widest uppercase mt-0.5">ERP &amp; POS Platform</p>
-      </div>
+      <LoginMobileBrand />
 
       {/* Theme toggle */}
       <div className="absolute top-4 end-4 z-20">
@@ -126,17 +134,17 @@ export function LoginSection({
 
       {/* ── FORM inside premium card ── */}
       <div className="relative z-10 flex flex-1 items-center justify-center px-4 sm:px-6 py-8 xl:py-10">
-        <div className="w-full max-w-[400px] rounded-2xl p-7 sm:p-9 space-y-5" style={cardStyle}>
+        <div className="w-full max-w-[400px] rounded-2xl p-7 sm:p-9 space-y-5" style={signInCardStyle(isDark)}>
           {/* Heading */}
           <div className="space-y-1">
             <p
               className="hidden xl:block text-[0.58rem] font-bold tracking-[0.3em] uppercase"
               style={{ color: isDark ? "rgba(212,175,55,0.5)" : "rgba(139,100,20,0.55)" }}
             >
-              HMD International Group
+              {t("login.hmdInternationalGroup")}
             </p>
-            <h2 className="text-[1.55rem] font-bold text-foreground tracking-tight">Welcome back</h2>
-            <p className="text-sm text-muted-foreground">Sign in to continue to your account</p>
+            <h2 className="text-[1.55rem] font-bold text-foreground tracking-tight">{t("login.welcomeBack")}</h2>
+            <p className="text-sm text-muted-foreground">{t("login.signInToContinue")}</p>
           </div>
 
           {/* Gold accent divider */}
@@ -149,15 +157,13 @@ export function LoginSection({
             }}
           />
           {/* Biometric quick-sign-in */}
-          {showBiometricButton && (
-            renderBiometricIcon()
-          )}
+          {showBiometricButton && renderBiometricIcon()}
 
           {/* Form */}
           <form onSubmit={handleLogin} className="space-y-4" noValidate>
             <div className="space-y-1.5">
               <Label htmlFor="username" className="text-[0.8rem] font-medium text-foreground">
-                Username
+                {t("login.username")}
               </Label>
               <div
                 className="rounded-lg transition-shadow duration-150"
@@ -172,7 +178,7 @@ export function LoginSection({
                 <Input
                   id="username"
                   type="text"
-                  placeholder="Enter your username"
+                  placeholder={t("login.enterYourUsername")}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   data-testid="input-username"
@@ -184,7 +190,7 @@ export function LoginSection({
 
             <div className="space-y-1.5">
               <Label htmlFor="password" className="text-[0.8rem] font-medium text-foreground">
-                Password
+                {t("login.password")}
               </Label>
               <div
                 className="relative rounded-lg transition-shadow duration-150"
@@ -199,7 +205,7 @@ export function LoginSection({
                   ref={passwordInputRef}
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Enter your password"
+                  placeholder={t("login.enterYourPassword")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={(e) => {
@@ -218,7 +224,7 @@ export function LoginSection({
                   onClick={() => setShowPassword((v) => !v)}
                   data-testid="button-toggle-password"
                   tabIndex={-1}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
                   className="absolute inset-y-0 end-0 flex items-center px-2.5 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? <EyeOff className="h-[15px] w-[15px]" /> : <Eye className="h-[15px] w-[15px]" />}
@@ -252,7 +258,7 @@ export function LoginSection({
                 (e.currentTarget as HTMLElement).style.transform = "scale(1)";
               }}
             >
-              {loginMutation.isPending ? "Signing in…" : "Sign In"}
+              {loginMutation.isPending ? t("login.signingIn") : t("login.signIn")}
             </button>
 
             {hasSavedPasskey && passkeySupported && (
@@ -269,7 +275,7 @@ export function LoginSection({
                 }}
               >
                 <KeyRound className="h-3.5 w-3.5" />
-                {passKeyPending ? "Verifying…" : "Sign in with saved passkey"}
+                {passKeyPending ? t("login.verifying") : t("login.signInWithSaved")}
               </button>
             )}
           </form>
@@ -279,10 +285,31 @@ export function LoginSection({
             className="text-center text-[0.64rem] pt-1"
             style={{ color: isDark ? "rgba(212,175,55,0.30)" : "rgba(139,100,20,0.45)" }}
           >
-            HMD International Group &mdash; ERP &amp; POS Platform
+            {t("login.hmdInternationalGroupErp")}
           </p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function LoginMobileBrand() {
+  const { t } = useModuleTranslation(loginCatalog);
+  return (
+    <div className="xl:hidden flex flex-col items-center pt-14 pb-6 px-6">
+      <div
+        className="w-20 h-20 rounded-full overflow-hidden mb-4"
+        style={{
+          background: "#0D0D0D",
+          boxShadow: `0 0 0 2px rgba(212,175,55,0.35), 0 0 20px rgba(212,175,55,0.15), 0 4px 20px rgba(0,0,0,0.3)`,
+        }}
+      >
+        <img src="/hmd-logo-new.jpeg" alt={t("login.hmdInternationalGroup")} className="w-full h-full object-cover" />
+      </div>
+      <h1 className="text-base font-bold text-foreground tracking-tight">{t("login.hmdInternationalGroup")}</h1>
+      <p className="text-[0.7rem] text-muted-foreground tracking-widest uppercase mt-0.5">
+        {t("login.erpPosPlatform")}
+      </p>
     </div>
   );
 }

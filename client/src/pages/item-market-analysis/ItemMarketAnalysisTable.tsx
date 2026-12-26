@@ -45,7 +45,7 @@ export function ItemMarketAnalysisTable({ m }: { m: ItemMarketAnalysisModel }) {
         pageKey="market-analysis"
         companyId={m.selectedCompany?.id}
         mobileLayout="cards"
-        scrollLabel="Market price analysis"
+        scrollLabel={t("item-market-analysis.marketPriceAnalysis2")}
       >
         <MarketTableHead m={m} />
         <TableBody>

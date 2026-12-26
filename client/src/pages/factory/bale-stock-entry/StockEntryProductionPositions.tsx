@@ -2,6 +2,8 @@ import { Target } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { WorkerOption } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export interface StockEntryProductionPosition {
   id: number;
@@ -40,12 +42,13 @@ export function StockEntryProductionPositions({
   selectedByProduct: Record<number, number | null>;
   onSelect: (productId: number, positionId: number | null) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const assignedItems = cart.filter((item) => !!item.finalizedBy);
   if (assignedItems.length === 0) return null;
 
   const workerName = (workerId: number | null) => {
     const worker = workers.find((candidate) => candidate.id === workerId);
-    return worker?.fullName || worker?.name || `Worker #${workerId}`;
+    return worker?.fullName || worker?.name || t("factory-production.worker2", { workerId: String(workerId) });
   };
 
   return (
@@ -55,11 +58,8 @@ export function StockEntryProductionPositions({
           <Target className="h-3.5 w-3.5" />
         </div>
         <div>
-          <div className="text-sm font-bold">Production Position</div>
-          <div className="text-xs text-muted-foreground">
-            Single-position workers are assigned automatically. Choose the position only when a worker belongs to more
-            than one.
-          </div>
+          <div className="text-sm font-bold">{t("factory-production.productionPosition")}</div>
+          <div className="text-xs text-muted-foreground">{t("factory-production.singlePositionWorkersAre")}</div>
         </div>
       </div>
 
@@ -76,7 +76,7 @@ export function StockEntryProductionPositions({
             >
               <div className="min-w-0">
                 <div className="truncate text-xs font-semibold">
-                  {item.product?.name || `Product #${item.productId}`}
+                  {item.product?.name || t("factory-production.product2", { productId: String(item.productId) })}
                 </div>
                 <div className="text-[11px] text-muted-foreground">{workerName(item.finalizedBy)}</div>
               </div>
@@ -84,17 +84,19 @@ export function StockEntryProductionPositions({
               <div className="text-xs text-muted-foreground">
                 {eligible.length === 0 ? (
                   <Badge variant="outline" className="whitespace-normal text-[11px]">
-                    No production position — bonus ineligible
+                    {t("factory-production.noProductionPositionBonus")}
                   </Badge>
                 ) : eligible.length === 1 ? (
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="secondary" className="text-[11px]">
                       {eligible[0].name}
                     </Badge>
-                    <span className="text-[11px]">Auto</span>
+                    <span className="text-[11px]">{t("factory-production.auto2")}</span>
                   </div>
                 ) : (
-                  <span className="text-[11px]">{eligible.length} positions available</span>
+                  <span className="text-[11px]">
+                    {tNode("factory-production.positionsAvailable", { count: eligible.length })}
+                  </span>
                 )}
               </div>
 
@@ -107,7 +109,7 @@ export function StockEntryProductionPositions({
                     className={!selected ? "border-warning-soft-border" : ""}
                     data-testid={`select-production-position-${item.productId}`}
                   >
-                    <SelectValue placeholder="Choose production position..." />
+                    <SelectValue placeholder={t("factory-production.chooseProductionPosition")} />
                   </SelectTrigger>
                   <SelectContent>
                     {eligible.map((position) => (
@@ -120,7 +122,7 @@ export function StockEntryProductionPositions({
               ) : eligible.length === 1 ? (
                 <div className="text-xs font-medium text-success-soft-foreground">{eligible[0].name}</div>
               ) : (
-                <div className="text-xs text-muted-foreground">No bonus attribution</div>
+                <div className="text-xs text-muted-foreground">{t("factory-production.noBonusAttribution")}</div>
               )}
             </div>
           );

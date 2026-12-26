@@ -1,15 +1,25 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./PostOffloadDialogDialogSection.tsx
-import { Fragment } from "react";
+import { Fragment, type Dispatch, type SetStateAction } from "react";
 import { Info, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePostOffloadDialogState } from "./usePostOffloadDialogState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
-const DATE_INPUT = { "aria-label": "Date", "data-testid": "input-post-offload-date" } as const;
-const removeChargeButton = (idx: number) => ({ "aria-label": "Remove", "data-testid": `button-remove-poc-${idx}` });
+const DATE_INPUT = {
+  get "aria-label"() {
+    return factoryContainersText("factory-containers.date");
+  },
+  "data-testid": "input-post-offload-date",
+} as const;
+const removeChargeButton = (idx: number) => ({
+  "aria-label": factoryContainersText("factory-containers.remove"),
+  "data-testid": `button-remove-poc-${idx}`,
+});
 
 export function PostOffloadDialogDialogSectionContent({
   container,
@@ -36,7 +46,6 @@ export function PostOffloadDialogDialogSectionContent({
     | "setTxDate"
     | "setUndoCharge"
     | "setUndoDate"
-    | "setUndoLegacyRate"
     | "startEdit"
     | "txDate"
     | "undoneCharges"
@@ -44,25 +53,20 @@ export function PostOffloadDialogDialogSectionContent({
   >,
   "container" | "ledgerAccounts" | "newCharges" | "setNewCharges" | "setTxDate" | "txDate"
 >) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   return (
     <div className="space-y-5">
       <div className="flex items-start gap-3 p-3 rounded-md bg-blue-50 dark:bg-blue-950/20 text-blue-800 dark:text-blue-300 text-sm">
         <Info className="h-4 w-4 mt-0.5 shrink-0" />
-        <p>Enter charges that arrived after the original offload — port fees, duties, handling, etc.</p>
+        <p>{t("factory-containers.enterChargesThatArrived")}</p>
       </div>
       <div className="space-y-1">
-        <label className="text-sm font-medium">Date</label>
-        <Input
-          type="date"
-          value={txDate}
-          onChange={(e) => setTxDate(e.target.value)}
-          className="w-48"
-          {...DATE_INPUT}
-        />
+        <label className="text-sm font-medium">{t("factory-containers.date")}</label>
+        <InputSection txDate={txDate} setTxDate={setTxDate} />
       </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between flex-wrap gap-1">
-          <label className="text-sm font-medium">New Charges</label>
+          <label className="text-sm font-medium">{t("factory-containers.newCharges")}</label>
           <Button
             variant="outline"
             size="sm"
@@ -81,20 +85,20 @@ export function PostOffloadDialogDialogSectionContent({
             }
             data-testid="button-add-post-offload-charge-row"
           >
-            <Plus className="h-3 w-3 me-1" /> Add Row
+            <Plus className="h-3 w-3 me-1" /> {t("factory-containers.addRow")}
           </Button>
         </div>
         {newCharges.length === 0 ? (
           <p className="text-sm text-muted-foreground py-4 text-center border rounded-md">
-            No charges added yet — click "Add Row" to begin.
+            {t("factory-containers.noChargesAddedYet")}
           </p>
         ) : (
           <div className="space-y-1">
             <div className="grid grid-cols-[2fr_1fr_auto_2fr_auto] gap-x-2 gap-y-1 items-center">
-              <div className="text-xs text-muted-foreground font-medium">Description</div>
-              <div className="text-xs text-muted-foreground font-medium">Amount</div>
+              <div className="text-xs text-muted-foreground font-medium">{t("factory-containers.description")}</div>
+              <div className="text-xs text-muted-foreground font-medium">{t("factory-containers.amount")}</div>
               <div className="text-xs text-muted-foreground font-medium">CCY</div>
-              <div className="text-xs text-muted-foreground font-medium">Account / Broker</div>
+              <div className="text-xs text-muted-foreground font-medium">{t("factory-containers.accountBroker")}</div>
               <div />
               {newCharges.map((charge, idx) => (
                 <Fragment key={charge.id}>
@@ -105,7 +109,7 @@ export function PostOffloadDialogDialogSectionContent({
                         prev.map((c) => (c.id === charge.id ? { ...c, description: e.target.value } : c))
                       )
                     }
-                    placeholder="e.g. Port duty"
+                    placeholder={t("factory-containers.eGPortDuty")}
                     data-testid={`input-poc-description-${idx}`}
                   />
                   <NumericInput
@@ -125,7 +129,11 @@ export function PostOffloadDialogDialogSectionContent({
                       setNewCharges((prev) => prev.map((c) => (c.id === charge.id ? { ...c, currencyCode: v } : c)))
                     }
                   >
-                    <SelectTrigger className="w-20" aria-label="Currency" data-testid={`select-poc-currency-${idx}`}>
+                    <SelectTrigger
+                      className="w-20"
+                      aria-label={t("factory-containers.currency")}
+                      data-testid={`select-poc-currency-${idx}`}
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -146,7 +154,7 @@ export function PostOffloadDialogDialogSectionContent({
                         prev.map((c) => (c.id === charge.id ? { ...c, ledgerAccountId: v, supplierId: "" } : c))
                       )
                     }
-                    placeholder={"Select account (optional)"}
+                    placeholder={t("factory-containers.selectAccountOptional")}
                     testId={`select-poc-account-${idx}`}
                     allowClear
                   />
@@ -165,5 +173,11 @@ export function PostOffloadDialogDialogSectionContent({
         )}
       </div>
     </div>
+  );
+}
+
+function InputSection({ txDate, setTxDate }: { txDate: string; setTxDate: Dispatch<SetStateAction<string>> }) {
+  return (
+    <Input type="date" value={txDate} onChange={(e) => setTxDate(e.target.value)} className="w-48" {...DATE_INPUT} />
   );
 }

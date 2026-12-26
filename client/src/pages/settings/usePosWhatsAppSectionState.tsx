@@ -1,20 +1,34 @@
 // Extracted from ./PosWhatsAppSection.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { CardContent } from "@/components/ui/card";
-import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, Loader2, Save } from "lucide-react";
 import type { InstanceState, Location, PosInstanceSettings, WaChat } from "./PosWhatsAppSectionInstanceStateBadge";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
+
+async function saveLocationShiftGroup({
+  id,
+  name,
+  whatsappGroupChatId,
+}: {
+  id: number;
+  name: string;
+  whatsappGroupChatId: string | null;
+}) {
+  const res = await apiRequest("PATCH", `/api/locations/${id}`, { name, whatsappGroupChatId });
+  return res.json();
+}
 
 export function usePosWhatsAppSectionState() {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
 
   // ── Credentials state ──
   const [instanceId, setInstanceId] = useState("");
@@ -76,41 +90,30 @@ export function usePosWhatsAppSectionState() {
   });
 
   // ── Mutations ──
-  const saveCredsMutation = useMutation({
+  const saveCredsMutation = useSaveAction({
     mutationFn: () => apiRequest("PUT", "/api/whatsapp/settings/pos", { instanceId, apiToken, enabled }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings/pos"] });
+    invalidate: [["/api/whatsapp/settings/pos"]],
+    success: t("settings-whatsapp.posWhatsappApiSaved"),
+    onSaved: () => {
       setCredsDirty(false);
       setShowToken(false);
-      toast({ title: "POS WhatsApp API saved" });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("settings-whatsapp.saveFailed"),
   });
 
-  const saveGroupMutation = useMutation({
-    mutationFn: async ({
-      id,
-      name,
-      whatsappGroupChatId,
-    }: {
-      id: number;
-      name: string;
-      whatsappGroupChatId: string | null;
-    }) => {
-      const res = await apiRequest("PATCH", `/api/locations/${id}`, { name, whatsappGroupChatId });
-      return res.json();
-    },
-    onSuccess: (updated) => {
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
-      toast({
-        title: updated.whatsappGroupChatId ? "Group linked" : "Group removed",
-        description: updated.whatsappGroupChatId
-          ? `"${updated.name}" will now receive shift reports.`
-          : `WhatsApp group removed from "${updated.name}".`,
-      });
+  const saveGroupMutation = useSaveAction({
+    mutationFn: saveLocationShiftGroup,
+    invalidate: [[API.locations.list.path]],
+    success: (updated) => ({
+      title: updated.whatsappGroupChatId ? t("settings-whatsapp.groupLinked") : t("settings-whatsapp.groupRemoved"),
+      description: updated.whatsappGroupChatId
+        ? t("settings-whatsapp.willNowReceiveShift", { name: String(updated.name) })
+        : t("settings-whatsapp.whatsappGroupRemovedFrom", { name: String(updated.name) }),
+    }),
+    onSaved: () => {
       setDialogOpen(false);
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    errorTitle: t("settings-whatsapp.updateFailed"),
   });
 
   // ── Handlers ──
@@ -186,11 +189,12 @@ export function PosWhatsAppSectionCardContentSection({
   | "setShowToken"
   | "showToken"
 >) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <CardContent className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label htmlFor="pos-instance-id">Instance ID</Label>
+          <Label htmlFor="pos-instance-id">{t("settings-whatsapp.instanceId")}</Label>
           <Input
             id="pos-instance-id"
             placeholder="e.g. 7105123456789"
@@ -203,12 +207,12 @@ export function PosWhatsAppSectionCardContentSection({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="pos-api-token">API Token</Label>
+          <Label htmlFor="pos-api-token">{t("settings-whatsapp.apiToken")}</Label>
           <div className="relative">
             <Input
               id="pos-api-token"
               type={showToken ? "text" : "password"}
-              placeholder="API token from Green API"
+              placeholder={t("settings-whatsapp.apiTokenFromGreen")}
               value={apiToken}
               onChange={(e) => {
                 setApiToken(e.target.value);
@@ -234,7 +238,7 @@ export function PosWhatsAppSectionCardContentSection({
             data-testid="switch-pos-wa-enabled"
           />
           <Label htmlFor="pos-wa-enabled" className="text-sm cursor-pointer">
-            Sending enabled
+            {t("settings-whatsapp.sendingEnabled")}
           </Label>
         </div>
         <Button
@@ -248,7 +252,7 @@ export function PosWhatsAppSectionCardContentSection({
           ) : (
             <Save className="h-3.5 w-3.5 me-1.5" />
           )}
-          Save Credentials
+          {t("settings-whatsapp.saveCredentials")}
         </Button>
       </div>
     </CardContent>
@@ -256,10 +260,11 @@ export function PosWhatsAppSectionCardContentSection({
 }
 
 function ShowTokenButton({ showToken, setShowToken }: { showToken: boolean; setShowToken: (value: boolean) => void }) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <button
       type="button"
-      aria-label={showToken ? "Hide password" : "Show password"}
+      aria-label={showToken ? t("settings-whatsapp.hidePassword") : t("settings-whatsapp.showPassword")}
       onClick={() => setShowToken(!showToken)}
       className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
       data-testid="button-toggle-token-visibility"

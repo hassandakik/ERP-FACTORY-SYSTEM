@@ -3,7 +3,7 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useToast } from "@/hooks/use-toast";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 export interface RetailSalesExportFilters {
   receipt: string;
@@ -57,7 +57,7 @@ export function useRetailSalesHistoryExport(
     } catch (error) {
       toast({
         title: t("retail.useRetailSalesHistoryExport.exportFailed"),
-        description: error instanceof Error ? error.message : "Could not export sales history",
+        description: error instanceof Error ? error.message : retailText("retail.couldNotExportSales"),
         variant: "destructive",
       });
     } finally {

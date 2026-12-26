@@ -1,4 +1,5 @@
 // Extracted from ./BarcodeManager.tsx
+import { useSaveAction } from "@/hooks/use-save-action";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -11,16 +12,45 @@ import { apiGetFresh } from "@/lib/api/request";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 import { type PendingBarcode, barcodeLabelDocument } from "./barcodeLabelDocument";
-import { barcodeManagerText as t } from "@/i18n/catalog/barcode-manager";
+import { barcodeManagerText as t, barcodeManagerText } from "@/i18n/catalog/barcode-manager";
 
 const pendingColumns: StockReportColumn<PendingBarcode>[] = [
-  { id: "barcode", label: "Barcode", kind: "text", value: (b) => b.barcode },
-  { id: "status", label: "Status", kind: "text", value: (b) => (b.printed ? "Printed" : "Not Printed") },
-  { id: "created", label: "Created", kind: "date", value: (b) => b.createdAt?.slice(0, 10) || null },
+  {
+    id: "barcode",
+    get label() {
+      return barcodeManagerText("barcode-manager.barcode");
+    },
+    kind: "text",
+    value: (b) => b.barcode,
+  },
+  {
+    id: "status",
+    get label() {
+      return barcodeManagerText("barcode-manager.status");
+    },
+    kind: "text",
+    value: (b) =>
+      b.printed ? barcodeManagerText("barcode-manager.printed") : barcodeManagerText("barcode-manager.notPrinted"),
+  },
+  {
+    id: "created",
+    get label() {
+      return barcodeManagerText("barcode-manager.created");
+    },
+    kind: "date",
+    value: (b) => b.createdAt?.slice(0, 10) || null,
+  },
 ];
 const usedColumns: StockReportColumn<PendingBarcode>[] = [
   pendingColumns[0],
-  { id: "status", label: "Status", kind: "text", value: () => "In Inventory" },
+  {
+    id: "status",
+    get label() {
+      return barcodeManagerText("barcode-manager.status");
+    },
+    kind: "text",
+    value: () => barcodeManagerText("barcode-manager.inInventory"),
+  },
   pendingColumns[2],
 ];
 
@@ -47,14 +77,19 @@ function barcodesFromSheetRows(rows: unknown[][]): string[] {
 /** The company's pending barcodes; refuses rows of another company, malformed rows and repeated ids. */
 async function loadPendingBarcodes(companyId: number, signal: AbortSignal): Promise<PendingBarcode[]> {
   const snapshot = captureCompanyReadSnapshot();
-  const payload = await apiGetFresh<PendingBarcode[]>(API.pendingBarcodes.root.path, "Unable to load barcodes", {
-    signal,
-  });
+  const payload = await apiGetFresh<PendingBarcode[]>(
+    API.pendingBarcodes.root.path,
+    barcodeManagerText("barcode-manager.unableToLoadBarcodes"),
+    {
+      signal,
+    }
+  );
   assertCompanyReadSnapshot(snapshot);
   if (!Array.isArray(payload) || !payload.every((row) => isPendingBarcodeRow(row, companyId))) {
-    throw new Error("Invalid barcode company or row scope");
+    throw new Error(barcodeManagerText("barcode-manager.invalidBarcodeCompanyOr"));
   }
-  if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate barcode rows");
+  if (new Set(payload.map((row) => row.id)).size !== payload.length)
+    throw new Error(barcodeManagerText("barcode-manager.duplicateBarcodeRows"));
   return payload;
 }
 
@@ -249,16 +284,16 @@ function useDeleteBarcode(
     onError: saveErrorToast(toast, { title: t("barcode-manager.importFailed") }),
   });
 
-  const addBarcode = useMutation({
+  const addBarcode = useSaveAction({
     mutationFn: async (barcode: string) => {
       return await apiRequest("POST", API.pendingBarcodes.root.path, { barcode });
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: t("barcode-manager.barcodeAdded") });
+    invalidate: [[API.pendingBarcodes.root.path, selectedCompany?.id]],
+    success: t("barcode-manager.barcodeAdded"),
+    onSaved: () => {
       setManualBarcode("");
     },
-    onError: saveErrorToast(toast, { title: t("barcode-manager.errorAddingBarcode") }),
+    errorTitle: t("barcode-manager.errorAddingBarcode"),
   });
 
   const deleteBarcode = useMutation({

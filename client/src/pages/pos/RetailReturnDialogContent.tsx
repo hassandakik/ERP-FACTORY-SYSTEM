@@ -8,8 +8,7 @@ import { money, type RetailSale } from "./retailPosTypes";
 import { RetailReturnLineRow } from "./RetailReturnLineRow";
 import { RetailPaymentAccountPicker, type RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
@@ -99,29 +98,19 @@ export function RetailReturnDialogContent({
         />
         <Button type="submit" disabled={searching || !locationId}>
           <Search className="me-1 h-4 w-4" />
-          {searching ? "Finding…" : "Find sale"}
+          {searching ? t("pos.finding") : t("pos.findSale")}
         </Button>
       </form>
       {!sale ? (
         <div className="max-h-[42vh] space-y-2 overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           {results.map((result) => (
             <div key={result.id} className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
-              <div className="min-w-0 flex-1">
-                <div className="font-semibold">
-                  {tNode("pos.retailReturnDialogContent.sale", { id: result.id, money: money(result.totalAmount) })}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {new Date(result.createdAt).toLocaleString()} · {result.customerName || "Walk-in"} · {result.status}
-                </div>
-                <div className="truncate text-xs text-muted-foreground">
-                  {result.items.map((line) => `${line.name} ${line.color}/${line.size}`).join(", ")}
-                </div>
-              </div>
+              <ReturnSaleSummary result={result} />
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => onPrint(result)}
-                aria-label={t("pos.retailReturnDialogContent.printSale", { id: String(result.id) })}
+                aria-label={t("pos.retailReturnDialogContent.printSale", { id: result.id })}
               >
                 <Printer className="h-4 w-4" />
               </Button>
@@ -147,7 +136,7 @@ export function RetailReturnDialogContent({
           <div className="flex items-center justify-between gap-3">
             <div>
               <strong>{tNode("pos.retailReturnDialogContent.sale2", { id: sale.id })}</strong>
-              <div className="text-xs text-muted-foreground">{sale.customerName || "Walk-in"}</div>
+              <div className="text-xs text-muted-foreground">{sale.customerName || t("pos.walkIn")}</div>
             </div>
             <div className="flex gap-2">
               <Button
@@ -208,7 +197,7 @@ export function RetailReturnDialogContent({
                 accounts={accounts}
                 value={refundAccount}
                 onValueChange={setRefundAccount}
-                ariaLabel="Refund cash or bank account"
+                ariaLabel={t("pos.refundCashOrBank")}
                 className="mt-2 h-9 w-full rounded-md border bg-background px-3 text-sm"
                 testId="retail-refund-account"
               />
@@ -239,11 +228,28 @@ export function RetailReturnDialogContent({
               onClick={() => void submit()}
             >
               <RotateCcw className="me-2 h-4 w-4" />
-              {submitting ? "Refunding…" : "Confirm return"}
+              {submitting ? t("pos.refunding") : t("pos.confirmReturn")}
             </Button>
           </div>
         </div>
       )}
     </DialogContent>
+  );
+}
+
+function ReturnSaleSummary({ result }: { result: RetailSale }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="font-semibold">
+        {tNode("pos.retailReturnDialogContent.sale", { id: result.id, money: money(result.totalAmount) })}
+      </div>
+      <div className="text-xs text-muted-foreground">
+        {new Date(result.createdAt).toLocaleString()} · {result.customerName || t("pos.walkIn")} · {result.status}
+      </div>
+      <div className="truncate text-xs text-muted-foreground">
+        {result.items.map((line) => `${line.name} ${line.color}/${line.size}`).join(", ")}
+      </div>
+    </div>
   );
 }

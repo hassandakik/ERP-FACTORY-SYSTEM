@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { shellText, shellCatalog } from "@/i18n/catalog/shell";
 
 interface AppLoadingStateProps {
   message?: string;
@@ -16,7 +16,10 @@ function reloadWithFreshAssets() {
   window.location.replace(url.toString());
 }
 
-export function AppLoadingState({ message = "Loading application", showRecovery = false }: AppLoadingStateProps) {
+export function AppLoadingState({
+  message = shellText("shell.loadingApplication"),
+  showRecovery = false,
+}: AppLoadingStateProps) {
   const { t } = useModuleTranslation(shellCatalog);
   const [timedOut, setTimedOut] = useState(false);
 
@@ -32,9 +35,9 @@ export function AppLoadingState({ message = "Loading application", showRecovery 
         className="h-full min-h-64 border-0 bg-transparent"
         title={showRecovery ? t("shell.applicationDataCould") : t("shell.applicationLoading")}
         description={t("shell.browserMayUsing")}
-        actionLabel="Reload application"
+        actionLabel={t("shell.reloadApplication")}
         onAction={reloadWithFreshAssets}
-        secondaryActionLabel="Go to sign in"
+        secondaryActionLabel={t("shell.goToSignIn")}
         onSecondaryAction={() => window.location.assign("/login")}
       />
     );

@@ -8,7 +8,7 @@ import { getJson } from "./retailInventoryTypes";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
 type Review = {
   identity: { dispatchId: number; revision: number };
@@ -38,7 +38,7 @@ export function RetailSackTripCorrection({
   return (
     <div className="space-y-2">
       <Button variant="outline" size="sm" disabled={locked} onClick={() => setOpen((v) => !v)}>
-        {open ? "Hide reversal review" : "Review Factory trip reversal"}
+        {open ? t("retail.hideReversalReview") : t("retail.reviewFactoryTripReversal")}
       </Button>
       {open && (
         <div className="space-y-2 rounded-md border p-3 text-sm">
@@ -68,6 +68,7 @@ export function RetailSackTripCorrection({
 }
 
 function useTripCorrection(companyId: number, sackId: number, disabled: boolean) {
+  const { t } = useModuleTranslation(retailCatalog);
   const [open, setOpen] = useState(false),
     [key] = useState(() => crypto.randomUUID());
   const active = useSackOperatorAccess(companyId).financialApproval;
@@ -87,7 +88,7 @@ function useTripCorrection(companyId: number, sackId: number, disabled: boolean)
   );
   const apply = useMutation({
     mutationFn: async ({ reviewFingerprint, reason }: { reviewFingerprint: string; reason: string }) => {
-      if (!active) throw Error("Reopen this sack in its Retail company");
+      if (!active) throw Error(t("retail.reopenThisSackIn"));
       return (
         await apiRequest("POST", path, {
           requestKey: key,
@@ -146,8 +147,8 @@ function TripReviewDetails({ review }: { review: Review }) {
               baleId: r.baleId,
               replaceAll: r.status?.replaceAll("_", " ") ?? "reserved",
             })}
-            {r.receiptId ? ` · receipt #${r.receiptId}` : ""}
-            {r.voucherId ? ` · voucher #${r.voucherId}` : ""}
+            {r.receiptId ? ` ${t("retail.receipt", { receiptId: r.receiptId })}` : ""}
+            {r.voucherId ? ` ${t("retail.voucher3", { voucherId: r.voucherId })}` : ""}
           </li>
         ))}
       </ul>
@@ -168,12 +169,15 @@ async function confirmReversal(
   if (
     (await reviewIsCurrent()) &&
     (await confirmAction({
-      title: `Reverse Factory dispatch #${review.identity.dispatchId} and its Retail receipts?`,
-      description: `Remove all on-hand sack pieces on this dispatch. Reverse USD ${review.retailPayable} of Retail payables and ${review.factoryStatus === "CONSOLIDATED" ? "issue a Factory credit for" : "reverse the Factory dispatch posting of"} USD ${review.factoryReceivable}.`,
-      confirmText: "Reverse whole dispatch",
+      title: retailText("retail.reverseFactoryDispatchAnd", { dispatchId: review.identity.dispatchId }),
+      description: retailText(
+        review.factoryStatus === "CONSOLIDATED" ? "retail.removeAllOnHandCredit" : "retail.removeAllOnHandReverse",
+        { retailPayable: review.retailPayable, factoryReceivable: review.factoryReceivable }
+      ),
+      confirmText: retailText("retail.reverseWholeDispatch"),
       details: [
-        { label: "Bales", value: review.totalBales },
-        { label: "Factory date", value: review.factoryDate },
+        { label: retailText("retail.bales"), value: review.totalBales },
+        { label: retailText("retail.factoryDate"), value: review.factoryDate },
       ],
       tone: "destructive",
     })) &&

@@ -6,8 +6,20 @@ import {
   stockQueryDirectoryKinds,
   type StockQueryDirectoryField,
 } from "@shared/stockQueryDirectoryHeaders";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockQueryCatalog, stockQueryText } from "@/i18n/catalog/stock-query";
 
-const labels: Record<StockQueryDirectoryField, string> = { code: "Code", name: "Name", status: "Status" };
+const labels: Record<StockQueryDirectoryField, string> = {
+  get code() {
+    return stockQueryText("stock-query.code");
+  },
+  get name() {
+    return stockQueryText("stock-query.name");
+  },
+  get status() {
+    return stockQueryText("stock-query.status");
+  },
+};
 
 export function StockQueryHeaderFilter({
   field,
@@ -24,9 +36,10 @@ export function StockQueryHeaderFilter({
   search: string;
   surface: "table" | "toolbar";
 }) {
+  const { t } = useModuleTranslation(stockQueryCatalog);
   const headers = stockQueryDirectoryContract.parse(encoded || undefined) ?? stockQueryDirectoryContract.empty;
   const save = (next: typeof headers) => {
-    if (!stockQueryDirectoryContract.fits(next)) return "Too many selected values.";
+    if (!stockQueryDirectoryContract.fits(next)) return t("stock-query.tooManySelectedValues");
     setEncoded(stockQueryDirectoryContract.encode(next) ?? "");
   };
   const apply = (selection?: HeaderSelection) => {
@@ -69,7 +82,7 @@ export function StockQueryHeaderFilter({
         if (encoded) params.set("headerFilters", encoded);
         return fetchContinuousJson<ColumnFilterOptionsPage>(`/api/stock-query/directory?${params}`, {
           signal,
-          fallbackError: "Could not load column values",
+          fallbackError: t("stock-query.couldNotLoadColumn"),
         });
       }}
     />

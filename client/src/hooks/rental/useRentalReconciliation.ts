@@ -10,6 +10,7 @@ import {
 } from "@/pages/properties/property-rental/paymentsReceiptMath";
 import { HISTORICAL_RENT_CUTOFF } from "@/pages/properties/property-rental/historicalRentSnapshot";
 import { resolveHistoricalRentalLedgerAccounts } from "@/pages/properties/config/historicalRentReportingPolicy";
+import { panelsText } from "@/i18n/catalog/panels";
 
 /** Read-only ledger reconciliation. Fetches accounting statements but NEVER writes. */
 export type ReconciliationSnapshot = {
@@ -86,7 +87,7 @@ export function useRentalReconciliation({
     queryFn: async () =>
       fetchLedgerStatement(
         defined(withdrawal, "rent withdrawal account").id,
-        "Cannot load HP Rental Withdrawal statement",
+        panelsText("panels.cannotLoadHpRental"),
         "?endDate=" + HISTORICAL_RENT_CUTOFF
       ),
   });
@@ -98,7 +99,10 @@ export function useRentalReconciliation({
     queryKey: ["/api/accounts/ledger", deposits?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!deposits,
     queryFn: async () =>
-      fetchLedgerStatement(defined(deposits, "rent deposits account").id, "Cannot load Tenant Deposits statement"),
+      fetchLedgerStatement(
+        defined(deposits, "rent deposits account").id,
+        panelsText("panels.cannotLoadTenantDeposits")
+      ),
   });
   const {
     data: aliStatement,
@@ -108,7 +112,7 @@ export function useRentalReconciliation({
     queryKey: ["/api/accounts/ledger", ali?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!ali,
     queryFn: async () =>
-      fetchLedgerStatement(defined(ali, "ALI rent cash account").id, "Cannot load ALI KOLWEZI RENT CASH statement"),
+      fetchLedgerStatement(defined(ali, "ALI rent cash account").id, panelsText("panels.cannotLoadAliKolwezi")),
   });
 
   const {
@@ -119,10 +123,7 @@ export function useRentalReconciliation({
     queryKey: ["/api/accounts/ledger", cashbox?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!cashbox,
     queryFn: async () =>
-      fetchLedgerStatement(
-        defined(cashbox, "rent cashbox account").id,
-        "Cannot load Properties Rent Cashbox statement"
-      ),
+      fetchLedgerStatement(defined(cashbox, "rent cashbox account").id, panelsText("panels.cannotLoadPropertiesRent")),
   });
 
   const totals = useMemo(() => receiptTotals(payments), [payments]);
@@ -232,7 +233,7 @@ function useReconciliationAccounts(companyId: number | undefined) {
     enabled: !!companyId,
     queryFn: async () => {
       const response = await fetch("/api/accounts/all-ledger", { credentials: "include" });
-      if (!response.ok) throw new Error("Cannot load Accounts list");
+      if (!response.ok) throw new Error(panelsText("panels.cannotLoadAccountsList"));
       return response.json();
     },
   });

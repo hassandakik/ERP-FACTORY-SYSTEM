@@ -1,8 +1,11 @@
 // Extracted from ./TabTruckLocation.tsx
 import type { TabTruckLocationModel } from "./TabTruckLocationModel";
 import { TruckLocationPrintTable } from "./TabTruckLocationPrintTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
 
 function PrintReportHeader({ count }: { count: number }) {
+  const { t, tNode } = useModuleTranslation(gitMockupCatalog);
   return (
     <div
       style={{
@@ -13,7 +16,7 @@ function PrintReportHeader({ count }: { count: number }) {
       }}
     >
       <div style={{ fontSize: "52px", fontWeight: 900, color: "#0f172a", letterSpacing: "-0.5px", lineHeight: 1.15 }}>
-        Dakzo Systems
+        {t("git-mockup.dakzoSystems")}
       </div>
       <div
         style={{
@@ -25,7 +28,7 @@ function PrintReportHeader({ count }: { count: number }) {
           textTransform: "uppercase",
         }}
       >
-        Truck / Location Status — Live Tracking Report
+        {t("git-mockup.truckLocationStatusLive")}
       </div>
       <div style={{ fontSize: "22px", color: "#475569", marginTop: "12px", fontWeight: 500 }}>
         {new Date().toLocaleDateString("en-GB", {
@@ -50,13 +53,14 @@ function PrintReportHeader({ count }: { count: number }) {
           color: "#78350f",
         }}
       >
-        {count} Container{count !== 1 ? "s" : ""} on the road
+        {tNode("git-mockup.containersOnTheRoad", { count: Number(count), count2: count })}
       </div>
     </div>
   );
 }
 
 export function TabTruckLocationPrintReport({ m }: { m: TabTruckLocationModel }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   return (
     <div
       ref={m.printRef}
@@ -88,7 +92,7 @@ export function TabTruckLocationPrintReport({ m }: { m: TabTruckLocationModel })
           alignItems: "center",
         }}
       >
-        <div style={{ fontSize: "16px", color: "#64748b" }}>Dakzo Systems — ERP System — Auto-generated report</div>
+        <div style={{ fontSize: "16px", color: "#64748b" }}>{t("git-mockup.dakzoSystemsErpSystem")}</div>
         <div style={{ fontSize: "16px", color: "#64748b" }}>
           {new Date().toISOString().replace("T", " ").substring(0, 16)} UTC
         </div>

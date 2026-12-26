@@ -6,7 +6,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { financialCatalog } from "@/i18n/catalog/financial";
+import { financialText, financialCatalog } from "@/i18n/catalog/financial";
 
 export type Rule = {
   id: number;
@@ -42,8 +42,8 @@ export function CostCenterAutomationRuleRow({
       <div className="flex-1 min-w-0 space-y-1">
         <p className="text-sm font-medium">
           {first.sourceKind === "VOUCHER_ENTRY"
-            ? (first.ledgerAccountCode || "") + " — " + (first.ledgerAccountName || "Expense Account")
-            : "Standalone Factory: " + first.factoryTxType}
+            ? (first.ledgerAccountCode || "") + " — " + (first.ledgerAccountName || t("financial.expenseAccount"))
+            : financialText("financial.standaloneFactoryFactorytxtype", { factoryTxType: first.factoryTxType })}
         </p>
         <div className="text-xs text-muted-foreground">
           {first.sourceKind === "VOUCHER_ENTRY"
@@ -70,9 +70,9 @@ export function CostCenterAutomationRuleRow({
             disabled={remove.isPending}
             onClick={voidAsync(async () => {
               const confirmed = await confirmAction({
-                title: "Disable this mapping?",
-                description: "It will stop applying to future entries. Existing tagged costs stay unchanged.",
-                confirmText: "Disable",
+                title: t("financial.disableThisMapping"),
+                description: t("financial.itWillStopApplying"),
+                confirmText: t("financial.disable"),
                 tone: "warning",
               });
               if (confirmed) remove.mutate(rows);

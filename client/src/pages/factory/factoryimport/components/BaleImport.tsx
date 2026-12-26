@@ -3,15 +3,15 @@
  *
  * Extracted from FactoryImport.tsx during the Phase 4 god-file split.
  */
-import { X,Loader2 } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { TableCell } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
-import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { EMPTY_BALE } from "../utils";
 import { ImportModeChooser } from "./ImportModeChooser";
@@ -19,8 +19,22 @@ import { ManualEntryCard } from "./ManualEntryCard";
 import { ImportResult } from "./ImportResult";
 import { useBaleImportState } from "./useBaleImportState";
 import { labelled } from "../../shared/factoryA11yProps";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
+
+const entryColumns = () => [
+  factoryContainersText("factory-containers.baleCode3"),
+  factoryContainersText("factory-containers.articleCode"),
+  factoryContainersText("factory-containers.product"),
+  factoryContainersText("factory-containers.category"),
+  factoryContainersText("factory-containers.grade"),
+  factoryContainersText("factory-containers.weightKg2"),
+  factoryContainersText("factory-containers.costKg2"),
+  factoryContainersText("factory-containers.status"),
+];
 
 export function BaleImport() {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const {
     setMode,
     mode,
@@ -52,8 +66,8 @@ export function BaleImport() {
   if (mode === "choose") {
     return (
       <ImportModeChooser
-        title="Import Bales Inventory"
-        description="Import existing bales into the system. Reference numbers will be generated automatically."
+        title={t("factory-containers.importBalesInventory")}
+        description={t("factory-containers.importExistingBalesInto")}
         templateType="bales"
         onFileUpload={handleFileUpload}
         onManual={() => setMode("manual")}
@@ -66,7 +80,9 @@ export function BaleImport() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <CardTitle className="text-lg">Preview Bale Data ({csvData.length} rows)</CardTitle>
+            <CardTitle className="text-lg">
+              {tNode("factory-containers.previewBaleDataRows", { count: csvData.length })}
+            </CardTitle>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -76,7 +92,7 @@ export function BaleImport() {
                 }}
                 data-testid="button-back-csv-bales"
               >
-                <X className="h-4 w-4 me-1" /> Cancel
+                <X className="h-4 w-4 me-1" /> {t("factory-containers.cancel")}
               </Button>
               <Button
                 onClick={() => importMutation.mutate(csvData)}
@@ -84,49 +100,13 @@ export function BaleImport() {
                 data-testid="button-confirm-import-bales"
               >
                 {importMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
-                Import {csvData.length} Bales
+                {tNode("factory-containers.importBales", { count: csvData.length })}
               </Button>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          <DataTable
-            maxHeight="24rem"
-            emptyMessage=""
-            rows={csvData.map((row) => ({
-              row,
-              matched: row.articleCode ? productByArticleCode.get(row.articleCode.toLowerCase()) : undefined,
-            }))}
-            rowKey={(_line, i) => i}
-            columns={[
-              {
-                id: "bale",
-                header: "Bale Code",
-                phone: "title",
-                className: "font-medium",
-                cell: ({ row }) => row.baleCode,
-              },
-              { id: "article", header: "Article Code", cell: ({ row }) => row.articleCode },
-              { id: "product", header: "Product", cell: ({ row, matched }) => row.productName || matched?.name || "-" },
-              { id: "category", header: "Category", cell: ({ row }) => row.category },
-              { id: "grade", header: "Grade", cell: ({ row }) => row.grade },
-              { id: "weight", header: "Weight (kg)", cell: ({ row }) => row.weightKg },
-              { id: "cost", header: "Cost/Kg", cell: ({ row }) => row.costPerKg },
-              {
-                id: "selling",
-                header: "Sell Price",
-                align: "end",
-                className: "font-mono",
-                cell: ({ matched }) =>
-                  matched?.sellingPrice && parseFloat(matched.sellingPrice) > 0 ? (
-                    parseFloat(matched.sellingPrice).toLocaleString()
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  ),
-              },
-              { id: "status", header: "Status", cell: ({ row }) => <Badge variant="secondary">{row.status}</Badge> },
-            ]}
-          />
+          <BaleCodeSection csvData={csvData} productByArticleCode={productByArticleCode} />
         </CardContent>
       </Card>
     );
@@ -134,8 +114,8 @@ export function BaleImport() {
 
   return (
     <ManualEntryCard
-      title="Add Bales"
-      columns={["Bale Code *", "Article Code", "Product", "Category", "Grade", "Weight (kg) *", "Cost/Kg", "Status"]}
+      title={t("factory-containers.addBales")}
+      columns={entryColumns()}
       rows={rows}
       onAdd={() => setRows([...rows, { ...EMPTY_BALE }])}
       onRemove={(i) => setRows(rows.filter((_, idx) => idx !== i))}
@@ -153,7 +133,7 @@ export function BaleImport() {
             <Input
               value={row.baleCode}
               onChange={(e) => onChange(i, "baleCode", e.target.value)}
-              placeholder="Bale code"
+              placeholder={t("factory-containers.baleCode2")}
               data-testid={`input-bale-code-${i}`}
             />
           </TableCell>
@@ -161,7 +141,7 @@ export function BaleImport() {
             <Input
               value={row.articleCode}
               onChange={(e) => onChange(i, "articleCode", e.target.value)}
-              placeholder="Article code"
+              placeholder={t("factory-containers.articleCode2")}
               data-testid={`input-bale-article-${i}`}
             />
           </TableCell>
@@ -169,7 +149,7 @@ export function BaleImport() {
             <Input
               value={row.productName}
               onChange={(e) => onChange(i, "productName", e.target.value)}
-              placeholder="Product name"
+              placeholder={t("factory-containers.productName")}
               data-testid={`input-bale-product-${i}`}
             />
           </TableCell>
@@ -177,7 +157,7 @@ export function BaleImport() {
             <Input
               value={row.category}
               onChange={(e) => onChange(i, "category", e.target.value)}
-              placeholder="Category"
+              placeholder={t("factory-containers.category")}
               data-testid={`input-bale-category-${i}`}
             />
           </TableCell>
@@ -185,7 +165,7 @@ export function BaleImport() {
             <Input
               value={row.grade}
               onChange={(e) => onChange(i, "grade", e.target.value)}
-              placeholder="Grade"
+              placeholder={t("factory-containers.grade")}
               data-testid={`input-bale-grade-${i}`}
             />
           </TableCell>
@@ -209,17 +189,74 @@ export function BaleImport() {
           </TableCell>
           <TableCell>
             <Select value={row.status} onValueChange={(v) => onChange(i, "status", v)}>
-              <SelectTrigger {...labelled("Status", `select-bale-status-${i}`)}>
+              <SelectTrigger {...labelled(t("factory-containers.status"), `select-bale-status-${i}`)}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="FINALIZED">Finalized</SelectItem>
-                <SelectItem value="PENDING_PRESSING">Pending</SelectItem>
+                <SelectItem value="FINALIZED">{t("factory-containers.finalized")}</SelectItem>
+                <SelectItem value="PENDING_PRESSING">{t("factory-containers.pending")}</SelectItem>
               </SelectContent>
             </Select>
           </TableCell>
         </>
       )}
+    />
+  );
+}
+
+function BaleCodeSection({
+  csvData,
+  productByArticleCode,
+}: {
+  csvData: ReturnType<typeof useBaleImportState>["csvData"];
+  productByArticleCode: ReturnType<typeof useBaleImportState>["productByArticleCode"];
+}) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <DataTable
+      maxHeight="24rem"
+      emptyMessage=""
+      rows={csvData.map((row) => ({
+        row,
+        matched: row.articleCode ? productByArticleCode.get(row.articleCode.toLowerCase()) : undefined,
+      }))}
+      rowKey={(_line, i) => i}
+      columns={[
+        {
+          id: "bale",
+          header: t("factory-containers.baleCode"),
+          phone: "title",
+          className: "font-medium",
+          cell: ({ row }) => row.baleCode,
+        },
+        { id: "article", header: t("factory-containers.articleCode"), cell: ({ row }) => row.articleCode },
+        {
+          id: "product",
+          header: t("factory-containers.product"),
+          cell: ({ row, matched }) => row.productName || matched?.name || "-",
+        },
+        { id: "category", header: t("factory-containers.category"), cell: ({ row }) => row.category },
+        { id: "grade", header: t("factory-containers.grade"), cell: ({ row }) => row.grade },
+        { id: "weight", header: t("factory-containers.weightKg"), cell: ({ row }) => row.weightKg },
+        { id: "cost", header: t("factory-containers.costKg2"), cell: ({ row }) => row.costPerKg },
+        {
+          id: "selling",
+          header: t("factory-containers.sellPrice"),
+          align: "end",
+          className: "font-mono",
+          cell: ({ matched }) =>
+            matched?.sellingPrice && parseFloat(matched.sellingPrice) > 0 ? (
+              parseFloat(matched.sellingPrice).toLocaleString()
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            ),
+        },
+        {
+          id: "status",
+          header: t("factory-containers.status"),
+          cell: ({ row }) => <Badge variant="secondary">{row.status}</Badge>,
+        },
+      ]}
     />
   );
 }

@@ -4,6 +4,8 @@ import { getQueryFn } from "@/lib/queryClient";
 import { formatTxType } from "./daybookUtils";
 import type { DaybookEntry } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 type Options = {
   companyId?: number;
@@ -17,6 +19,7 @@ type Options = {
 };
 
 export function useDaybookTransactionTypes(options: Options) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const { companyId, startDate, endDate, currencyFilter, entries, queryParams } = options;
   const [typeMenuOpen, setTypeMenuOpen] = useState(false);
   const narrowed = ["txType", "optionalStatus", "search", "minAmount", "maxAmount"].some((key) => queryParams.has(key));
@@ -33,7 +36,7 @@ export function useDaybookTransactionTypes(options: Options) {
         ...context,
         queryKey: [`/api/factory/daybook?${params}`],
       });
-      if (!Array.isArray(result.types)) throw new Error("Invalid daybook filter options");
+      if (!Array.isArray(result.types)) throw new Error(t("factory-books.invalidDaybookFilterOptions"));
       return result.types.filter((type): type is string => typeof type === "string");
     },
     staleTime: 60_000,

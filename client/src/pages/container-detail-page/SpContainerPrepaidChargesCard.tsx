@@ -1,8 +1,8 @@
+import { DataTable } from "@/components/ui/data-table";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 // Extracted from ./SpContainerDetailView.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
@@ -13,10 +13,20 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
   const menus = useStockReportColumnMenus(
     spc.prepaid ?? [],
     [
-      { id: "type", label: "Type", kind: "text", value: (row) => row.chargeType?.replace(/_/g, " ") },
-      { id: "description", label: "Description", kind: "text", value: (row) => row.notes || row.agentName },
-      { id: "amount", label: "Amount", kind: "number", value: (row) => row.amountPaidUsd },
-      { id: "date", label: "Date", kind: "date", value: (row) => row.prepaidDate },
+      {
+        id: "type",
+        label: t("container-detail-page.type"),
+        kind: "text",
+        value: (row) => row.chargeType?.replace(/_/g, " "),
+      },
+      {
+        id: "description",
+        label: t("container-detail-page.description"),
+        kind: "text",
+        value: (row) => row.notes || row.agentName,
+      },
+      { id: "amount", label: t("container-detail-page.amount"), kind: "number", value: (row) => row.amountPaidUsd },
+      { id: "date", label: t("container-detail-page.date"), kind: "date", value: (row) => row.prepaidDate },
     ],
     String(spc.id),
     "sp-prepaid"
@@ -28,37 +38,38 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
       </CardHeader>
       <CardContent className="p-0">
         <StockReportColumnControls menus={menus} allSurfaces />
-        <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("container-detail-page.type")}</TableHead>
-              <TableHead>{t("container-detail-page.description")}</TableHead>
-              <TableHead className="text-end">{t("container-detail-page.amount")}</TableHead>
-              <TableHead>{t("container-detail-page.date")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {menus.filteredRows.map((charge) => (
-              <TableRow key={charge.id}>
-                <TableCell className="text-sm capitalize">{charge.chargeType?.replace(/_/g, " ") ?? "—"}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">
-                  {charge.notes || charge.agentName || "—"}
-                </TableCell>
-                <TableCell className="text-end text-sm tabular-nums font-medium">
-                  {fmt2(charge.amountPaidUsd)}
-                </TableCell>
-                <TableCell className="text-sm text-muted-foreground">{charge.prepaidDate ?? "—"}</TableCell>
-              </TableRow>
-            ))}
-            {menus.filteredRows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="text-center text-muted-foreground">
-                  {t("container-detail-page.noMatchingPrepaid")}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+        <DataTable
+          rows={menus.filteredRows}
+          rowKey={(charge) => charge.id}
+          emptyMessage={t("container-detail-page.noMatchingPrepaid")}
+          columns={[
+            {
+              id: "type",
+              header: t("container-detail-page.type"),
+              className: "text-sm capitalize",
+              cell: (charge) => charge.chargeType?.replace(/_/g, " ") ?? "—",
+            },
+            {
+              id: "description",
+              header: t("container-detail-page.description"),
+              className: "text-sm text-muted-foreground",
+              cell: (charge) => charge.notes || charge.agentName || "—",
+            },
+            {
+              id: "amount",
+              header: t("container-detail-page.amount"),
+              align: "end",
+              className: "text-sm tabular-nums font-medium",
+              cell: (charge) => fmt2(charge.amountPaidUsd),
+            },
+            {
+              id: "date",
+              header: t("container-detail-page.date"),
+              className: "text-sm text-muted-foreground",
+              cell: (charge) => charge.prepaidDate ?? "—",
+            },
+          ]}
+        />
       </CardContent>
     </Card>
   );

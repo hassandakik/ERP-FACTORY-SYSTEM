@@ -6,8 +6,10 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
-import type { Preset,ReportData } from "./types";
-import { lastMonthRange,lastYearRange,thisMonthRange,thisYearRange,todayStr,yesterdayStr } from "./utils";
+import type { Preset, ReportData } from "./types";
+import { lastMonthRange, lastYearRange, thisMonthRange, thisYearRange, todayStr, yesterdayStr } from "./utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 const useView = scopedHistoryViewState("factory-production-comparison");
 
@@ -40,6 +42,7 @@ function keepWhileOnlyWorkersChange(currentKey: readonly unknown[]) {
 }
 
 export function useProductionComparisonFilters() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const role = selectedCompany?.role ?? null;
@@ -81,11 +84,7 @@ export function useProductionComparisonFilters() {
 
   const arabicNameByArticle = useMemo(() => {
     const map = new Map<string, string>();
-    const add = (key: string | null | undefined, nameAr: string | null | undefined) => {
-      const normalized = (key || "").trim().toUpperCase();
-      const name = (nameAr || "").trim();
-      if (normalized && name) map.set(normalized, name);
-    };
+    const add = createAdd({ map });
     for (const product of baleProducts) {
       add(product.articleCode, product.nameAr);
       add(product.code, product.nameAr);
@@ -107,22 +106,22 @@ export function useProductionComparisonFilters() {
     return [customA, customB];
   }, [preset, customA, customB]);
 
-  const labelA: "Today" | "This Month" | "This Year" | "Period A" =
+  const labelA =
     preset === "today-yesterday"
-      ? "Today"
+      ? t("factory-production.today")
       : preset === "month"
-        ? "This Month"
+        ? t("factory-production.thisMonth")
         : preset === "year"
-          ? "This Year"
-          : "Period A";
-  const labelB: "Yesterday" | "Last Month" | "Last Year" | "Period B" =
+          ? t("factory-production.thisYear")
+          : t("factory-production.periodA");
+  const labelB =
     preset === "today-yesterday"
-      ? "Yesterday"
+      ? t("factory-production.yesterday")
       : preset === "month"
-        ? "Last Month"
+        ? t("factory-production.lastMonth")
         : preset === "year"
-          ? "Last Year"
-          : "Period B";
+          ? t("factory-production.lastYear")
+          : t("factory-production.periodB");
 
   const qA = useQuery<ReportData>({
     queryKey: reportKey(companyId, rangeA, workerIdsParam, role),
@@ -138,7 +137,7 @@ export function useProductionComparisonFilters() {
       });
       if (workerIdsParam) params.set("workerIds", workerIdsParam);
       const r = await fetch(`/api/factory/production-value-report?${params}`, { credentials: "include" });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? "Request failed");
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? t("factory-production.requestFailed"));
       return r.json();
     },
   });
@@ -157,7 +156,7 @@ export function useProductionComparisonFilters() {
       });
       if (workerIdsParam) params.set("workerIds", workerIdsParam);
       const r = await fetch(`/api/factory/production-value-report?${params}`, { credentials: "include" });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? "Request failed");
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? t("factory-production.requestFailed"));
       return r.json();
     },
   });
@@ -198,6 +197,7 @@ function useWorkerOptions(
   role: string | null,
   workers: { id: number; fullName: string; active?: boolean }[]
 ) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { data: workerCategories = [] } = useQuery<{ id: number; name: string; workerIds: number[] }[]>({
     queryKey: companyQueryKey("/api/factory/worker-categories", companyId, role),
     enabled: Boolean(companyId),
@@ -205,7 +205,7 @@ function useWorkerOptions(
     staleTime: 60000,
     queryFn: async () => {
       const r = await fetch("/api/factory/worker-categories", { credentials: "include" });
-      if (!r.ok) throw new Error("Failed to load worker categories");
+      if (!r.ok) throw new Error(t("factory-production.failedToLoadWorker"));
       return r.json();
     },
   });
@@ -226,4 +226,12 @@ function useWorkerOptions(
       .map((w) => ({ value: String(w.id), label: w.fullName }));
   }, [workers, workerCategories]);
   return workerOptions;
+}
+
+function createAdd({ map }: { map: Map<string, string> }) {
+  return (key: string | null | undefined, nameAr: string | null | undefined) => {
+    const normalized = (key || "").trim().toUpperCase();
+    const name = (nameAr || "").trim();
+    if (normalized && name) map.set(normalized, name);
+  };
 }

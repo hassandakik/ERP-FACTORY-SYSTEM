@@ -91,7 +91,7 @@ export function RetailOnlineOrdersInbox({
   const result = useQuery<StaffOrderPage>({
     queryKey: ["retail-online-orders", companyId, status, query, page],
     queryFn: ({ signal }) =>
-      apiGetFresh<StaffOrderPage>(endpoint, "Inbox unavailable", {
+      apiGetFresh<StaffOrderPage>(endpoint, t("retail.inboxUnavailable"), {
         query: { status, search: query, page },
         signal,
       }),
@@ -112,7 +112,7 @@ export function RetailOnlineOrdersInbox({
     setMessage("");
     try {
       await apiRequest("POST", `${endpoint}/${id}/decision`, decision);
-      setMessage("Decision saved.");
+      setMessage(t("retail.decisionSaved"));
       await result.refetch();
       // Held availability changed; do not keep stale catalog/inventory results.
       await queryClient.invalidateQueries({ predicate: (q) => touchesPrefix(q.queryKey, retailReadPrefixes) });

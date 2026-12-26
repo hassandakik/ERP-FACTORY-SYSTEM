@@ -1,8 +1,12 @@
 // Extracted from ./FactoryStockItemDetail.tsx
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { factoryLocationColumns, useFactoryDetailRules } from "./factoryStockItemColumnHeaders";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Package } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, FactoryStockMessage, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export interface PressedEntry {
   date: string;
@@ -60,7 +64,16 @@ export const fmt = (n: number) => {
   return s;
 };
 
+const LOCATION_COLUMN: DataTableColumn<StockLocation> = {
+  id: "location",
+  header: <FactoryStockMessage k="factory-stock.location" />,
+  className: "text-sm",
+  cell: (loc) => loc.locationName,
+  footer: factoryStockText("factory-stock.total2"),
+};
+
 export function FactoryStockItemCurrentStockCard({ data }: { data: BaleProductDetail }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const locations = useFactoryDetailRules(
     data.currentStock?.locations ?? [],
     factoryLocationColumns,
@@ -72,64 +85,61 @@ export function FactoryStockItemCurrentStockCard({ data }: { data: BaleProductDe
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <Package className="h-4 w-4" />
-          Current Stock
+          {t("factory-stock.currentStock")}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {!data.currentStock || data.currentStock.totalQty === 0 ? (
-          <div className="py-6 text-center text-muted-foreground text-sm">No bales currently in stock</div>
+          <div className="py-6 text-center text-muted-foreground text-sm">{t("factory-stock.noBalesCurrentlyIn")}</div>
         ) : (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-md border px-4 py-3">
-                <p className="text-xs text-muted-foreground mb-1">Total Bales</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("factory-stock.totalBales")}</p>
                 <p className="text-2xl font-bold font-mono" data-testid="text-current-stock-qty">
                   {data.currentStock.totalQty}
                 </p>
               </div>
               <div className="rounded-md border px-4 py-3">
-                <p className="text-xs text-muted-foreground mb-1">Total Weight</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("factory-stock.totalWeight2")}</p>
                 <p className="text-2xl font-bold font-mono" data-testid="text-current-stock-weight">
                   {fmt(data.currentStock.totalWeight)}{" "}
-                  <span className="text-sm font-normal text-muted-foreground">kg</span>
+                  <span className="text-sm font-normal text-muted-foreground">{t("factory-stock.kg12")}</span>
                 </p>
               </div>
             </div>
             {data.currentStock.locations.length > 0 && (
               <div className="table-responsive">
                 {locations.controls}
-                <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow>
-                      <TableHead>Location</TableHead>
-                      <TableHead className="text-end">Bales</TableHead>
-                      <TableHead className="text-end">Weight (kg)</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {locations.noMatches && (
-                      <TableRow>
-                        <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">
-                          No rows match the column filters
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    {locations.filteredRows.map((loc) => (
-                      <TableRow key={loc.locationId} data-testid={`row-stock-location-${loc.locationId}`}>
-                        <TableCell className="text-sm">{loc.locationName}</TableCell>
-                        <TableCell className="text-end font-mono text-sm">{loc.qty}</TableCell>
-                        <TableCell className="text-end font-mono text-sm">{fmt(loc.totalWeight)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                  <TableFooter className="sticky bottom-0 z-20 bg-background">
-                    <TableRow className="font-semibold text-sm">
-                      <TableCell>Total</TableCell>
-                      <TableCell className="text-end font-mono">{data.currentStock.totalQty}</TableCell>
-                      <TableCell className="text-end font-mono">{fmt(data.currentStock.totalWeight)}</TableCell>
-                    </TableRow>
-                  </TableFooter>
-                </Table>
+                <DataTable
+                  stickyFooter
+                  footerWhenEmpty
+                  columns={[
+                    LOCATION_COLUMN,
+                    {
+                      id: "bales",
+                      header: t("factory-stock.bales2"),
+                      numeric: true,
+                      className: "font-mono text-sm",
+                      cell: (loc) => loc.qty,
+                      footer: data.currentStock.totalQty,
+                      footerClassName: "font-mono",
+                    },
+                    {
+                      id: "weightKg",
+                      header: t("factory-stock.weightKg"),
+                      numeric: true,
+                      className: "font-mono text-sm",
+                      cell: (loc) => fmt(loc.totalWeight),
+                      footer: fmt(data.currentStock.totalWeight),
+                      footerClassName: "font-mono",
+                    },
+                  ]}
+                  rows={locations.filteredRows}
+                  rowKey={(loc) => loc.locationId}
+                  emptyMessage={locations.noMatches ? t("factory-stock.noRowsMatchThe") : undefined}
+                  rowProps={(loc) => ({ "data-testid": `row-stock-location-${loc.locationId}` })}
+                />
               </div>
             )}
           </div>

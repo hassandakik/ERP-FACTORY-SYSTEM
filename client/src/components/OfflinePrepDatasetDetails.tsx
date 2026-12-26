@@ -28,7 +28,8 @@ export function OfflinePrepDatasetDetails({
       <CollapsibleTrigger asChild>
         <Button variant="ghost" size="sm" className="text-xs gap-1 h-7 px-2">
           {detailsOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-          {detailsOpen ? "Hide" : "Show"} {t("offline-workspace.offlinePrepDatasetDetails.datasetDetails")}
+          {detailsOpen ? t("offline-workspace.hide") : t("offline-workspace.show")}{" "}
+          {t("offline-workspace.offlinePrepDatasetDetails.datasetDetails")}
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>
@@ -55,7 +56,10 @@ export function OfflinePrepDatasetDetails({
                     </div>
                     <span className="text-muted-foreground tabular-nums">
                       {r.success
-                        ? `${r.count.toLocaleString()} records · complete${r.scope ? ` · ${r.scope}` : ""}`
+                        ? t("offline-workspace.recordsComplete", {
+                            count: String(r.count.toLocaleString()),
+                            value: r.scope ? ` · ${r.scope}` : "",
+                          })
                         : `${r.state ?? "failed"}${r.error ? ` · ${r.error}` : ""}${r.scope ? ` · ${r.scope}` : ""}`}
                     </span>
                   </div>

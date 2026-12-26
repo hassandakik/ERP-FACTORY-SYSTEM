@@ -19,6 +19,7 @@ import {
 import { requestPersistentPressingStorage, type PressingStoragePersistence } from "./pressingPersistentStorage";
 import { INITIAL, outcomeFromRow, type PressingQueueSnapshot } from "./usePressingOfflineSyncOutcomeFromRow";
 import { actorStillAuthenticated } from "../../../lib/factory/pressing-scanner/actorStillAuthenticated";
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 export type { PressingQueueSnapshot } from "./usePressingOfflineSyncOutcomeFromRow";
 
 function summarize(items: PressingQueuedScan[], error: string | null): PressingQueueSnapshot {
@@ -62,7 +63,7 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
       if (scopeRef.current === expected) {
         setSnapshot((prev) => ({
           ...prev,
-          error: error instanceof Error ? error.message : "Offline queue unavailable",
+          error: error instanceof Error ? error.message : factorySetupText("factory-setup.offlineQueueUnavailable"),
         }));
         setSnapshotScope(expected);
       }
@@ -76,7 +77,7 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
         lastError: undefined,
         errorCode: undefined,
       });
-      if (!changed) throw new Error("Saved pressing request disappeared. No new request was submitted.");
+      if (!changed) throw new Error(factorySetupText("factory-setup.savedPressingRequestDisappeare"));
       if (changed.state === "confirmed" || changed.state === "rejected") return changed;
       const outcome: PressingTransportResult = await sendQueuedPressingScan(changed);
       // Refresh every report fed by persisted confirmations, including background
@@ -85,9 +86,7 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
         scopeRef.current === actorValue.companyId + ":" + actorValue.userId &&
         (outcome.kind === "confirmed" || (outcome.kind === "rejected" && isPressingDuplicate(outcome.code)))
       ) {
-        const root = "/api/factory/pressing-machines/report";
-        void queryClient.invalidateQueries({ queryKey: [root] });
-        void queryClient.invalidateQueries({ queryKey: [root + "/hourly-targets", actorValue.companyId] });
+        refreshPressingReports(actorValue.companyId);
       }
       if (outcome.kind === "confirmed") {
         const stored = await transitionPressingScan(actorValue, row.requestId, "confirmed", {
@@ -139,7 +138,7 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
             if (scopeRef.current === key)
               setSnapshot((prev) => ({
                 ...prev,
-                error: "Saved scans paused: reconnect as the original company and operator.",
+                error: factorySetupText("factory-setup.savedScansPaused"),
               }));
             return false;
           }
@@ -161,7 +160,7 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
         if (scopeRef.current === key)
           setSnapshot((prev) => ({
             ...prev,
-            error: error instanceof Error ? error.message : "Could not sync saved pressing scans",
+            error: error instanceof Error ? error.message : factorySetupText("factory-setup.couldNotSyncScans"),
           }));
       } finally {
         busy.current = false;
@@ -175,7 +174,7 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
       if (companyId === null || !userId || !active) {
         return {
           kind: "rejected",
-          message: "No authenticated pressing operator or active scanner. Nothing was submitted.",
+          message: factorySetupText("factory-setup.noAuthenticatedPressingOperato"),
         };
       }
       const identity = { companyId, userId };
@@ -193,7 +192,7 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
         if (existing) {
           return {
             kind: "queued",
-            message: "This barcode already has a pending scan saved on this device. It will not be counted twice.",
+            message: factorySetupText("factory-setup.thisBarcodeAlreadyHas"),
           };
         }
         if (typeof navigator !== "undefined" && !navigator.onLine) return outcomeFromRow(record);
@@ -207,7 +206,7 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
             if (!(await actorStillAuthenticated(identity))) {
               setSnapshot((prev) => ({
                 ...prev,
-                error: "Scan stored but not submitted. Confirm the original operator and company session.",
+                error: factorySetupText("factory-setup.scanStoredNotSubmitted"),
               }));
               return record;
             }
@@ -226,9 +225,11 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
       } catch (error) {
         return {
           kind: "rejected",
-          message:
-            (error instanceof Error ? error.message : "Could not save barcode") +
-            " No new pressing confirmation can be assumed. Check connection and local storage.",
+          message: factorySetupText("factory-setup.noNewPressingConfirmation", {
+            value: String(
+              error instanceof Error ? error.message : factorySetupText("factory-setup.couldNotSaveBarcode")
+            ),
+          }),
         };
       }
     },
@@ -288,4 +289,10 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
     retryNow: () => syncPending(true),
     storagePersistence,
   };
+}
+
+function refreshPressingReports(companyId: number) {
+  const root = "/api/factory/pressing-machines/report";
+  void queryClient.invalidateQueries({ queryKey: [root] });
+  void queryClient.invalidateQueries({ queryKey: [root + "/hourly-targets", companyId] });
 }

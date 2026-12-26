@@ -23,6 +23,8 @@ import type {
 } from "../../stocktransferorder/types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog, StockTransferOrderMessage } from "@/i18n/catalog/stock-transfer-order";
 
 type DetailDialogProps = {
   detailData: unknown;
@@ -38,6 +40,7 @@ type DetailDialogProps = {
 };
 
 export function DetailDialog(props: DetailDialogProps) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const typedDetailData = props.detailData as StockMovementDetailData | undefined;
   const rows =
     props.detailDirection === "in" ? (typedDetailData?.inTransactions ?? []) : (typedDetailData?.outTransactions ?? []);
@@ -50,21 +53,21 @@ export function DetailDialog(props: DetailDialogProps) {
   const avgRate = totalQty > 0 ? totalValue / totalQty : 0;
   const showReference = props.detailDirection === "in";
   const columns: StockReportColumn<StockMovementTransaction>[] = [
-    { id: "type", label: "Type", kind: "text", value: (r) => r.type },
-    { id: "date", label: "Date", kind: "date", value: (r) => r.date?.slice(0, 10) || null },
+    { id: "type", label: t("stock-transfer-order.type"), kind: "text", value: (r) => r.type },
+    { id: "date", label: t("stock-transfer-order.date"), kind: "date", value: (r) => r.date?.slice(0, 10) || null },
     ...(showReference
       ? [
           {
             id: "reference",
-            label: "Reference",
+            label: t("stock-transfer-order.reference"),
             kind: "text" as const,
             value: (r: StockMovementTransaction) => r.reference,
           },
         ]
       : []),
-    { id: "qty", label: "Qty", kind: "number", value: (r) => r.qty },
-    { id: "rate", label: "Rate", kind: "number", value: displayRate },
-    { id: "value", label: "Value", kind: "number", value: displayValue },
+    { id: "qty", label: t("stock-transfer-order.qty"), kind: "number", value: (r) => r.qty },
+    { id: "rate", label: t("stock-transfer-order.rate"), kind: "number", value: displayRate },
+    { id: "value", label: t("stock-transfer-order.value"), kind: "number", value: displayValue },
   ];
   const allowedColumns = permittedStockHistoryFilterColumns(columns, typedDetailData?.costVisible, ["rate", "value"]);
   const menus = useStockReportColumnMenus(
@@ -81,68 +84,60 @@ export function DetailDialog(props: DetailDialogProps) {
     "transfer-movement-detail"
   );
 
-  const renderMobileCardsTable = () => !rows.length ? (
-            <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
-              No transactions found for this period.
-            </div>
-          ) : (
-            <MobileCardsTable className="w-full text-sm border-collapse">
-              <thead className="sticky top-0 z-10 bg-muted border-b">
-                <tr>
-                  <th className="text-start px-3 py-2 font-medium">Type</th>
-                  <th className="text-start px-3 py-2 font-medium">Date</th>
-                  {showReference && <th className="text-start px-3 py-2 font-medium">Reference</th>}
-                  <th className="text-end px-3 py-2 font-medium">Qty</th>
-                  <th className="text-end px-3 py-2 font-medium">Rate</th>
-                  <th className="text-end px-3 py-2 font-medium">Value</th>
-                </tr>
-              </thead>
-              <tbody>
-                {menus.filteredRows.length === 0 && (
-                  <tr>
-                    <td colSpan={showReference ? 6 : 5} className="py-6 text-center text-muted-foreground">
-                      No matching transactions.
-                    </td>
-                  </tr>
-                )}
-                {menus.filteredRows.map((transaction, index) => (
-                  <tr key={index} className="border-b hover:bg-muted/30 transition-colors">
-                    <td className="px-3 py-2">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${typeBadgeClass(transaction.type)}`}
-                      >
-                        {transaction.type}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground">{transaction.date}</td>
-                    {showReference && (
-                      <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{transaction.reference}</td>
-                    )}
-                    <td className="text-end px-3 py-2 tabular-nums font-medium">
-                      {formatNumber(transaction.qty || 0, { maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums text-muted-foreground">
-                      {formatNumber(displayRate(transaction), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums">{props.formatAmount(displayValue(transaction))}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="sticky bottom-0 bg-muted border-t-2 font-semibold">
-                <tr>
-                  <td colSpan={showReference ? 3 : 2} className="px-3 py-2 text-xs text-muted-foreground">
-                    {rows.length} transaction{rows.length !== 1 ? "s" : ""} · Avg rate:{" "}
-                    {formatNumber(avgRate, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </td>
-                  <td className="text-end px-3 py-2 tabular-nums">
-                    {formatNumber(totalQty, { maximumFractionDigits: 2 })}
-                  </td>
-                  <td />
-                  <td className="text-end px-3 py-2 tabular-nums">{props.formatAmount(totalValue)}</td>
-                </tr>
-              </tfoot>
-            </MobileCardsTable>
-          );
+  const renderMobileCardsTable = () =>
+    !rows.length ? (
+      <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+        {t("stock-transfer-order.noTransactionsFoundFor")}
+      </div>
+    ) : (
+      <MobileCardsTable className="w-full text-sm border-collapse">
+        <DetailTableHead showReference={showReference} />
+        <tbody>
+          {menus.filteredRows.length === 0 && (
+            <tr>
+              <td colSpan={showReference ? 6 : 5} className="py-6 text-center text-muted-foreground">
+                {t("stock-transfer-order.noMatchingTransactions")}
+              </td>
+            </tr>
+          )}
+          {menus.filteredRows.map((transaction, index) => (
+            <tr key={index} className="border-b hover:bg-muted/30 transition-colors">
+              <td className="px-3 py-2">
+                <span
+                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${typeBadgeClass(transaction.type)}`}
+                >
+                  {transaction.type}
+                </span>
+              </td>
+              <td className="px-3 py-2 text-muted-foreground">{transaction.date}</td>
+              {showReference && (
+                <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{transaction.reference}</td>
+              )}
+              <td className="text-end px-3 py-2 tabular-nums font-medium">
+                {formatNumber(transaction.qty || 0, { maximumFractionDigits: 2 })}
+              </td>
+              <td className="text-end px-3 py-2 tabular-nums text-muted-foreground">
+                {formatNumber(displayRate(transaction), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </td>
+              <td className="text-end px-3 py-2 tabular-nums">{props.formatAmount(displayValue(transaction))}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot className="sticky bottom-0 bg-muted border-t-2 font-semibold">
+          <tr>
+            <td colSpan={showReference ? 3 : 2} className="px-3 py-2 text-xs text-muted-foreground">
+              {tNode("stock-transfer-order.transactionsAvgRate", {
+                count: rows.length,
+                avgRate: formatNumber(avgRate, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              })}
+            </td>
+            <td className="text-end px-3 py-2 tabular-nums">{formatNumber(totalQty, { maximumFractionDigits: 2 })}</td>
+            <td />
+            <td className="text-end px-3 py-2 tabular-nums">{props.formatAmount(totalValue)}</td>
+          </tr>
+        </tfoot>
+      </MobileCardsTable>
+    );
   return (
     <Dialog open={props.detailOpen} onOpenChange={props.setDetailOpen}>
       <DialogContent className="max-w-2xl flex flex-col" style={{ maxHeight: "75vh" }}>
@@ -160,12 +155,14 @@ export function DetailDialog(props: DetailDialogProps) {
                 <Skeleton key={value} className="h-8 w-full" />
               ))}
             </div>
-          ) : renderMobileCardsTable()}
+          ) : (
+            renderMobileCardsTable()
+          )}
         </div>
 
         <DialogFooter className="shrink-0 pt-2">
           <Button variant="outline" onClick={() => props.setDetailOpen(false)}>
-            Close
+            {t("stock-transfer-order.close")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -188,9 +185,13 @@ function renderDialogTitle(detailDirection: string, detailMonthName: string, det
   return (
     <DialogTitle className="flex items-center gap-2">
       {detailDirection === "in" ? (
-        <span className="text-success-soft-foreground">Stock In</span>
+        <span className="text-success-soft-foreground">
+          <StockTransferOrderMessage k="stock-transfer-order.stockIn" />
+        </span>
       ) : (
-        <span className="text-destructive-soft-foreground">Stock Out</span>
+        <span className="text-destructive-soft-foreground">
+          <StockTransferOrderMessage k="stock-transfer-order.stockOut" />
+        </span>
       )}
       <span className="text-muted-foreground font-normal">—</span>
       <span>
@@ -215,4 +216,20 @@ function movementDisplay(direction: DetailDialogProps["detailDirection"]) {
   };
 
   return { displayRate, displayValue };
+}
+
+function DetailTableHead({ showReference }: { showReference: boolean }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
+  return (
+    <thead className="sticky top-0 z-10 bg-muted border-b">
+      <tr>
+        <th className="text-start px-3 py-2 font-medium">{t("stock-transfer-order.type")}</th>
+        <th className="text-start px-3 py-2 font-medium">{t("stock-transfer-order.date")}</th>
+        {showReference && <th className="text-start px-3 py-2 font-medium">{t("stock-transfer-order.reference")}</th>}
+        <th className="text-end px-3 py-2 font-medium">{t("stock-transfer-order.qty")}</th>
+        <th className="text-end px-3 py-2 font-medium">{t("stock-transfer-order.rate")}</th>
+        <th className="text-end px-3 py-2 font-medium">{t("stock-transfer-order.value")}</th>
+      </tr>
+    </thead>
+  );
 }

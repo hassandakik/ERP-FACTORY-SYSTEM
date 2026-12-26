@@ -1,14 +1,19 @@
+import type { FinalizePreview } from "@/pages/factory/factorypendinginvoiceverify/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CheckCircle } from "lucide-react";
 import { fmtNum } from "../utils";
 import type { useFactoryPendingInvoiceVerifyModel } from "../useFactoryPendingInvoiceVerifyModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryPendingInvoiceVerifyModel>;
 
 export function FactoryPendingInvoiceVerifyDialog4({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const {
     showFinalizePreview,
     setShowFinalizePreview,
@@ -21,66 +26,63 @@ export function FactoryPendingInvoiceVerifyDialog4({ model }: { model: Model }) 
     <Dialog open={showFinalizePreview} onOpenChange={setShowFinalizePreview}>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Finalize Invoice Preview</DialogTitle>
+          <DialogTitle>{t("factory-sales.finalizeInvoicePreview")}</DialogTitle>
         </DialogHeader>
         {finalizePreview && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="text-sm">
-                <span className="text-muted-foreground">Bales in order:</span>{" "}
-                <span className="font-semibold" data-testid="text-preview-total">
-                  {finalizePreview.totalBalesInOrder}
-                </span>
-              </div>
-              <div className="text-sm">
-                <span className="text-muted-foreground">Will be removed from stock:</span>{" "}
-                <span className="font-semibold" data-testid="text-preview-removable">
-                  {finalizePreview.baleCount}
-                </span>
-              </div>
-            </div>
+            <BalesInOrderSection finalizePreview={finalizePreview} />
 
             {finalizePreview.baleCount > 0 && (
-              <div className="border rounded-md overflow-hidden">
-                <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow>
-                      <TableHead>Reference</TableHead>
-                      <TableHead>Product</TableHead>
-                      <TableHead className="text-end">Weight (kg)</TableHead>
-                      <TableHead>Location</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {finalizePreview.bales.slice(0, 50).map((b) => (
-                      <TableRow key={b.id} data-testid={`row-preview-bale-${b.id}`}>
-                        <TableCell className="font-mono text-sm">{b.baleReference}</TableCell>
-                        <TableCell className="text-sm">{b.productName}</TableCell>
-                        <TableCell className="text-end font-mono text-sm">{fmtNum(b.weightKg)}</TableCell>
-                        <TableCell className="text-sm">{b.locationName}</TableCell>
-                      </TableRow>
-                    ))}
-                    {finalizePreview.bales.length > 50 && (
-                      <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground text-sm">
-                          ...and {finalizePreview.bales.length - 50} more bales
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+              <>
+                <DataTable
+                  columns={[
+                    {
+                      id: "reference",
+                      header: t("factory-sales.reference"),
+                      className: "font-mono text-sm",
+                      cell: (b) => b.baleReference,
+                    },
+                    {
+                      id: "product",
+                      header: t("factory-sales.product"),
+                      className: "text-sm",
+                      cell: (b) => b.productName,
+                    },
+                    {
+                      id: "weightKg",
+                      header: t("factory-sales.weightKg"),
+                      numeric: true,
+                      className: "font-mono text-sm",
+                      cell: (b) => fmtNum(b.weightKg),
+                    },
+                    {
+                      id: "location",
+                      header: t("factory-sales.location"),
+                      className: "text-sm",
+                      cell: (b) => b.locationName,
+                    },
+                  ]}
+                  rows={finalizePreview.bales.slice(0, 50)}
+                  rowKey={(b) => b.id}
+                  rowProps={(b) => ({ "data-testid": `row-preview-bale-${b.id}` })}
+                />
+                {finalizePreview.bales.length > 50 && (
+                  <p className="px-3 py-2 text-center text-xs text-muted-foreground">
+                    {tNode("factory-sales.andMoreBales", { value: finalizePreview.bales.length - 50 })}
+                  </p>
+                )}
+              </>
             )}
 
             {finalizePreview.baleCount === 0 && (
               <p className="text-sm text-muted-foreground" data-testid="text-preview-none">
-                No bales are currently in stock for this order. They may have already been marked as SOLD.
+                {t("factory-sales.noBalesAreCurrently")}
               </p>
             )}
 
             <div className="space-y-3 pt-1">
               <div className="space-y-1">
-                <label className="text-sm font-medium">Invoice Date</label>
+                <label className="text-sm font-medium">{t("factory-sales.invoiceDate")}</label>
                 <Input
                   type="date"
                   value={invoiceDate}
@@ -94,7 +96,7 @@ export function FactoryPendingInvoiceVerifyDialog4({ model }: { model: Model }) 
                   onClick={() => setShowFinalizePreview(false)}
                   data-testid="button-cancel-finalize"
                 >
-                  Cancel
+                  {t("factory-sales.cancel")}
                 </Button>
                 <Button
                   onClick={() => {
@@ -105,7 +107,7 @@ export function FactoryPendingInvoiceVerifyDialog4({ model }: { model: Model }) 
                   data-testid="button-confirm-finalize"
                 >
                   <CheckCircle className="me-2 h-4 w-4" />
-                  Confirm & Finalize
+                  {t("factory-sales.confirmFinalize")}
                 </Button>
               </div>
             </div>
@@ -113,5 +115,25 @@ export function FactoryPendingInvoiceVerifyDialog4({ model }: { model: Model }) 
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function BalesInOrderSection({ finalizePreview }: { finalizePreview: FinalizePreview }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <div className="text-sm">
+        <span className="text-muted-foreground">{t("factory-sales.balesInOrder")}</span>{" "}
+        <span className="font-semibold" data-testid="text-preview-total">
+          {finalizePreview.totalBalesInOrder}
+        </span>
+      </div>
+      <div className="text-sm">
+        <span className="text-muted-foreground">{t("factory-sales.willBeRemovedFrom")}</span>{" "}
+        <span className="font-semibold" data-testid="text-preview-removable">
+          {finalizePreview.baleCount}
+        </span>
+      </div>
+    </div>
   );
 }

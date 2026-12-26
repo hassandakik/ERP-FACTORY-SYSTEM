@@ -5,6 +5,7 @@
   "company-data-reset.clear": "Clear",
   "company-data-reset.clearOpeningBalances": "Clear opening balances for the {count} selected account(s)",
   "company-data-reset.clearStockItem": "Clear Stock Item Opening Balances",
+  "company-data-reset.clearVouchersAndOpening": "Clear vouchers and opening balances for selected accounts. Supplier balances are preserved.",
   "company-data-reset.companyDataReset": "Company Data Reset",
   "company-data-reset.deleteAllVouchers": "Delete ALL vouchers including offloaded container vouchers for this company",
   "company-data-reset.deleteAllVouchersIncluding": "This will delete ALL vouchers (including offloaded containers) and clear opening balances for selected accounts.{value} Supplier balances are also preserved.",
@@ -33,5 +34,7 @@
   "company-data-reset.undoFailed": "Undo Failed",
   "company-data-reset.undoLastReset": "Undo Last Reset",
   "company-data-reset.useUndoLastReset": "You can use \"Undo Last Reset\" to restore deleted vouchers (but not opening balances).",
-  "company-data-reset.warningDestructive": "Warning: Destructive Action"
+  "company-data-reset.warningDestructive": "Warning: Destructive Action",
+  "company-data-reset.yesResetData": "Yes, Reset Data",
+  "company-data-reset.yesRestoreVouchers": "Yes, Restore Vouchers"
 }

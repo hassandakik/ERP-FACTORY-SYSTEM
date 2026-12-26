@@ -7,54 +7,34 @@ import { JournalTypeSelect } from "./JournalTypeSelect";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { cn } from "@/lib/utils";
-import { journalAccountInput, useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
+import { journalAccountInput, type JournalLinesProps } from "./journalEntryInputs";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
-export function JournalEntriesMobileCards({
-  activeJournalRow,
-  appendJournal,
-  money,
-  filteredJournalAccounts,
-  formatAmount,
-  getAccountBalance,
-  handleJournalAccountSelect,
-  handleJournalTypeChange,
-  journalAccountSearchTerm,
-  journalEntries,
-  journalFields,
-  journalForm,
-  removeJournal,
-  scheduleAccountBlur,
-  setAccountPickersNeeded,
-  setActiveJournalRow,
-  setJournalAccountHighlightedIndex,
-  setJournalAccountSearchTerm,
-  setShowAccountSidebar,
-  totalCredit,
-  totalDebit,
-}: Pick<
-  ReturnType<typeof useJournalEntriesEditorState>,
-  | "activeJournalRow"
-  | "appendJournal"
-  | "money"
-  | "filteredJournalAccounts"
-  | "formatAmount"
-  | "getAccountBalance"
-  | "handleJournalAccountSelect"
-  | "handleJournalTypeChange"
-  | "journalAccountSearchTerm"
-  | "journalEntries"
-  | "journalFields"
-  | "journalForm"
-  | "removeJournal"
-  | "scheduleAccountBlur"
-  | "setAccountPickersNeeded"
-  | "setActiveJournalRow"
-  | "setJournalAccountHighlightedIndex"
-  | "setJournalAccountSearchTerm"
-  | "setShowAccountSidebar"
-  | "totalCredit"
-  | "totalDebit"
->) {
+export function JournalEntriesMobileCards({ model, scheduleAccountBlur }: JournalLinesProps) {
+  const {
+    activeJournalRow,
+    appendJournal,
+    money,
+    filteredJournalAccounts,
+    formatAmount,
+    getAccountBalance,
+    handleJournalAccountSelect,
+    handleJournalTypeChange,
+    journalAccountSearchTerm,
+    journalEntries,
+    journalFields,
+    journalForm,
+    removeJournal,
+    setAccountPickersNeeded,
+    setActiveJournalRow,
+    setJournalAccountHighlightedIndex,
+    setJournalAccountSearchTerm,
+    setShowAccountSidebar,
+    totalCredit,
+    totalDebit,
+  } = model;
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
     <div className="sm:hidden space-y-2">
       {journalFields.map((field, index) => {
@@ -68,7 +48,9 @@ export function JournalEntriesMobileCards({
             data-testid={`journal-entry-card-${index}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-muted-foreground">Entry {index + 1}</p>
+              <p className="text-xs font-medium text-muted-foreground">
+                {tNode("vouchers.entry2", { value: index + 1 })}
+              </p>
               {journalFields.length > 1 && (
                 <Button
                   type="button"
@@ -77,7 +59,7 @@ export function JournalEntriesMobileCards({
                   onClick={() => removeJournal(index)}
                   data-testid={`button-journal-remove-mobile-${index}`}
                   className="-my-2 -me-2 shrink-0"
-                  aria-label={`Remove entry ${index + 1}`}
+                  aria-label={t("vouchers.removeEntry", { value: String(index + 1) })}
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -113,7 +95,7 @@ export function JournalEntriesMobileCards({
                     setJournalAccountSearchTerm("");
                   }}
                   onBlur={() => scheduleAccountBlur(index)}
-                  placeholder="Type to search account..."
+                  placeholder={t("vouchers.typeToSearchAccount")}
                   data-testid={`input-journal-account-mobile-${index}`}
                   className="text-sm"
                 />
@@ -137,15 +119,19 @@ export function JournalEntriesMobileCards({
                 )}
                 {entry?.accountId > 0 && Number.isFinite(projectedBalance) && (
                   <div className="text-xs text-muted-foreground ps-1 mt-0.5">
-                    New Bal:{" "}
-                    <span
-                      className={cn(
-                        "font-mono",
-                        projectedBalance >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
-                      )}
-                    >
-                      {formatAmount(Math.abs(projectedBalance))} {projectedBalance >= 0 ? "Dr" : "Cr"}
-                    </span>
+                    {tNode("vouchers.newBal", {
+                      abs: (
+                        <span
+                          className={cn(
+                            "font-mono",
+                            projectedBalance >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
+                          )}
+                        >
+                          {formatAmount(Math.abs(projectedBalance))}{" "}
+                          {projectedBalance >= 0 ? t("vouchers.dr") : t("vouchers.cr")}
+                        </span>
+                      ),
+                    })}
                   </div>
                 )}
               </div>
@@ -157,7 +143,9 @@ export function JournalEntriesMobileCards({
               render={({ field: amountField }) => (
                 <FormItem>
                   <div className="flex items-center gap-3">
-                    <FormLabel className="text-xs text-muted-foreground w-14 shrink-0">Amount</FormLabel>
+                    <FormLabel className="text-xs text-muted-foreground w-14 shrink-0">
+                      {t("vouchers.amount")}
+                    </FormLabel>
                     <FormControl>
                       <NumericInput
                         {...amountField}
@@ -180,12 +168,14 @@ export function JournalEntriesMobileCards({
               render={({ field: narrationField }) => (
                 <FormItem>
                   <div className="flex items-center gap-3">
-                    <FormLabel className="text-xs text-muted-foreground w-14 shrink-0">Narration</FormLabel>
+                    <FormLabel className="text-xs text-muted-foreground w-14 shrink-0">
+                      {t("vouchers.narration2")}
+                    </FormLabel>
                     <FormControl>
                       <Input
                         {...narrationField}
                         value={narrationField.value ?? ""}
-                        placeholder="Optional note for this entry"
+                        placeholder={t("vouchers.optionalNoteForThis")}
                         className="text-sm"
                         data-testid={`input-journal-narration-mobile-${index}`}
                       />
@@ -216,17 +206,17 @@ export function JournalEntriesMobileCards({
           data-testid="button-journal-add-row-mobile"
         >
           <Plus className="h-4 w-4 me-2" />
-          Add Row
+          {t("vouchers.addRow")}
         </Button>
         <div className="text-end text-xs space-y-0.5">
           <div className="text-muted-foreground">
-            DR: {money.format(totalDebit)} | CR: {money.format(totalCredit)}
+            {tNode("vouchers.drCr", { totalDebit: money.format(totalDebit), totalCredit: money.format(totalCredit) })}
           </div>
         </div>
       </div>
       {Math.abs(totalDebit - totalCredit) > 0.01 && (
         <div className="text-center text-sm text-destructive p-2 bg-destructive/10 rounded-md">
-          DR/CR mismatch: {money.format(Math.abs(totalDebit - totalCredit))}
+          {tNode("vouchers.drCrMismatch", { abs: money.format(Math.abs(totalDebit - totalCredit)) })}
         </div>
       )}
     </div>

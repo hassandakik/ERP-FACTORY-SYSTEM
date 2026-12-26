@@ -85,7 +85,6 @@ export function useFactoryPendingInvoiceVerifyData() {
     setChargeAmount,
     setChargeLedgerAccountId,
     setChargeName,
-    toast,
   });
   return {
     addChargeMutation,

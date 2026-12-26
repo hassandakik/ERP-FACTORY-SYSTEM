@@ -15,6 +15,8 @@ import { pressingHourlyKpiTotals, type PressingHourlySnapshot } from "../pressin
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePressingUiText } from "@/i18n/pressingUiTranslations";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export const ROOT = "/api/factory/pressing-machines/report";
 
@@ -35,14 +37,15 @@ export const today = () => {
 };
 
 export const formatError = (error: unknown) =>
-  error instanceof Error ? error.message : "Could not load pressing scans";
+  error instanceof Error ? error.message : factoryProductionText("factory-production.couldNotLoadPressing2");
 
 export const countText = (value: number | string | null | undefined) => Number(value || 0).toLocaleString();
 
 export const kgText = (value: number | string | null | undefined) =>
   formatNumber(Number(value || 0), { maximumFractionDigits: 3 });
 
-export const workerName = (name: string | null | undefined) => name?.trim() || "Display name not set";
+export const workerName = (name: string | null | undefined) =>
+  name?.trim() || factoryProductionText("factory-production.displayNameNotSet");
 
 export function usePressingHistoryReportState({
   active,
@@ -204,6 +207,7 @@ export function usePressingHistoryReportState({
 }
 
 function usePressingOptions(hasInvalidPeriod: () => boolean, companyId: number, userId: string, active: boolean) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const invalidDates = hasInvalidPeriod();
   const key = [ROOT, "data", companyId, userId];
 
@@ -212,7 +216,7 @@ function usePressingOptions(hasInvalidPeriod: () => boolean, companyId: number, 
     enabled: active,
     queryFn: async () => {
       const response = await fetch(ROOT + "/options", { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error("Could not load pressing filter options");
+      if (!response.ok) throw new Error(mt("factory-production.couldNotLoadPressing3"));
       return response.json();
     },
     staleTime: 0,

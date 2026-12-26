@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SupplierWithBalance } from "./factorySupplierTypes";
 import { FactorySupplier } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 interface SupplierFormDialogProps {
   createOpen: boolean;
@@ -44,6 +46,7 @@ export function SupplierFormDialog({
   resetForm,
   wrapAdminAction,
 }: SupplierFormDialogProps) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const brokers = allSuppliers.filter((s) => !s.parentId && s.isActive !== false);
 
   const handleSubmit = () => {
@@ -75,12 +78,10 @@ export function SupplierFormDialog({
       }}
     >
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{editingSupplier ? "Edit Supplier" : "Add New Supplier"}</DialogTitle>
-        </DialogHeader>
+        <EditSupplierDialogHeader editingSupplier={editingSupplier} />
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="factory-supplier-formdialog-15">Account Type</Label>
+            <Label htmlFor="factory-supplier-formdialog-15">{t("factory-suppliers.accountType")}</Label>
             <Select
               value={formRole}
               onValueChange={(v) => {
@@ -94,23 +95,23 @@ export function SupplierFormDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="standalone">Standalone Supplier</SelectItem>
-                <SelectItem value="broker">Broker (Parent Account)</SelectItem>
-                <SelectItem value="linked">Linked Supplier (Sub-Account)</SelectItem>
+                <SelectItem value="standalone">{t("factory-suppliers.standaloneSupplier")}</SelectItem>
+                <SelectItem value="broker">{t("factory-suppliers.brokerParentAccount")}</SelectItem>
+                <SelectItem value="linked">{t("factory-suppliers.linkedSupplierSubAccount")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {formRole === "linked" && (
             <div className="space-y-2">
-              <Label htmlFor="factory-supplier-formdialog-16">Parent Broker</Label>
+              <Label htmlFor="factory-supplier-formdialog-16">{t("factory-suppliers.parentBroker")}</Label>
               <Select
                 value={String(formData.parentId || "")}
                 onValueChange={(v) => setFormData({ ...formData, parentId: parseInt(v) })}
                 disabled={!!createSubAccountParentId}
               >
                 <SelectTrigger id="factory-supplier-formdialog-16">
-                  <SelectValue placeholder="Select broker" />
+                  <SelectValue placeholder={t("factory-suppliers.selectBroker")} />
                 </SelectTrigger>
                 <SelectContent>
                   {brokers.map((b) => (
@@ -124,27 +125,22 @@ export function SupplierFormDialog({
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="factory-supplier-formdialog-17">Name</Label>
+            <Label htmlFor="factory-supplier-formdialog-17">{t("factory-suppliers.name")}</Label>
             <Input
               id="factory-supplier-formdialog-17"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Supplier or Broker name"
+              placeholder={t("factory-suppliers.supplierOrBrokerName")}
               data-testid="input-supplier-name"
             />
           </div>
           <SupplierFormContactFields formData={formData} setFormData={setFormData} />
           <div className="space-y-2">
-            <Label htmlFor="factory-supplier-formdialog-20">Email</Label>
-            <Input
-              id="factory-supplier-formdialog-20"
-              type="email"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            />
+            <Label htmlFor="factory-supplier-formdialog-20">{t("factory-suppliers.email")}</Label>
+            <InputSection formData={formData} setFormData={setFormData} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="factory-supplier-formdialog-21">Address</Label>
+            <Label htmlFor="factory-supplier-formdialog-21">{t("factory-suppliers.address")}</Label>
             <Input
               id="factory-supplier-formdialog-21"
               value={formData.address}
@@ -152,7 +148,7 @@ export function SupplierFormDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="factory-supplier-formdialog-22">Notes</Label>
+            <Label htmlFor="factory-supplier-formdialog-22">{t("factory-suppliers.notes")}</Label>
             <Input
               id="factory-supplier-formdialog-22"
               value={formData.notes}
@@ -161,27 +157,46 @@ export function SupplierFormDialog({
           </div>
         </div>
         <DialogFooter>
+          <CancelButton
+            setCreateOpen={setCreateOpen}
+            setEditingSupplier={setEditingSupplier}
+            setCreateSubAccountParentId={setCreateSubAccountParentId}
+            resetForm={resetForm}
+          />
           <Button
-            variant="outline"
-            onClick={() => {
-              setCreateOpen(false);
-              setEditingSupplier(null);
-              setCreateSubAccountParentId(null);
-              resetForm();
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={() => wrapAdminAction(handleSubmit, editingSupplier ? "Update Supplier" : "Create Supplier")}
+            onClick={() =>
+              wrapAdminAction(
+                handleSubmit,
+                editingSupplier ? t("factory-suppliers.updateSupplier") : t("factory-suppliers.createSupplier")
+              )
+            }
             disabled={createMutation.isPending || updateMutation.isPending || !formData.name}
             data-testid="button-save-supplier"
           >
-            {createMutation.isPending || updateMutation.isPending ? "Saving..." : editingSupplier ? "Update" : "Create"}
+            {createMutation.isPending || updateMutation.isPending
+              ? t("factory-suppliers.saving")
+              : editingSupplier
+                ? t("factory-suppliers.update")
+                : t("factory-suppliers.create")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function EditSupplierDialogHeader({
+  editingSupplier,
+}: {
+  editingSupplier: SupplierFormDialogProps["editingSupplier"];
+}) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>
+        {editingSupplier ? t("factory-suppliers.editSupplier") : t("factory-suppliers.addNewSupplier")}
+      </DialogTitle>
+    </DialogHeader>
   );
 }
 
@@ -192,10 +207,11 @@ function SupplierFormContactFields({
   formData: SupplierFormDialogProps["formData"];
   setFormData: SupplierFormDialogProps["setFormData"];
 }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
       <div className="space-y-2">
-        <Label htmlFor="factory-supplier-formdialog-18">Contact Person</Label>
+        <Label htmlFor="factory-supplier-formdialog-18">{t("factory-suppliers.contactPerson")}</Label>
         <Input
           id="factory-supplier-formdialog-18"
           value={formData.contactPerson}
@@ -203,7 +219,7 @@ function SupplierFormContactFields({
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="factory-supplier-formdialog-19">Phone</Label>
+        <Label htmlFor="factory-supplier-formdialog-19">{t("factory-suppliers.phone")}</Label>
         <Input
           id="factory-supplier-formdialog-19"
           value={formData.phone}
@@ -211,5 +227,49 @@ function SupplierFormContactFields({
         />
       </div>
     </div>
+  );
+}
+
+function CancelButton({
+  setCreateOpen,
+  setEditingSupplier,
+  setCreateSubAccountParentId,
+  resetForm,
+}: {
+  setCreateOpen: SupplierFormDialogProps["setCreateOpen"];
+  setEditingSupplier: SupplierFormDialogProps["setEditingSupplier"];
+  setCreateSubAccountParentId: SupplierFormDialogProps["setCreateSubAccountParentId"];
+  resetForm: SupplierFormDialogProps["resetForm"];
+}) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        setCreateOpen(false);
+        setEditingSupplier(null);
+        setCreateSubAccountParentId(null);
+        resetForm();
+      }}
+    >
+      {t("factory-suppliers.cancel")}
+    </Button>
+  );
+}
+
+function InputSection({
+  formData,
+  setFormData,
+}: {
+  formData: SupplierFormDialogProps["formData"];
+  setFormData: SupplierFormDialogProps["setFormData"];
+}) {
+  return (
+    <Input
+      id="factory-supplier-formdialog-20"
+      type="email"
+      value={formData.email}
+      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+    />
   );
 }

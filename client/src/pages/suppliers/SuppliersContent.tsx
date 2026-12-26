@@ -11,6 +11,35 @@ import { StopRowActivation } from "@/components/StopRowActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
+/** Supplier name with its containers. */
+function SupplierNameCell({ supplier }: { supplier: SupplierWithStats }) {
+  const { t, tNode } = useModuleTranslation(suppliersCatalog);
+  return (
+    <div className="flex-1 min-w-0">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="font-semibold text-sm" data-testid={`button-supplier-name-${supplier.id}`}>
+          {supplier.legalName}
+        </span>
+        {!supplier.active && (
+          <Badge variant="secondary" className="text-xs">
+            {t("suppliers.inactive")}
+          </Badge>
+        )}
+      </div>
+      {supplier.containerCount > 0 ? (
+        <p className="text-xs text-muted-foreground mt-0.5" data-testid={`text-containers-${supplier.id}`}>
+          {tNode("suppliers.containers", {
+            count: Number(supplier.containerCount),
+            containerCount: supplier.containerCount,
+          })}
+        </p>
+      ) : (
+        <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.noContainers")}</p>
+      )}
+    </div>
+  );
+}
+
 export function SuppliersContent({
   formatAmount,
   handleSupplierClick,
@@ -22,7 +51,7 @@ export function SuppliersContent({
   ReturnType<typeof useSuppliersState>,
   "formatAmount" | "handleSupplierClick" | "isProperties" | "navigate" | "recordChanges" | "sortedSuppliers"
 >) {
-  const { t, tNode } = useModuleTranslation(suppliersCatalog);
+  const { t } = useModuleTranslation(suppliersCatalog);
   return (
     <div className="space-y-2">
       {sortedSuppliers.map((supplier) => (
@@ -40,28 +69,7 @@ export function SuppliersContent({
           </div>
 
           {/* Name + meta */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-sm" data-testid={`button-supplier-name-${supplier.id}`}>
-                {supplier.legalName}
-              </span>
-              {!supplier.active && (
-                <Badge variant="secondary" className="text-xs">
-                  {t("suppliers.inactive")}
-                </Badge>
-              )}
-            </div>
-            {supplier.containerCount > 0 ? (
-              <p className="text-xs text-muted-foreground mt-0.5" data-testid={`text-containers-${supplier.id}`}>
-                {tNode("suppliers.containers", {
-                  count: Number(supplier.containerCount),
-                  containerCount: supplier.containerCount,
-                })}
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.noContainers")}</p>
-            )}
-          </div>
+          <SupplierNameCell supplier={supplier} />
 
           <SupplierRowBalance supplier={supplier} formatAmount={formatAmount} />
 

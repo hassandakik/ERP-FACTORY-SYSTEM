@@ -4,6 +4,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Minus, TrendingUp, Wallet, Scale } from "lucide-react";
 import type { NetProfitData } from "@/pages/netprofitdetails/NetProfitDetailsTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netprofitdetailsCatalog } from "@/i18n/catalog/netprofitdetails";
 
 export function NetProfitFormulaCard({
   formatAmount,
@@ -24,6 +26,7 @@ export function NetProfitFormulaCard({
   assetPct: number;
   showBalanceCalculation?: boolean;
 }) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
   return (
     <Card data-testid="card-formula" className="overflow-hidden">
       <CardContent className="p-0">
@@ -32,22 +35,7 @@ export function NetProfitFormulaCard({
           <NetPositionAssets {...{ formatAmount, forUsTotal, data }} />
 
           {/* What We Owe */}
-          <div className="p-5 flex items-center gap-4">
-            <div className="p-2.5 rounded-xl bg-destructive-soft shrink-0">
-              <Scale className="h-5 w-5 text-destructive-soft-foreground" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-0.5">
-                {uiLabel("whatWeOwe")}
-              </p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-destructive-soft-foreground truncate">
-                {formatAmount(onUsTotal)}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {data?.onUs.accounts?.length || 0} liability accounts
-              </p>
-            </div>
-          </div>
+          <WhatWeOweSection formatAmount={formatAmount} onUsTotal={onUsTotal} data={data} />
 
           {/* Net Position */}
           <div
@@ -70,7 +58,7 @@ export function NetProfitFormulaCard({
                 {formatAmount(netPos)}
               </p>
               <Badge variant={isPositive ? "default" : "destructive"} className="mt-1 text-xs">
-                {data?.netPositionLabel || "Net Position"}
+                {data?.netPositionLabel || t("netprofitdetails.netPosition")}
               </Badge>
             </div>
           </div>
@@ -80,8 +68,8 @@ export function NetProfitFormulaCard({
           <p className="border-t px-5 py-3 text-sm" data-testid="net-position-balance-calculation">
             <span className="font-medium">
               {data?.periodOpeningNetPosition === undefined
-                ? "What We Have − What We Owe"
-                : "Change in What We Have − Change in What We Owe"}
+                ? t("netprofitdetails.whatWeHaveWhat")
+                : t("netprofitdetails.changeInWhatWe")}
             </span>
             <span className="mt-1 block font-mono tabular-nums">
               {formatAmount(forUsTotal)} − {onUsTotal < 0 ? `(${formatAmount(onUsTotal)})` : formatAmount(onUsTotal)}
@@ -96,12 +84,43 @@ export function NetProfitFormulaCard({
   );
 }
 
+function WhatWeOweSection({
+  formatAmount,
+  onUsTotal,
+  data,
+}: {
+  formatAmount: (amount: number | string | null | undefined) => string;
+  onUsTotal: number;
+  data: NetProfitData | undefined;
+}) {
+  const { tNode } = useModuleTranslation(netprofitdetailsCatalog);
+  return (
+    <div className="p-5 flex items-center gap-4">
+      <div className="p-2.5 rounded-xl bg-destructive-soft shrink-0">
+        <Scale className="h-5 w-5 text-destructive-soft-foreground" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-0.5">
+          {uiLabel("whatWeOwe")}
+        </p>
+        <p className="text-2xl font-bold font-mono tabular-nums text-destructive-soft-foreground truncate">
+          {formatAmount(onUsTotal)}
+        </p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          {tNode("netprofitdetails.liabilityAccounts", { count: data?.onUs.accounts?.length || 0 })}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function NetPositionRatioBar({ assetPct }: { assetPct: number }) {
+  const { tNode } = useModuleTranslation(netprofitdetailsCatalog);
   return (
     <div className="px-5 pb-4 pt-1">
       <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
-        <span>Assets {assetPct.toFixed(0)}%</span>
-        <span>Liabilities {(100 - assetPct).toFixed(0)}%</span>
+        <span>{tNode("netprofitdetails.assets", { assetPct: assetPct.toFixed(0) })}</span>
+        <span>{tNode("netprofitdetails.liabilities", { value: (100 - assetPct).toFixed(0) })}</span>
       </div>
       <div className="h-1.5 rounded-full bg-destructive-soft overflow-hidden">
         <div
@@ -118,6 +137,7 @@ function NetPositionAssets({
   forUsTotal,
   data,
 }: Pick<Parameters<typeof NetProfitFormulaCard>[0], "formatAmount" | "forUsTotal" | "data">) {
+  const { tNode } = useModuleTranslation(netprofitdetailsCatalog);
   return (
     <div className="p-5 flex items-center gap-4">
       <div className="p-2.5 rounded-xl bg-success-soft shrink-0">
@@ -130,7 +150,9 @@ function NetPositionAssets({
         <p className="text-2xl font-bold font-mono tabular-nums text-success-soft-foreground truncate">
           {formatAmount(forUsTotal)}
         </p>
-        <p className="text-xs text-muted-foreground mt-0.5">{data?.forUs.accounts?.length || 0} asset accounts</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          {tNode("netprofitdetails.assetAccounts", { count: data?.forUs.accounts?.length || 0 })}
+        </p>
       </div>
     </div>
   );

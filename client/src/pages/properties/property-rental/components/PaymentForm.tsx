@@ -28,6 +28,8 @@ import {
   RentalPaymentFields,
 } from "./RentalPaymentFields";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
 
 function queueableLease(
   apiBase: string,
@@ -68,10 +70,13 @@ function canQueueRentReceipt(input: {
 function paymentSavedToast(scheduled: boolean | undefined, form: { amount: string; paymentDate: string }) {
   return scheduled
     ? {
-        title: "Payment scheduled",
-        description: `${parseFloat(form.amount).toFixed(2)} scheduled for ${form.paymentDate}. It will be posted automatically on that date.`,
+        title: propertyRentalText("property-rental.paymentScheduled"),
+        description: propertyRentalText("property-rental.scheduledForItWill", {
+          amount: String(parseFloat(form.amount).toFixed(2)),
+          paymentDate: String(form.paymentDate),
+        }),
       }
-    : { title: "Payment recorded" };
+    : { title: propertyRentalText("property-rental.paymentRecorded") };
 }
 
 export function PaymentForm({
@@ -81,6 +86,7 @@ export function PaymentForm({
   unitId,
   ledger,
 }: PaymentFormProps) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const apiBase = useApiBase();
   const { selectedCompany } = useCompany();
   const { isOnline } = useConnectivity();
@@ -134,11 +140,9 @@ export function PaymentForm({
       const id = paymentRequest.current?.fingerprint === fingerprint ? paymentRequest.current.id : crypto.randomUUID();
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
         if (paymentRequest.current?.onlineAttempted)
-          throw new Error(
-            "A live payment was already attempted. Reconnect and confirm the original request before saving another receipt."
-          );
+          throw new Error(propertyRentalText("property-rental.aLivePaymentWas"));
         if (!canQueue || !contract.companyId || !contract.offlineReceiptFingerprint) {
-          throw new Error("Prepare this ordinary Properties warehouse lease and its rent cashbox online first.");
+          throw new Error(propertyRentalText("property-rental.prepareThisOrdinaryProperties"));
         }
         paymentRequest.current = { fingerprint, id, onlineAttempted: false };
         return captureOfflineWriteForSignedInUser(
@@ -179,7 +183,7 @@ export function PaymentForm({
         return;
       }
       if (e._handledGlobally) return;
-      toast({ title: "Save failed", description: e.message, variant: "destructive" });
+      toast({ title: t("property-rental.saveFailed"), description: e.message, variant: "destructive" });
     },
   });
 
@@ -210,23 +214,21 @@ export function PaymentForm({
 
       {outgoing && (
         <p className="text-sm text-muted-foreground">
-          Posting this payment credits the selected cash or bank account. Do not enter rent already paid by voucher.
-          {usesRecordedRate &&
-            " The ERP uses the latest company rate on or before the payment date. A missing rate blocks posting."}
+          {tNode("property-rental.postingThisPaymentCredits", {
+            usesRecordedRate: usesRecordedRate && ` ${t("property-rental.theErpUsesThe")}`,
+          })}
         </p>
       )}
       {!form.cashAccountId && (
         <p className="text-xs text-warning-soft-foreground">
           {apiBase === API.properties.rental.path
-            ? "Select a Properties account. This receipt stays in Properties."
-            : "Select a cash/bank account so this payment is posted to the Daybook."}
+            ? t("property-rental.selectAPropertiesAccount")
+            : t("property-rental.selectACashBank")}
         </p>
       )}
       {offline && (
         <p role="status" className="text-sm text-muted-foreground">
-          {canQueue
-            ? "Save a pending rent receipt. The ledger and cashbox will update only after live verification."
-            : "This rental payment needs a live connection."}
+          {canQueue ? t("property-rental.saveAPendingRent") : t("property-rental.thisRentalPaymentNeeds")}
         </p>
       )}
       <DialogFooter>
@@ -243,8 +245,10 @@ export function PaymentForm({
 }
 
 function paymentButtonLabel(pending: boolean, offline: boolean, outgoing: boolean, scheduled: boolean) {
-  if (pending) return "Recording…";
-  if (offline) return "Save pending receipt";
-  if (!outgoing) return "Confirm Payment";
-  return scheduled ? "Schedule rent payment" : "Record rent paid";
+  if (pending) return propertyRentalText("property-rental.recording");
+  if (offline) return propertyRentalText("property-rental.savePendingReceipt");
+  if (!outgoing) return propertyRentalText("property-rental.confirmPayment");
+  return scheduled
+    ? propertyRentalText("property-rental.scheduleRentPayment")
+    : propertyRentalText("property-rental.recordRentPaid");
 }

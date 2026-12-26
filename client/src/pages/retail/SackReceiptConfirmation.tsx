@@ -3,27 +3,28 @@ import type { Intake } from "./useSackIntakeQueries";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
 type Mode = "receive" | "book" | "adopt";
 function promptFor(record: Intake, mode: Mode) {
   if (mode === "adopt")
     return {
-      title: "Has this Factory sack arrived?",
-      description: `Confirm physical receipt against original supplier voucher #${record.existingPayableVoucherId}. This will not credit the supplier again.`,
-      confirmText: "Receive against voucher",
+      title: retailText("retail.hasThisFactorySack"),
+      description: retailText("retail.confirmPhysicalReceiptAgainst", {
+        existingPayableVoucherId: record.existingPayableVoucherId,
+      }),
+      confirmText: retailText("retail.receiveAgainstVoucher"),
     };
   if (mode === "book")
     return {
-      title: "Book the invoice before delivery?",
-      description: `Book ${record.currency} ${record.totalCost} against this bale's original dispatch. The sack will remain awaiting physical receipt.`,
-      confirmText: "Book supplier invoice",
+      title: retailText("retail.bookTheInvoiceBefore"),
+      description: retailText("retail.bookAgainstThisBale", { currency: record.currency, totalCost: record.totalCost }),
+      confirmText: retailText("retail.bookSupplierInvoice"),
     };
   return {
-    title: "Confirm pending sack?",
-    description:
-      "Confirm the supplier has not already been credited for this sack. This records the pending inventory asset and supplier payable. No sellable items are added.",
-    confirmText: "Confirm receipt",
+    title: retailText("retail.confirmPendingSack"),
+    description: retailText("retail.confirmTheSupplierHas"),
+    confirmText: retailText("retail.confirmReceipt"),
   };
 }
 export function SackReceiptConfirmation({ model, record }: { model: SackManagementModel; record: Intake }) {
@@ -67,6 +68,7 @@ export function SackReceiptConfirmation({ model, record }: { model: SackManageme
   );
 }
 export function SackDraftDiscard({ model, record }: { model: SackManagementModel; record: Intake }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const { reviewIsCurrent, discard, disabled } = model;
   return (
     <>
@@ -77,10 +79,9 @@ export function SackDraftDiscard({ model, record }: { model: SackManagementModel
           onClick={voidAsync(async () => {
             if (
               (await confirmAction({
-                title: "Discard this intake draft?",
-                description:
-                  "No stock or payable will be changed. The Factory reservation remains available for a new draft.",
-                confirmText: "Discard draft",
+                title: t("retail.discardThisIntakeDraft"),
+                description: t("retail.noStockOrPayable"),
+                confirmText: t("retail.discardDraft"),
                 tone: "warning",
               })) &&
               (await reviewIsCurrent())
@@ -88,7 +89,7 @@ export function SackDraftDiscard({ model, record }: { model: SackManagementModel
               discard.mutate(record);
           })}
         >
-          {discard.isPending ? "Discarding…" : "Discard draft"}
+          {discard.isPending ? t("retail.discarding") : t("retail.discardDraft")}
         </Button>
       )}
     </>

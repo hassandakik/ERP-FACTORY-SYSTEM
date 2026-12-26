@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useCostCentersState } from "./useCostCentersState";
+import { costCentersText, costCentersCatalog } from "@/i18n/catalog/cost-centers";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
 export function CostCentersCard({
   activity,
@@ -35,41 +37,26 @@ export function CostCentersCard({
   | "setActivityOffset"
   | "setActivityTo"
 >) {
+  const { t, tNode } = useModuleTranslation(costCentersCatalog);
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Center Activity</CardTitle>
+        <CardTitle className="text-base">{t("cost-centers.centerActivity")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {!selected && (
-          <p className="text-sm text-muted-foreground">
-            Select a cost center to view its allocations and source vouchers.
-          </p>
-        )}
+        {!selected && <p className="text-sm text-muted-foreground">{t("cost-centers.selectACostCenter")}</p>}
         {selected && (
           <>
             <div>
               <div className="font-semibold">{selected.name}</div>
               <div className="text-sm text-muted-foreground">
-                {selected.code} · {selected.active ? "Active" : "Archived"}
+                {selected.code} · {selected.active ? t("cost-centers.active") : t("cost-centers.archived")}
               </div>
               {selected.description && <p className="text-sm mt-1">{selected.description}</p>}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {(balance?.byTreatment || []).map((row) => (
-                <div key={row.costTreatment} className="rounded-md border p-3">
-                  <p className="text-xs text-muted-foreground">
-                    {row.costTreatment === "INVENTORY_COST" ? "Capitalized / inventory" : row.costTreatment}
-                  </p>
-                  <p className="font-mono font-semibold">
-                    USD {formatNumber(Number(row.amountBase), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{row.entryCount} allocations</p>
-                </div>
-              ))}
-            </div>
-            {loadingBalance && <p className="text-xs text-muted-foreground">Loading totals…</p>}
-            {loadingActivity && <p className="text-xs text-muted-foreground">Loading activity…</p>}
+            <TreatmentTotals balance={balance} />
+            {loadingBalance && <p className="text-xs text-muted-foreground">{t("cost-centers.loadingTotals")}</p>}
+            {loadingActivity && <p className="text-xs text-muted-foreground">{t("cost-centers.loadingActivity")}</p>}
             <div className="flex flex-wrap gap-2 items-center">
               <ReportPeriodFilter
                 scopeKey={String(selected.id)}
@@ -98,7 +85,8 @@ export function CostCentersCard({
                           navigate((isFactory ? "/factory/voucher-detail/" : "/voucher-detail/") + row.voucherId)
                         }
                       >
-                        {row.voucherNumber || "Voucher #" + row.voucherId}
+                        {row.voucherNumber ||
+                          costCentersText("cost-centers.voucherVoucherid", { voucherId: row.voucherId })}
                       </button>
                     ) : row.factoryDaybookEntryId && isFactory ? (
                       <button
@@ -106,24 +94,29 @@ export function CostCentersCard({
                         type="button"
                         onClick={() => navigate("/factory/daybook?entryId=" + row.factoryDaybookEntryId)}
                       >
-                        {row.factoryTxType || "Factory daybook entry"} #{row.factoryDaybookEntryId}
+                        {row.factoryTxType || t("cost-centers.factoryDaybookEntry")} #{row.factoryDaybookEntryId}
                       </button>
                     ) : (
-                      <p className="font-medium">{row.factoryTxType || "Entry #" + row.id}</p>
+                      <p className="font-medium">
+                        {row.factoryTxType || costCentersText("cost-centers.entryId", { id: row.id })}
+                      </p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      {row.sourceDate ? String(row.sourceDate).slice(0, 10) : "Date unavailable"} · {row.costTreatment}{" "}
-                      · {row.allocationOrigin === "AUTO" ? "Automatic" : "Manual"}
+                      {row.sourceDate ? String(row.sourceDate).slice(0, 10) : t("cost-centers.dateUnavailable")} ·{" "}
+                      {row.costTreatment} ·{" "}
+                      {row.allocationOrigin === "AUTO" ? t("cost-centers.automatic") : t("cost-centers.manual")}
                     </p>
                     {row.voucherEntryId && (
-                      <p className="text-xs text-muted-foreground">Voucher entry #{row.voucherEntryId}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {tNode("cost-centers.voucherEntry", { voucherEntryId: row.voucherEntryId })}
+                      </p>
                     )}
                   </div>
                   <span className="font-mono shrink-0">USD {Number(row.amountBase).toFixed(2)}</span>
                 </div>
               ))}
               {!loadingActivity && activity?.activity?.length === 0 && (
-                <p className="text-sm text-muted-foreground">No allocated transactions in this date range.</p>
+                <p className="text-sm text-muted-foreground">{t("cost-centers.noAllocatedTransactionsIn")}</p>
               )}
             </div>
             <div className="flex justify-between gap-2">
@@ -133,7 +126,7 @@ export function CostCentersCard({
                 disabled={!activityOffset || loadingActivity}
                 onClick={() => setActivityOffset((v) => Math.max(0, v - 50))}
               >
-                Previous
+                {t("cost-centers.previous")}
               </Button>
               <Button
                 variant="outline"
@@ -141,12 +134,33 @@ export function CostCentersCard({
                 disabled={loadingActivity || (activity?.activity?.length || 0) < 50}
                 onClick={() => setActivityOffset((v) => v + 50)}
               >
-                Next
+                {t("cost-centers.next")}
               </Button>
             </div>
           </>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function TreatmentTotals({ balance }: { balance: ReturnType<typeof useCostCentersState>["balance"] }) {
+  const { t, tNode } = useModuleTranslation(costCentersCatalog);
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      {(balance?.byTreatment || []).map((row) => (
+        <div key={row.costTreatment} className="rounded-md border p-3">
+          <p className="text-xs text-muted-foreground">
+            {row.costTreatment === "INVENTORY_COST" ? t("cost-centers.capitalizedInventory") : row.costTreatment}
+          </p>
+          <p className="font-mono font-semibold">
+            USD {formatNumber(Number(row.amountBase), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {tNode("cost-centers.allocations", { entryCount: row.entryCount })}
+          </p>
+        </div>
+      ))}
+    </div>
   );
 }

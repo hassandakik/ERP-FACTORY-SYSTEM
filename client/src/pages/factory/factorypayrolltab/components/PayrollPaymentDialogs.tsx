@@ -18,15 +18,16 @@ import { PayrollPayWorkerDialog } from "./PayrollPayWorkerDialog";
 import { PayrollFixAccountingDialog } from "./PayrollFixAccountingDialog";
 import { PayrollRepairLedgerDialog } from "./PayrollRepairLedgerDialog";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollState }) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const {
     payOpen,
     setPayOpen,
     payTargetId,
     setPayTargetId,
-    payCashAccountId,
-    setPayCashAccountId,
     payPaymentDate,
     setPayPaymentDate,
     selectedIds,
@@ -80,8 +81,6 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
         payPaymentDate={payPaymentDate}
         setPayPaymentDate={setPayPaymentDate}
         cashAccounts={cashAccounts}
-        payCashAccountId={payCashAccountId}
-        setPayCashAccountId={setPayCashAccountId}
         payTargetId={payTargetId}
         markPaidMutation={markPaidMutation}
       />
@@ -102,16 +101,13 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
       <Dialog open={bulkPayOpen} onOpenChange={setBulkPayOpen}>
         <DialogContent data-testid="dialog-bulk-pay">
           <DialogHeader>
-            <DialogTitle>Pay {selectedIds.size} Records</DialogTitle>
-            <DialogDescription>
-              Select the payment date and cash or bank account for this bulk payment. This settles the payroll liability
-              for all selected workers.
-            </DialogDescription>
+            <DialogTitle>{tNode("factory-payroll.payRecords", { size: selectedIds.size })}</DialogTitle>
+            <DialogDescription>{t("factory-payroll.selectThePaymentDate2")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
               <Label className="text-xs" htmlFor="input-bulk-payment-date">
-                Payment Date
+                {t("factory-payroll.paymentDate")}
               </Label>
               <Input
                 id="input-bulk-payment-date"
@@ -122,26 +118,26 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Cash / Bank Account</Label>
+              <Label className="text-xs">{t("factory-payroll.cashBankAccount")}</Label>
               <UnifiedAccountPicker
                 options={(cashAccounts ?? []).map((a) => ({ value: String(a.id), name: a.name }))}
                 value={bulkCashAccountId}
                 onChange={setBulkCashAccountId}
-                placeholder="Select account"
+                placeholder={t("factory-payroll.selectAccount")}
                 testId="select-bulk-cash-account"
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setBulkPayOpen(false)}>
-              Cancel
+              {t("factory-payroll.cancel")}
             </Button>
             <Button
               onClick={() => bulkMarkPaidMutation.mutate({ cashId: bulkCashAccountId, paymentDate: bulkPaymentDate })}
               disabled={bulkMarkPaidMutation.isPending || !bulkPaymentDate}
               data-testid="button-confirm-bulk-pay"
             >
-              {bulkMarkPaidMutation.isPending ? "Processing..." : "Confirm Payment"}
+              {bulkMarkPaidMutation.isPending ? t("factory-payroll.processing") : t("factory-payroll.confirmPayment")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -153,17 +149,16 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
           <DialogHeader>
             <PaymentSummaryTitle />
             <DialogDescription>
-              {paidPayrollIds.length} worker{paidPayrollIds.length !== 1 ? "s" : ""} marked as paid. You can print a
-              compact payment summary PDF.
+              {tNode("factory-payroll.workersMarkedAsPaid", { count: paidPayrollIds.length })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPrintSummaryOpen(false)}>
-              Close
+              {t("factory-payroll.close")}
             </Button>
             <Button onClick={voidAsync(printSummaryPDF)} data-testid="button-print-summary">
               <Printer className="h-4 w-4 me-2" />
-              Print Summary PDF
+              {t("factory-payroll.printSummaryPdf")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -177,16 +172,14 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
           <Dialog open={undoTargetId !== null} onOpenChange={(open) => !open && setUndoTargetId(null)}>
             <DialogContent data-testid="dialog-undo">
               <DialogHeader>
-                <DialogTitle>Undo Payroll</DialogTitle>
+                <DialogTitle>{t("factory-payroll.undoPayroll")}</DialogTitle>
                 <DialogDescription>
-                  {isPaid
-                    ? "This will revert the payroll back to Draft, remove the payment record, and delete all related accounting entries. Advance deductions will also be restored."
-                    : "This will delete the draft payroll and restore any advance deductions made at generation time."}
+                  {isPaid ? t("factory-payroll.thisWillRevertThe") : t("factory-payroll.thisWillDeleteThe")}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setUndoTargetId(null)}>
-                  Cancel
+                  {t("factory-payroll.cancel")}
                 </Button>
                 <Button
                   variant="destructive"
@@ -194,7 +187,7 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
                   disabled={undoMutation.isPending}
                   data-testid="button-confirm-undo"
                 >
-                  {undoMutation.isPending ? "Undoing..." : "Undo"}
+                  {undoMutation.isPending ? t("factory-payroll.undoing") : t("factory-payroll.undo")}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -208,22 +201,24 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Trash2 className="h-4 w-4 text-destructive" />
-              Delete Entire Batch
+              {t("factory-payroll.deleteEntireBatch")}
             </DialogTitle>
             <DialogDescription>
-              This will reverse all {deleteBatchGroup?.records.length} payroll record
-              {deleteBatchGroup?.records.length !== 1 ? "s" : ""} for{" "}
-              <strong>
-                {deleteBatchGroup
-                  ? `${fmtDate(deleteBatchGroup.periodStart, (d) => d.toString())} – ${fmtDate(deleteBatchGroup.periodEnd, (d) => d.toString())}`
-                  : ""}
-              </strong>
-              . All payments will be undone, accounting entries deleted, and advance deductions restored.
+              {tNode("factory-payroll.thisWillReverseAll", {
+                count: deleteBatchGroup?.records.length,
+                value: (
+                  <strong>
+                    {deleteBatchGroup
+                      ? `${fmtDate(deleteBatchGroup.periodStart, (d) => d.toString())} – ${fmtDate(deleteBatchGroup.periodEnd, (d) => d.toString())}`
+                      : ""}
+                  </strong>
+                ),
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteBatchGroup(null)}>
-              Cancel
+              {t("factory-payroll.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -231,7 +226,7 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
               disabled={batchDeleteMutation.isPending}
               data-testid="button-confirm-delete-batch"
             >
-              {batchDeleteMutation.isPending ? "Deleting..." : "Delete Batch"}
+              {batchDeleteMutation.isPending ? t("factory-payroll.deleting") : t("factory-payroll.deleteBatch")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -241,15 +236,12 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
       <Dialog open={deleteTargetId !== null} onOpenChange={(open) => !open && setDeleteTargetId(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Payroll and Reverse Accounting</DialogTitle>
-            <DialogDescription>
-              This will reverse any posted payroll payment and associated journal entries, remove the payroll record,
-              and restore its advance deductions. This action cannot be undone.
-            </DialogDescription>
+            <DialogTitle>{t("factory-payroll.deletePayrollAndReverse2")}</DialogTitle>
+            <DialogDescription>{t("factory-payroll.thisWillReverseAny")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteTargetId(null)}>
-              Cancel
+              {t("factory-payroll.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -257,7 +249,7 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteMutation.isPending ? t("factory-payroll.deleting") : t("factory-payroll.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -275,10 +267,11 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
 }
 
 function PaymentSummaryTitle() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <DialogTitle className="flex items-center gap-2">
       <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
-      Payment Recorded
+      {t("factory-payroll.paymentRecorded")}
     </DialogTitle>
   );
 }

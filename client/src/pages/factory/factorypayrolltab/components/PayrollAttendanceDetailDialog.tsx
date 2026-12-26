@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
 import type { AttendanceEntry } from "@/pages/factory/factorypayrolltab/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function PayrollAttendanceDetailDialog({
   attendanceDetail,
@@ -18,6 +20,7 @@ export function PayrollAttendanceDetailDialog({
   } | null;
   setAttendanceDetail: { payroll: FactoryPayrollState }["payroll"]["setAttendanceDetail"];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <Dialog
       open={attendanceDetail !== null}
@@ -29,7 +32,7 @@ export function PayrollAttendanceDetailDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4" />
-            Attendance Details — {attendanceDetail?.name}
+            {tNode("factory-payroll.attendanceDetails", { name: attendanceDetail?.name })}
           </DialogTitle>
         </DialogHeader>
         {attendanceDetail && (
@@ -37,13 +40,15 @@ export function PayrollAttendanceDetailDialog({
             {attendanceDetail.presentDates.length === 0 &&
             attendanceDetail.absentDates.length === 0 &&
             attendanceDetail.halfDayDates.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">No attendance records for this period.</p>
+              <p className="text-sm text-muted-foreground text-center py-4">
+                {t("factory-payroll.noAttendanceRecordsFor")}
+              </p>
             ) : (
               <>
                 {attendanceDetail.presentDates.length > 0 && (
                   <div>
                     <p className="text-xs font-semibold text-success-soft-foreground mb-1">
-                      Present ({attendanceDetail.presentDates.length})
+                      {tNode("factory-payroll.present2", { count: attendanceDetail.presentDates.length })}
                     </p>
                     <div className="space-y-0.5">
                       {attendanceDetail.presentDates.map((e) => (
@@ -60,7 +65,7 @@ export function PayrollAttendanceDetailDialog({
                 {attendanceDetail.halfDayDates.length > 0 && (
                   <div>
                     <p className="text-xs font-semibold text-warning-soft-foreground mb-1">
-                      Half Day ({attendanceDetail.halfDayDates.length})
+                      {tNode("factory-payroll.halfDay", { count: attendanceDetail.halfDayDates.length })}
                     </p>
                     <div className="space-y-0.5">
                       {attendanceDetail.halfDayDates.map((e) => (
@@ -77,7 +82,7 @@ export function PayrollAttendanceDetailDialog({
                 {attendanceDetail.absentDates.length > 0 && (
                   <div>
                     <p className="text-xs font-semibold text-destructive-soft-foreground mb-1">
-                      Absent ({attendanceDetail.absentDates.length})
+                      {tNode("factory-payroll.absent2", { count: attendanceDetail.absentDates.length })}
                     </p>
                     <div className="space-y-0.5">
                       {attendanceDetail.absentDates.map((e) => (
@@ -98,12 +103,23 @@ export function PayrollAttendanceDetailDialog({
             )}
           </div>
         )}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setAttendanceDetail(null)}>
-            Close
-          </Button>
-        </DialogFooter>
+        <CloseDialogFooter setAttendanceDetail={setAttendanceDetail} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CloseDialogFooter({
+  setAttendanceDetail,
+}: {
+  setAttendanceDetail: { payroll: FactoryPayrollState }["payroll"]["setAttendanceDetail"];
+}) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <DialogFooter>
+      <Button variant="outline" onClick={() => setAttendanceDetail(null)}>
+        {t("factory-payroll.close")}
+      </Button>
+    </DialogFooter>
   );
 }

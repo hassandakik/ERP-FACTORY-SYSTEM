@@ -32,6 +32,8 @@ import type { DispatchOrderReconciliation } from "@/pages/factory/loading-dispat
 import type { BaleFinding } from "@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchComparePartsTypes";
 import type { ArticleComparison } from "@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchComparePartsTypes";
 import { buildSelectedId } from "./selectedDispatch";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export function FactoryLoadingDispatchCompareContent({
   comparison,
@@ -86,19 +88,9 @@ export function FactoryLoadingDispatchCompareContent({
   setVisibleCount: Dispatch<SetStateAction<number>>;
   visibleCount: number;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const { selectedCompany } = useCompany();
-  const renderMetric = () => <div className="grid grid-cols-2 gap-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1">
-    <Metric label="Pending Loading" value={printNumber(s?.loadedBales ?? null)} icon={Package} />
-    <Metric label="Verified" value={printNumber(s?.verifiedBales ?? null)} icon={Truck} />
-    <Metric label="Matched" value={printNumber(s?.matchedBales ?? null)} icon={CheckCircle2} emphasis="good" />
-    <Metric label="Missing" value={printNumber(s?.missingBales ?? null)} icon={FileSearch} emphasis="warning" />
-    <Metric
-      label="Unexpected refs"
-      value={printNumber(s?.unexpectedBales ?? null)}
-      icon={AlertTriangle}
-      emphasis="warning"
-    />
-  </div>;
+  const renderMetric = createRenderMetric({ t, s });
   return (
     <div className="mx-auto max-w-[1480px] space-y-4">
       <FactoryLoadingDispatchComparePageHeaderSection
@@ -111,20 +103,22 @@ export function FactoryLoadingDispatchCompareContent({
 
       {comparison.isError && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
-          <span>{comparison.error instanceof Error ? comparison.error.message : "Unable to load comparison"}</span>
+          <span>
+            {comparison.error instanceof Error ? comparison.error.message : t("factory-loading.unableToLoadComparison")}
+          </span>
           <Button size="sm" variant="outline" onClick={() => void comparison.refetch()}>
-            Retry
+            {t("factory-loading.retry")}
           </Button>
         </div>
       )}
       {comparison.isPending && (
-        <LoadingState title="Comparing Pending Loading with physical truck scans…" className="rounded-xl" />
+        <LoadingState title={t("factory-loading.comparingPendingLoadingWith")} className="rounded-xl" />
       )}
 
       {result && (
         <>
           <div className="overflow-x-auto pb-1">
-            <TabsList className="w-max" aria-label="Compare all trucks or an individual dispatch">
+            <TabsList className="w-max" aria-label={t("factory-loading.compareAllTrucksOr")}>
               <PillTabButton
                 selected={selectedId === undefined}
                 onClick={() => {
@@ -133,7 +127,7 @@ export function FactoryLoadingDispatchCompareContent({
                   navigate(comparePath(orderId));
                 }}
               >
-                All trips
+                {t("factory-loading.allTrips")}
               </PillTabButton>
               {result.trips.map((trip) => (
                 <PillTabButton
@@ -154,26 +148,19 @@ export function FactoryLoadingDispatchCompareContent({
           {!selectedId ? (
             <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800 dark:border-blue-500/25 dark:bg-blue-500/10 dark:text-sky-200">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                Pending Loading is the master bale list. After every trip ends, compare all scanned references against
-                it and choose which unscanned bales to remove.
-              </p>
+              <p>{t("factory-loading.pendingLoadingIsThe")}</p>
             </div>
           ) : !result.hasTripPlan ? (
             <div className="flex items-start gap-2 rounded-xl border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
-                No targets are set per truck. This trip shows its physical scans only. Choose <strong>All trips</strong>{" "}
-                to compare against Pending Loading.
+                {tNode("factory-loading.noTargetsAreSet", { strong: <strong>{t("factory-loading.allTrips")}</strong> })}
               </p>
             </div>
           ) : (
             <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800 dark:border-blue-500/25 dark:bg-blue-500/10 dark:text-sky-200">
               <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                This trip shows its physical scans only. The missing-bale comparison comes from all completed trips
-                versus Pending Loading.
-              </p>
+              <p>{t("factory-loading.thisTripShowsIts")}</p>
             </div>
           )}
           {renderMetric()}
@@ -218,8 +205,8 @@ export function FactoryLoadingDispatchCompareContent({
             {selectedId && (
               <Findings
                 key={"missing-" + selectedId}
-                title="Missing bale references"
-                subtitle="Use All Trips to review the missing bale references from Pending Loading"
+                title={t("factory-loading.missingBaleReferences")}
+                subtitle={t("factory-loading.useAllTripsTo")}
                 items={result.missingBales}
                 kind="missing"
                 filterScope={JSON.stringify([companyId, selectedCompany?.role, orderId, selectedId])}
@@ -229,8 +216,8 @@ export function FactoryLoadingDispatchCompareContent({
             )}
             <Findings
               key={"unexpected-" + selectedId}
-              title="Unexpected scanned references"
-              subtitle="Scanned bales that are no longer in Pending Loading"
+              title={t("factory-loading.unexpectedScannedReferences")}
+              subtitle={t("factory-loading.scannedBalesThatAre")}
               items={result.unexpectedBales}
               kind="unexpected"
               filterScope={JSON.stringify([companyId, selectedCompany?.role, orderId, selectedId])}
@@ -240,8 +227,8 @@ export function FactoryLoadingDispatchCompareContent({
 
             {result.duplicateBales.length > 0 && (
               <Findings
-                title="Duplicate active scan anomalies"
-                subtitle="Unexpected duplicate records despite database safeguards"
+                title={t("factory-loading.duplicateActiveScanAnomalies")}
+                subtitle={t("factory-loading.unexpectedDuplicateRecordsDesp")}
                 items={result.duplicateBales}
                 kind="duplicate"
                 filterScope={JSON.stringify([companyId, selectedCompany?.role, orderId, selectedId])}
@@ -253,9 +240,9 @@ export function FactoryLoadingDispatchCompareContent({
 
           <Card className="border-border dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
             <CardContent className="space-y-3 p-4">
-              <h3 className="text-sm font-bold">All truck trips</h3>
+              <h3 className="text-sm font-bold">{t("factory-loading.allTruckTrips2")}</h3>
               {result.trips.length === 0 ? (
-                <EmptyState title="No dispatch records created yet." className="min-h-0 py-6" />
+                <EmptyState title={t("factory-loading.noDispatchRecordsCreated")} className="min-h-0 py-6" />
               ) : (
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                   {result.trips.map((trip) => (
@@ -285,10 +272,37 @@ export function FactoryLoadingDispatchCompareContent({
 
           <div className="flex flex-wrap items-center gap-2 border-t pt-4 text-xs text-muted-foreground dark:border-slate-700">
             <ShieldCheck className="h-4 w-4" />
-            Scans are verification-only. Only a separately confirmed missing-bale removal changes Pending Loading.
+            {t("factory-loading.scansAreVerificationOnly")}
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function createRenderMetric({ t, s }: { t: typeof factoryLoadingText; s: Summary | undefined }) {
+  return () => (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1">
+      <Metric label={t("factory-loading.pendingLoading")} value={printNumber(s?.loadedBales ?? null)} icon={Package} />
+      <Metric label={t("factory-loading.verified")} value={printNumber(s?.verifiedBales ?? null)} icon={Truck} />
+      <Metric
+        label={t("factory-loading.matched")}
+        value={printNumber(s?.matchedBales ?? null)}
+        icon={CheckCircle2}
+        emphasis="good"
+      />
+      <Metric
+        label={t("factory-loading.missing")}
+        value={printNumber(s?.missingBales ?? null)}
+        icon={FileSearch}
+        emphasis="warning"
+      />
+      <Metric
+        label={t("factory-loading.unexpectedRefs")}
+        value={printNumber(s?.unexpectedBales ?? null)}
+        icon={AlertTriangle}
+        emphasis="warning"
+      />
     </div>
   );
 }

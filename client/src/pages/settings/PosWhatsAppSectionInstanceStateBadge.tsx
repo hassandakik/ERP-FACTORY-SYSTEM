@@ -1,6 +1,8 @@
 // Extracted from ./PosWhatsAppSection.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, CheckCircle, Loader2, Moon, XCircle } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
 
 export interface Location {
   id: number;
@@ -33,14 +35,21 @@ export type InstanceState =
   | "notConfigured"
   | "unknown";
 
+/** Shown while the connection is checked. */
+function CheckingBadge() {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
+  return (
+    <Badge variant="secondary" className="gap-1" data-testid="badge-instance-state">
+      <Loader2 className="h-3 w-3 animate-spin" />
+      {t("settings-whatsapp.checking")}
+    </Badge>
+  );
+}
+
 export function InstanceStateBadge({ state, loading }: { state: InstanceState | undefined; loading: boolean }) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   if (loading) {
-    return (
-      <Badge variant="secondary" className="gap-1" data-testid="badge-instance-state">
-        <Loader2 className="h-3 w-3 animate-spin" />
-        Checking…
-      </Badge>
-    );
+    return <CheckingBadge />;
   }
   if (!state) return null;
   if (state === "authorized") {
@@ -51,7 +60,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
         data-testid="badge-instance-state"
       >
         <CheckCircle className="h-3 w-3" />
-        Authorized
+        {t("settings-whatsapp.authorized")}
       </Badge>
     );
   }
@@ -63,7 +72,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
         data-testid="badge-instance-state"
       >
         <Moon className="h-3 w-3" />
-        Sleeping — messages won't send
+        {t("settings-whatsapp.sleepingMessagesWonT")}
       </Badge>
     );
   }
@@ -75,15 +84,15 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
         data-testid="badge-instance-state"
       >
         <XCircle className="h-3 w-3" />
-        Not authorized — scan QR code
+        {t("settings-whatsapp.notAuthorizedScanQr")}
       </Badge>
     );
   }
   if (state === "blocked" || state === "suspended" || state === "invalidCredentials") {
     const label = {
-      blocked: "WhatsApp blocked",
-      suspended: "Sending suspended",
-      invalidCredentials: "Invalid API credentials",
+      blocked: t("settings-whatsapp.whatsappBlocked"),
+      suspended: t("settings-whatsapp.sendingSuspended"),
+      invalidCredentials: t("settings-whatsapp.invalidApiCredentials"),
     }[state];
     return (
       <Badge
@@ -104,7 +113,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
         data-testid="badge-instance-state"
       >
         <AlertTriangle className="h-3 w-3" />
-        Warning — account at risk
+        {t("settings-whatsapp.warningAccountAtRisk")}
       </Badge>
     );
   }
@@ -112,7 +121,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
     return (
       <Badge variant="info" className="gap-1" data-testid="badge-instance-state">
         <Loader2 className="h-3 w-3 animate-spin" />
-        Starting up…
+        {t("settings-whatsapp.startingUp")}
       </Badge>
     );
   }
@@ -120,14 +129,14 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
     return (
       <Badge variant="secondary" className="gap-1" data-testid="badge-instance-state">
         <XCircle className="h-3 w-3 text-muted-foreground" />
-        Not configured
+        {t("settings-whatsapp.notConfigured")}
       </Badge>
     );
   }
   return (
     <Badge variant="secondary" className="gap-1" data-testid="badge-instance-state">
       <XCircle className="h-3 w-3 text-muted-foreground" />
-      Unknown
+      {t("settings-whatsapp.unknown")}
     </Badge>
   );
 }

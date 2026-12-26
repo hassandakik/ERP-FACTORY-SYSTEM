@@ -1,10 +1,6 @@
 {
   "tables": [
-    "client/src/components/CountryActivityKPIParts.tsx",
-    "client/src/components/FactoryArabicTranslationActions.tsx",
-    "client/src/components/FactoryEdgeConflictsPanel.tsx",
     "client/src/components/FactoryEdgeOperatorPanel.tsx",
-    "client/src/components/FactoryFrenchCatalogManager.tsx",
     "client/src/components/chat-widget/ChatMessageBubble.tsx",
     "client/src/components/chat-widget/TransferContainerCardsParts.tsx",
     "client/src/components/report-builder/EditorGrid.tsx",
@@ -15,7 +11,6 @@
     "client/src/pages/factory/bale-stock-entry/FactoryProductionTargetsReportCapture.tsx",
     "client/src/pages/factory/dailyproductionreport/FactoryStatusBuilder.tsx",
     "client/src/pages/factory/factoryattendance/utils.tsx",
-    "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchReport.tsx",
     "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixSection.tsx",
     "client/src/pages/factory/productioncomparison/components/BaleComparisonTable.tsx",
     "client/src/pages/factory/workers-hub/FactoryWorkerAttendanceGrid.tsx",
@@ -55,7 +50,6 @@
     "client/src/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview.tsx",
     "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchReport.tsx",
     "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixContent.tsx",
-    "client/src/pages/factory/production-raw-stock/MixBatchListHeader.tsx",
     "client/src/pages/factory/productioncomparison/components/PeriodOverviewCard.tsx",
     "client/src/pages/factory/productiontargets/ProductionBonusWeeklySheetLinkedDailyProgress.tsx",
     "client/src/pages/factory/stock-query-workspace/FactoryStockQuerySalesTrendChart.tsx",

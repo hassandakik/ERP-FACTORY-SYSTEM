@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cacheBarcodePng, getCachedBarcodePng } from "./baleLabelBarcodeAssets";
-import { currentVersionedLabelBanners, getDesignBannerUrl, prefetchVersionedLabelBanner, setBannerTimestamps } from "./labelHtmlHelpers";
+import {
+  currentVersionedLabelBanners,
+  getDesignBannerUrl,
+  prefetchVersionedLabelBanner,
+  setBannerTimestamps,
+} from "./labelHtmlHelpers";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 
 beforeEach(() => {
@@ -16,14 +21,16 @@ afterEach(() => {
 describe("print artwork warm-up", () => {
   it("only downloads confirmed current uploaded versions and shares a pending download", async () => {
     const fetchMock = vi.fn(async () => ({
-      ok: true, blob: async () => new Blob(["fixture"], { type: "image/png" }),
+      ok: true,
+      blob: async () => new Blob(["fixture"], { type: "image/png" }),
     }));
     vi.stubGlobal("fetch", fetchMock);
     expect(currentVersionedLabelBanners()).toEqual([{ slug: "green", timestamp: 123 }]);
     expect(await prefetchVersionedLabelBanner("empty", 123)).toBeUndefined();
     expect(await prefetchVersionedLabelBanner("green", 120)).toBeUndefined();
     const [first, second] = await Promise.all([
-      prefetchVersionedLabelBanner("green", 123), prefetchVersionedLabelBanner("green", 123),
+      prefetchVersionedLabelBanner("green", 123),
+      prefetchVersionedLabelBanner("green", 123),
     ]);
     expect(first).toMatch(/^data:image\/png;base64,/);
     expect(second).toBe(first);
@@ -37,7 +44,12 @@ describe("print artwork warm-up", () => {
 
   it("does not publish a late download from a replaced company or logo version", async () => {
     let complete!: (response: unknown) => void;
-    const fetchMock = vi.fn(() => new Promise(resolve => { complete = resolve; }));
+    const fetchMock = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        })
+    );
     vi.stubGlobal("fetch", fetchMock);
     const pending = prefetchVersionedLabelBanner("green", 123);
     setLabelBannerCompanyScope(2, 2, false);

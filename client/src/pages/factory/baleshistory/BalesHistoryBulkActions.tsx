@@ -7,6 +7,8 @@ import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { BULK_STATUS_TRIGGER } from "./balesHistoryA11y";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function BalesHistoryBulkActions({
   selectedIds,
@@ -35,25 +37,26 @@ export function BalesHistoryBulkActions({
   setAuthError: Dispatch<SetStateAction<string>>;
   setSelectedIds: Dispatch<SetStateAction<Set<number>>>;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="bales-modern-selection flex items-center gap-3 px-3 py-2 flex-wrap">
       <CheckSquare className="h-4 w-4 text-muted-foreground shrink-0" />
-      <span className="text-sm font-medium">{selectedIds.size} selected</span>
+      <span className="text-sm font-medium">{tNode("factory-stock.selected", { size: selectedIds.size })}</span>
       {canChangeExistingRecords && (
         <>
           <Select value={bulkStatus} onValueChange={setBulkStatus}>
             <SelectTrigger className="h-11 w-full text-sm sm:h-7 sm:w-[170px] sm:text-xs" {...BULK_STATUS_TRIGGER}>
-              <SelectValue placeholder="Change status to..." />
+              <SelectValue placeholder={t("factory-stock.changeStatusTo")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="PENDING_PRESSING">Pending Pressing</SelectItem>
-              <SelectItem value="LABEL_PRINTED">Label Printed</SelectItem>
-              <SelectItem value="PRESSED">Pressed</SelectItem>
-              <SelectItem value="FINALIZED">Finalized</SelectItem>
-              <SelectItem value="IN_STOCK">In Stock</SelectItem>
-              <SelectItem value="RESERVED">Reserved</SelectItem>
-              <SelectItem value="SOLD">Sold</SelectItem>
-              <SelectItem value="REPACKED">Repacked</SelectItem>
+              <SelectItem value="PENDING_PRESSING">{t("factory-stock.pendingPressing")}</SelectItem>
+              <SelectItem value="LABEL_PRINTED">{t("factory-stock.labelPrinted")}</SelectItem>
+              <SelectItem value="PRESSED">{t("factory-stock.pressed")}</SelectItem>
+              <SelectItem value="FINALIZED">{t("factory-stock.finalized")}</SelectItem>
+              <SelectItem value="IN_STOCK">{t("factory-stock.inStock")}</SelectItem>
+              <SelectItem value="RESERVED">{t("factory-stock.reserved")}</SelectItem>
+              <SelectItem value="SOLD">{t("factory-stock.sold")}</SelectItem>
+              <SelectItem value="REPACKED">{t("factory-stock.repacked")}</SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -62,12 +65,12 @@ export function BalesHistoryBulkActions({
             onClick={() =>
               wrapAdminAction(
                 () => bulkUpdateStatus.mutate({ ids: Array.from(selectedIds), status: bulkStatus }),
-                "Bulk Update Status"
+                t("factory-stock.bulkUpdateStatus")
               )
             }
             data-testid="button-bulk-update"
           >
-            {bulkUpdateStatus.isPending ? "Updating..." : "Apply"}
+            {bulkUpdateStatus.isPending ? t("factory-stock.updating") : t("factory-stock.apply")}
           </Button>
           {inStockSelectedCount > 0 && (
             <Button
@@ -82,22 +85,35 @@ export function BalesHistoryBulkActions({
               data-testid="button-remove-bales"
             >
               <ShieldAlert className="h-3.5 w-3.5 me-1.5" />
-              Remove ({inStockSelectedCount})
+              {tNode("factory-stock.remove2", { inStockSelectedCount })}
             </Button>
           )}
         </>
       )}
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={() => {
-          setSelectedIds(new Set());
-          setBulkStatus("");
-        }}
-        data-testid="button-clear-selection"
-      >
-        Clear
-      </Button>
+      <ClearButton setSelectedIds={setSelectedIds} setBulkStatus={setBulkStatus} />
     </div>
+  );
+}
+
+function ClearButton({
+  setSelectedIds,
+  setBulkStatus,
+}: {
+  setSelectedIds: Dispatch<SetStateAction<Set<number>>>;
+  setBulkStatus: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() => {
+        setSelectedIds(new Set());
+        setBulkStatus("");
+      }}
+      data-testid="button-clear-selection"
+    >
+      {t("factory-stock.clear")}
+    </Button>
   );
 }

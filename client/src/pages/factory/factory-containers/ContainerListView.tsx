@@ -12,8 +12,15 @@ import { getContainerStatusLabel } from "./otwHelpers";
 import { containerTotalValue, type ContainerListViewProps } from "./ContainerListViewHelpers";
 import { useContainerListViewState } from "./useContainerListViewState";
 import { ContainerListViewTableBody } from "./ContainerListViewTableBody";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
-const STATUS_FILTER = { "aria-label": "Status", "data-testid": "select-filter-status" } as const;
+const STATUS_FILTER = {
+  get "aria-label"() {
+    return factoryContainersText("factory-containers.status");
+  },
+  "data-testid": "select-filter-status",
+} as const;
 
 function ContainerListHead({
   filteredContainers,
@@ -22,6 +29,7 @@ function ContainerListHead({
 }: Pick<ContainerListViewProps, "selectedIds" | "setSelectedIds"> & {
   filteredContainers: NonNullable<ContainerListViewProps["filteredContainers"]>;
 }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   return (
     <TableHeader className="sticky top-0 z-30 bg-card dark:bg-slate-900">
       <TableRow className="border-b border-border/70 bg-blue-500/5 hover:bg-blue-500/5 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
@@ -32,12 +40,12 @@ function ContainerListHead({
               if (checked) setSelectedIds(() => new Set(filteredContainers.map((c) => c.id)));
               else setSelectedIds(() => new Set());
             }}
-            aria-label="Select all"
+            aria-label={t("factory-containers.selectAll")}
             data-testid="checkbox-select-all"
           />
         </TableHead>
         <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Container #
+          {t("factory-containers.container")}
         </TableHead>
         <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           {uiLabel("commission")}
@@ -77,9 +85,9 @@ export function ContainerListView({
   onDelete,
   onPostOffload,
   onReverseOffload,
-  onNavigateOffload,
   columnControls,
 }: ContainerListViewProps) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const { recordChanges, recordChangeReason, toggleSupplier, groups } = useContainerListViewState({
     filteredContainers,
     setExpandedSuppliers,
@@ -88,7 +96,7 @@ export function ContainerListView({
   return (
     <section
       className="overflow-hidden rounded-2xl border border-border/70 bg-card/95 shadow-sm dark:border-blue-200/10 dark:bg-slate-900/60"
-      aria-label="All factory containers"
+      aria-label={t("factory-containers.allFactoryContainers")}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-blue-500/5 px-4 py-4 sm:px-5">
         <div className="flex items-center gap-3">
@@ -96,33 +104,38 @@ export function ContainerListView({
             <Container className="h-5 w-5" />
           </span>
           <span className="text-sm font-semibold tracking-tight sm:text-base">
-            Containers ({filteredContainers?.length || 0}
-            {filteredContainers?.length !== containers?.length ? ` of ${containers?.length}` : ""})
+            {tNode("factory-containers.containers", {
+              count: filteredContainers?.length || 0,
+              value:
+                filteredContainers?.length !== containers?.length
+                  ? ` ${t("factory-containers.of", { count: String(containers?.length) })}`
+                  : "",
+            })}
           </span>
         </div>
         <DataTableToolbar
           search={searchQuery}
           onSearchChange={setSearchQuery}
-          searchPlaceholder="Search containers..."
+          searchPlaceholder={t("factory-containers.searchContainers")}
           searchTestId="input-search-containers"
           mobileFilters
-          filterLabel="Container filters"
+          filterLabel={t("factory-containers.containerFilters")}
           activeFilterCount={statusFilter !== "all" ? 1 : 0}
           onResetFilters={onResetFilters}
           className="mb-0"
           filters={
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-40 rounded-lg border-border/70 bg-background/80 shadow-sm" {...STATUS_FILTER}>
-                <SelectValue placeholder="All Statuses" />
+                <SelectValue placeholder={t("factory-containers.allStatuses")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="all">{t("factory-containers.allStatuses")}</SelectItem>
                 <SelectItem value="PENDING">{uiLabel("pending")}</SelectItem>
-                <SelectItem value="IN_TRANSIT">In Transit</SelectItem>
+                <SelectItem value="IN_TRANSIT">{t("factory-containers.inTransit")}</SelectItem>
                 <SelectItem value="AVAILABLE">{uiLabel("available")}</SelectItem>
                 <SelectItem value="OFFLOADED">{uiLabel("offloaded")}</SelectItem>
-                <SelectItem value="HAS_WEIGHT">Has Weight</SelectItem>
-                <SelectItem value="NO_WEIGHT">No Weight</SelectItem>
+                <SelectItem value="HAS_WEIGHT">{t("factory-containers.hasWeight")}</SelectItem>
+                <SelectItem value="NO_WEIGHT">{t("factory-containers.noWeight")}</SelectItem>
               </SelectContent>
             </Select>
           }
@@ -131,34 +144,37 @@ export function ContainerListView({
               {hasActiveFilters && (
                 <Button variant="outline" type="button" onClick={onResetFilters} data-testid="button-reset-filters">
                   <RotateCcw className="me-2 h-4 w-4" />
-                  Reset filters
+                  {t("factory-containers.resetFilters")}
                 </Button>
               )}
               <RowsExportMenu
-                title="Factory Containers"
+                title={t("factory-containers.factoryContainers")}
                 rows={groups.flatMap((group) => group.containers)}
                 columns={[
-                  { header: "Supplier", value: (c) => c.supplierName || "No Supplier" },
-                  { header: "Container #", value: (c) => c.containerNumber },
                   {
-                    header: "Commission",
+                    header: t("factory-containers.supplier"),
+                    value: (c) => c.supplierName || t("factory-containers.noSupplier"),
+                  },
+                  { header: t("factory-containers.container"), value: (c) => c.containerNumber },
+                  {
+                    header: t("factory-containers.commission"),
                     value: (c) =>
                       parseFloat(c.commissionAmount || "0") > 0
                         ? `${c.commissionCurrencyCode || "USD"} ${formatNumber(parseFloat(c.commissionAmount || "0"))}`
                         : null,
                   },
                   {
-                    header: "Weight (kg)",
+                    header: t("factory-containers.weightKg"),
                     value: (c) => (parseFloat(c.totalKg || "0") > 0 ? parseFloat(c.totalKg || "0") : null),
                     type: "number",
                   },
-                  { header: "Currency", value: (c) => c.currencyCode || "USD" },
+                  { header: t("factory-containers.currency"), value: (c) => c.currencyCode || "USD" },
                   {
-                    header: "Total Value",
+                    header: t("factory-containers.totalValue"),
                     value: (c) => (containerTotalValue(c) > 0 ? containerTotalValue(c) : null),
                     type: "number",
                   },
-                  { header: "Status", value: (c) => getContainerStatusLabel(c.status) },
+                  { header: t("factory-containers.status"), value: (c) => getContainerStatusLabel(c.status) },
                 ]}
                 resource="factory.containers"
                 size="default"
@@ -183,7 +199,6 @@ export function ContainerListView({
               groups={groups}
               onDelete={onDelete}
               onEdit={onEdit}
-              onNavigateOffload={onNavigateOffload}
               onPostOffload={onPostOffload}
               onReverseOffload={onReverseOffload}
               onView={onView}
@@ -195,18 +210,29 @@ export function ContainerListView({
             />
           </Table>
         ) : (
-          <EmptyState
-            icon={Container}
-            title={containers && containers.length > 0 ? "No matching containers" : "No factory containers yet"}
-            description={
-              containers && containers.length > 0
-                ? "Try adjusting your search or filter"
-                : "Add your first container to start tracking arrivals"
-            }
-            className="rounded-none border-0"
-          />
+          <NoMatchingContainersSection containers={containers} />
         )}
       </div>
     </section>
+  );
+}
+
+function NoMatchingContainersSection({ containers }: { containers: ContainerListViewProps["containers"] }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <EmptyState
+      icon={Container}
+      title={
+        containers && containers.length > 0
+          ? t("factory-containers.noMatchingContainers")
+          : t("factory-containers.noFactoryContainersYet")
+      }
+      description={
+        containers && containers.length > 0
+          ? t("factory-containers.tryAdjustingYourSearch")
+          : t("factory-containers.addYourFirstContainer")
+      }
+      className="rounded-none border-0"
+    />
   );
 }

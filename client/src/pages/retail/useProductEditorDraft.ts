@@ -1,5 +1,4 @@
 // Extracted from ./useProductEditorState.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -16,8 +15,9 @@ import {
   type ProductDraft,
   type RetailProduct,
 } from "./retailInventoryTypes";
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailText as text } from "@/i18n/catalog/retail";
+import { doneToast, errorToast } from "@/lib/errorToast";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useProductEditorDraft(
   product: {
@@ -35,8 +35,6 @@ export function useProductEditorDraft(
     locations: Location[];
   }["open"]
 ) {
-  const { t } = useModuleTranslation(retailCatalog);
-
   const { toast } = useToast();
   // Create Only adds products without opening stock or new brands (both refused by the server).
   const { isCreateOnly } = useExistingRecordChangeAccess();
@@ -94,41 +92,30 @@ export function useProductEditorDraft(
       void queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
       setDraft((current) => ({ ...current, brandId: brand.id }));
       setCreatedBrands((current) => [...current.filter((item) => item.id !== brand.id), brand]);
-      toast({ title: t("retail.useProductEditorDraft.brandAdded"), description: brand.name });
+      toast({ title: text("retail.useProductEditorDraft.brandAdded"), description: brand.name });
     },
-    onError: saveErrorToast(toast, { title: t("retail.useProductEditorDraft.couldNotAddBrand") }),
+    onError: saveErrorToast(toast, { title: text("retail.useProductEditorDraft.couldNotAddBrand") }),
   });
 
   const uploadImages = async (files?: FileList | null) => {
     if (!files?.length) return;
     const remaining = MAX_PRODUCT_IMAGES - draft.imageUrls.length;
     if (remaining <= 0) {
-      toast({
-        title: t("retail.useProductEditorDraft.imageLimitReached"),
-        description: t("retail.useProductEditorDraft.youCanUploadUpToImages", {
-          MAX_PRODUCT_IMAGES: String(MAX_PRODUCT_IMAGES),
-        }),
-      });
+      toast(
+        doneToast(
+          text("retail.useProductEditorDraft.imageLimitReached"),
+          text("retail.useProductEditorDraft.youCanUploadUpToImages", {
+            MAX_PRODUCT_IMAGES,
+          })
+        )
+      );
       return;
     }
 
     const selected = Array.from(files).slice(0, remaining);
-    const invalidType = selected.find((file) => !ALLOWED_IMAGE_TYPES.has(file.type));
-    if (invalidType) {
-      toast({
-        title: t("retail.useProductEditorDraft.unsupportedImage"),
-        description: t("retail.useProductEditorDraft.useJpgPngWebpOrGif"),
-        variant: "destructive",
-      });
-      return;
-    }
-    const tooLarge = selected.find((file) => file.size > MAX_IMAGE_BYTES);
-    if (tooLarge) {
-      toast({
-        title: t("retail.useProductEditorDraft.imageTooLarge"),
-        description: t("retail.useProductEditorDraft.isLargerThan10Mb", { name: String(tooLarge.name) }),
-        variant: "destructive",
-      });
+    const refusal = imageRefusal(selected);
+    if (refusal) {
+      toast(refusal);
       return;
     }
 
@@ -144,20 +131,28 @@ export function useProductEditorDraft(
           credentials: "include",
         });
         const body = await response.json().catch(() => ({}));
-        if (!response.ok || !body.id) throw new Error(body.message || `Could not upload ${file.name}`);
+        if (!response.ok || !body.id)
+          throw new Error(body.message || text("retail.couldNotUpload", { name: file.name }));
         uploadedUrls.push(`/api/retail/media/${body.id}`);
       }
       setDraft((current) => ({
         ...current,
         imageUrls: [...current.imageUrls, ...uploadedUrls].slice(0, MAX_PRODUCT_IMAGES),
       }));
-      toast({ title: selected.length === 1 ? "Image uploaded" : `${selected.length} images uploaded` });
+      toast(
+        doneToast(
+          selected.length === 1
+            ? text("retail.imageUploaded")
+            : text("retail.imagesUploaded", { count: String(selected.length) })
+        )
+      );
     } catch (error) {
-      toast({
-        title: t("retail.useProductEditorDraft.imageUploadFailed"),
-        description: error instanceof Error ? error.message : "Could not upload image",
-        variant: "destructive",
-      });
+      toast(
+        errorToast(
+          text("retail.useProductEditorDraft.imageUploadFailed"),
+          error instanceof Error ? error.message : text("retail.couldNotUploadImage")
+        )
+      );
     } finally {
       setUploadingImages(false);
     }
@@ -177,4 +172,20 @@ export function useProductEditorDraft(
     createdBrands,
     uploadImages,
   };
+}
+
+/** The error toast for the first picked file that cannot be uploaded, if any. */
+function imageRefusal(files: File[]) {
+  if (files.some((file) => !ALLOWED_IMAGE_TYPES.has(file.type)))
+    return errorToast(
+      text("retail.useProductEditorDraft.unsupportedImage"),
+      text("retail.useProductEditorDraft.useJpgPngWebpOrGif")
+    );
+  const tooLarge = files.find((file) => file.size > MAX_IMAGE_BYTES);
+  return tooLarge
+    ? errorToast(
+        text("retail.useProductEditorDraft.imageTooLarge"),
+        text("retail.useProductEditorDraft.isLargerThan10Mb", { name: tooLarge.name })
+      )
+    : null;
 }

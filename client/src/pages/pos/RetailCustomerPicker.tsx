@@ -2,7 +2,12 @@ import { ErrorText } from "@/components/error-help/ErrorText";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useId, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  type QueryObserverRefetchErrorResult,
+  type QueryObserverLoadingErrorResult,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
 import { Search, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -119,10 +124,10 @@ export function RetailCustomerPicker({
           {balanceQuery.data && (
             <div className="text-xs font-medium" data-testid="retail-customer-balance" data-no-translate>
               {balanceQuery.data.balance > 0.005
-                ? `Account balance owed: ${money(balanceQuery.data.balance)}`
+                ? t("pos.accountBalanceOwed", { money: money(balanceQuery.data.balance) })
                 : balanceQuery.data.balance < -0.005
-                  ? `Customer credit balance: ${money(-balanceQuery.data.balance)}`
-                  : "Account balance: 0.00"}
+                  ? t("pos.customerCreditBalance", { money: money(-balanceQuery.data.balance) })
+                  : t("pos.accountBalance000")}
             </div>
           )}
           {balanceQuery.isError && (
@@ -172,7 +177,7 @@ export function RetailCustomerPicker({
             onClick={() => createMutation.mutate()}
             data-testid="retail-pos-customer-save"
           >
-            {createMutation.isPending ? "Saving…" : "Create customer"}
+            {createMutation.isPending ? t("pos.saving") : t("pos.createCustomer2")}
           </Button>
         </div>
       </div>
@@ -200,21 +205,7 @@ export function RetailCustomerPicker({
           {t("pos.retailCustomerPicker.searching")}
         </div>
       )}
-      {customersQuery.isError && (
-        <ErrorText role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
-          {t("pos.retailCustomerPicker.customerSearchFailed")}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              void customersQuery.refetch();
-            }}
-          >
-            {t("pos.retailCustomerPicker.retry")}
-          </Button>
-        </ErrorText>
-      )}
+      {customersQuery.isError && <CustomerSearchFailedSection customersQuery={customersQuery} />}
       {!customersQuery.isLoading && !customersQuery.isError && !(customersQuery.data ?? []).length && (
         <div role="status" className="p-2 text-xs text-muted-foreground">
           {t("pos.retailCustomerPicker.noCustomerMatches")}
@@ -260,6 +251,30 @@ export function RetailCustomerPicker({
     </div>
   );
 }
+function CustomerSearchFailedSection({
+  customersQuery,
+}: {
+  customersQuery:
+    QueryObserverRefetchErrorResult<Customer[], Error> | QueryObserverLoadingErrorResult<Customer[], Error>;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <ErrorText role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
+      {t("pos.retailCustomerPicker.customerSearchFailed")}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          void customersQuery.refetch();
+        }}
+      >
+        {t("pos.retailCustomerPicker.retry")}
+      </Button>
+    </ErrorText>
+  );
+}
+
 function renderCustomerOptions(
   customersQuery: import("@tanstack/react-query").UseQueryResult<Customer[], Error>,
   onSelect: (customer: Customer | null) => void,

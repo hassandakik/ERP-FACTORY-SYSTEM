@@ -1,7 +1,6 @@
 // Extracted from ../useFactoryInsuranceState.tsx: the Extra Charges form (one
 // reducer instead of nine separate useState fields), its account pickers and the
 // posting mutation.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useRef, useState } from "react";
@@ -12,6 +11,9 @@ import type { useToast } from "@/hooks/use-toast";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export interface LedgerAccountOption {
   id: number;
   name: string;
@@ -69,6 +71,7 @@ function useInsuranceLedgerAccounts() {
 }
 
 export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAccess, toast: ToastFn) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const [showExtraCharges, setShowExtraCharges] = useState(false);
   const [form, setForm] = useState(emptyExtraChargeForm);
   const setField = (field: keyof ExtraChargeForm, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
@@ -81,8 +84,8 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const amt = parseFloat(form.amount);
       if (!form.debitAccountId || !form.creditAccountId || isNaN(amt) || amt <= 0)
-        throw new Error("Fill in all fields with a valid amount.");
-      if (form.debitAccountId === form.creditAccountId) throw new Error("Debit and credit accounts must be different.");
+        throw new Error(t("factory-staff.fillInAllFields"));
+      if (form.debitAccountId === form.creditAccountId) throw new Error(t("factory-staff.debitAndCreditAccounts"));
       const fingerprint = JSON.stringify({ ...form, amount: amt.toFixed(2) });
       if (extraChargeRequestRef.current?.fingerprint !== fingerprint) {
         extraChargeRequestRef.current = { fingerprint, id: crypto.randomUUID() };
@@ -103,9 +106,9 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
       void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       setShowExtraCharges(false);
       setForm(emptyExtraChargeForm());
-      toast({ title: "Extra charge posted", description: "Voucher created and visible in Daybook & Accounts." });
+      toast({ title: t("factory-staff.extraChargePosted"), description: t("factory-staff.voucherCreatedAndVisible") });
     },
-    onError: saveErrorToast(toast, { title: "Failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.failed") }),
   });
 
   return {

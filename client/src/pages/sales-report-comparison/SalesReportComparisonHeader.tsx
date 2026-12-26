@@ -11,6 +11,8 @@ import { type ViewFilter } from "./salesReportComparisonModel";
 import { SalesReportComparisonExport } from "./SalesReportComparisonExport";
 import type { useSalesReportComparisonModel } from "./useSalesReportComparisonState";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
 type SalesReportComparisonState = ReturnType<typeof useSalesReportComparisonModel>;
 
@@ -51,18 +53,21 @@ function ComparisonPeriod({ sc }: { sc: SalesReportComparisonState }) {
 }
 
 function CompanyPicker({ sc }: { sc: SalesReportComparisonState }) {
+  const { t } = useModuleTranslation(salesReportCatalog);
   return (
     <Popover open={sc.companyPopoverOpen} onOpenChange={sc.setCompanyPopoverOpen}>
       <PopoverTrigger asChild>
         <Button variant="outline" className="gap-2" data-testid="button-company-select">
           <Building2 className="h-4 w-4" />
-          {sc.selectedCodes.length === 0 ? "Select Companies" : `${sc.selectedCodes.length} Selected`}
+          {sc.selectedCodes.length === 0
+            ? t("sales-report.selectCompanies")
+            : t("sales-report.selected", { count: String(sc.selectedCodes.length) })}
           <ChevronDown className="h-4 w-4" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-2" align="end" aria-label="Select Companies">
+      <PopoverContent className="w-64 p-2" align="end" aria-label={t("sales-report.selectCompanies")}>
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-2 pb-2">
-          Select 2 or more companies
+          {t("sales-report.select2OrMore")}
         </p>
         <CompanyOptionList sc={sc} />
       </PopoverContent>
@@ -71,14 +76,15 @@ function CompanyPicker({ sc }: { sc: SalesReportComparisonState }) {
 }
 
 function GroupAndResultFilters({ sc }: { sc: SalesReportComparisonState }) {
+  const { t } = useModuleTranslation(salesReportCatalog);
   return (
     <>
       <Select value={sc.stockGroupFilter} onValueChange={sc.setStockGroupFilter} data-testid="select-stock-group">
-        <SelectTrigger className="w-44 h-9" aria-label="Stock Group">
-          <SelectValue placeholder="All Groups" />
+        <SelectTrigger className="w-44 h-9" aria-label={t("sales-report.stockGroup")}>
+          <SelectValue placeholder={t("sales-report.allGroups")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Groups</SelectItem>
+          <SelectItem value="all">{t("sales-report.allGroups")}</SelectItem>
           {sc.stockGroups.map((g) => (
             <SelectItem key={g.id} value={g.name}>
               {g.name}
@@ -106,11 +112,12 @@ function GroupAndResultFilters({ sc }: { sc: SalesReportComparisonState }) {
 }
 
 export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useSalesReportComparisonModel> }) {
+  const { t } = useModuleTranslation(salesReportCatalog);
   return (
     <div className="shrink-0 space-y-3 border-b pb-3 sm:px-6 sm:pt-4">
       <PageHeader
-        title="Company Comparison"
-        subtitle="Compare sales performance across companies"
+        title={t("sales-report.companyComparison")}
+        subtitle={t("sales-report.compareSalesPerformanceAcross")}
         onBack={() => sc.navigate("/sales-report")}
       >
         {sc.enabled && (
@@ -125,7 +132,7 @@ export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useS
 
       {/* Controls */}
       <ErpMobileFilters
-        label="Company comparison filters"
+        label={t("sales-report.companyComparisonFilters")}
         primary={<ComparisonPeriod sc={sc} />}
         quick={<CompanyPicker sc={sc} />}
         activeCount={[sc.stockGroupFilter !== "all", sc.viewFilter !== "all"].filter(Boolean).length}

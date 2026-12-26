@@ -1,5 +1,7 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export type DispatchArticleRow = Report["comparison"]["articles"][number];
 export type DispatchBaleRow = Report["scans"][number];
@@ -10,15 +12,18 @@ const text = (value?: string) => (value?.trim() ? value : null);
 const articles = ["article", "expected", "verified", "missing", "extra", "kg", "result"] as const;
 export const dispatchArticleColumns = defineLoadedTableColumns<DispatchArticleRow, (typeof articles)[number]>(
   articles,
-  {
-    article: "Article / Product",
-    expected: "Expected",
-    verified: "Verified",
-    missing: "Missing",
-    extra: "Extra",
-    kg: "KG",
-    result: "Result",
-  },
+  labelSet(
+    {
+      article: "factory-loading.articleProduct",
+      expected: "factory-loading.expected2",
+      verified: "factory-loading.verified",
+      missing: "factory-loading.missing",
+      extra: "factory-loading.extra",
+      kg: "factory-loading.kg6",
+      result: "factory-loading.result",
+    },
+    factoryLoadingText
+  ),
   {
     article: "text",
     expected: "number",
@@ -42,14 +47,17 @@ export const dispatchArticleColumns = defineLoadedTableColumns<DispatchArticleRo
 const bales = ["trip", "reference", "article", "product", "kg", "scanner"] as const;
 export const dispatchBaleColumns = defineLoadedTableColumns<DispatchBaleRow, (typeof bales)[number]>(
   bales,
-  {
-    trip: "Trip",
-    reference: "Bale Reference",
-    article: "Article",
-    product: "Product",
-    kg: "KG",
-    scanner: "Scanned by",
-  },
+  labelSet(
+    {
+      trip: "factory-loading.trip",
+      reference: "factory-loading.baleReference",
+      article: "factory-loading.article",
+      product: "factory-loading.product",
+      kg: "factory-loading.kg6",
+      scanner: "factory-loading.scannedBy",
+    },
+    factoryLoadingText
+  ),
   { trip: "number", reference: "text", article: "text", product: "text", kg: "number", scanner: "text" },
   {
     trip: (b) => n(b.dispatchNumber ?? 0),
@@ -75,10 +83,10 @@ export function dispatchReportScope(report: Report, routeScope: string) {
 
 const discrepancyFields = ["reference", "article", "reason", "scannedTrip", "expectedTrip", "kg"] as const;
 export const discrepancySections = [
-  ["missingBales", "Missing bale references"],
-  ["unexpectedBales", "Unexpected scanned references"],
-  ["crossTripBales", "Wrong-truck allocations"],
-  ["duplicateBales", "Duplicate scan anomalies"],
+  ["missingBales", "factory-loading.missingBaleReferences"],
+  ["unexpectedBales", "factory-loading.unexpectedScannedReferences"],
+  ["crossTripBales", "factory-loading.wrongTruckAllocations"],
+  ["duplicateBales", "factory-loading.duplicateScanAnomalies"],
 ] as const;
 
 export function discrepancyReason(row: DispatchBaleRow) {
@@ -87,14 +95,17 @@ export function discrepancyReason(row: DispatchBaleRow) {
 
 export const dispatchDiscrepancyColumns = defineLoadedTableColumns<DispatchBaleRow, (typeof discrepancyFields)[number]>(
   discrepancyFields,
-  {
-    reference: "Bale Reference",
-    article: "Article",
-    reason: "Reason",
-    scannedTrip: "Scanned Trip",
-    expectedTrip: "Expected Trip",
-    kg: "KG",
-  },
+  labelSet(
+    {
+      reference: "factory-loading.baleReference",
+      article: "factory-loading.article",
+      reason: "factory-loading.reason2",
+      scannedTrip: "factory-loading.scannedTrip",
+      expectedTrip: "factory-loading.expectedTrip",
+      kg: "factory-loading.kg6",
+    },
+    factoryLoadingText
+  ),
   { reference: "text", article: "text", reason: "text", scannedTrip: "number", expectedTrip: "number", kg: "number" },
   {
     reference: (row) => text(row.baleReference),
@@ -110,7 +121,15 @@ export type DispatchTripRow = Report["comparison"]["trips"][number];
 const tripFields = ["trip", "status", "bales", "kg"] as const;
 export const dispatchReportTripColumns = defineLoadedTableColumns<DispatchTripRow, (typeof tripFields)[number]>(
   tripFields,
-  { trip: "Trip number", status: "Status", bales: "Verified Bales", kg: "Verified KG" },
+  labelSet(
+    {
+      trip: "factory-loading.tripNumber2",
+      status: "factory-loading.status",
+      bales: "factory-loading.verifiedBales",
+      kg: "factory-loading.verifiedKg",
+    },
+    factoryLoadingText
+  ),
   { trip: "number", status: "text", bales: "number", kg: "number" },
   {
     trip: (row) => n(row.dispatchNumber),

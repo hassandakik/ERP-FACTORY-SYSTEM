@@ -18,7 +18,10 @@ import { useScanFlashReset } from "./scanFeedback";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 export function useFactoryContainerLoadingScanUiState() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const search = useSearch();
@@ -156,15 +159,7 @@ export function useFactoryContainerLoadingScanUiState() {
 
   const { data: orderDetail } = useQuery<OrderDetail>({
     queryKey: [API.factory.customerOrders.path, orderId],
-    queryFn: async () => {
-      const effectiveContinuationFromOrderId = continuationFromOrderId || String(orderId);
-      const continuationQuery = `?continuationFromOrderId=${effectiveContinuationFromOrderId}`;
-      const res = await fetch(`/api/factory/customer-orders/${orderId}${continuationQuery}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to fetch order");
-      return res.json();
-    },
+    queryFn: createQueryFn({ continuationFromOrderId, orderId, t }),
     enabled: !!orderId,
     staleTime: 15_000,
   });
@@ -250,13 +245,14 @@ export function useFactoryContainerLoadingScanUiState() {
 }
 
 function useLoadingCustomer(customerId: number | null) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return useQuery<Proforma[]>({
     queryKey: [`/api/factory/customer-proformas?customerId=${customerId}&profile=summary`],
     queryFn: async () => {
       const res = await fetch(`/api/factory/customer-proformas?customerId=${customerId}&profile=summary`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to fetch proformas");
+      if (!res.ok) throw new Error(t("factory-loading.failedToFetchProformas"));
       return res.json();
     },
     enabled: !!customerId,
@@ -270,3 +266,23 @@ type ScannedBale = {
   baleName: string;
   articleCode: string;
 };
+
+function createQueryFn({
+  continuationFromOrderId,
+  orderId,
+  t,
+}: {
+  continuationFromOrderId: string | null;
+  orderId: number | null;
+  t: typeof factoryLoadingText;
+}) {
+  return async () => {
+    const effectiveContinuationFromOrderId = continuationFromOrderId || String(orderId);
+    const continuationQuery = `?continuationFromOrderId=${effectiveContinuationFromOrderId}`;
+    const res = await fetch(`/api/factory/customer-orders/${orderId}${continuationQuery}`, {
+      credentials: "include",
+    });
+    if (!res.ok) throw new Error(t("factory-loading.failedToFetchOrder"));
+    return res.json();
+  };
+}

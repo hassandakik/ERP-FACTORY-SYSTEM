@@ -1,5 +1,5 @@
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
-import type { ClientErrorLike } from "@/lib/clientError";
+import type { DaybookEntryEdit } from "./daybookEntryEdit";
 /**
  * Controller hook for the Factory Daybook page.
  *
@@ -15,6 +15,9 @@ import type { DaybookEntry } from "./types";
 import { VOUCHER_TX_TYPES } from "./daybookUtils";
 import { useFactoryDaybookActions } from "./useFactoryDaybookActions";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export interface CondensedRow {
   date: string;
@@ -31,6 +34,7 @@ export interface CondensedRow {
 const CONTAINER_COST_TX_TYPES = new Set(["OFFLOAD_RAW_STOCK", "FREIGHT", "COMMISSION", "DUTY", "OTHER_CHARGE"]);
 
 export function useFactoryDaybookModel(transactionsActive: boolean) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const factoryDaybookActions = useFactoryDaybookActions(transactionsActive);
   const { fd, clearFilters, handleExportToExcel, handleExportDetailedToExcel, editMutation, voidMutation } =
     factoryDaybookActions;
@@ -50,20 +54,16 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       fd.setCostEditEntry(null);
       fd.setCostEditAmount("");
-      fd.toast({ title: "Cost updated", description: data.message || "Container costs recalculated and cascaded." });
+      fd.toast({
+        title: t("factory-books.costUpdated"),
+        description: data.message || t("factory-books.containerCostsRecalculatedAnd"),
+      });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      fd.toast({ title: "Cost edit failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(fd.toast, { title: t("factory-books.costEditFailed") }),
   });
 
   const openEditDialog = (entry: DaybookEntry) => {
     fd.setEditEntry(entry);
-    fd.setEditDescription(entry.description);
-    fd.setEditAmountCurrency(entry.amountCurrency);
-    fd.setEditAmountUsd(entry.amountUsd);
-    fd.setEditTxDate(entry.txDate);
   };
 
   const handleEntryClick = (entry: DaybookEntry, e: ReactMouseEvent) => {
@@ -85,15 +85,15 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
     if (tab && entry.referenceId) fd.navigate(`${fd.routePrefix}/vouchers?edit=${entry.referenceId}&tab=${tab}`);
   };
 
-  const handleEditSubmit = () => {
+  const handleEditSubmit = (values: DaybookEntryEdit) => {
     if (!fd.editEntry) return;
     const isVoucherBacked = fd.editEntry.referenceTable === "vouchers" || fd.editEntry.id < 0;
     editMutation.mutate({
       entryId: fd.editEntry.id,
       data: {
-        description: fd.editDescription,
-        ...(!isVoucherBacked && { amountCurrency: fd.editAmountCurrency, amountUsd: fd.editAmountUsd }),
-        ...(fd.editTxDate !== fd.editEntry.txDate && { txDate: fd.editTxDate }),
+        description: values.description,
+        ...(!isVoucherBacked && { amountCurrency: values.amountCurrency, amountUsd: values.amountUsd }),
+        ...(values.txDate !== fd.editEntry.txDate && { txDate: values.txDate }),
         reason: "Factory daybook entry edit confirmed by the operator",
       },
     });
@@ -143,14 +143,6 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
     // dialogs
     editEntry: fd.editEntry,
     setEditEntry: fd.setEditEntry,
-    editDescription: fd.editDescription,
-    setEditDescription: fd.setEditDescription,
-    editAmountCurrency: fd.editAmountCurrency,
-    setEditAmountCurrency: fd.setEditAmountCurrency,
-    editAmountUsd: fd.editAmountUsd,
-    setEditAmountUsd: fd.setEditAmountUsd,
-    editTxDate: fd.editTxDate,
-    setEditTxDate: fd.setEditTxDate,
     handleEditSubmit,
     openEditDialog,
     viewEntry: fd.viewEntry,
@@ -178,11 +170,12 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
 export type FactoryDaybookModel = ReturnType<typeof useFactoryDaybookModel>;
 
 function useFactoryDaybookDelete(fd: ReturnType<typeof useFactoryDaybookActions>["fd"]) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const deleteMutation = useRecordChangeMutation({
     mutationFn: async (entryId: number) => {
       const res = await factoryApiRequest("DELETE", `/api/factory/daybook/entry/${entryId}`);
       const result = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(result.message || "Daybook deletion / reversal failed");
+      if (!res.ok) throw new Error(result.message || t("factory-books.daybookDeletionReversalFailed"));
       return result;
     },
     onSuccess: (result: { reversed?: boolean; replayed?: boolean }) => {
@@ -196,19 +189,15 @@ function useFactoryDaybookDelete(fd: ReturnType<typeof useFactoryDaybookActions>
         void queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
         void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
         fd.toast({
-          title: result.replayed ? "Bonus already reversed" : "Bonus payment removed and reversed",
-          description:
-            "Cash / Bank and Deposit Expense were offset. Original and reversal vouchers remain in audit history; this bonus cannot be paid again.",
+          title: result.replayed ? t("factory-books.bonusAlreadyReversed") : t("factory-books.bonusPaymentRemovedAnd"),
+          description: t("factory-books.cashBankAndDeposit"),
         });
       } else {
-        fd.toast({ title: "Entry deleted", description: "The daybook entry has been permanently removed." });
+        fd.toast({ title: t("factory-books.entryDeleted"), description: t("factory-books.theDaybookEntryHas") });
       }
       fd.setDeleteEntry(null);
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      fd.toast({ title: "Delete failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(fd.toast, { title: t("factory-books.deleteFailed") }),
   });
   return deleteMutation;
 }

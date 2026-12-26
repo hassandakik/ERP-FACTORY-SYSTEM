@@ -2,9 +2,38 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback } from "react";
 import type { StatementRow } from "./types";
+import { captureStatementCard } from "./captureStatementCard";
 import { today } from "./utils";
 import type { useTransporterStatementData } from "./useTransporterStatementData";
 import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
+import { transporterstatementText } from "@/i18n/catalog/transporterstatement";
+
+/** Why the picture was not saved. */
+const exportFailedMessage = (err: unknown) => ({
+  title: transporterstatementText("transporterstatement.exportFailed"),
+  description: getErrorDetails(err).message,
+  variant: "destructive" as const,
+});
+
+/** Column headings of the statement picture. */
+const headingCells = (th: (align?: string) => string) =>
+  (["imgDate", "imgDescription", "imgPlate", "imgDebit", "imgCredit", "imgBalance", "imgDue", "imgStatus"] as const)
+    .map(
+      (h, idx) =>
+        `<th style="${th(idx >= 3 && idx <= 5 ? "right" : "left")}">${transporterstatementText(`transporterstatement.${h}`)}</th>`
+    )
+    .join("");
+
+/** Payment status of a row as coloured text. */
+const statusLabelWith = (fmtAmt2: (v: string | null) => string) => (row: StatementRow) => {
+  if (row.status === "paid")
+    return `<span style="color:#059669;font-weight:600">${transporterstatementText("transporterstatement.paid")}</span>`;
+  if (row.status === "partial") {
+    const rem = parseFloat(row.credit || "0") - parseFloat(row.paidAmount || "0");
+    return `<span style="color:#b45309;font-weight:600">${transporterstatementText("transporterstatement.imgPartialLeft", { amount: fmtAmt2(rem.toFixed(2)) })}</span>`;
+  }
+  return `<span style="color:#dc2626;font-weight:600">${transporterstatementText("transporterstatement.unpaid")}</span>`;
+};
 
 export function useTransporterStatementPdfExport({
   transporters,
@@ -28,7 +57,8 @@ export function useTransporterStatementPdfExport({
 
     const { esc, fmt, fmtAmt2 } = statementCaptureFormatters(displayAmount);
 
-    const periodStr = [dateFrom, dateTo].filter(Boolean).join(" → ") || "All time";
+    const periodStr =
+      [dateFrom, dateTo].filter(Boolean).join(" → ") || transporterstatementText("transporterstatement.allTime");
     const closingBal = parseFloat(statement.closingBalance ?? "0");
     const closingSide = closingBal > 0 ? " Cr" : closingBal < 0 ? " Dr" : "";
 
@@ -40,20 +70,13 @@ export function useTransporterStatementPdfExport({
       `font-size:11px;padding:5px 9px;text-align:${align};color:${color};` +
       `font-weight:${bold ? "700" : "400"};border:1px solid #e5e7eb;white-space:nowrap;`;
 
-    const statusLabel = (row: StatementRow) => {
-      if (row.status === "paid") return `<span style="color:#059669;font-weight:600">Paid</span>`;
-      if (row.status === "partial") {
-        const rem = parseFloat(row.credit || "0") - parseFloat(row.paidAmount || "0");
-        return `<span style="color:#b45309;font-weight:600">Partial · ${fmtAmt2(rem.toFixed(2))} left</span>`;
-      }
-      return `<span style="color:#dc2626;font-weight:600">Unpaid</span>`;
-    };
+    const statusLabel = statusLabelWith(fmtAmt2);
 
     const openBal = parseFloat(statement.openingBalance ?? "0");
 
     let rowsHtml = `<tr style="background:#f9fafb">
       <td style="${td()};color:#6b7280;font-style:italic"></td>
-      <td style="${td()};color:#6b7280;font-style:italic">Opening Balance</td>
+      <td style="${td()};color:#6b7280;font-style:italic">${transporterstatementText("transporterstatement.imgOpening")}</td>
       <td style="${td()}"></td><td style="${td()}"></td><td style="${td()}"></td>
       <td style="${td("right", "#374151", true)}">${fmt(String(openBal))}</td>
       <td style="${td()}"></td><td style="${td()}"></td>
@@ -78,10 +101,10 @@ export function useTransporterStatementPdfExport({
     });
 
     // Closing balance row
-    const resolveClosingBalB45309059669 = () => closingBal > 0 ? "#b45309" : closingBal < 0 ? "#059669" : "#374151";
+    const resolveClosingBalB45309059669 = () => (closingBal > 0 ? "#b45309" : closingBal < 0 ? "#059669" : "#374151");
     rowsHtml += `<tr style="background:#e6f7f3">
       <td style="${td()};color:#6b7280;font-style:italic"></td>
-      <td style="${td("left", "#374151", true)}">Closing Balance</td>
+      <td style="${td("left", "#374151", true)}">${transporterstatementText("transporterstatement.imgClosing")}</td>
       <td style="${td()}"></td>
       <td style="${td("right", "#dc2626", true)}">${fmt(String(stats?.totalDebit ?? 0))}</td>
       <td style="${td("right", "#059669", true)}">${fmt(String(stats?.totalCredit ?? 0))}</td>
@@ -98,28 +121,26 @@ export function useTransporterStatementPdfExport({
     el.innerHTML = `
       <div style="background:#0d7c66;padding:16px 14px;text-align:center;">
         <div style="font-size:24px;font-weight:800;color:#ffffff;letter-spacing:0.04em;text-transform:uppercase;">${esc(selectedTransporter.name)}</div>
-        <div style="font-size:11px;color:#ccfbf1;margin-top:3px;">Transporter Statement &nbsp;·&nbsp; ${esc(periodStr)}</div>
+        <div style="font-size:11px;color:#ccfbf1;margin-top:3px;">${transporterstatementText("transporterstatement.imgTitle")} &nbsp;·&nbsp; ${esc(periodStr)}</div>
       </div>
       <div style="display:flex;gap:0;border-bottom:1px solid #e5e7eb;">
         <div style="flex:1;padding:10px 14px;border-right:1px solid #e5e7eb;">
-          <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">Total Paid</div>
+          <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">${transporterstatementText("transporterstatement.imgTotalPaid")}</div>
           <div style="font-size:15px;font-weight:700;color:#dc2626;">${fmt(String(stats?.totalDebit ?? 0))}</div>
         </div>
         <div style="flex:1;padding:10px 14px;border-right:1px solid #e5e7eb;">
-          <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">Total Charged</div>
+          <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">${transporterstatementText("transporterstatement.imgTotalCharged")}</div>
           <div style="font-size:15px;font-weight:700;color:#059669;">${fmt(String(stats?.totalCredit ?? 0))}</div>
         </div>
         <div style="flex:1;padding:10px 14px;">
-          <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">Outstanding</div>
+          <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">${transporterstatementText("transporterstatement.imgOutstanding")}</div>
           <div style="font-size:15px;font-weight:700;color:${closingBal > 0 ? "#b45309" : closingBal < 0 ? "#059669" : "#374151"};">${fmt(statement.closingBalance)}${closingSide}</div>
         </div>
       </div>
       <table style="width:100%;border-collapse:collapse;table-layout:auto;">
         <thead>
           <tr>
-            ${["DATE", "DESCRIPTION", "PLATE", "DEBIT", "CREDIT", "BALANCE", "DUE DATE", "STATUS"]
-              .map((h, idx) => `<th style="${th(idx >= 3 && idx <= 5 ? "right" : "left")}">${h}</th>`)
-              .join("")}
+            ${headingCells(th)}
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -138,27 +159,19 @@ export function useTransporterStatementPdfExport({
     if (!el) return;
     setPdfExporting(true);
     try {
-      const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(el, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-        width: 1060,
-        height: el.scrollHeight,
-        windowWidth: 1060,
-        windowHeight: el.scrollHeight,
-      });
+      const canvas = await captureStatementCard(el);
       document.body.removeChild(el);
       const link = document.createElement("a");
       link.download = `TransporterStatement_${selectedTransporter?.name ?? "export"}_${today()}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
-      toast({ title: "Exported", description: "Statement saved as PNG image." });
+      toast({
+        title: transporterstatementText("transporterstatement.exported"),
+        description: transporterstatementText("transporterstatement.statementSavedAsPng"),
+      });
     } catch (err) {
       document.body.removeChild(el);
-      toast({ title: "Export failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast(exportFailedMessage(err));
     } finally {
       setPdfExporting(false);
     }

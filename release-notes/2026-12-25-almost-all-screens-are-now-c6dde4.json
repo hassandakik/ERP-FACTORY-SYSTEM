@@ -1,0 +1,12 @@
+{
+  "bump": "minor",
+  "created": "2026-12-25T23:01:46.724Z",
+  "changes": [
+    "Almost all screens are now available in Arabic and French, including settings, vouchers, stock, point of sale, sales reports, accounts, payroll, suppliers, containers, property rental and the Factory section.",
+    "Reports and Excel exports use the chosen language for most headings and messages.",
+    "Many more lists use the same table, with the same columns, totals and sorting, and show as cards on phones.",
+    "More pop-up forms save when you press Enter, mark required boxes and show the problem next to the box. The save button is disabled while saving, so a double click cannot save twice.",
+    "On the updated screens, a change kept on the device while offline is no longer reported as a failed save.",
+    "Page search, label printing, Settings sections and translations load only when they are used."
+  ]
+}

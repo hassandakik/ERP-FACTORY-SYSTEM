@@ -6,6 +6,8 @@ import { Boxes, FileText, Plus, Upload, Users, Weight, Wallet } from "lucide-rea
 import type { Customer, Proforma } from "./types";
 import { SearchField } from "@/components/ui/search-field";
 import { CUSTOMER_TRIGGER } from "@/pages/factory/shared/proformaA11y";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 interface FactoryProformasHeaderProps {
   /** False for Create Only: proforma create/import controls are hidden. */
@@ -32,6 +34,7 @@ interface FactoryProformasHeaderProps {
 }
 
 export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const {
     canCreate,
     customerId,
@@ -66,7 +69,10 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
     <>
       {/* The same server-provided proforma summaries, without changing any saved values. */}
       {customerId && (
-        <div className="grid grid-cols-2 gap-3 px-4 pt-5 sm:px-6 lg:grid-cols-4" aria-label="Active proforma overview">
+        <div
+          className="grid grid-cols-2 gap-3 px-4 pt-5 sm:px-6 lg:grid-cols-4"
+          aria-label={t("factory-sales.activeProformaOverview")}
+        >
           <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-500/20 bg-blue-500/[0.12] p-3.5 shadow-sm dark:border-violet-400/25 dark:bg-blue-500/25 ">
             <span className="rounded-xl bg-violet-500/15 p-2.5 text-violet-700 dark:bg-violet-400/20 dark:text-violet-200">
               <FileText className="h-5 w-5" />
@@ -75,7 +81,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               <div className="text-xl font-bold tabular-nums">
                 {proformasLoading ? "—" : totalLines.toLocaleString()}
               </div>
-              <div className="text-xs text-muted-foreground">Total Lines</div>
+              <div className="text-xs text-muted-foreground">{t("factory-sales.totalLines")}</div>
             </div>
           </div>
           <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-success-soft-border bg-emerald-500/[0.12] p-3.5 shadow-sm dark:bg-emerald-500/20 ">
@@ -86,7 +92,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               <div className="text-xl font-bold tabular-nums">
                 {proformasLoading ? "—" : totalBales.toLocaleString()}
               </div>
-              <div className="text-xs text-muted-foreground">Total Bales</div>
+              <div className="text-xs text-muted-foreground">{t("factory-sales.totalBales")}</div>
             </div>
           </div>
           <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-500/20 bg-blue-500/[0.12] p-3.5 shadow-sm dark:border-blue-400/25 dark:bg-blue-500/20 ">
@@ -95,9 +101,9 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
             </span>
             <div className="min-w-0">
               <div className="text-xl font-bold tabular-nums">
-                {proformasLoading ? "—" : totalWeight.toLocaleString() + " kg"}
+                {proformasLoading ? "—" : t("factory-sales.kg", { totalWeight: String(totalWeight.toLocaleString()) })}
               </div>
-              <div className="text-xs text-muted-foreground">Total Weight</div>
+              <div className="text-xs text-muted-foreground">{t("factory-sales.totalWeight")}</div>
             </div>
           </div>
           {!hideProformaPrice && (
@@ -109,7 +115,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
                 <div className="text-xl font-bold tabular-nums">
                   {proformasLoading ? "—" : formatAmount(totalAmount)}
                 </div>
-                <div className="text-xs text-muted-foreground">Total Amount</div>
+                <div className="text-xs text-muted-foreground">{t("factory-sales.totalAmount")}</div>
               </div>
             </div>
           )}
@@ -133,17 +139,9 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               }}
             >
               <Upload className="me-1.5 h-3.5 w-3.5" />
-              Import Excel
+              {t("factory-sales.importExcel")}
             </Button>
-            <Button
-              size="sm"
-              className="h-9 rounded-xl bg-blue-600 px-4 text-white shadow-md shadow-violet-500/15 hover:bg-blue-500 "
-              data-testid="button-create-proforma"
-              onClick={() => setIsCreateOpen(true)}
-            >
-              <Plus className="me-1.5 h-3.5 w-3.5" />
-              New Proforma
-            </Button>
+            <NewProformaButton setIsCreateOpen={setIsCreateOpen} />
           </div>
         )}
       </div>
@@ -168,7 +166,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
                   {...CUSTOMER_TRIGGER}
                   className="h-10 flex-1 rounded-xl border-border/70 bg-background/70"
                 >
-                  <SelectValue placeholder="Select a customer to view proformas..." />
+                  <SelectValue placeholder={t("factory-sales.selectACustomerTo")} />
                 </SelectTrigger>
                 <SelectContent>
                   {customers.map((c) => (
@@ -184,7 +182,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
             <SearchField
               value={proformaSearch}
               onValueChange={setProformaSearch}
-              placeholder="Search proformas…"
+              placeholder={t("factory-sales.searchProformas")}
               wrapperClassName="w-52 sm:w-64"
               className="h-10 rounded-xl border-border/70 bg-background/70 text-sm"
               data-testid="input-proforma-search"
@@ -194,5 +192,20 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
         </div>
       </div>
     </>
+  );
+}
+
+function NewProformaButton({ setIsCreateOpen }: { setIsCreateOpen: Dispatch<SetStateAction<boolean>> }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button
+      size="sm"
+      className="h-9 rounded-xl bg-blue-600 px-4 text-white shadow-md shadow-violet-500/15 hover:bg-blue-500 "
+      data-testid="button-create-proforma"
+      onClick={() => setIsCreateOpen(true)}
+    >
+      <Plus className="me-1.5 h-3.5 w-3.5" />
+      {t("factory-sales.newProforma")}
+    </Button>
   );
 }

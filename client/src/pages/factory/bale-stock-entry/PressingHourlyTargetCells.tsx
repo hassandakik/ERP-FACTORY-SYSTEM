@@ -7,6 +7,8 @@ import { hourLabel, resultStatus, verdictStyle } from "./usePressingHourlyTarget
 import { formatQuantity } from "@/lib/formatNumber";
 import type { usePressingHourlyTargetsState } from "./usePressingHourlyTargetsState";
 import type { Dispatch, SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 type Translate = ReturnType<typeof usePressingHourlyTargetsState>["t"];
 type Worker = PressingHourlySnapshot["workers"][number];
@@ -34,6 +36,7 @@ export function HourTargetCell({
   hourTarget: number | undefined;
   editing: HourTargetEditing;
 }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const { valueForHour, savingHour, setDrafts, dirty, save, uniformBaseline } = editing;
   return (
     <td data-mobile-cell="wide" className="border-b border-border/50 px-3 py-2">
@@ -43,10 +46,10 @@ export function HourTargetCell({
             min="0"
             max="100000"
             step="0.001"
-            aria-label={"Hourly target for " + hourLabel(hour)}
+            aria-label={mt("factory-production.hourlyTargetFor", { hourLabel: String(hourLabel(hour)) })}
             title={t("hourTargetDescription")}
             className="h-11 w-full min-w-0 rounded-lg border-border/80 bg-background pe-9 text-end text-base font-semibold tabular-nums sm:text-sm"
-            placeholder="Mixed"
+            placeholder={mt("factory-production.mixed")}
             value={valueForHour(hour)}
             readOnly={!data.canEdit}
             disabled={savingHour === hour}
@@ -71,7 +74,7 @@ export function HourTargetCell({
             size="icon"
             variant={dirty(hour) ? "default" : "ghost"}
             className={"h-11 w-11 shrink-0 rounded-lg " + (!dirty(hour) ? "opacity-30" : "")}
-            aria-label={"Save target for " + hourLabel(hour)}
+            aria-label={mt("factory-production.saveTargetFor", { hourLabel: String(hourLabel(hour)) })}
             title={t("saveHourTarget")}
             disabled={!dirty(hour) || savingHour !== null}
             onClick={() => void save(hour)}
@@ -131,6 +134,7 @@ function HourShortfallNote({
   kg: number;
   target: number;
 }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   if (!(complete && bales > 0 && verdict !== "met" && verdict !== "off" && verdict !== "zero")) return null;
   return (
     <div
@@ -138,7 +142,8 @@ function HourShortfallNote({
         "mt-1 text-xs " + (verdict === "above" ? "text-success-soft-foreground" : "text-destructive-soft-foreground")
       }
     >
-      {formatQuantity(Math.abs(kg - target))} KG {verdict === "above" ? "over" : "short"}
+      {formatQuantity(Math.abs(kg - target))} KG{" "}
+      {verdict === "above" ? mt("factory-production.over") : mt("factory-production.short")}
     </div>
   );
 }
@@ -158,20 +163,21 @@ export function WorkerHourCell({
   hourTarget: number | undefined;
   timing: { started: boolean; complete: boolean };
 }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const { kg, bales, scheduled, target, verdict, percent } = workerHourResult(data, worker, hour, hourTarget, timing);
   const style = verdictStyle[verdict];
   return (
     <td data-mobile-cell="wide" className="border-b border-border/50 px-3 py-2.5">
       <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2">
         <strong className="break-words text-sm font-semibold tabular-nums">
-          {formatQuantity(kg)} / {scheduled ? formatQuantity(target) + " KG" : "Off"}
+          {formatQuantity(kg)} / {scheduled ? `${formatQuantity(target)} KG` : mt("factory-production.off")}
         </strong>
         <VerdictPill verdict={verdict} t={t} />
       </div>
       <div className="mt-2 flex w-full min-w-0 items-center gap-2">
         <div
           role="progressbar"
-          aria-label={worker.name + " at " + hourLabel(hour)}
+          aria-label={mt("factory-production.at", { name: String(worker.name), hourLabel: String(hourLabel(hour)) })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.min(100, Math.max(0, percent))}

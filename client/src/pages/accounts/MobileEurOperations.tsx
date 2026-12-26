@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useFxAgentEurStatementModel } from "./useFxAgentEurStatementModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { accountsText, accountsCatalog } from "@/i18n/catalog/accounts";
 
 /** The mobile card's reverse action, offered only on live USD→EUR conversions the user may change. */
 function MobileReverseButton(props: {
@@ -50,7 +50,7 @@ export function MobileEurOperations({
                 <Checkbox
                   checked={selectedIds.has(op.id)}
                   onCheckedChange={() => toggle(op.id)}
-                  aria-label={"Select EUR payment " + op.id}
+                  aria-label={accountsText("accounts.selectEurPaymentId", { id: op.id })}
                 />
               )}
               <div className="flex-1">
@@ -75,7 +75,7 @@ export function MobileEurOperations({
             {op.detail && <p className="text-xs text-muted-foreground">{op.detail}</p>}
             <p className="text-xs text-muted-foreground">
               USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
-              {op.voucherId ? " · Voucher #" + op.voucherId : ""}
+              {op.voucherId ? accountsText("accounts.voucherVoucherid", { voucherId: op.voucherId }) : ""}
             </p>
             {op.deleted && <p className="text-xs font-semibold">{t("accounts.deletedExcluded")}</p>}
             {!hideBalances && (

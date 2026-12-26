@@ -1,3 +1,5 @@
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 /**
  * Full-bleed scan feedback overlays for the container loading scanner.
  *
@@ -42,32 +44,33 @@ function BypassBanner({ className, title, subtitle }: { className: string; title
 }
 
 export function ScanOverlays({ model }: { model: ScanOverlayState }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <>
       {model.showScanSuccessPopup && (
         <CenterBanner
           className="bg-green-500 text-white rounded-xl px-16 py-10 shadow-2xl border-4 border-success-soft-border text-center"
-          lines={["SCANNED", "SUCCESSFULLY"]}
+          lines={[t("factory-loading.scanned3"), t("factory-loading.successfully")]}
         />
       )}
       {model.showScanErrorPopup && (
         <CenterBanner
           className="bg-destructive text-white rounded-xl px-16 py-10 shadow-2xl border-4 border-destructive-soft-border text-center"
-          lines={["SCAN ERROR", "TRY AGAIN"]}
+          lines={[t("factory-loading.scanError2"), t("factory-loading.tryAgain2")]}
         />
       )}
       {model.pendingBypassOverloadRef !== null && (
         <BypassBanner
           className="bg-orange-500 text-white rounded-xl px-12 py-6 shadow-2xl border-4 border-warning text-center"
-          title="QUANTITY EXCEEDED"
-          subtitle="Scan again to add to order"
+          title={t("factory-loading.quantityExceeded")}
+          subtitle={t("factory-loading.scanAgainToAdd")}
         />
       )}
       {model.pendingBypassBaleRef !== null && (
         <BypassBanner
           className="bg-amber-400 text-warning-soft-foreground rounded-xl px-12 py-6 shadow-2xl border-4 border-warning text-center"
-          title="ITEM NOT REQUESTED"
-          subtitle="Scan again to bypass"
+          title={t("factory-loading.itemNotRequested")}
+          subtitle={t("factory-loading.scanAgainToBypass")}
         />
       )}
     </>

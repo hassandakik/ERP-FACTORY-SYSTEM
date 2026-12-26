@@ -1,22 +1,18 @@
+import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./SupplierPaymentFxDialogs.tsx
+import { z } from "zod";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { numberText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { ArrowRightLeft, Globe } from "lucide-react";
 import { SupplierWithBalance } from "./factorySupplierTypes";
-import type { FxConversionForm } from "@/pages/factory/factory-suppliers/useFactorySuppliersModelTypes";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
+import type { FxConversionForm, FxSourceType } from "@/pages/factory/factory-suppliers/useFactorySuppliersModelTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 
 type FactorySuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 
@@ -24,7 +20,6 @@ export interface SupplierPaymentFxDialogsProps {
   paymentDialogSupplier: SupplierWithBalance | null;
   setPaymentDialogSupplier: (val: SupplierWithBalance | null) => void;
   paymentForm: FactorySuppliersModel["paymentForm"];
-  setPaymentForm: FactorySuppliersModel["setPaymentForm"];
   allSuppliers: SupplierWithBalance[];
   ledgerAccounts: FactorySuppliersModel["ledgerAccounts"];
   paymentMutation: FactorySuppliersModel["paymentMutation"];
@@ -33,11 +28,51 @@ export interface SupplierPaymentFxDialogsProps {
   fxConversionOpen: boolean;
   setFxConversionOpen: (val: boolean) => void;
   fxConversionForm: FactorySuppliersModel["fxConversionForm"];
-  setFxConversionForm: FactorySuppliersModel["setFxConversionForm"];
   fxSourceType: "supplier" | "commission" | "both";
-  setFxSourceType: (val: "supplier" | "commission" | "both") => void;
   fxConversionMutation: FactorySuppliersModel["fxConversionMutation"];
   wrapAdminAction: (fn: () => void, title: string) => void;
+}
+
+const fxConversionSchema = z.object({
+  sourceType: z.enum(["supplier", "commission", "both"]),
+  amount: numberText({ positive: true }),
+  fxRateToUsd: numberText({ positive: true }),
+  date: z.string(),
+  notes: z.string(),
+});
+
+const SOURCE_LABELS: Record<FxSourceType, string> = labelSet(
+  {
+    supplier: "factory-suppliers.supplierBalance",
+    commission: "factory-suppliers.commission",
+    both: "factory-suppliers.both",
+  },
+  factorySuppliersText
+);
+const SOURCES = ["supplier", "commission", "both"] as const;
+
+/** The balance each source can settle, which is also the amount it proposes. */
+function availableFrom(source: FxSourceType, conversion: FxConversionForm) {
+  const supplier = parseFloat(conversion.supplierBalance || "0");
+  const commission = parseFloat(conversion.commissionBalance || "0");
+  if (source === "supplier") return supplier.toFixed(2);
+  if (source === "commission") return commission.toFixed(2);
+  return (supplier + commission).toFixed(2);
+}
+
+function conversionTitle(conversion: FxConversionForm, isSelf: boolean) {
+  const { selectedCurrency } = conversion;
+  if (selectedCurrency !== "USD")
+    return isSelf
+      ? factorySuppliersText("factory-suppliers.settleUsd", { selectedCurrency: String(selectedCurrency) })
+      : factorySuppliersText("factory-suppliers.settleToBroker", { selectedCurrency: String(selectedCurrency) });
+  if (parseFloat(conversion.commissionBalance || "0") > 0)
+    return isSelf
+      ? factorySuppliersText("factory-suppliers.settleCommission")
+      : factorySuppliersText("factory-suppliers.transferCommissionToBroker");
+  return isSelf
+    ? factorySuppliersText("factory-suppliers.settleFreight")
+    : factorySuppliersText("factory-suppliers.transferFreightToBroker");
 }
 
 export function SupplierFxConversionDialog({
@@ -45,188 +80,138 @@ export function SupplierFxConversionDialog({
   setFxConversionOpen,
   fxConversionForm,
   fxSourceType,
-  setFxSourceType,
-  setFxConversionForm,
   wrapAdminAction,
   fxConversionMutation,
-}: {
-  fxConversionOpen: boolean;
-  setFxConversionOpen: (val: boolean) => void;
-  fxConversionForm: FxConversionForm;
-  fxSourceType: "supplier" | "commission" | "both";
-  setFxSourceType: (val: "supplier" | "commission" | "both") => void;
-  setFxConversionForm: Dispatch<SetStateAction<FxConversionForm>>;
-  wrapAdminAction: (fn: () => void, title: string) => void;
-  fxConversionMutation: SupplierPaymentFxDialogsProps["fxConversionMutation"];
-}) {
+}: Pick<
+  SupplierPaymentFxDialogsProps,
+  | "fxConversionOpen"
+  | "setFxConversionOpen"
+  | "fxConversionForm"
+  | "fxSourceType"
+  | "wrapAdminAction"
+  | "fxConversionMutation"
+>) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
+  const { selectedCurrency } = fxConversionForm;
+  const isUsd = selectedCurrency === "USD";
+  const isSelf = fxConversionForm.toSupplierId === fxConversionForm.fromSupplierId;
+  const startValues = {
+    sourceType: fxSourceType,
+    amount: fxConversionForm.amount,
+    fxRateToUsd: fxConversionForm.fxRateToUsd,
+    date: fxConversionForm.date,
+    notes: fxConversionForm.notes,
+  };
+  const form = useFormDialogForm(fxConversionSchema, startValues);
+  const sourceType = form.watch("sourceType");
   return (
-    <Dialog
+    <FormDialog
       open={fxConversionOpen}
       onOpenChange={(open) => {
         if (!open) setFxConversionOpen(false);
       }}
+      form={form}
+      title={
+        <span className="flex items-center gap-2">
+          <ArrowRightLeft className="h-4 w-4" />
+          {conversionTitle(fxConversionForm, isSelf)}
+        </span>
+      }
+      description={<FxConversionDescription fxConversionForm={fxConversionForm} isSelf={isSelf} />}
+      resetValues={startValues}
+      onSubmit={(values) =>
+        wrapAdminAction(
+          () => fxConversionMutation.mutate({ ...fxConversionForm, ...values }),
+          t("factory-suppliers.recordFxConversion")
+        )
+      }
+      pending={fxConversionMutation.isPending}
+      submitLabel={isUsd ? t("factory-suppliers.recordTransfer") : t("factory-suppliers.recordSettlement")}
+      pendingLabel={t("factory-suppliers.recording")}
+      otherErrors="caller"
+      submitTestId="button-submit-fx-conversion"
     >
-      <DialogContent className="max-w-md">
-        {(() => {
-          const isSelf = fxConversionForm.toSupplierId === fxConversionForm.fromSupplierId;
-          const renderDialogDescription = () => (
-            <FxConversionDescription fxConversionForm={fxConversionForm} isSelf={isSelf} />
-          );
-          return (
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <ArrowRightLeft className="h-4 w-4" />
-                {fxConversionForm.selectedCurrency === "USD"
-                  ? parseFloat(fxConversionForm.commissionBalance || "0") > 0
-                    ? isSelf
-                      ? "Settle Commission"
-                      : "Transfer Commission to Broker"
-                    : isSelf
-                      ? "Settle Freight"
-                      : "Transfer Freight to Broker"
-                  : isSelf
-                    ? `Settle ${fxConversionForm.selectedCurrency} → USD`
-                    : `Settle ${fxConversionForm.selectedCurrency} to Broker`}
-              </DialogTitle>
-              {renderDialogDescription()}
-            </DialogHeader>
-          );
-        })()}
-        <div className="space-y-4">
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1 block">Settlement Source</Label>
-            <div className="flex gap-2">
-              {(["supplier", "commission", "both"] as const).map((t) => {
-                const labels: Record<string, string> = {
-                  supplier: "Supplier Balance",
-                  commission: "Commission",
-                  both: "Both",
-                };
-                const getAvail = (src: string) => {
-                  const s = parseFloat(fxConversionForm.supplierBalance || "0");
-                  const c = parseFloat(fxConversionForm.commissionBalance || "0");
-                  if (src === "supplier") return s.toFixed(2);
-                  if (src === "commission") return c.toFixed(2);
-                  return (s + c).toFixed(2);
-                };
-                return (
-                  <Button
-                    key={t}
-                    type="button"
-                    variant={fxSourceType === t ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => {
-                      setFxSourceType(t);
-                      const newAvail = getAvail(t);
-                      setFxConversionForm((prev) => ({ ...prev, availableBalance: newAvail, amount: newAvail }));
-                    }}
-                    data-testid={`fx-source-${t}`}
-                  >
-                    {labels[t]}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-          <div className="flex items-center gap-2 p-3 rounded-md bg-muted/50">
-            <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
-            <span className="text-sm font-medium">{fxConversionForm.selectedCurrency} balance being settled</span>
-          </div>
-          <div>
-            <Label htmlFor="factory-supplier-fxconversion-1">Amount ({fxConversionForm.selectedCurrency})</Label>
-            <NumericInput
-              id="factory-supplier-fxconversion-1"
-              step="any"
-              min="0"
-              placeholder="0.00"
-              value={fxConversionForm.amount}
-              onChange={(e) => setFxConversionForm((prev) => ({ ...prev, amount: e.target.value }))}
-              data-testid="input-fx-amount"
-            />
-          </div>
-
-          {fxConversionForm.selectedCurrency === "USD" ? (
-            <FxConversionDirection />
-          ) : (
-            <div>
-              <Label htmlFor="factory-supplier-fxconversion-2">
-                Exchange Rate (USD per 1 {fxConversionForm.selectedCurrency})
-              </Label>
-              <NumericInput
-                id="factory-supplier-fxconversion-2"
-                step="any"
-                min="0"
-                placeholder={`e.g. 1.10 (USD per 1 ${fxConversionForm.selectedCurrency})`}
-                value={fxConversionForm.fxRateToUsd}
-                onChange={(e) => setFxConversionForm((prev) => ({ ...prev, fxRateToUsd: e.target.value }))}
-                data-testid="input-fx-rate"
-              />
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="factory-supplier-fxconversion-3">Entry Date</Label>
-              <Input
-                id="factory-supplier-fxconversion-3"
-                type="date"
-                value={fxConversionForm.date}
-                onChange={(e) => setFxConversionForm((prev) => ({ ...prev, date: e.target.value }))}
-                data-testid="input-fx-date"
-              />
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="factory-supplier-fxconversion-4">Notes</Label>
-            <Input
-              id="factory-supplier-fxconversion-4"
-              placeholder="Conversion note"
-              value={fxConversionForm.notes}
-              onChange={(e) => setFxConversionForm((prev) => ({ ...prev, notes: e.target.value }))}
-              data-testid="input-fx-notes"
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setFxConversionOpen(false)}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() =>
-              wrapAdminAction(() => {
-                fxConversionMutation.mutate({
-                  ...fxConversionForm,
-                  sourceType: fxSourceType,
+      <div>
+        <Label className="text-xs text-muted-foreground mb-1 block">{t("factory-suppliers.settlementSource")}</Label>
+        <div className="flex gap-2">
+          {SOURCES.map((value) => (
+            <Button
+              key={value}
+              type="button"
+              variant={sourceType === value ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                form.setValue("sourceType", value, { shouldDirty: true });
+                form.setValue("amount", availableFrom(value, fxConversionForm), {
+                  shouldDirty: true,
+                  shouldValidate: true,
                 });
-              }, "Record FX Conversion")
-            }
-            disabled={
-              !fxConversionForm.amount ||
-              !fxConversionForm.fxRateToUsd ||
-              parseFloat(fxConversionForm.amount) <= 0 ||
-              parseFloat(fxConversionForm.fxRateToUsd) <= 0 ||
-              fxConversionMutation.isPending
-            }
-            data-testid="button-submit-fx-conversion"
-          >
-            {fxConversionMutation.isPending
-              ? "Recording..."
-              : fxConversionForm.selectedCurrency === "USD"
-                ? "Record Transfer"
-                : "Record Settlement"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+              }}
+              data-testid={`fx-source-${value}`}
+            >
+              {SOURCE_LABELS[value]}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center gap-2 p-3 rounded-md bg-muted/50">
+        <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
+        <span className="text-sm font-medium">
+          {tNode("factory-suppliers.balanceBeingSettled", { selectedCurrency })}
+        </span>
+      </div>
+      <FormNumberField
+        control={form.control}
+        name="amount"
+        label={t("factory-suppliers.amount", { selectedCurrency: String(selectedCurrency) })}
+        required
+        testId="input-fx-amount"
+        inputProps={{ step: "any", min: "0", placeholder: "0.00" }}
+      />
+      {isUsd ? (
+        <FxConversionDirection />
+      ) : (
+        <FormNumberField
+          control={form.control}
+          name="fxRateToUsd"
+          label={t("factory-suppliers.exchangeRateUsdPer", { selectedCurrency: String(selectedCurrency) })}
+          required
+          testId="input-fx-rate"
+          inputProps={{
+            step: "any",
+            min: "0",
+            placeholder: t("factory-suppliers.eG110", { selectedCurrency: String(selectedCurrency) }),
+          }}
+        />
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <FormTextField
+          control={form.control}
+          name="date"
+          label={t("factory-suppliers.entryDate")}
+          testId="input-fx-date"
+          inputProps={{ type: "date" }}
+        />
+      </div>
+      <FormTextField
+        control={form.control}
+        name="notes"
+        label={t("factory-suppliers.notes")}
+        testId="input-fx-notes"
+        inputProps={{ placeholder: t("factory-suppliers.conversionNote") }}
+      />
+    </FormDialog>
   );
 }
 
 function FxConversionDirection() {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="flex items-center gap-2 p-3 rounded-md bg-muted/50 text-sm text-muted-foreground">
       <span>
-        Rate: <span className="font-medium text-foreground">1 USD = 1 USD</span> (direct transfer, no FX conversion)
+        {tNode("factory-suppliers.rateDirectTransferNo", {
+          span: <span className="font-medium text-foreground">{t("factory-suppliers.t1Usd1Usd")}</span>,
+        })}
       </span>
     </div>
   );
@@ -239,19 +224,20 @@ function FxConversionDescription({
   fxConversionForm: FxConversionForm;
   isSelf: boolean;
 }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
-    <DialogDescription>
+    <>
       {fxConversionForm.selectedCurrency === "USD"
         ? parseFloat(fxConversionForm.commissionBalance || "0") > 0
           ? isSelf
-            ? "Direct settlement: records this USD commission as settled. Not a voucher payment."
-            : "Direct transfer: moves this USD commission from the linked supplier to the broker at 1:1 rate. Not a voucher payment."
+            ? t("factory-suppliers.directSettlementRecordsThis")
+            : t("factory-suppliers.directTransferMovesThis")
           : isSelf
-            ? "Direct settlement: records this USD freight obligation as settled. Not a voucher payment."
-            : "Direct transfer: moves this USD freight obligation from the linked supplier to the broker at 1:1 rate. Not a voucher payment."
+            ? t("factory-suppliers.directSettlementRecordsThis2")
+            : t("factory-suppliers.directTransferMovesThis2")
         : isSelf
-          ? "Internal settlement: records the USD amount paid to settle this supplier's foreign currency balance. Not a voucher payment."
-          : "Internal settlement: records the USD cost of settling this linked supplier's foreign currency balance into the broker's pool. Not a voucher payment."}
-    </DialogDescription>
+          ? t("factory-suppliers.internalSettlementRecordsThe")
+          : t("factory-suppliers.internalSettlementRecordsThe2")}
+    </>
   );
 }

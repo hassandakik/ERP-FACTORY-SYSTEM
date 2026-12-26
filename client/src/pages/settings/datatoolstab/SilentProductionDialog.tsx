@@ -1,4 +1,5 @@
-import { useState, type RefObject } from "react";
+import type { SilentImportRow } from "./types";
+import { useState, type RefObject, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +18,8 @@ import type {
   SilentProdItemRow,
   SilentProdType,
 } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
 
 export interface SilentProductionDialogProps {
   /** Bump to open the dialog with a fresh form. */
@@ -33,8 +36,46 @@ const emptyItemRow = (): SilentProdItemRow => ({
   currentQty: 0,
 });
 
+/** Manual entry or Excel import. */
+function SilentProductionModeSwitch({
+  silentImportMode,
+  setSilentImportMode,
+  setSilentImportPreview,
+}: {
+  silentImportMode: boolean;
+  setSilentImportMode: Dispatch<SetStateAction<boolean>>;
+  setSilentImportPreview: (rows: SilentImportRow[]) => void;
+}) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
+  return (
+    <div className="flex gap-2 border-b pb-3">
+      <Button
+        variant={!silentImportMode ? "default" : "outline"}
+        size="sm"
+        onClick={() => {
+          setSilentImportMode(false);
+          setSilentImportPreview([]);
+        }}
+        data-testid="button-mode-manual"
+      >
+        {t("settings-data-tools.manualEntry")}
+      </Button>
+      <Button
+        variant={silentImportMode ? "default" : "outline"}
+        size="sm"
+        onClick={() => setSilentImportMode(true)}
+        data-testid="button-mode-import"
+      >
+        <FileSpreadsheet className="h-3.5 w-3.5 me-1" />
+        {t("settings-data-tools.importFromExcel")}
+      </Button>
+    </div>
+  );
+}
+
 /** Developer-only silent production / consumption tool. Owns all of its form state. */
 export function SilentProductionDialog({ openRequest, locations, allStockItems }: SilentProductionDialogProps) {
+  const { t, tNode } = useModuleTranslation(settingsDataToolsCatalog);
   const { open: silentProdOpen, setOpen: setSilentProdOpen, opening } = useOpenOnRequest(openRequest);
   const [silentProdType, setSilentProdType] = useState<SilentProdType>("Production");
   const [silentProdLocId, setSilentProdLocId] = useState("");
@@ -49,7 +90,7 @@ export function SilentProductionDialog({ openRequest, locations, allStockItems }
     queryFn: async () => {
       if (!silentProdLocId) return [];
       const res = await fetch(`/api/inventory-by-location/${silentProdLocId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) throw new Error(settingsDataToolsText("settings-data-tools.failed"));
       return res.json();
     },
     enabled: !!silentProdLocId && silentProdOpen,
@@ -100,52 +141,33 @@ export function SilentProductionDialog({ openRequest, locations, allStockItems }
     >
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Silent Production / Consumption</DialogTitle>
-          <DialogDescription>
-            Adjusts inventory directly without creating any accounting or daybook entries. Developer use only.
-          </DialogDescription>
+          <DialogTitle>{t("settings-data-tools.silentProductionConsumption")}</DialogTitle>
+          <DialogDescription>{t("settings-data-tools.adjustsInventoryDirectlyWithou")}</DialogDescription>
         </DialogHeader>
 
         {silentProdDone > 0 ? (
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-success-soft-foreground">
               <Check className="h-5 w-5" />
-              <p className="font-semibold">Applied {silentProdDone} item(s) silently</p>
+              <p className="font-semibold">{tNode("settings-data-tools.appliedItemSSilently", { silentProdDone })}</p>
             </div>
             <Button variant="outline" onClick={() => setSilentProdOpen(false)} data-testid="button-silent-prod-close">
-              Close
+              {t("settings-data-tools.close")}
             </Button>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex gap-2 border-b pb-3">
-              <Button
-                variant={!silentImportMode ? "default" : "outline"}
-                size="sm"
-                onClick={() => {
-                  setSilentImportMode(false);
-                  setSilentImportPreview([]);
-                }}
-                data-testid="button-mode-manual"
-              >
-                Manual Entry
-              </Button>
-              <Button
-                variant={silentImportMode ? "default" : "outline"}
-                size="sm"
-                onClick={() => setSilentImportMode(true)}
-                data-testid="button-mode-import"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5 me-1" />
-                Import from Excel
-              </Button>
-            </div>
+            <SilentProductionModeSwitch
+              silentImportMode={silentImportMode}
+              setSilentImportMode={setSilentImportMode}
+              setSilentImportPreview={setSilentImportPreview}
+            />
 
             <div className="space-y-1">
-              <Label htmlFor="silent-prod-location">Location</Label>
+              <Label htmlFor="silent-prod-location">{t("settings-data-tools.location")}</Label>
               <Select value={silentProdLocId} onValueChange={setSilentProdLocId}>
                 <SelectTrigger id="silent-prod-location" data-testid="select-silent-prod-location">
-                  <SelectValue placeholder="Select location..." />
+                  <SelectValue placeholder={t("settings-data-tools.selectLocation")} />
                 </SelectTrigger>
                 <SelectContent>
                   {locations.map((location) => (
@@ -177,9 +199,12 @@ export function SilentProductionDialog({ openRequest, locations, allStockItems }
             ) : (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Upload an Excel file with <strong>Code</strong>, <strong>Name</strong>, <strong>Qty Change</strong>,{" "}
-                  <strong>Rate</strong> columns. Positive qty = Production (+), Negative qty = Consumption (−). Both can
-                  be in the same file.
+                  {tNode("settings-data-tools.uploadAnExcelFile2", {
+                    strong: <strong>{t("settings-data-tools.code")}</strong>,
+                    strong2: <strong>{t("settings-data-tools.name")}</strong>,
+                    strong3: <strong>{t("settings-data-tools.qtyChange")}</strong>,
+                    strong4: <strong>{t("settings-data-tools.rate")}</strong>,
+                  })}
                 </p>
 
                 {silentImportPreview.length === 0 ? (
@@ -226,12 +251,13 @@ function SilentImportUpload({
   onDownloadTemplate: () => void;
   onFile: (file: File) => void;
 }) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
   const { toast } = useToast();
   return (
     <div className="space-y-3">
       <Button variant="outline" size="sm" onClick={onDownloadTemplate} data-testid="button-download-silent-template">
         <FileDown className="h-4 w-4 me-1" />
-        Download Template
+        {t("settings-data-tools.downloadTemplate")}
       </Button>
       <label
         className="flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-md p-8 cursor-pointer hover-elevate text-muted-foreground"
@@ -240,7 +266,7 @@ function SilentImportUpload({
         onDrop={(event) => {
           event.preventDefault();
           if (!locationId) {
-            toast({ title: "Select a location first", variant: "destructive" });
+            toast({ title: t("settings-data-tools.selectALocationFirst"), variant: "destructive" });
             return;
           }
           const file = event.dataTransfer.files[0];
@@ -255,7 +281,7 @@ function SilentImportUpload({
           data-testid="input-silent-import-file"
           onChange={(event) => {
             if (!locationId) {
-              toast({ title: "Select a location first", variant: "destructive" });
+              toast({ title: t("settings-data-tools.selectALocationFirst"), variant: "destructive" });
               return;
             }
             const file = event.target.files?.[0];
@@ -264,8 +290,10 @@ function SilentImportUpload({
           }}
         />
         <Upload className="h-8 w-8 opacity-40" />
-        <span className="text-sm font-medium">{isLoading ? "Parsing…" : "Click or drag & drop Excel file"}</span>
-        <span className="text-xs">.xlsx / .xls — select a location first</span>
+        <span className="text-sm font-medium">
+          {isLoading ? t("settings-data-tools.parsing") : t("settings-data-tools.clickOrDragDrop")}
+        </span>
+        <span className="text-xs">{t("settings-data-tools.xlsxXlsSelectA")}</span>
       </label>
     </div>
   );

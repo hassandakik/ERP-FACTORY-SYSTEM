@@ -12,15 +12,16 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { fetchContinuousJson } from "@/lib/continuousListClient";
 import type { ServerHeaderState } from "@/pages/stock-ledger/ServerHeaderFilterMenu";
 import type { StockEntryHistoryPage } from "./types";
+import { stockItemsText } from "@/i18n/catalog/stock-items";
 
 async function readPage(endpoint: string, params: URLSearchParams, page: number, signal?: AbortSignal) {
   const pageParams = new URLSearchParams(params);
   pageParams.set("page", String(page));
   const data = await fetchContinuousJson<StockEntryHistoryPage>(`${endpoint}?${pageParams}`, {
     signal,
-    fallbackError: "Stock entry history failed",
+    fallbackError: stockItemsText("stock-items.stockEntryHistoryFailed"),
   });
-  if (!Array.isArray(data.items)) throw new Error("Invalid response: items is not an array");
+  if (!Array.isArray(data.items)) throw new Error(stockItemsText("stock-items.invalidResponseItemsIs"));
   return data;
 }
 

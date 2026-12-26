@@ -1,5 +1,7 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { Product, Sale } from "./useFactoryStockQueryWorkspaceState";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value : null);
 const num = (value: number) => (Number.isFinite(value) ? String(value) : null);
@@ -18,7 +20,16 @@ const day = (value: string | null | undefined) =>
  */
 export const workspaceProductColumns = defineLoadedTableColumns(
   ["code", "category", "bales", "kg", "sold"] as const,
-  { code: "Code", category: "Category", bales: "Bales", kg: "In hand (kg)", sold: "Sold" },
+  labelSet(
+    {
+      code: "factory-stock.code",
+      category: "factory-stock.category",
+      bales: "factory-stock.bales2",
+      kg: "factory-stock.inHandKg",
+      sold: "factory-stock.sold",
+    },
+    factoryStockText
+  ),
   { code: "text", category: "text", bales: "number", kg: "number", sold: "number" },
   {
     code: (row: Product) => text(row.code),
@@ -32,7 +43,15 @@ export const workspaceProductColumns = defineLoadedTableColumns(
 export type NamedSale = Sale & { productName: string };
 export const workspaceSaleColumns = defineLoadedTableColumns(
   ["date", "customer", "product", "qty"] as const,
-  { date: "Date", customer: "Customer", product: "Product", qty: "Qty" },
+  labelSet(
+    {
+      date: "factory-stock.date",
+      customer: "factory-stock.customer",
+      product: "factory-stock.product",
+      qty: "factory-stock.qty",
+    },
+    factoryStockText
+  ),
   { date: "date", customer: "text", product: "text", qty: "number" },
   {
     date: (row: NamedSale) => day(row.date),
@@ -44,7 +63,15 @@ export const workspaceSaleColumns = defineLoadedTableColumns(
 
 export const workspaceItemSaleColumns = defineLoadedTableColumns(
   ["date", "customer", "invoice", "qty"] as const,
-  { date: "Date", customer: "Customer", invoice: "Invoice", qty: "Qty" },
+  labelSet(
+    {
+      date: "factory-stock.date",
+      customer: "factory-stock.customer",
+      invoice: "factory-stock.invoice",
+      qty: "factory-stock.qty",
+    },
+    factoryStockText
+  ),
   { date: "date", customer: "text", invoice: "text", qty: "number" },
   {
     date: (row: Sale) => day(row.date),

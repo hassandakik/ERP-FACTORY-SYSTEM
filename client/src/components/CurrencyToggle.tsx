@@ -18,8 +18,8 @@ export function CurrencyToggle() {
 
   const rateDescription =
     hasExchangeRate && exchangeRate
-      ? `Rate: 1 ${baseCurrency} = ${exchangeRate.toLocaleString()} ${displayCurrency}`
-      : `No ${baseCurrency}/${displayCurrency} exchange rate set in Company Settings`;
+      ? t("currency.rate1", { baseCurrency, exchangeRate: exchangeRate.toLocaleString(), displayCurrency })
+      : t("currency.noExchangeRateSet", { baseCurrency, displayCurrency });
 
   return (
     <>
@@ -31,9 +31,9 @@ export function CurrencyToggle() {
         data-testid="button-currency-toggle"
         title={rateDescription}
         aria-label={t("currency.currencySwitch", {
-          selectedCurrency: String(selectedCurrency),
-          baseCurrency: String(baseCurrency),
-          displayCurrency: String(displayCurrency),
+          selectedCurrency,
+          baseCurrency,
+          displayCurrency,
         })}
       >
         <DollarSign className="h-3 w-3 me-1" />
@@ -47,12 +47,12 @@ export function CurrencyToggle() {
           className="font-mono text-xs"
           data-testid="button-change-daily-rate"
           title={t("currency.changeTodaysRate", {
-            baseCurrency: String(baseCurrency),
-            displayCurrency: String(displayCurrency),
+            baseCurrency,
+            displayCurrency,
           })}
           aria-label={t("currency.changeTodaysExchange", {
-            baseCurrency: String(baseCurrency),
-            displayCurrency: String(displayCurrency),
+            baseCurrency,
+            displayCurrency,
           })}
         >
           <Pencil className="h-3 w-3 me-1" />

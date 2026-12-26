@@ -7,7 +7,7 @@ import type { POSPriceListProps, PriceListRow } from "./types";
 import type { usePosPriceListQueries } from "./usePosPriceListQueries";
 import type { usePosPriceListFilters } from "./usePosPriceListFilters";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 export function usePosPriceListDerived(
   {
@@ -197,14 +197,14 @@ export function usePosPriceListDerived(
       locationId: number;
       sellingPrice: string;
     }) => {
-      if (!canEditPrices) throw new Error(recordChanges.reason ?? "Price editing is disabled.");
+      if (!canEditPrices) throw new Error(recordChanges.reason ?? posText("pos.priceEditingIsDisabled"));
       const res = await apiRequest("POST", `/api/stock-items/${stockItemId}/location-prices`, {
         locationId,
         sellingPrice,
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({ message: "Failed to update price" }));
-        throw new Error(body.message || "Failed to update price");
+        const body = await res.json().catch(() => ({ message: posText("pos.failedToUpdatePrice") }));
+        throw new Error(body.message || posText("pos.failedToUpdatePrice"));
       }
       return res.json();
     },

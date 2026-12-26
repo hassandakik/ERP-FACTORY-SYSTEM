@@ -1,5 +1,6 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
+import { stockItemsText } from "@/i18n/catalog/stock-items";
 
 export interface SavedStockItem {
   id: number;
@@ -111,5 +112,5 @@ function isCurrentStockItemsRead(read: SavedStockQueryRead, now: number) {
 }
 
 function stockItemsScopeLabel(search: string, active: string) {
-  return `${search ? `Search “${search}”` : "All items"} · ${active === "all" ? "all statuses" : active === "true" ? "active" : "inactive"}`;
+  return `${search ? `Search “${search}”` : stockItemsText("stock-items.allItems")} · ${active === "all" ? "all statuses" : active === "true" ? "active" : "inactive"}`;
 }

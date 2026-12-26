@@ -1,4 +1,5 @@
 import type { HeaderKind } from "@shared/columnHeaderConditions";
+import { retailText } from "@/i18n/catalog/retail";
 
 export interface RetailVarianceDisplayRow {
   id: number;
@@ -23,12 +24,24 @@ export const varianceNumericFields = [
 export const varianceFields = ["product", ...varianceNumericFields] as const;
 export type RetailVarianceField = (typeof varianceFields)[number];
 export const varianceLabels = {
-  product: "Product",
-  expectedQuantity: "Snapshot",
-  countedQuantity: "Counted",
-  varianceQuantity: "Count variance",
-  movementDuringCount: "Sales during count",
-  movementDelta: "Movement",
+  get product() {
+    return retailText("retail.product");
+  },
+  get expectedQuantity() {
+    return retailText("retail.snapshot");
+  },
+  get countedQuantity() {
+    return retailText("retail.counted");
+  },
+  get varianceQuantity() {
+    return retailText("retail.countVariance");
+  },
+  get movementDuringCount() {
+    return retailText("retail.salesDuringCount");
+  },
+  get movementDelta() {
+    return retailText("retail.movement");
+  },
 } as const;
 export const varianceKinds = {
   product: "text",

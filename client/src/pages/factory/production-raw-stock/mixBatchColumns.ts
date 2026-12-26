@@ -1,5 +1,7 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { MixBatchRow } from "./MixBatchListTypes";
+import { factoryRawText } from "@/i18n/catalog/factory-raw";
 
 /*
  * /api/factory/mix-batches returns every mix batch of the Factory company (no
@@ -10,7 +12,15 @@ import type { MixBatchRow } from "./MixBatchListTypes";
  */
 export const mixBatchColumns = defineLoadedTableColumns(
   ["code", "name", "date", "total"] as const,
-  { code: "Batch Code", name: "Name", date: "Date", total: "Total (kg)" },
+  labelSet(
+    {
+      code: "factory-raw.batchCode2",
+      name: "factory-raw.name",
+      date: "factory-raw.date",
+      total: "factory-raw.totalKg",
+    },
+    factoryRawText
+  ),
   { code: "text", name: "text", date: "date", total: "number" },
   {
     code: (row: MixBatchRow) => row.batchCode?.trim() || null,

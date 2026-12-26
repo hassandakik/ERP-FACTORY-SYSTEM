@@ -15,6 +15,9 @@ import type {
   LocationStockFilters,
 } from "./location-inventory/locationInventoryFeatureTypes";
 import type { LocationStock } from "./location-inventory/useLocationStock";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
+import { type InventoryLocation, type StockGroupSummary } from "@/pages/location-inventory/locationInventoryTypes";
 
 export interface LocationInventoryBrowserProps {
   posUser: AuthMe | undefined;
@@ -40,19 +43,19 @@ export function LocationInventoryBrowser({
   actions,
   openCreateLocation,
 }: LocationInventoryBrowserProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const { location, group, viewAllItems } = selection;
   const activeGroup = group ? stock.stockGroups.find((g) => g.groupId === group.groupId) : undefined;
   const pane = { posUser, stock, filters };
   return (
     <div className="space-y-4 py-3 sm:px-6 sm:py-4">
       {/* ── Breadcrumb ──────────────────────────────────────────────── */}
-      <LocationInventoryBreadcrumb
-        compactPhoneRoot={!posUser}
-        selectedLocationLocal={location}
-        selectedGroup={group}
+      <InventoryBreadcrumbs
+        posUser={posUser}
+        location={location}
+        group={group}
         viewAllItems={viewAllItems}
-        goBackToLocations={() => selection.selectLocation(null)}
-        onBackToLocation={selection.backToLocation}
+        selection={selection}
       />
 
       {/* ── NO LOCATION SELECTED: grid header + cards ───────────────── */}
@@ -84,11 +87,11 @@ export function LocationInventoryBrowser({
         !viewAllItems &&
         (stock.activeInventoryLoading ? (
           <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-            Loading inventory...
+            {t("location-inventory.loadingInventory")}
           </p>
         ) : !activeGroup ? (
           <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-            No items in this stock group for this view.
+            {t("location-inventory.noItemsInThis")}
           </p>
         ) : (
           <LocationGroupItemsPane
@@ -113,5 +116,30 @@ export function LocationInventoryBrowser({
         />
       )}
     </div>
+  );
+}
+
+function InventoryBreadcrumbs({
+  posUser,
+  location,
+  group,
+  viewAllItems,
+  selection,
+}: {
+  posUser: AuthMe | undefined;
+  location: InventoryLocation | null;
+  group: StockGroupSummary | null;
+  viewAllItems: boolean;
+  selection: LocationSelection;
+}) {
+  return (
+    <LocationInventoryBreadcrumb
+      compactPhoneRoot={!posUser}
+      selectedLocationLocal={location}
+      selectedGroup={group}
+      viewAllItems={viewAllItems}
+      goBackToLocations={() => selection.selectLocation(null)}
+      onBackToLocation={selection.backToLocation}
+    />
   );
 }

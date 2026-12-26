@@ -1,4 +1,7 @@
+import { companyQueryKey } from "@/lib/companyQueryScope";
+import { queryClient } from "@/lib/queryClient";
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { intercompanyText } from "@/i18n/catalog/intercompany";
 // Extracted from ./useLinkedTradesEditorContentState.ts
 
 export const BASE = "/api/intercompany-container-trading";
@@ -14,7 +17,7 @@ export interface TradeRow {
   destinationPoId: number | null;
 }
 
-interface TradeLine {
+export interface TradeLine {
   lineLinkId: number;
   sourcePoNumber: string;
   quantity: string;
@@ -71,9 +74,15 @@ export function key() {
 
 export async function json<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, { credentials: "include", ...options });
-  const payload = await response.json().catch(() => ({ message: "Request failed" }));
-  if (!response.ok) throw new Error(payload.message ?? "Request failed");
+  const payload = await response.json().catch(() => ({ message: intercompanyText("intercompany.requestFailed") }));
+  if (!response.ok) throw new Error(payload.message ?? intercompanyText("intercompany.requestFailed"));
   return payload as T;
 }
 
 export const toCents = (value: string) => Math.round(Number(value || 0) * 100);
+
+/** Every open list of linked purchases, here and in the lifecycle page, reads its rows again. */
+export function invalidateLinkedTradeLists(companyId: number) {
+  void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
+  void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
+}

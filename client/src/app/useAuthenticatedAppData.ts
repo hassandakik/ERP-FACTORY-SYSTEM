@@ -8,6 +8,7 @@ import { accessQueryPolicy, liveCountQueryPolicy, stableSettingsQueryPolicy } fr
 import { useToast } from "@/hooks/use-toast";
 import { isFactoryAccessDenied, shouldRetryFactoryAccess } from "./factoryAccessBootstrap";
 import { API } from "@/lib/api/endpoints";
+import { shellText } from "@/i18n/catalog/shell";
 
 export interface FactoryAccess {
   fullAccess: boolean;
@@ -59,7 +60,7 @@ export function useAuthenticatedAppData({
       return;
     }
     if (count > prevUnreadRef.current) {
-      toast({ title: "New message", description: `You have ${count} unread message${count > 1 ? "s" : ""}.` });
+      toast({ title: shellText("shell.newMessage"), description: shellText("shell.unreadMessages", { count }) });
     }
     prevUnreadRef.current = count;
   }, [chatUnread?.count, isPOS, toast]);
@@ -98,14 +99,12 @@ export function useAuthenticatedAppData({
     enabled: factoryBootstrapEnabled && !privilegedAccountingRole,
   });
 
-  const accountingPermission =
-    privilegedAccountingRole
-      ? true
-      : hasRolePermission(userRole, "company.normal_user")
-        ? myPermissions.find((row) => row.featureKey === "mod_accounting")?.enabled === true
-        : myPermissions.find((row) => row.featureKey === "mod_accounting")?.enabled !== false;
-  const accountingPermissionReady =
-    !factoryBootstrapEnabled || privilegedAccountingRole || myPermissionsFetched;
+  const accountingPermission = privilegedAccountingRole
+    ? true
+    : hasRolePermission(userRole, "company.normal_user")
+      ? myPermissions.find((row) => row.featureKey === "mod_accounting")?.enabled === true
+      : myPermissions.find((row) => row.featureKey === "mod_accounting")?.enabled !== false;
+  const accountingPermissionReady = !factoryBootstrapEnabled || privilegedAccountingRole || myPermissionsFetched;
 
   useEffect(() => {
     if (!factoryBootstrapEnabled) {

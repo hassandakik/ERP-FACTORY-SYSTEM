@@ -5,6 +5,8 @@ import { RolePermissionMatrix } from "./RolePermissionMatrix";
 import { PermissionChangeAudit } from "./PermissionChangeAudit";
 import { UsersSection } from "./UsersSection";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 interface UsersPermissionsHubProps {
   userRole?: string;
@@ -12,14 +14,15 @@ interface UsersPermissionsHubProps {
 }
 
 export function UsersPermissionsHub({ appMode, userRole }: UsersPermissionsHubProps) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   return (
     <div className="space-y-4">
       <div>
         <SectionHeading>
           <Users className="h-6 w-6" />
-          Users &amp; Permissions
+          {t("settings-users.usersPermissions")}
         </SectionHeading>
-        <p className="text-muted-foreground text-sm mt-1">Manage users and role assignments.</p>
+        <p className="text-muted-foreground text-sm mt-1">{t("settings-users.manageUsersAndRole")}</p>
       </div>
 
       {hasRolePermission(userRole, "system.admin") && <CustomUserTypes />}

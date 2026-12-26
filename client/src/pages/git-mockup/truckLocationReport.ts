@@ -6,8 +6,9 @@ import type { useToast } from "@/hooks/use-toast";
 import { groupBySupplier } from "./helpers";
 import type { EnrichedContainerApi } from "./types";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { gitMockupText } from "@/i18n/catalog/git-mockup";
 
-export const shopOf = (r: EnrichedContainerApi) => r.shopName ?? r.companyName ?? "Unknown";
+export const shopOf = (r: EnrichedContainerApi) => r.shopName ?? r.companyName ?? gitMockupText("git-mockup.unknown");
 
 const naturalOrder = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 
@@ -116,8 +117,8 @@ function encodeReportImage(sourceCanvas: HTMLCanvasElement, fileName: string): s
 function whatsAppSendErrorMessage(apiErr: unknown): string {
   return getErrorDetails(apiErr).status === 413 ||
     String(getErrorDetails(apiErr).optionalMessage).toLowerCase().includes("too large")
-    ? "Tracking report is still too large to send to WhatsApp."
-    : (getErrorDetails(apiErr).optionalMessage ?? "Failed to send");
+    ? gitMockupText("git-mockup.reportTooLarge")
+    : (getErrorDetails(apiErr).optionalMessage ?? gitMockupText("git-mockup.failedToSend"));
 }
 
 async function captureReport(el: HTMLDivElement) {
@@ -151,8 +152,8 @@ export async function sendTruckReportToWhatsApp(
 
     if (!imageBase64) {
       toast({
-        title: "Failed to send",
-        description: "The tracking report is too large to fit in one WhatsApp image even after compression.",
+        title: gitMockupText("git-mockup.failedToSend"),
+        description: gitMockupText("git-mockup.theTrackingReportIs"),
         variant: "destructive",
       });
       return;
@@ -164,13 +165,24 @@ export async function sendTruckReportToWhatsApp(
         fileName,
       });
     } catch (apiErr) {
-      toast({ title: "Failed to send", description: whatsAppSendErrorMessage(apiErr), variant: "destructive" });
+      toast({
+        title: gitMockupText("git-mockup.failedToSend"),
+        description: whatsAppSendErrorMessage(apiErr),
+        variant: "destructive",
+      });
       return;
     }
 
-    toast({ title: "Sent", description: "Truck / Location report sent to WhatsApp group." });
+    toast({
+      title: gitMockupText("git-mockup.sent"),
+      description: gitMockupText("git-mockup.truckLocationReportSent"),
+    });
   } catch (err) {
-    toast({ title: "Failed to send", description: getErrorDetails(err).message, variant: "destructive" });
+    toast({
+      title: gitMockupText("git-mockup.failedToSend"),
+      description: getErrorDetails(err).message,
+      variant: "destructive",
+    });
   } finally {
     setWaSending(false);
   }

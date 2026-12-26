@@ -1,9 +1,12 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { getErrorDetails } from "@shared/errorUtils";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryProformasDataModel } from "./useFactoryProformasDataModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryProformasPricingImport({
   customerId,
@@ -31,6 +34,7 @@ export function useFactoryProformasPricingImport({
   | "setIsExcelImportOpen"
   | "toast"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const bulkImportMutation = useRecordChangeMutation({
     mutationFn: async (data: {
       customerId: number;
@@ -43,7 +47,10 @@ export function useFactoryProformasPricingImport({
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Proforma created", description: "Excel data imported successfully" });
+      toast({
+        title: t("factory-sales.proformaCreated"),
+        description: t("factory-sales.excelDataImportedSuccessfully"),
+      });
       void invalidateCustomerProformas();
       setIsExcelImportOpen(false);
       setExcelImportName("");
@@ -51,7 +58,7 @@ export function useFactoryProformasPricingImport({
       setExcelImportLines([]);
       setExcelImportErrors([]);
     },
-    onError: saveErrorToast(toast, { title: "Import failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.importFailed") }),
   });
 
   const downloadProformaTemplate = async () => {
@@ -67,95 +74,17 @@ export function useFactoryProformasPricingImport({
     await writeExcel(wb, "proforma_template.xlsx");
   };
 
-  const handleExcelFile = async (file: File) => {
-    const { utils: excelUtils, read: readExcel } = await import("@/lib/excelHelper");
-    setExcelImportLoading(true);
-    setExcelImportErrors([]);
-    setExcelImportLines([]);
-    try {
-      const workbook = await readExcel(file);
-      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      if (!firstSheet) {
-        setExcelImportErrors(["No sheets found in this file"]);
-        return;
-      }
-      const rows = excelUtils.sheet_to_json(firstSheet);
-      if (rows.length === 0) {
-        setExcelImportErrors(["The sheet appears to be empty"]);
-        return;
-      }
-
-      // Smart column detection — case-insensitive, multiple aliases
-      const normalize = (s: string) =>
-        String(s ?? "")
-          .toLowerCase()
-          .replace(/[\s_-]/g, "");
-      const findCol = (row: Record<string, unknown>, aliases: string[]): string => {
-        const keys = Object.keys(row);
-        for (const alias of aliases) {
-          const found = keys.find((k) => normalize(k) === alias);
-          if (found) return String(row[found] ?? "").trim();
-        }
-        return "";
-      };
-
-      const parsed: { articleCode: string; productName: string; quantity: string; pricePerBale: string }[] = [];
-      const errors: string[] = [];
-
-      rows.forEach((row, i) => {
-        const articleCode = findCol(row, ["articlecode", "code", "article", "artcode", "sku", "ref"]);
-        const productName = findCol(row, ["productname", "name", "product", "description", "item", "itemname"]);
-        const quantity = findCol(row, ["quantity", "qty", "bales", "count"]);
-        const pricePerBale = findCol(row, ["priceperbale", "price", "rate", "unitprice", "saleprice", "sellingprice"]);
-
-        if (!articleCode && !productName) {
-          errors.push(`Row ${i + 2}: Missing article code and product name — skipped`);
-          return;
-        }
-        if (!articleCode) {
-          errors.push(`Row ${i + 2}: Missing article code — skipped`);
-          return;
-        }
-        if (!productName) {
-          errors.push(`Row ${i + 2}: Missing product name — skipped`);
-          return;
-        }
-        const qty = parseInt(quantity);
-        if (isNaN(qty) || qty <= 0) {
-          errors.push(`Row ${i + 2}: Invalid quantity "${quantity}" — skipped`);
-          return;
-        }
-
-        parsed.push({ articleCode, productName, quantity: String(qty), pricePerBale: pricePerBale || "0" });
-      });
-
-      if (errors.length > 0) setExcelImportErrors(errors);
-      if (parsed.length === 0) {
-        setExcelImportErrors((prev) => [
-          ...prev,
-          "No valid rows found. Check that columns are named: Article Code, Product Name, Quantity, Price Per Bale",
-        ]);
-        return;
-      }
-      setExcelImportLines(parsed);
-      // Suggest a proforma name from the filename
-      if (!excelImportName) {
-        const base = file.name
-          .replace(/\.(xlsx?|csv)$/i, "")
-          .replace(/[_-]+/g, " ")
-          .trim();
-        setExcelImportName(base || "Imported Proforma");
-      }
-    } catch (err) {
-      setExcelImportErrors([`Failed to read file: ${getErrorDetails(err).optionalMessage || "Unknown error"}`]);
-    } finally {
-      setExcelImportLoading(false);
-    }
-  };
+  const handleExcelFile = createHandleExcelFile({
+    setExcelImportLoading,
+    setExcelImportErrors,
+    setExcelImportLines,
+    excelImportName,
+    setExcelImportName,
+  });
 
   const saveAgreedPricesMutation = useRecordChangeMutation({
     mutationFn: async (proformaId: number) => {
-      if (!customerId) throw new Error("No customer selected");
+      if (!customerId) throw new Error(t("factory-sales.noCustomerSelected"));
       const res = await modeApiRequest(
         "POST",
         `/api/factory/customer-price-lists/${customerId}/from-proforma/${proformaId}`,
@@ -167,11 +96,15 @@ export function useFactoryProformasPricingImport({
       void invalidateCustomerProformas();
       void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-price-lists") });
       toast({
-        title: "Agreed prices saved",
-        description: `${result.saved} price${result.saved !== 1 ? "s" : ""} saved for destination ${result.destination}. Existing proformas were not changed.`,
+        title: t("factory-sales.agreedPricesSaved"),
+        description: t("factory-sales.pricesSavedForDestination", {
+          count: Number(result.saved),
+          saved: String(result.saved),
+          destination: String(result.destination),
+        }),
       });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
   });
 
   const applyAgreedPricesMutation = useRecordChangeMutation({
@@ -191,14 +124,21 @@ export function useFactoryProformasPricingImport({
       toast({
         title:
           result.updated > 0
-            ? "Saved Agreed Prices Applied"
+            ? t("factory-sales.savedAgreedPricesApplied")
             : matched > 0
-              ? "Saved Agreed Prices Already Current"
-              : "No Matching Saved Agreed Prices",
-        description: `${matched} matched for ${result.destination}. ${result.updated} updated, ${result.unchanged} already current, ${result.skipped} without saved prices, ${result.fixed} locked.`,
+              ? t("factory-sales.savedAgreedPricesAlready")
+              : t("factory-sales.noMatchingSavedAgreed"),
+        description: t("factory-sales.matchedForUpdatedAlready", {
+          matched: String(matched),
+          destination: String(result.destination),
+          updated: String(result.updated),
+          unchanged: String(result.unchanged),
+          skipped: String(result.skipped),
+          fixed: String(result.fixed),
+        }),
       });
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
   });
 
   const applyCatalogPricesMutation = useRecordChangeMutation({
@@ -214,11 +154,14 @@ export function useFactoryProformasPricingImport({
       void invalidateCustomerProformas();
       const msg =
         result.skipped > 0
-          ? `${result.updated} line(s) updated, ${result.skipped} skipped (no selling price)`
-          : `${result.updated} line(s) updated with selling prices`;
-      toast({ title: "Selling Prices Applied", description: msg });
+          ? factorySalesText("factory-sales.lineSUpdatedSkippedNo", {
+              updated: result.updated,
+              skipped: result.skipped,
+            })
+          : factorySalesText("factory-sales.lineSUpdatedWithSelling", { updated: result.updated });
+      toast({ title: t("factory-sales.sellingPricesApplied"), description: msg });
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
   });
 
   const applyProductionPricesMutation = useRecordChangeMutation({
@@ -234,11 +177,14 @@ export function useFactoryProformasPricingImport({
       void invalidateCustomerProformas();
       const msg =
         result.skipped > 0
-          ? `${result.updated} line(s) updated, ${result.skipped} skipped (no production price)`
-          : `${result.updated} line(s) updated with production prices`;
-      toast({ title: "Production Prices Applied", description: msg });
+          ? factorySalesText("factory-sales.lineSUpdatedSkippedNo2", {
+              updated: result.updated,
+              skipped: result.skipped,
+            })
+          : factorySalesText("factory-sales.lineSUpdatedWithProduction", { updated: result.updated });
+      toast({ title: t("factory-sales.productionPricesApplied"), description: msg });
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
   });
   return {
     applyAgreedPricesMutation,
@@ -248,5 +194,117 @@ export function useFactoryProformasPricingImport({
     downloadProformaTemplate,
     handleExcelFile,
     saveAgreedPricesMutation,
+  };
+}
+
+function createHandleExcelFile({
+  setExcelImportLoading,
+  setExcelImportErrors,
+  setExcelImportLines,
+  excelImportName,
+  setExcelImportName,
+}: {
+  setExcelImportLoading: Dispatch<SetStateAction<boolean>>;
+  setExcelImportErrors: Dispatch<SetStateAction<string[]>>;
+  setExcelImportLines: Dispatch<
+    SetStateAction<{ articleCode: string; productName: string; quantity: string; pricePerBale: string }[]>
+  >;
+  excelImportName: string;
+  setExcelImportName: Dispatch<SetStateAction<string>>;
+}) {
+  return async (file: File) => {
+    const { utils: excelUtils, read: readExcel } = await import("@/lib/excelHelper");
+    setExcelImportLoading(true);
+    setExcelImportErrors([]);
+    setExcelImportLines([]);
+    try {
+      const workbook = await readExcel(file);
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      if (!firstSheet) {
+        setExcelImportErrors([factorySalesText("factory-sales.noSheetsFoundInThis")]);
+        return;
+      }
+      const rows = excelUtils.sheet_to_json(firstSheet);
+      if (rows.length === 0) {
+        setExcelImportErrors([factorySalesText("factory-sales.theSheetAppearsToBe")]);
+        return;
+      }
+
+      const { parsed, errors } = readPriceRows(rows);
+
+      if (errors.length > 0) setExcelImportErrors(errors);
+      if (parsed.length === 0) {
+        setExcelImportErrors((prev) => [...prev, factorySalesText("factory-sales.noValidRowsFoundCheck")]);
+        return;
+      }
+      setExcelImportLines(parsed);
+      // Suggest a proforma name from the filename
+      if (!excelImportName) {
+        const base = file.name
+          .replace(/\.(xlsx?|csv)$/i, "")
+          .replace(/[_-]+/g, " ")
+          .trim();
+        setExcelImportName(base || "Imported Proforma");
+      }
+    } catch (err) {
+      setExcelImportErrors([
+        factorySalesText("factory-sales.failedToReadFile2", {
+          message: getErrorDetails(err).optionalMessage || factorySalesText("factory-sales.unknownError"),
+        }),
+      ]);
+    } finally {
+      setExcelImportLoading(false);
+    }
+  };
+}
+
+function readPriceRows(rows: Record<string, unknown>[]) {
+  // Smart column detection — case-insensitive, multiple aliases
+  const normalize = (s: string) =>
+    String(s ?? "")
+      .toLowerCase()
+      .replace(/[\s_-]/g, "");
+  const findCol = createFindCol({ normalize });
+
+  const parsed: { articleCode: string; productName: string; quantity: string; pricePerBale: string }[] = [];
+  const errors: string[] = [];
+
+  rows.forEach((row, i) => {
+    const articleCode = findCol(row, ["articlecode", "code", "article", "artcode", "sku", "ref"]);
+    const productName = findCol(row, ["productname", "name", "product", "description", "item", "itemname"]);
+    const quantity = findCol(row, ["quantity", "qty", "bales", "count"]);
+    const pricePerBale = findCol(row, ["priceperbale", "price", "rate", "unitprice", "saleprice", "sellingprice"]);
+
+    if (!articleCode && !productName) {
+      errors.push(factorySalesText("factory-sales.rowMissingArticleCodeAnd", { row: i + 2 }));
+      return;
+    }
+    if (!articleCode) {
+      errors.push(factorySalesText("factory-sales.rowMissingArticleCodeSkipped", { row: i + 2 }));
+      return;
+    }
+    if (!productName) {
+      errors.push(factorySalesText("factory-sales.rowMissingProductNameSkipped", { row: i + 2 }));
+      return;
+    }
+    const qty = parseInt(quantity);
+    if (isNaN(qty) || qty <= 0) {
+      errors.push(factorySalesText("factory-sales.rowInvalidQuantitySkipped", { row: i + 2, quantity }));
+      return;
+    }
+
+    parsed.push({ articleCode, productName, quantity: String(qty), pricePerBale: pricePerBale || "0" });
+  });
+  return { parsed, errors };
+}
+
+function createFindCol({ normalize }: { normalize: (s: string) => string }) {
+  return (row: Record<string, unknown>, aliases: string[]): string => {
+    const keys = Object.keys(row);
+    for (const alias of aliases) {
+      const found = keys.find((k) => normalize(k) === alias);
+      if (found) return String(row[found] ?? "").trim();
+    }
+    return "";
   };
 }

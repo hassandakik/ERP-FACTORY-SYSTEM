@@ -6,6 +6,7 @@ import { API } from "@/lib/api/endpoints";
 import { formatDateTime } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Row = {
   companyId: number;
@@ -72,6 +73,7 @@ export function OfflineItemMarketAnalysis({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { t, tNode } = useModuleTranslation(savedReportCatalog);
 
   const captures = reads
@@ -98,7 +100,7 @@ export function OfflineItemMarketAnalysis({
             <ErpListTable
               companyId={companyId}
               pageKey={`offline-item-market-${capture.cachedAt}`}
-              scrollLabel="Saved Item Market Analysis"
+              scrollLabel={mt("offline-workspace.savedItemMarketAnalysis")}
             >
               <TableHeader>
                 <TableRow>

@@ -8,7 +8,10 @@ import type { AdvanceRecord } from "../types";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 export function ReceiveRepaymentDialog({ advance, onClose }: { advance: AdvanceRecord; onClose: () => void }) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const fmt = useDisplayUsdFormatter();
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(() => toIsoLocalDate(new Date()));
@@ -23,9 +26,9 @@ export function ReceiveRepaymentDialog({ advance, onClose }: { advance: AdvanceR
       <Dialog open onOpenChange={(open) => !open && !repayment.isPending && onClose()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Receive Repayment</DialogTitle>
+            <DialogTitle>{t("factory-payroll.receiveRepayment")}</DialogTitle>
             <DialogDescription>
-              {advance.workerName} owes {fmt(remaining)} on this advance. Enter the amount received.
+              {tNode("factory-payroll.owesOnThisAdvance", { workerName: advance.workerName, fmt: fmt(remaining) })}
             </DialogDescription>
           </DialogHeader>
           <FactoryWorkerRepaymentFields

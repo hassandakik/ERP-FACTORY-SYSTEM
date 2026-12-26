@@ -63,10 +63,12 @@ export function PayrollCurrencyControl({
         <p className="text-sm text-muted-foreground">
           {fx.blocked
             ? t("payroll.approvedExchangeRateUnavailable")
-            : "1 USD = " +
-              fx.rate +
-              " ZMW" +
-              (preview ? " · " + (input === "usd" ? "Cash paid: " : "USD equivalent: ") + preview : "")}
+            : preview
+              ? t(input === "usd" ? "payroll.fxCashPaid" : "payroll.fxUsdEquivalent", {
+                  rate: String(fx.rate),
+                  amount: preview,
+                })
+              : t("payroll.fxRate", { rate: String(fx.rate) })}
         </p>
       )}
     </div>

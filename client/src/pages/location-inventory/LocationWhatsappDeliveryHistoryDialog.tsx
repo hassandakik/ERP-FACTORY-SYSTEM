@@ -1,5 +1,4 @@
 import type { DeliveryEntry } from "./LocationWhatsappDeliveryHistoryDialogHelpers";
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { History, Loader2, RefreshCw, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,34 +11,43 @@ import {
 } from "./LocationWhatsappDeliveryHistoryDialogHelpers";
 import { useLocationWhatsappDeliveryHistoryDialogState } from "./useLocationWhatsappDeliveryHistoryDialogState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  locationInventoryCatalog,
+  LocationInventoryMessage,
+  locationInventoryText,
+} from "@/i18n/catalog/location-inventory";
 
 export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, canSendWithCost }: Props) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   const { setOpen, open, retryingId, recordChanges, historyQuery, retryMutation, handleRetry, summary, deliveries } =
     useLocationWhatsappDeliveryHistoryDialogState({ location, companyId, canSendWithCost });
 
-  const renderReleaseDebtEnglish = () => <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-md border p-3">
-                    <p className="text-xs text-muted-foreground">{releaseDebtEnglish("Last successful send")}</p>
-                    <p className="text-sm font-medium mt-1">{formatDateTime(summary?.lastSentAt ?? null)}</p>
-                    {summary?.lastSentAt && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {summary.lastSentSource ? sourceLabel(summary.lastSentSource) : ""}
-                        {summary.lastSentIncludeCost == null
-                          ? ""
-                          : ` · ${summary.lastSentIncludeCost ? "WITH COST" : "WITHOUT COST"}`}
-                      </p>
-                    )}
-                  </div>
-                  <div className="rounded-md border p-3">
-                    <p className="text-xs text-muted-foreground">{releaseDebtEnglish("Latest attempt")}</p>
-                    <p className="text-sm font-medium mt-1">
-                      {summary?.latestStatus
-                        ? statusPresentation(summary.latestStatus).label
-                        : releaseDebtEnglish("No attempts yet")}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">{formatDateTime(summary?.latestAt ?? null)}</p>
-                  </div>
-                </div>;
+  const renderReleaseDebtEnglish = () => (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="rounded-md border p-3">
+        <p className="text-xs text-muted-foreground">{t("location-inventory.lastSuccessfulSend")}</p>
+        <p className="text-sm font-medium mt-1">{formatDateTime(summary?.lastSentAt ?? null)}</p>
+        {summary?.lastSentAt && (
+          <p className="text-xs text-muted-foreground mt-1">
+            {summary.lastSentSource ? sourceLabel(summary.lastSentSource) : ""}
+            {summary.lastSentIncludeCost == null
+              ? ""
+              : ` · ${summary.lastSentIncludeCost ? "WITH COST" : "WITHOUT COST"}`}
+          </p>
+        )}
+      </div>
+      <div className="rounded-md border p-3">
+        <p className="text-xs text-muted-foreground">{t("location-inventory.latestAttempt")}</p>
+        <p className="text-sm font-medium mt-1">
+          {summary?.latestStatus
+            ? statusPresentation(summary.latestStatus).label
+            : t("location-inventory.noAttemptsYet")}
+        </p>
+        <p className="text-xs text-muted-foreground mt-1">{formatDateTime(summary?.latestAt ?? null)}</p>
+      </div>
+    </div>
+  );
   return (
     <>
       <Button
@@ -49,7 +57,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
         onClick={() => setOpen(true)}
         data-testid="button-location-stock-history"
       >
-        <History className="h-4 w-4" /> History
+        <History className="h-4 w-4" /> {t("location-inventory.history")}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -59,10 +67,10 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
               <div>
                 <DialogTitle className="flex items-center gap-2">
                   <History className="h-5 w-5" />
-                  <span>{releaseDebtEnglish("WhatsApp Stock Delivery History")}</span>
+                  <span>{t("location-inventory.whatsappStockDeliveryHistory")}</span>
                 </DialogTitle>
                 <DialogDescription className="mt-1">
-                  Manual, automatic, and retry attempts for <strong>{location.name}</strong>.
+                  {tNode("location-inventory.manualAutomaticAndRetry", { name: <strong>{location.name}</strong> })}
                 </DialogDescription>
               </div>
               <Button
@@ -78,7 +86,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
                 ) : (
                   <RefreshCw className="h-4 w-4" />
                 )}
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{t("location-inventory.refresh")}</span>
               </Button>
             </div>
           </DialogHeader>
@@ -86,18 +94,18 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
             {historyQuery.isLoading ? (
               <div className="py-12 flex items-center justify-center text-muted-foreground">
                 <Loader2 className="h-5 w-5 animate-spin me-2" />
-                <span>{releaseDebtEnglish("Loading delivery history…")}</span>
+                <span>{t("location-inventory.loadingDeliveryHistory")}</span>
               </div>
             ) : historyQuery.isError ? (
               <div className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
-                <p className="font-medium">{releaseDebtEnglish("Could not load delivery history.")}</p>
+                <p className="font-medium">{t("location-inventory.couldNotLoadDelivery")}</p>
                 <p className="mt-1">
                   {historyQuery.error instanceof Error
                     ? historyQuery.error.message
-                    : releaseDebtEnglish("Unknown error")}
+                    : t("location-inventory.unknownError")}
                 </p>
                 <Button variant="outline" size="sm" className="mt-3" onClick={voidAsync(() => historyQuery.refetch())}>
-                  {releaseDebtEnglish("Retry loading")}
+                  {t("location-inventory.retryLoading")}
                 </Button>
               </div>
             ) : (
@@ -105,7 +113,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
                 {renderReleaseDebtEnglish()}
                 {deliveries.length === 0 ? (
                   <div className="rounded-md border border-dashed py-12 text-center text-sm text-muted-foreground">
-                    {releaseDebtEnglish("No WhatsApp stock reports have been attempted for this location yet.")}
+                    {t("location-inventory.noWhatsappStockReports")}
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -113,58 +121,67 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
                       const status = statusPresentation(delivery.status);
                       const StatusIcon = status.Icon;
                       const costRetryRestricted = delivery.includeCost && !canSendWithCost;
-                      const renderStatusIcon = () => <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                  className={cn(
-                                    "inline-flex items-center gap-1.5 text-sm font-semibold",
-                                    status.className
-                                  )}
-                                >
-                                  <StatusIcon
-                                    className={cn("h-4 w-4", delivery.status === "running" && "animate-pulse")}
-                                  />
-                                  {status.label}
-                                </span>
-                                <span className="text-xs rounded-full bg-muted px-2 py-0.5">
-                                  {sourceLabel(delivery.source)}
-                                </span>
-                                <span className="text-xs rounded-full bg-muted px-2 py-0.5 font-medium">
-                                  {delivery.includeCost ? "WITH COST" : "WITHOUT COST"}
-                                </span>
-                                {delivery.retryOfId && (
-                                  <span className="text-xs text-muted-foreground">Retry of #{delivery.retryOfId}</span>
+                      const renderStatusIcon = () => (
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1.5 text-sm font-semibold",
+                                  status.className
                                 )}
-                              </div>
-                              <p className="text-xs text-muted-foreground mt-1.5">
-                                Attempt #{delivery.id} · {formatDateTime(delivery.startedAt)}
-                              </p>
-                            </div>
-
-                            {recordChanges.allowed && delivery.canRetry && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="gap-2 shrink-0"
-                                disabled={retryMutation.isPending || costRetryRestricted}
-                                title={
-                                  costRetryRestricted
-                                    ? "Cost-price and total-value permission is required to retry this report"
-                                    : "Retry using fresh live stock and the original report filters"
-                                }
-                                onClick={() => handleRetry(delivery)}
-                                data-testid={`button-retry-location-stock-delivery-${delivery.id}`}
                               >
-                                {retryingId === delivery.id ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                  <RotateCcw className="h-4 w-4" />
-                                )}
-                                Retry
-                              </Button>
-                            )}
-                          </div>;
+                                <StatusIcon
+                                  className={cn("h-4 w-4", delivery.status === "running" && "animate-pulse")}
+                                />
+                                {status.label}
+                              </span>
+                              <span className="text-xs rounded-full bg-muted px-2 py-0.5">
+                                {sourceLabel(delivery.source)}
+                              </span>
+                              <span className="text-xs rounded-full bg-muted px-2 py-0.5 font-medium">
+                                {delivery.includeCost
+                                  ? t("location-inventory.withCost")
+                                  : t("location-inventory.withoutCost")}
+                              </span>
+                              {delivery.retryOfId && (
+                                <span className="text-xs text-muted-foreground">
+                                  {tNode("location-inventory.retryOf", { retryOfId: delivery.retryOfId })}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-1.5">
+                              {tNode("location-inventory.attempt", {
+                                id: delivery.id,
+                                startedAt: formatDateTime(delivery.startedAt),
+                              })}
+                            </p>
+                          </div>
+
+                          {recordChanges.allowed && delivery.canRetry && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="gap-2 shrink-0"
+                              disabled={retryMutation.isPending || costRetryRestricted}
+                              title={
+                                costRetryRestricted
+                                  ? t("location-inventory.costPriceAndTotal")
+                                  : t("location-inventory.retryUsingFreshLive")
+                              }
+                              onClick={() => handleRetry(delivery)}
+                              data-testid={`button-retry-location-stock-delivery-${delivery.id}`}
+                            >
+                              {retryingId === delivery.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <RotateCcw className="h-4 w-4" />
+                              )}
+                              {t("location-inventory.retry")}
+                            </Button>
+                          )}
+                        </div>
+                      );
                       return (
                         <div
                           key={delivery.id}
@@ -173,63 +190,26 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
                         >
                           {renderStatusIcon()}
 
-                          <div className="grid gap-x-4 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                            <div>
-                              <span className="text-muted-foreground">{releaseDebtEnglish("Destination:")}</span>{" "}
-                              {delivery.destinationGroupName || "Linked WhatsApp group"}
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">{releaseDebtEnglish("User:")}</span>{" "}
-                              {deliveryInitiator(delivery)}
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">{releaseDebtEnglish("Generated:")}</span>{" "}
-                              {formatDateTime(delivery.reportGeneratedAt)}
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">{releaseDebtEnglish("Items:")}</span>{" "}
-                              {delivery.itemCount ?? "—"}
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">{releaseDebtEnglish("Pages:")}</span>{" "}
-                              {delivery.pageCount ?? "—"}
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">{releaseDebtEnglish("Completed:")}</span>{" "}
-                              {formatDateTime(delivery.completedAt)}
-                            </div>
-                            {delivery.scheduledFor && (
-                              <div>
-                                <span className="text-muted-foreground">{releaseDebtEnglish("Scheduled day:")}</span>{" "}
-                                {delivery.scheduledFor}
-                              </div>
-                            )}
-                            {delivery.stockGroupName && (
-                              <div>
-                                <span className="text-muted-foreground">{releaseDebtEnglish("Stock group:")}</span>{" "}
-                                {delivery.stockGroupName}
-                              </div>
-                            )}
-                            {delivery.categoryName && (
-                              <div>
-                                <span className="text-muted-foreground">{releaseDebtEnglish("Category:")}</span>{" "}
-                                {delivery.categoryName}
-                              </div>
-                            )}
-                          </div>
+                          <DeliveryFacts delivery={delivery} />
 
                           {delivery.fileName && (
                             <p className="text-xs text-muted-foreground break-all">
                               <span className="font-medium text-foreground/80">
-                                {releaseDebtEnglish("Report file:")}
+                                {t("location-inventory.reportFile")}
                               </span>{" "}
                               {delivery.fileName}
                             </p>
                           )}
 
                           <p className="text-xs text-muted-foreground">
-                            Filters: {delivery.includeZeroStock ? "include zero" : "exclude zero"} ·{" "}
-                            {delivery.includeNegativeStock ? "include negative" : "exclude negative"}
+                            {tNode("location-inventory.filters", {
+                              value: delivery.includeZeroStock
+                                ? t("location-inventory.includeZero")
+                                : t("location-inventory.excludeZero"),
+                              value2: delivery.includeNegativeStock
+                                ? t("location-inventory.includeNegative")
+                                : t("location-inventory.excludeNegative"),
+                            })}
                           </p>
 
                           {delivery.error && (
@@ -257,12 +237,58 @@ function renderRetryRestriction(costRetryRestricted: boolean, delivery: Delivery
     costRetryRestricted &&
     delivery.canRetry && (
       <p className="text-xs text-muted-foreground">
-        This WITH COST attempt can only be retried by a user with cost-price and total-value permission.
+        <LocationInventoryMessage k="location-inventory.thisWithCostAttempt" />
       </p>
     )
   );
 }
 
 function deliveryInitiator(delivery: DeliveryEntry) {
-  return delivery.initiatedByUsername || delivery.initiatedByUserId || "System";
+  return (
+    delivery.initiatedByUsername || delivery.initiatedByUserId || locationInventoryText("location-inventory.system")
+  );
+}
+
+function DeliveryFacts({ delivery }: { delivery: DeliveryEntry }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <div className="grid gap-x-4 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
+      <div>
+        <span className="text-muted-foreground">{t("location-inventory.destination")}</span>{" "}
+        {delivery.destinationGroupName || t("location-inventory.linkedWhatsappGroup")}
+      </div>
+      <div>
+        <span className="text-muted-foreground">{t("location-inventory.user")}</span> {deliveryInitiator(delivery)}
+      </div>
+      <div>
+        <span className="text-muted-foreground">{t("location-inventory.generated")}</span>{" "}
+        {formatDateTime(delivery.reportGeneratedAt)}
+      </div>
+      <div>
+        <span className="text-muted-foreground">{t("location-inventory.items5")}</span> {delivery.itemCount ?? "—"}
+      </div>
+      <div>
+        <span className="text-muted-foreground">{t("location-inventory.pages")}</span> {delivery.pageCount ?? "—"}
+      </div>
+      <div>
+        <span className="text-muted-foreground">{t("location-inventory.completed")}</span>{" "}
+        {formatDateTime(delivery.completedAt)}
+      </div>
+      {delivery.scheduledFor && (
+        <div>
+          <span className="text-muted-foreground">{t("location-inventory.scheduledDay")}</span> {delivery.scheduledFor}
+        </div>
+      )}
+      {delivery.stockGroupName && (
+        <div>
+          <span className="text-muted-foreground">{t("location-inventory.stockGroup3")}</span> {delivery.stockGroupName}
+        </div>
+      )}
+      {delivery.categoryName && (
+        <div>
+          <span className="text-muted-foreground">{t("location-inventory.category3")}</span> {delivery.categoryName}
+        </div>
+      )}
+    </div>
+  );
 }

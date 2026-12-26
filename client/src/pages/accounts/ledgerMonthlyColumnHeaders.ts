@@ -1,4 +1,5 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { accountsText } from "@/i18n/catalog/accounts";
 
 export interface LedgerMonthlyFilterRow {
   month: number;
@@ -10,7 +11,20 @@ export interface LedgerMonthlyFilterRow {
 
 export const ledgerMonthlyColumns = defineLoadedTableColumns(
   ["month", "debit", "credit", "net"] as const,
-  { month: "Month", debit: "Debit", credit: "Credit", net: "Net Movement" },
+  {
+    get month() {
+      return accountsText("accounts.month");
+    },
+    get debit() {
+      return accountsText("accounts.debit");
+    },
+    get credit() {
+      return accountsText("accounts.credit");
+    },
+    get net() {
+      return accountsText("accounts.netMovement");
+    },
+  },
   { month: "text", debit: "number", credit: "number", net: "number" },
   {
     month: (row: LedgerMonthlyFilterRow) => row.monthName || null,

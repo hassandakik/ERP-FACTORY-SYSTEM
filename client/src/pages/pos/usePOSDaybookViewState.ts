@@ -29,7 +29,7 @@ import {
 } from "./posdaybook/daybookHeaders";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 const POS_DAYBOOK_PAGE_SIZE = 100;
 const headerColumns = defineLoadedTableColumns(posDaybookFields, posDaybookLabels, posDaybookKinds, posDaybookValues);
@@ -112,7 +112,7 @@ export function usePOSDaybookViewState() {
         endDate: periodFilter.toDate,
       });
       const response = await fetch(`/api/vouchers?${params.toString()}`, { credentials: "include", signal });
-      if (!response.ok) throw new Error("Failed to load POS transactions");
+      if (!response.ok) throw new Error(posText("pos.failedToLoadPos"));
       const body: unknown = await response.json();
       assertCompanyReadSnapshot(snapshot);
       return readCompletePosDaybook(body);
@@ -224,7 +224,7 @@ export function usePOSDaybookViewState() {
       toast({
         title: t("pos.usePOSDaybookViewState.sentOnWhatsapp"),
         description: t("pos.usePOSDaybookViewState.receiptWasResentSuccessfully", {
-          voucherNumber: String(voucher.voucherNumber),
+          voucherNumber: voucher.voucherNumber,
         }),
       });
     },

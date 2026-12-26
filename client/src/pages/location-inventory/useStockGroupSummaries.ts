@@ -1,6 +1,7 @@
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import type { InventoryItem, StockGroupSummary } from "./locationInventoryTypes";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 interface UseStockGroupSummariesParams {
   openingInventoryData: InventoryItem[];
@@ -72,7 +73,7 @@ export function useStockGroupSummaries({
         group = {
           groupId,
           groupCode: item.stockGroupCode,
-          groupName: item.stockGroupName || "Ungrouped",
+          groupName: item.stockGroupName || locationInventoryText("location-inventory.ungrouped"),
           totalQuantity: 0,
           totalValue: 0,
           averageRate: 0,

@@ -190,7 +190,7 @@ function isValidDaybookRead(read: SavedStockQueryRead, now: number) {
 function SavedDaybookTable({ saved, companyId }: { saved: Saved; companyId: number }) {
   const { t } = useModuleTranslation(posCatalog);
   return (
-    <ErpListTable companyId={companyId} pageKey="offline-pos-daybook" scrollLabel="Saved POS daybook">
+    <ErpListTable companyId={companyId} pageKey="offline-pos-daybook" scrollLabel={t("pos.savedPosDaybook")}>
       <TableHeader>
         <TableRow>
           <TableHead>{t("pos.savedDaybook.dateTime")}</TableHead>
@@ -203,8 +203,8 @@ function SavedDaybookTable({ saved, companyId }: { saved: Saved; companyId: numb
         {saved.rows.map((row, index) => (
           <TableRow key={`${row.createdAt}:${row.locationId}:${index}`}>
             <TableCell>{formatDateTime(row.createdAt)}</TableCell>
-            <TableCell>{row.voucherType === "Sales" ? "Sale" : "Transfer"}</TableCell>
-            <TableCell>{row.locationName || `Location ${row.locationId}`}</TableCell>
+            <TableCell>{row.voucherType === "Sales" ? t("pos.sale") : t("pos.transfer")}</TableCell>
+            <TableCell>{row.locationName || t("pos.location", { locationId: row.locationId })}</TableCell>
             <TableCell>
               {row.voucherType === "Sales"
                 ? row.currency === "ZMW" && row.nativeZmwTotal

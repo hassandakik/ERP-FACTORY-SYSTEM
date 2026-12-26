@@ -1,3 +1,4 @@
+import type { DaybookEntry } from "@/pages/factory/daybook/types";
 /**
  * Every modal the Factory Daybook transactions tab owns: edit entry, view
  * details, void voucher, hard delete and the cascading container cost edit.
@@ -22,8 +23,11 @@ import { ViewEntryModal } from "./ViewEntryModal";
 import { FactoryDaybookCostCenters } from "./FactoryDaybookCostCenters";
 import type { FactoryDaybookModel } from "./useFactoryDaybookModel";
 import { COST_EDIT_TX_LABELS, EditEntryDialog } from "./EditEntryDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const { costEditEntry } = model;
   return (
     <Dialog
@@ -36,7 +40,7 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Pencil className="h-4 w-4 text-warning-soft-foreground" />
-            Edit Container Cost
+            {t("factory-books.editContainerCost")}
           </DialogTitle>
           <DialogDescription>
             {costEditEntry &&
@@ -52,42 +56,25 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
                 <div className="rounded-md border bg-warning-soft text-warning-soft-foreground p-3 text-sm space-y-1">
                   <div className="flex items-start gap-2">
                     <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-                    <div className="space-y-1">
-                      <p className="font-medium">This will cascade to inventory costs.</p>
-                      <p>
-                        Saving updates the raw stock cost per kg and recalculates the weighted-average cost of all mix
-                        batches that used this container.
-                      </p>
-                      {isBaseMaterial && <p>Editing the total cost will back-calculate a new base rate per kg.</p>}
-                      {isDuty && <p>Only confirmed duty can be edited here. A duty audit log entry will be written.</p>}
-                    </div>
+                    <ThisWillCascadeToSection isBaseMaterial={isBaseMaterial} isDuty={isDuty} />
                   </div>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium">Current amount ({costEditEntry.currencyCode})</Label>
+                  <Label className="text-sm font-medium">
+                    {tNode("factory-books.currentAmount", { currencyCode: costEditEntry.currencyCode })}
+                  </Label>
                   <div className="text-sm text-muted-foreground font-mono mt-0.5">
                     {formatNumber(parseFloat(costEditEntry.amountCurrency || "0"), 2)} {costEditEntry.currencyCode}
                   </div>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium">New amount ({costEditEntry.currencyCode}) *</Label>
-                  <NumericInput
-                    step="0.01"
-                    min="0"
-                    value={model.costEditAmount}
-                    onChange={(e) => model.setCostEditAmount(e.target.value)}
-                    placeholder="Enter corrected amount"
-                    data-testid="input-cost-edit-amount"
-                  />
+                  <Label className="text-sm font-medium">
+                    {tNode("factory-books.newAmount", { currencyCode: costEditEntry.currencyCode })}
+                  </Label>
+                  <EnterCorrectedAmountSection model={model} />
                 </div>
                 <div className="flex justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => model.setCostEditEntry(null)}
-                    data-testid="button-cancel-cost-edit"
-                  >
-                    Cancel
-                  </Button>
+                  <CancelButton model={model} />
                   <Button
                     disabled={!model.costEditAmount || model.costEditMutation.isPending}
                     onClick={() => {
@@ -100,7 +87,7 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
                     }}
                     data-testid="button-submit-cost-edit"
                   >
-                    {model.costEditMutation.isPending ? "Saving..." : "Save & Recalculate"}
+                    {model.costEditMutation.isPending ? t("factory-books.saving") : t("factory-books.saveRecalculate")}
                   </Button>
                 </div>
               </div>
@@ -111,11 +98,47 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
   );
 }
 
+function ThisWillCascadeToSection({ isBaseMaterial, isDuty }: { isBaseMaterial: boolean; isDuty: boolean }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <div className="space-y-1">
+      <p className="font-medium">{t("factory-books.thisWillCascadeTo")}</p>
+      <p>{t("factory-books.savingUpdatesTheRaw")}</p>
+      {isBaseMaterial && <p>{t("factory-books.editingTheTotalCost")}</p>}
+      {isDuty && <p>{t("factory-books.onlyConfirmedDutyCan")}</p>}
+    </div>
+  );
+}
+
+function CancelButton({ model }: { model: FactoryDaybookModel }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <Button variant="outline" onClick={() => model.setCostEditEntry(null)} data-testid="button-cancel-cost-edit">
+      {t("factory-books.cancel")}
+    </Button>
+  );
+}
+
+function EnterCorrectedAmountSection({ model }: { model: FactoryDaybookModel }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <NumericInput
+      step="0.01"
+      min="0"
+      value={model.costEditAmount}
+      onChange={(e) => model.setCostEditAmount(e.target.value)}
+      placeholder={t("factory-books.enterCorrectedAmount")}
+      data-testid="input-cost-edit-amount"
+    />
+  );
+}
+
 export function FactoryDaybookDialogs({ model }: { model: FactoryDaybookModel }) {
   return model.showAmounts ? <FinancialDaybookDialogs model={model} /> : <DaybookEntryReferenceDialog model={model} />;
 }
 
 function FinancialDaybookDialogs({ model }: { model: FactoryDaybookModel }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const { viewEntry, voidEntry, deleteEntry } = model;
   const comparisonOrderId = viewEntry ? daybookComparisonOrderId(viewEntry) : null;
   return (
@@ -135,12 +158,7 @@ function FinancialDaybookDialogs({ model }: { model: FactoryDaybookModel }) {
         >
           {viewEntry && (
             <div className="space-y-4">
-              <ViewEntryModal
-                entry={viewEntry}
-                onClose={() => model.setViewEntry(null)}
-                onNavigate={model.navigate}
-                formatDisplayDate={model.formatDisplayDate}
-              />
+              <ViewEntryModalSection viewEntry={viewEntry} model={model} />
               {comparisonOrderId !== null && (
                 <div className="flex justify-end">
                   <FactoryDocumentCompareButton kind="invoice" id={comparisonOrderId} />
@@ -158,18 +176,18 @@ function FinancialDaybookDialogs({ model }: { model: FactoryDaybookModel }) {
         onOpenChange={(open) => {
           if (!open) model.setVoidEntry(null);
         }}
-        title="Void voucher?"
+        title={t("factory-books.voidVoucher")}
         description={
           <>
             {voidEntry?.description?.startsWith("FX agent payment:") ||
             voidEntry?.description === "FX agent EUR settlement to USD beneficiary"
-              ? "The USD payment and FX gain/loss will be removed from posted balances, and the exact EUR amount returned to the agent. The cancelled payment remains in the audit trail."
-              : "This will reverse all accounting entries. This action cannot be undone."}
+              ? t("factory-books.theUsdPaymentAnd")
+              : t("factory-books.thisWillReverseAll")}
             {voidEntry && <span className="block mt-2 font-medium text-foreground">{voidEntry.description}</span>}
           </>
         }
         tone="destructive"
-        confirmText="Void Voucher"
+        confirmText={t("factory-books.voidVoucher2")}
         loading={model.voidMutation.isPending}
         confirmDisabled={!voidEntry}
         confirmButtonTestId="button-confirm-void"
@@ -178,7 +196,7 @@ function FinancialDaybookDialogs({ model }: { model: FactoryDaybookModel }) {
         onConfirm={() =>
           model.wrapAdminAction(() => {
             if (voidEntry) model.voidMutation.mutate(voidEntry.id);
-          }, "Void Entry")
+          }, t("factory-books.voidEntry"))
         }
       />
       <ConfirmDialog
@@ -189,21 +207,25 @@ function FinancialDaybookDialogs({ model }: { model: FactoryDaybookModel }) {
         }}
         title={
           deleteEntry?.txType.startsWith("PRODUCTION_TARGET_")
-            ? "Remove bonus payment and reverse accounting?"
-            : "Permanently delete this entry?"
+            ? t("factory-books.removeBonusPaymentAnd")
+            : t("factory-books.permanentlyDeleteThisEntry")
         }
         description={
           <>
             {deleteEntry?.txType.startsWith("PRODUCTION_TARGET_")
-              ? "This removes the posted bonus from the active Daybook and posts a reversing Receipt to restore Cash / Bank and Payroll Deposit Expense. The original voucher and reversal are retained for audit. The same worker bonus cannot be paid twice."
-              : "This will permanently remove the daybook entry. This action cannot be undone."}
+              ? t("factory-books.thisRemovesThePosted")
+              : t("factory-books.thisWillPermanentlyRemove")}
             {deleteEntry && (
               <span className="block mt-2 font-medium text-foreground">{formatDaybookDescription(deleteEntry)}</span>
             )}
           </>
         }
         tone="destructive"
-        confirmText={deleteEntry?.txType.startsWith("PRODUCTION_TARGET_") ? "Reverse & Remove" : "Delete Entry"}
+        confirmText={
+          deleteEntry?.txType.startsWith("PRODUCTION_TARGET_")
+            ? t("factory-books.reverseRemove")
+            : t("factory-books.deleteEntry")
+        }
         loading={model.deleteMutation.isPending}
         confirmDisabled={!deleteEntry}
         confirmButtonTestId="button-confirm-delete"
@@ -216,5 +238,16 @@ function FinancialDaybookDialogs({ model }: { model: FactoryDaybookModel }) {
 
       <CostEditDialog model={model} />
     </>
+  );
+}
+
+function ViewEntryModalSection({ viewEntry, model }: { viewEntry: DaybookEntry; model: FactoryDaybookModel }) {
+  return (
+    <ViewEntryModal
+      entry={viewEntry}
+      onClose={() => model.setViewEntry(null)}
+      onNavigate={model.navigate}
+      formatDisplayDate={model.formatDisplayDate}
+    />
   );
 }

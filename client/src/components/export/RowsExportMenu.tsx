@@ -12,6 +12,8 @@ import { exportFileName, type ExportFileNameOptions } from "@/lib/exportFile";
 import type { AccessControlResource } from "@shared/accessControlV2";
 import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
 import type { ExcelNumberFormatKind, ExcelNumberFormatOptions } from "@shared/universal-excel/numberFormats";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 export type RowsExportValue = string | number | boolean | null | undefined;
 
@@ -192,6 +194,7 @@ export function RowsExportMenu<Row>({
   className,
   "data-testid": testId = "button-export-menu",
 }: RowsExportMenuProps<Row>) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const { toast } = useToast();
   const access = useCanExportExcel(resource);
   const [busy, setBusy] = useState(false);
@@ -222,7 +225,7 @@ export function RowsExportMenu<Row>({
       });
     } catch (error) {
       toast({
-        title: "Export failed",
+        title: t("panels.exportFailed"),
         description: error instanceof Error ? error.message : undefined,
         variant: "destructive",
       });

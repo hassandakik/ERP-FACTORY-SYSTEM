@@ -23,7 +23,7 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
   const sourceId = gcOffloadIdFromView(offload.id);
   const mutation = useMutation({
     mutationFn: async (reason: string) => {
-      if (sourceId === null) throw new Error("Invalid Golden Coast offload");
+      if (sourceId === null) throw new Error(t("offload-detail.invalidGoldenCoastOffload"));
       const requestId = crypto.randomUUID();
       const response = await apiRequest("POST", `${API.sp.offloads.path}/${sourceId}/reverse`, {
         reason,
@@ -52,12 +52,11 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
     submitting.current = true;
     try {
       const confirmed = await confirmAction({
-        title: "Reverse Offload?",
-        description:
-          "This reverses the original stock receipt and charge journal on the offload date. The purchase remains in Goods OTW. You can then offload the container again.",
+        title: t("offload-detail.reverseOffload2"),
+        description: t("offload-detail.thisReversesTheOriginal"),
         tone: "destructive",
-        confirmText: "Reverse Offload",
-        details: [{ label: "Container", value: offload.containerNumber }],
+        confirmText: t("offload-detail.reverseOffload"),
+        details: [{ label: t("offload-detail.container"), value: offload.containerNumber }],
       });
       if (confirmed)
         await mutation.mutateAsync("Reverse Golden Coast offload from offload detail").catch(() => undefined);

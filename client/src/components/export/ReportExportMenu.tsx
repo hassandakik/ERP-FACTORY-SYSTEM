@@ -8,6 +8,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog, panelsText } from "@/i18n/catalog/panels";
 
 export type ReportExportKind = "excel" | "csv" | "pdf" | "print" | "custom";
 
@@ -52,23 +54,32 @@ const icons = {
 
 /** Default item labels, so the same action reads the same on every page. */
 export const REPORT_EXPORT_LABELS = {
-  excel: "Export Excel",
-  csv: "Export CSV",
-  pdf: "Export PDF",
-  print: "Print",
+  get excel() {
+    return panelsText("panels.exportExcel");
+  },
+  get csv() {
+    return panelsText("panels.exportCsv");
+  },
+  get pdf() {
+    return panelsText("panels.exportPdf");
+  },
+  get print() {
+    return panelsText("panels.print");
+  },
 } as const;
 
 export function ReportExportMenu({
   options,
   disabled = false,
   busy = false,
-  label = "Export",
+  label = panelsText("panels.export"),
   size,
   variant = "outline",
   className,
   align = "end",
   "data-testid": testId,
 }: ReportExportMenuProps) {
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -82,7 +93,7 @@ export function ReportExportMenu({
           data-testid={testId}
         >
           <Download className="me-2 h-4 w-4" aria-hidden="true" />
-          {busy ? "Exporting…" : label}
+          {busy ? t("panels.exporting") : label}
           <ChevronDown className="ms-2 h-4 w-4" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
@@ -132,6 +143,7 @@ export function ExportButton({
   type = "button",
   ...props
 }: ExportButtonProps) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const text = label ?? REPORT_EXPORT_LABELS[kind];
   const Icon = kind === "print" ? Printer : Download;
   return (
@@ -142,7 +154,7 @@ export function ExportButton({
         <Icon className="me-2 h-4 w-4" aria-hidden="true" />
       )}
       <span className={iconOnlyOnPhone ? "sr-only sm:not-sr-only" : undefined}>
-        {busy ? (kind === "print" ? "Preparing…" : "Exporting…") : text}
+        {busy ? (kind === "print" ? t("panels.preparing") : t("panels.exporting")) : text}
       </span>
     </Button>
   );

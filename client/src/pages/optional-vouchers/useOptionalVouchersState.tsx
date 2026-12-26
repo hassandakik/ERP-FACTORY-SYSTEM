@@ -1,15 +1,14 @@
 // Extracted from ./OptionalVouchers.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { ErpRecordAction, useErpDateFormat } from "@/erp-core";
 import { erpCompanyDataKey, erpRequestUrl, invalidateErpDataFamilies } from "@/erp-core/erpData";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useModePrefix } from "@/contexts/AppModeContext";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Check, Eye, Pencil, Trash2 } from "lucide-react";
 import type { Voucher } from "../daybook/types";
@@ -20,9 +19,11 @@ import { API } from "@/lib/api/endpoints";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { optionalVoucherColumns } from "./optionalVoucherColumns";
 import { buildGetTypeBadgeVariant } from "./voucherBadgeVariant";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { optionalVouchersCatalog } from "@/i18n/catalog/optional-vouchers";
 export function useOptionalVouchersState() {
+  const { t } = useModuleTranslation(optionalVouchersCatalog);
   const [, navigate] = useLocation();
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const modePrefix = useModePrefix();
   const { formatShortDate } = useErpDateFormat();
@@ -53,25 +54,21 @@ export function useOptionalVouchersState() {
       const res = await apiRequest("GET", queryUrl);
       if (!res.ok) {
         const err = await res.json().catch(() => ({ message: res.statusText }));
-        throw new Error(err.message || "Failed to load optional vouchers");
+        throw new Error(err.message || t("optional-vouchers.failedToLoadOptional"));
       }
       return res.json();
     },
   });
 
-  const finalizeMutation = useMutation({
+  const finalizeMutation = useSaveAction({
     mutationFn: async (id: number) => {
       // Sales are stock documents: the legacy finalize endpoint flips only
       // the header and never reissues the POS inventory/COGS. Use the atomic
       // optional toggle to restore the original stock and accounting instead.
-      const voucher = vouchers.find((row) => row.id === id);
-      if (voucher?.voucherType === "Sales") {
-        await apiRequest("PATCH", `/api/vouchers/${id}/optional`, { optional: false });
-      } else {
-        await apiRequest("POST", `/api/vouchers/${id}/finalize`);
-      }
+      await finalizeVoucher(vouchers, id);
     },
-    onSuccess: () => {
+    success: { title: t("optional-vouchers.voucherFinalized"), description: t("optional-vouchers.theVoucherHasBeen") },
+    onSaved: () => {
       void invalidateErpDataFamilies(queryClient, [
         "/api/vouchers/optional",
         API.vouchers.root.path,
@@ -80,26 +77,25 @@ export function useOptionalVouchersState() {
         "/api/location-summary",
         "/api/stock-transfers/list",
       ]);
-      toast({ title: "Voucher Finalized", description: "The voucher has been posted successfully." });
       setFinalizeVoucherId(null);
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    errorTitle: t("optional-vouchers.updateFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       await apiRequest("DELETE", `/api/vouchers/${id}`);
     },
-    onSuccess: () => {
+    success: { title: t("optional-vouchers.voucherDeleted"), description: t("optional-vouchers.theVoucherHasBeen2") },
+    onSaved: () => {
       void invalidateErpDataFamilies(queryClient, [
         "/api/vouchers/optional",
         API.vouchers.root.path,
         API.daybook.root.path,
       ]);
-      toast({ title: "Voucher Deleted", description: "The voucher has been deleted." });
       setDeleteVoucherId(null);
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    errorTitle: t("optional-vouchers.deleteFailed"),
   });
 
   const clearFilters = () => {
@@ -130,7 +126,7 @@ export function useOptionalVouchersState() {
     optionalVoucherColumns,
     `optional-vouchers:${selectedCompany?.id ?? "none"}:${queryUrl}`,
     "optional-vouchers",
-    "Optional vouchers"
+    t("optional-vouchers.optionalVouchers2")
   );
   const shownVouchers = columnRules.filteredRows;
   const shownTotal = shownVouchers.reduce((sum, v) => sum + parseFloat(v.totalAmount || "0"), 0);
@@ -186,6 +182,15 @@ export function useOptionalVouchersState() {
   };
 }
 
+async function finalizeVoucher(vouchers: Voucher[], id: number) {
+  const voucher = vouchers.find((row) => row.id === id);
+  if (voucher?.voucherType === "Sales") {
+    await apiRequest("PATCH", `/api/vouchers/${id}/optional`, { optional: false });
+  } else {
+    await apiRequest("POST", `/api/vouchers/${id}/finalize`);
+  }
+}
+
 export function OptionalVouchersTableBodySection({
   formatShortDate,
   getTypeBadgeVariant,
@@ -204,6 +209,7 @@ export function OptionalVouchersTableBodySection({
   | "setFinalizeVoucherId"
   | "setViewVoucher"
 >) {
+  const { t } = useModuleTranslation(optionalVouchersCatalog);
   return (
     <TableBody>
       {orderedVouchers.map((v) => (
@@ -232,8 +238,8 @@ export function OptionalVouchersTableBodySection({
                 onClick={() => setViewVoucher(v)}
                 data-testid={`button-view-voucher-${v.id}`}
                 className="h-8 w-8"
-                title="View voucher details"
-                aria-label="View voucher details"
+                title={t("optional-vouchers.viewVoucherDetails")}
+                aria-label={t("optional-vouchers.viewVoucherDetails")}
               >
                 <Eye className="h-3.5 w-3.5" />
               </ErpRecordAction>
@@ -245,7 +251,7 @@ export function OptionalVouchersTableBodySection({
                 className="gap-1.5 h-8"
               >
                 <Pencil className="h-3.5 w-3.5" />
-                Edit
+                {t("optional-vouchers.edit")}
               </ErpRecordAction>
               <ErpRecordAction
                 size="sm"
@@ -255,11 +261,11 @@ export function OptionalVouchersTableBodySection({
                 className="gap-1.5 h-8 text-success-soft-foreground"
               >
                 <Check className="h-3.5 w-3.5" />
-                Finalize
+                {t("optional-vouchers.finalize")}
               </ErpRecordAction>
               <ErpRecordAction
                 size="icon"
-                aria-label="Delete voucher"
+                aria-label={t("optional-vouchers.deleteVoucher2")}
                 onClick={() => setDeleteVoucherId(v.id)}
                 data-testid={`button-delete-voucher-${v.id}`}
                 className="h-8 w-8 text-destructive"

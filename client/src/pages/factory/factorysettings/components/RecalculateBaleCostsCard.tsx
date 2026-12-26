@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * RecalculateBaleCostsCard — extracted sub-component.
  *
@@ -11,8 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Loader2, Wrench } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function RecalculateBaleCostsCard() {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const { toast } = useToast();
   const [result, setResult] = useState<{ balesUpdated: number } | null>(null);
   const mutation = useMutation({
@@ -22,9 +25,9 @@ export function RecalculateBaleCostsCard() {
     },
     onSuccess: (data) => {
       setResult(data);
-      toast({ title: "Done", description: data.message });
+      toast({ title: t("factory-setup.done"), description: data.message });
     },
-    onError: saveErrorToast(toast, { title: "Failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-setup.failed") }),
   });
 
   return (
@@ -32,22 +35,23 @@ export function RecalculateBaleCostsCard() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Wrench className="h-5 w-5 text-muted-foreground" />
-          Recalculate Old Bale Costs
+          {t("factory-setup.recalculateOldBaleCosts")}
         </CardTitle>
-        <CardDescription>
-          Updates the cost/kg and total cost on all existing bales to match their mix batch's current blended rate. Run
-          this once to fix bales that were pressed before post-offload charges were added to their container.
-        </CardDescription>
+        <CardDescription>{t("factory-setup.updatesTheCostKg")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {result && <p className="text-sm text-muted-foreground">Last run: updated {result.balesUpdated} bale(s).</p>}
+        {result && (
+          <p className="text-sm text-muted-foreground">
+            {tNode("factory-setup.lastRunUpdatedBale", { balesUpdated: result.balesUpdated })}
+          </p>
+        )}
         <Button
           onClick={() => mutation.mutate()}
           disabled={mutation.isPending}
           data-testid="button-recalculate-bale-costs"
         >
           {mutation.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Wrench className="h-4 w-4 me-2" />}
-          Recalculate Bale Costs
+          {t("factory-setup.recalculateBaleCosts")}
         </Button>
       </CardContent>
     </Card>

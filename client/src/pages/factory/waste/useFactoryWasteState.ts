@@ -1,3 +1,4 @@
+import { useWasteEntryForm, type WasteEntryPayload } from "./useWasteEntryForm";
 // Extracted from ./FactoryWaste.tsx
 import { useState } from "react";
 import { type PeriodFilterValue } from "@/components/ui/period-filter";
@@ -11,10 +12,11 @@ import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage, isHandledGlobally } from "../factoryworkers/factoryWorkerErrors";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { getDefaultDateRange, type WasteEntry } from "./FactoryWasteHelpers";
-
-import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
 export function useFactoryWasteState() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
@@ -28,13 +30,7 @@ export function useFactoryWasteState() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
-  const [formDate, setFormDate] = useState(toIsoLocalDate(new Date()));
-  const [formKg, setFormKg] = useState("");
-  const [formWasteType, setFormWasteType] = useState("");
-  const [formReason, setFormReason] = useState("");
-  const [formMixBatchId, setFormMixBatchId] = useState("");
-  const [formSupplierId, setFormSupplierId] = useState("");
-  const [formContainerId, setFormContainerId] = useState("");
+  const entryForm = useWasteEntryForm();
 
   const wasteKey = companyQueryKey("/api/factory/waste", selectedCompany?.id, from, to);
   const wasteQuery = useQuery<WasteEntry[]>({
@@ -48,24 +44,16 @@ export function useFactoryWasteState() {
   };
 
   const createMutation = useMutation({
-    mutationFn: async (data: {
-      date: string;
-      kgWaste: number;
-      wasteType?: string;
-      reason?: string;
-      mixBatchId?: number;
-      supplierId?: number;
-      containerId?: number;
-    }) => {
+    mutationFn: async (data: WasteEntryPayload) => {
       const res = await factoryApiRequest("POST", "/api/factory/waste", data);
       return res.json();
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: wasteKey });
       setDialogOpen(false);
-      resetForm();
+      entryForm.reset();
     },
-    onError: reportFailure("Save failed"),
+    onError: reportFailure(t("factory-raw.saveFailed")),
   });
 
   const deleteMutation = useMutation({
@@ -77,18 +65,9 @@ export function useFactoryWasteState() {
       void queryClient.invalidateQueries({ queryKey: wasteKey });
       setPendingDeleteId(null);
     },
-    onError: reportFailure("Delete failed"),
+    onError: reportFailure(t("factory-raw.deleteFailed")),
   });
 
-  function resetForm() {
-    setFormDate(toIsoLocalDate(new Date()));
-    setFormKg("");
-    setFormWasteType("");
-    setFormReason("");
-    setFormMixBatchId("");
-    setFormSupplierId("");
-    setFormContainerId("");
-  }
   return {
     companyId: selectedCompany?.id,
     formatDisplayDate,
@@ -102,20 +81,7 @@ export function useFactoryWasteState() {
     setDialogOpen,
     setPendingDeleteId,
     pendingDeleteId,
-    formDate,
-    setFormDate,
-    formKg,
-    setFormKg,
-    formWasteType,
-    setFormWasteType,
-    formReason,
-    setFormReason,
-    formMixBatchId,
-    setFormMixBatchId,
-    formSupplierId,
-    setFormSupplierId,
-    formContainerId,
-    setFormContainerId,
+    entryForm,
     wasteQuery,
     createMutation,
     deleteMutation,
@@ -124,7 +90,7 @@ export function useFactoryWasteState() {
 
 async function readWasteEntries(from: string, to: string) {
   const res = await fetch(`/api/factory/waste?from=${from}&to=${to}`);
-  if (!res.ok) throw new Error("Failed to load waste entries");
+  if (!res.ok) throw new Error(factoryRawText("factory-raw.failedToLoadWaste"));
   // The kilos are a database decimal, so they arrive as text.
   const entries: WasteEntry[] = await res.json();
   return entries.map((entry) => ({ ...entry, kgWaste: Number(entry.kgWaste) || 0 }));

@@ -5,6 +5,7 @@
   "company-data-reset.clear": "Effacer",
   "company-data-reset.clearOpeningBalances": "Remettre à zéro les soldes d’ouverture des {count} compte(s) sélectionné(s)",
   "company-data-reset.clearStockItem": "Remettre à zéro les soldes d’ouverture des articles",
+  "company-data-reset.clearVouchersAndOpening": "Effacer pièces et soldes d’ouverture des comptes sélectionnés. Les soldes fournisseurs sont conservés.",
   "company-data-reset.companyDataReset": "Réinitialisation des données de la société",
   "company-data-reset.deleteAllVouchers": "Supprimer TOUTES les pièces, y compris celles des conteneurs déchargés, de cette société",
   "company-data-reset.deleteAllVouchersIncluding": "Ceci supprimera TOUTES les pièces (y compris les conteneurs déchargés) et remettra à zéro les soldes d’ouverture des comptes choisis.{value} Les soldes fournisseurs sont aussi conservés.",
@@ -33,5 +34,7 @@
   "company-data-reset.undoFailed": "Échec de l’annulation",
   "company-data-reset.undoLastReset": "Annuler la dernière réinitialisation",
   "company-data-reset.useUndoLastReset": "Utilisez « Annuler la dernière réinitialisation » pour restaurer les pièces supprimées (mais pas les soldes d’ouverture).",
-  "company-data-reset.warningDestructive": "Attention : action destructive"
+  "company-data-reset.warningDestructive": "Attention : action destructive",
+  "company-data-reset.yesResetData": "Oui, réinitialiser les données",
+  "company-data-reset.yesRestoreVouchers": "Oui, restaurer les pièces"
 }

@@ -1,5 +1,7 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { StatementRow } from "./useFactorySupplierStatementState";
+import { factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
 
@@ -13,7 +15,16 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const brokerCommissionTableColumns = defineLoadedTableColumns(
   ["container", "supplier", "date", "status", "currency"] as const,
-  { container: "Container", supplier: "Purchase Supplier", date: "Date", status: "Status", currency: "Currency" },
+  labelSet(
+    {
+      container: "factory-suppliers.container",
+      supplier: "factory-suppliers.purchaseSupplier",
+      date: "factory-suppliers.date",
+      status: "factory-suppliers.status",
+      currency: "factory-suppliers.currency",
+    },
+    factorySuppliersText
+  ),
   { container: "text", supplier: "text", date: "date", status: "text", currency: "text" },
   {
     container: (row: StatementRow) => text(row.containerNumber),

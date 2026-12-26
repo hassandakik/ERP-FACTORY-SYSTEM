@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { V5Row } from "./types";
+import { factorySalesText } from "@/i18n/catalog/factory-sales";
 
 type NameFor = (articleCode: string, originalName: string) => string;
 const qty = (value: number) => (Number.isFinite(value) ? String(value) : null);
@@ -16,12 +17,12 @@ export function v5AllocationColumns(nameFor: NameFor) {
   return defineLoadedTableColumns(
     ["product", "code", "stock", "expected", "loaded", "balance"] as const,
     {
-      product: "Product",
-      code: "Code",
-      stock: "Stock Available",
-      expected: "Expected to Load",
-      loaded: "Total Loaded",
-      balance: "Available Balance",
+      product: factorySalesText("factory-sales.product"),
+      code: factorySalesText("factory-sales.code"),
+      stock: factorySalesText("factory-sales.stockAvailable"),
+      expected: factorySalesText("factory-sales.expectedToLoad"),
+      loaded: factorySalesText("factory-sales.totalLoaded"),
+      balance: factorySalesText("factory-sales.availableBalance"),
     },
     { product: "text", code: "text", stock: "number", expected: "number", loaded: "number", balance: "number" },
     {

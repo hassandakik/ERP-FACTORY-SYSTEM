@@ -13,7 +13,7 @@ import { transactionsIncludingCustomerMemo } from "./agentStatementMath";
 import type { Account, Transaction } from "./agentStatementMath";
 import { API } from "@/lib/api/endpoints";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
-import { agentsText as t } from "@/i18n/catalog/agents";
+import { agentsText as t, agentsText } from "@/i18n/catalog/agents";
 
 /** The toast callable shape used by the mutation callbacks. */
 type ToastFn = (props: { title?: string; description?: string; variant?: "default" | "destructive" }) => void;
@@ -43,7 +43,7 @@ function statementRowKey(entry: StatementRow): string {
     return "memo:" + entry.memoIndex;
   if (entry.kind === "posted" && Number.isSafeInteger(Number(entry.row?.entryId)) && Number(entry.row.entryId) !== 0)
     return "posted:" + entry.row.entryId;
-  throw new Error("Invalid statement row");
+  throw new Error(agentsText("agents.invalidStatementRow"));
 }
 
 async function loadCompleteStatement(url: string, companyId: number, signal: AbortSignal): Promise<CompleteStatement> {
@@ -61,7 +61,7 @@ async function loadCompleteStatement(url: string, companyId: number, signal: Abo
     metadata.postedCount !== posted.length ||
     metadata.memoCount !== memo.length
   )
-    throw new Error("Incomplete statement totals");
+    throw new Error(agentsText("agents.incompleteStatementTotals"));
   return {
     transactions: transactionsIncludingCustomerMemo({ transactions: posted, notInLedger: { rows: memo } }),
     opening: metadata.opening,
@@ -99,7 +99,7 @@ export function useAgentLedger(
     queryKey: [accountsUrl, selectedCompany?.id, "book-balance"],
     queryFn: async () => {
       const response = await fetch(accountsQueryUrl, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch agent ledger accounts");
+      if (!response.ok) throw new Error(agentsText("agents.failedToFetchAgent"));
       return response.json();
     },
     select: selectAccountsArray,
@@ -133,7 +133,7 @@ export function useAgentLedger(
         ]
       : [],
     queryFn: async ({ signal }) => {
-      if (!selectedAccount || !selectedCompany?.id) throw new Error("Select an account and company");
+      if (!selectedAccount || !selectedCompany?.id) throw new Error(agentsText("agents.selectAnAccountAnd"));
       const params = new URLSearchParams();
       if (periodFilter.fromDate) params.set("startDate", periodFilter.fromDate);
       if (periodFilter.toDate) params.set("endDate", periodFilter.toDate);
@@ -161,7 +161,7 @@ export function useAgentLedger(
         credentials: "include",
         body: JSON.stringify({ accountId: account.id, accountType: account.type, accountName: account.name }),
       });
-      if (!res.ok) throw new Error("Failed to add agent");
+      if (!res.ok) throw new Error(agentsText("agents.failedToAddAgent"));
       return res.json();
     },
     onSuccess: () => {
@@ -177,7 +177,7 @@ export function useAgentLedger(
         method: "DELETE",
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to remove agent");
+      if (!res.ok) throw new Error(agentsText("agents.failedToRemoveAgent"));
       return res.json();
     },
     onSuccess: (_, accountId) => {
