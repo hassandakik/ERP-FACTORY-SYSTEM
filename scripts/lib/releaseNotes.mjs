@@ -56,6 +56,7 @@ function mergeOrder(root, ref = "HEAD") {
       cwd: root,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
+      timeout: 15000,
     });
   } catch {
     return new Map();
@@ -110,11 +111,11 @@ function readBaseline(root, ref) {
   return { history: numberNotes(history, notes), notes };
 }
 
-export function readReleaseHistory(root, ref) {
+export function readReleaseHistory(root, ref, { buildMode = false } = {}) {
   const anchorFile = path.join(root, LEDGER_ANCHOR);
   if (existsSync(anchorFile)) {
     const [anchor, floor = anchor] = readFileSync(anchorFile, "utf8").trim().split(/\s+/);
-    return readReleaseLedger(root, anchor, floor, { HISTORY_FILE, parseNote, numberNotes, readBaseline }, ref);
+    return readReleaseLedger(root, anchor, floor, { HISTORY_FILE, parseNote, numberNotes, readBaseline }, ref, buildMode);
   }
   if (ref) return readBaseline(root, ref).history;
   return numberNotes(JSON.parse(readFileSync(path.join(root, HISTORY_FILE), "utf8")), readNotes(root));

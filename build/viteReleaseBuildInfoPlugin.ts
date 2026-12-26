@@ -17,9 +17,10 @@ import type { Plugin } from "vite";
  * The hashed assets then depend only on application source, and two builds of
  * the same source with different commits produce identical asset files.
  */
-export type ReleaseBuildInfo = { version: string; commit: string; builtAt: string };
+export type ReleaseBuildInfo = { version: string; commit: string; builtAt: string; syncing?: boolean; historyCommit?: string };
 
 export const RELEASE_HISTORY_FILE = "release-history.json";
+export const RELEASE_RUNTIME_FILE = ".release-runtime.json";
 
 type BundleEntry = { type: "chunk"; code: string } | { type: "asset"; source: string | Uint8Array };
 
@@ -38,18 +39,43 @@ export function findBuildIdentityInAssets(bundle: Record<string, BundleEntry>, i
 
 type ReleaseEntry = { version: string; date: string; changes: string[] };
 
+type VerifiedSnapshot = { commit: string; history: ReleaseEntry[]; pending: string[] };
+
 export function createReleaseBuildSnapshot(options: {
   readHistory: () => ReleaseEntry[];
   resolveInfo: (history: ReleaseEntry[]) => ReleaseBuildInfo;
+  readPending?: () => string[];
+  readFallback?: () => VerifiedSnapshot;
 }) {
-  const entries = options.readHistory();
-  if (!entries.length) throw new Error("Release history cannot be empty.");
+  let entries: ReleaseEntry[];
+  let fallback: VerifiedSnapshot | undefined;
+  try {
+    entries = options.readHistory();
+    if (!entries.length) throw new Error("Release history cannot be empty.");
+  } catch (error) {
+    if (!options.readFallback) throw error;
+    fallback = options.readFallback();
+    entries = fallback.history;
+    console.warn("[release] Exact history is unavailable; deployment will continue with verified history and background synchronization.");
+  }
   const info = options.resolveInfo(entries);
   if (info.version !== entries[0].version) throw new Error("Release build identity does not match its release notes.");
-  // Keep the array format for older browser tabs and add the immutable build
-  // identity to the first entry. New clients reject a mismatched response.
-  const history = JSON.stringify([{ ...entries[0], buildCommit: info.commit }, ...entries.slice(1)]);
-  return { info, history };
+  if (fallback) {
+    info.syncing = true;
+    info.historyCommit = fallback.commit;
+  }
+  const first = fallback
+    ? { ...entries[0], buildCommit: fallback.commit, installedCommit: info.commit, syncing: true }
+    : { ...entries[0], buildCommit: info.commit };
+  const history = JSON.stringify([first, ...entries.slice(1)]);
+  const runtime = options.readPending && /^[a-f0-9]{40}$/.test(info.commit)
+    ? JSON.stringify({
+        installedCommit: info.commit,
+        syncing: !!fallback,
+        snapshot: fallback ?? { commit: info.commit, history: entries, pending: options.readPending() },
+      })
+    : undefined;
+  return { info, history, runtime };
 }
 
 export function releaseBuildInfoPlugin(options: Parameters<typeof createReleaseBuildSnapshot>[0]): Plugin {
@@ -70,6 +96,8 @@ export function releaseBuildInfoPlugin(options: Parameters<typeof createReleaseB
         );
       }
       this.emitFile({ type: "asset", fileName: RELEASE_HISTORY_FILE, source: current().history });
+      const runtime = current().runtime;
+      if (runtime) this.emitFile({ type: "asset", fileName: RELEASE_RUNTIME_FILE, source: runtime });
     },
     configureServer(server) {
       server.middlewares.use(`/${RELEASE_HISTORY_FILE}`, (_req, res) => {

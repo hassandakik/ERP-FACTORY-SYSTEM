@@ -12,7 +12,7 @@ const RAW = "https://raw.githubusercontent.com/hassandakik/ERP-FACTORY-SYSTEM";
 const shaPattern = /^[a-f0-9]{40}$/;
 const isNote = (file) => /^release-notes\/[^/]+\.json$/.test(file);
 
-function snapshot(root) {
+export function readVerifiedCheckpoint(root) {
   const file = path.join(root, CHECKPOINT);
   if (!existsSync(file)) return null;
   const checkpoint = JSON.parse(readFileSync(file, "utf8"));
@@ -88,7 +88,7 @@ function remoteLanding(sha, get) {
 }
 
 export function recoverReleaseLedger(root, helpers, requestedRef, adapters, get = request, directOnly = false) {
-  const checkpoint = snapshot(root);
+  const checkpoint = readVerifiedCheckpoint(root);
   if (!checkpoint) return null;
   const { git, commitInfo, applyLanding } = adapters;
   const head = git(root, "rev-parse", requestedRef ?? "HEAD");
