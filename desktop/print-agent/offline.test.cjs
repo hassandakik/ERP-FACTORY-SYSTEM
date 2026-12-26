@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),cryp
 const {verifyManifest}=require('./updates.cjs');
 test('offline vault verifies its own backup and signs only matching installer bytes',async()=>{
  const html=fs.readFileSync(path.join(__dirname,'HMD-Signing-Setup.html'),'utf8');
- const script=html.match(/<script>([\s\S]+?)<\/script>/)[1];
+ const script=html.split('<script>')[1].split('</script>')[0];
  const sandbox={crypto:crypto.webcrypto,TextEncoder,atob,btoa,document:{getElementById:()=>({})}};
  const {generate,openVault,signFile}=vm.runInNewContext(script+'\n;({generate,openVault,signFile})',sandbox);
  const password=crypto.randomUUID();

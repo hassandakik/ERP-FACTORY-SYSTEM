@@ -31,6 +31,8 @@ it("serves only the agent release files and never caches missing installers", as
     expect(manifest.headers.get("cache-control")).toBe("no-store");
     expect((await fetch(url + "private.pem")).status).toBe(404);
     expect((await fetch(url + name, { method: "POST" })).status).toBe(404);
+    const burst = await Promise.all(Array.from({ length: 60 }, () => fetch(url + "manifest.json")));
+    expect(burst.map((response) => response.status)).toContain(429);
   } finally {
     server.close();
     await rm(dir, { recursive: true, force: true });

@@ -1,10 +1,21 @@
 import type { Express } from "express";
+import rateLimit from "express-rate-limit";
 import path from "node:path";
+
+/** Workstations fetch a manifest every few hours and an installer once per release. */
+const DOWNLOADS_PER_MINUTE = 60;
 
 // Separate from uploads and SPA serving. Only immutable release names and
 // the signed current manifest may be fetched from the mounted release folder.
 export function mountPrintAgentDownloads(app: Express, root = process.env.HMD_PRINT_AGENT_RELEASE_DIR) {
-  app.use("/downloads/hmd-print-agent", (req, res) => {
+  const downloadLimit = rateLimit({
+    windowMs: 60_000,
+    max: DOWNLOADS_PER_MINUTE,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (_req, res) => res.sendStatus(429),
+  });
+  app.use("/downloads/hmd-print-agent", downloadLimit, (req, res) => {
     const manifest = req.path === "/manifest.json";
     const installer = /^\/HMD-Print-Agent-\d+\.\d+\.\d+\.exe$/.test(req.path);
     if (

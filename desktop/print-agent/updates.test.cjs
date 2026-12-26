@@ -25,10 +25,10 @@ test('verified installer stages, waits until idle, and refuses changed files',as
   let idle=false,launched=0,quit=0,maintenance=false;
   const u=createUpdater({publicKey,dir,isIdle:()=>idle,beginUpdate:()=>{maintenance=true;return idle;},cancelUpdate:()=>{maintenance=false;},quit:()=>quit++,isPackaged:true,platform:'win32',
     fetcher:async url=>new Response(url.endsWith('manifest.json')?JSON.stringify(m):bytes),
-    launch:(file,args)=>{assert.equal(file,path.join(dir,'HMD-Print-Agent-1.0.4.exe'));assert.deepEqual(args,['/S','--updated','--force-run']);assert.equal(maintenance,true);launched++;const child=new EventEmitter();child.unref=()=>{};queueMicrotask(()=>child.emit('spawn'));return child;}
+    launch:(file,args)=>{assert.equal(file,path.join(dir,'HMD-Print-Agent-Update.exe'));assert.deepEqual(args,['/S','--updated','--force-run']);assert.equal(maintenance,true);launched++;const child=new EventEmitter();child.unref=()=>{};queueMicrotask(()=>child.emit('spawn'));return child;}
   });
   assert.equal(await u.check(),true);assert.equal(await u.apply(),false);assert.equal(launched,0);
-  idle=true;await fs.writeFile(path.join(dir,'HMD-Print-Agent-1.0.4.exe'),'tampered');await assert.rejects(u.apply(),/modified/);
+  idle=true;await fs.writeFile(path.join(dir,'HMD-Print-Agent-Update.exe'),'tampered');await assert.rejects(u.apply(),/modified/);
   assert.equal(launched,0);assert.equal(await u.check(),true);assert.equal(await u.apply(),true);assert.equal(launched,1);assert.equal(quit,1);
 });
 test('a handed-off update cannot relaunch endlessly on the old version',async t=>{
