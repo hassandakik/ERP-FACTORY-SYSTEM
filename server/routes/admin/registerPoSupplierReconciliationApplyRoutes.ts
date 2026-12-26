@@ -22,6 +22,10 @@ import {
   resolvePoReconciliationRequest,
 } from "./poSupplierReconciliationApplySteps";
 import { defined } from "@shared/defined";
+import {
+  deleteEntriesWithClient,
+  restateSupplierCreditWithClient,
+} from "../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
   /**
@@ -187,24 +191,12 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
                               actor: { userId: req.session.userId, username: req.session.username },
                             },
                             async () => {
-                              await client.query(
-                                `UPDATE voucher_entries
-                          SET debit_amount = '0',
-                              credit_amount = $1,
-                              transaction_currency = COALESCE(transaction_currency, 'USD'),
-                              transaction_debit_amount = '0',
-                              transaction_credit_amount = $1,
-                              base_debit_amount = '0',
-                              base_credit_amount = $1,
-                              historical_exchange_rate = COALESCE(historical_exchange_rate, 1),
-                              rate_convention = COALESCE(rate_convention, 'IDENTITY')
-                        WHERE id = $2`,
-                                [expected.toFixed(2), kept.id]
-                              );
+                              await restateSupplierCreditWithClient(client, kept.id, expected.toFixed(2));
                               if (duplicates.length > 0) {
-                                await client.query(`DELETE FROM voucher_entries WHERE id = ANY($1::int[])`, [
-                                  duplicates.map((row) => row.id),
-                                ]);
+                                await deleteEntriesWithClient(
+                                  client,
+                                  duplicates.map((row) => row.id)
+                                );
                               }
                             }
                           );

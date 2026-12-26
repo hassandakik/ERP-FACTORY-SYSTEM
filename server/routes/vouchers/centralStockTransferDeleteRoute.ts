@@ -12,6 +12,7 @@ import {
 } from "../../services/stock-transfer-deletion/stockTransferDeletion";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 function parseVoucherId(value: unknown): number | null {
   const id = Number(value);
@@ -98,7 +99,7 @@ async function deleteStockTransfer(req: Request, res: Response, next: NextFuncti
       voucherId,
       error,
     });
-    res.status(500).json({ message: error instanceof Error ? error.message : "Failed to delete stock transfer" });
+    sendHttpError(res, error);
   }
 }
 

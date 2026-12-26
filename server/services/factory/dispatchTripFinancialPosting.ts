@@ -17,7 +17,7 @@ import { sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import type { DbTransaction } from "../../db";
 import { sumMoney } from "../../lib/money";
-import { customerLedgerAccountTx } from "../accounting/perpetualInventory/factoryInvoice";
+import { customerLedgerAccountTx } from "../accounting/perpetualInventory/customerLedgerAccount";
 import { ledgerAccountByCodeTx } from "../accounting/perpetualInventory/linkedJournal";
 import { postFactoryVoucherTx, type FactoryVoucherLine } from "./factory-voucher-posting/factoryVoucherPosting";
 import { loadDispatchTripFinancialSource } from "./dispatchTripFinancialSource";

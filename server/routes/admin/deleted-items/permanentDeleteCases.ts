@@ -35,6 +35,7 @@ import {
 import type { Request, Response } from "express";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { PermanentDeleteStepResult } from "./permanentDeleteCasesHelpers";
+import { deleteLinesOfVoucherTx } from "../../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 export {
   permanentDeleteCustomer,
   permanentDeleteEmployee,
@@ -113,7 +114,7 @@ export async function permanentDeleteVoucher({
     }
 
     // ── Step 3: Delete voucher entries (also cascade, but be explicit) ─
-    await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, itemId));
+    await deleteLinesOfVoucherTx(tx, itemId);
 
     // ── Step 4: Delete the voucher itself ────────────────────────────
     await tx.delete(vouchers).where(and(eq(vouchers.id, itemId), eq(vouchers.companyId, companyId)));

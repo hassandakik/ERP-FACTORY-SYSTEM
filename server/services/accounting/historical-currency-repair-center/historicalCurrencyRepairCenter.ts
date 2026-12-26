@@ -16,6 +16,7 @@ export type {
   HistoricalRepairInput,
   HistoricalRepairCase,
 } from "./historicalCurrencyRepairCenterHelpers";
+import { restateLineAmountsWithClient } from "../voucher-entry-writes/voucherEntryRepairWrites";
 
 export interface HistoricalRepairPlanItem {
   input: HistoricalRepairInput;
@@ -202,25 +203,17 @@ async function applyPlanItem(client: PoolClient, companyId: number, item: Histor
   }
   if (item.input.kind === "voucherEntry") {
     const after = item.after;
-    await client.query(
-      `UPDATE voucher_entries
-          SET transaction_currency = $1, transaction_debit_amount = $2, transaction_credit_amount = $3,
-              base_debit_amount = $4, base_credit_amount = $5, historical_exchange_rate = $6,
-              rate_convention = $7, debit_amount = $8, credit_amount = $9
-        WHERE id = $10`,
-      [
-        after.transactionCurrency,
-        after.transactionDebitAmount,
-        after.transactionCreditAmount,
-        after.baseDebitAmount,
-        after.baseCreditAmount,
-        after.historicalExchangeRate,
-        after.rateConvention,
-        after.debitAmount,
-        after.creditAmount,
-        item.input.id,
-      ]
-    );
+    await restateLineAmountsWithClient(client, item.input.id, {
+      debitAmount: after.debitAmount,
+      creditAmount: after.creditAmount,
+      transactionCurrency: after.transactionCurrency,
+      transactionDebitAmount: after.transactionDebitAmount,
+      transactionCreditAmount: after.transactionCreditAmount,
+      baseDebitAmount: after.baseDebitAmount,
+      baseCreditAmount: after.baseCreditAmount,
+      historicalExchangeRate: after.historicalExchangeRate,
+      rateConvention: after.rateConvention,
+    });
     return;
   }
   if (!ownKey(OPENING_CONFIG, item.input.kind)) throw new Error("HISTORICAL_REPAIR_KIND_INVALID");

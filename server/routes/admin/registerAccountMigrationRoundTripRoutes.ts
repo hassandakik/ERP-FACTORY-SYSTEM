@@ -32,6 +32,7 @@ import {
 import { validateRequest } from "../../lib/validateRequest";
 import { undoAccountMigrationInput } from "./accountMigrationWriteSchemas";
 import { insertReturnedEntriesTx } from "../../services/admin/accountMigrationReturnEntries";
+import { updateVoucherEntriesTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 /**
  * Intercepts the normal account-migration undo only when the account received
@@ -210,10 +211,7 @@ export function registerAccountMigrationRoundTripRoutes(app: Express) {
 
                 const selectedEntryIds = plan.selectedEntries.map((entry) => entry.id);
                 if (selectedEntryIds.length > 0) {
-                  await tx
-                    .update(voucherEntries)
-                    .set({ ledgerAccountId: temporaryClearingAccountId })
-                    .where(inArray(voucherEntries.id, selectedEntryIds));
+                  await updateVoucherEntriesTx(tx, selectedEntryIds, { ledgerAccountId: temporaryClearingAccountId });
                 }
                 splitBackVoucherIds.push(destinationVoucher.id);
               }

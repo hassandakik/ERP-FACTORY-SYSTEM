@@ -5,6 +5,7 @@ import { rebalanceVoucherRoundingTx } from "../accounting/engineRounding";
 import { syncJournalToOrderCharge } from "../../routes/vouchers/syncJournalToOrderCharge";
 import type { DbTransaction } from "../../db";
 import type { buildJournalEditEntries } from "../../routes/vouchers/buildJournalEditEntries";
+import { insertVoucherEntriesReturningTx } from "../accounting/voucher-entry-writes/voucherEntryWrites";
 export async function insertJournalEditEntriesTx(
   tx: DbTransaction,
   companyId: number,
@@ -14,7 +15,7 @@ export async function insertJournalEditEntriesTx(
 ) {
   const { voucherId } = state;
   // Batch insert all new voucher entries
-  const insertedEntries = await tx.insert(voucherEntries).values(voucherEntriesToCreate).returning();
+  const insertedEntries = await insertVoucherEntriesReturningTx(tx, voucherEntriesToCreate);
   // Phase 22 A (D3): the rounding remainder of an engine voucher's new lines.
   await rebalanceVoucherRoundingTx(tx, { companyId, voucherId });
 

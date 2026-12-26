@@ -6,7 +6,7 @@
  */
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { getMixBatchSourceCostMismatchPreview, getFullAuditScan } from "../../../../services/factory/raw-stock-recalc";
@@ -30,7 +30,7 @@ export function registerRawStockRecalcAuditRoutes(app: Express) {
         res.json(result);
       } catch (err: unknown) {
         logger.error("[raw-stock recalc full-audit] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to run full audit scan" });
+        sendHttpError(res, err);
       }
     }
   );
@@ -51,7 +51,7 @@ export function registerRawStockRecalcAuditRoutes(app: Express) {
         res.json(result);
       } catch (err: unknown) {
         logger.error("[raw-stock recalc source-cost-mismatches] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to scan source cost mismatches" });
+        sendHttpError(res, err);
       }
     }
   );

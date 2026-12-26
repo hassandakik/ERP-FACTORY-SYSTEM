@@ -8,7 +8,7 @@ import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId"
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
@@ -189,10 +189,7 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
         res.json(buildDryRunDryUpdatedResponse());
       } catch (err: unknown) {
         logger.error("[supplier-rate/recompute] error:", { error: err });
-        const buildMessageMessageErrFailedResponse = () => ({
-          message: getErrorMessage(err) || "Failed to recompute supplier rate",
-        });
-        res.status(500).json(buildMessageMessageErrFailedResponse());
+        sendHttpError(res, err);
       }
     }
   );

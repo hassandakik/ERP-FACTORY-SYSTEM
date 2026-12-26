@@ -8,7 +8,7 @@ import { assertLinkableCompany } from "./assertLinkableCompany";
  */
 import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getCompanyId, ensureMonthlyLedgerRows } from "../shared";
 import { db } from "../../../db";
@@ -109,7 +109,7 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
           return res.status(400).json({ message: e.issues.map((err) => err.message).join(", ") });
         if (e instanceof CompanyAccessError) return sendCompanyAccessError(res, e);
         logger.error(`${tag} contracts:`, { error: e });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );
@@ -182,7 +182,7 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
 
         res.json({ ok: true });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

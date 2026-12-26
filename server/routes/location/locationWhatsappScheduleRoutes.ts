@@ -247,7 +247,7 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
         if (message.startsWith("Invalid ") || message.includes("not found for this company"))
           return res.status(400).json({ message });
         logger.error("[LocationStockSchedule] PUT failed", { error });
-        res.status(500).json({ message });
+        sendHttpError(res, error);
       }
     }
   );

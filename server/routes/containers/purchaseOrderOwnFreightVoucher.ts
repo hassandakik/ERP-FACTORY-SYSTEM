@@ -19,6 +19,7 @@ import {
   usdLineAmounts,
 } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
+import { updateVoucherEntryTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export interface PurchaseOrderOwnFreightSyncInput {
   existingPO: PurchaseOrder;
@@ -70,18 +71,12 @@ export async function syncPurchaseOrderOwnFreightVoucherTx(
           const fEntries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, existingFV.id));
           for (const fe of fEntries) {
             if (toMoney(fe.debitAmount).gt(0)) {
-              await tx
-                .update(voucherEntries)
-                .set(usdLineAmounts(moneyString(newFreight), 0))
-                .where(eq(voucherEntries.id, fe.id));
+              await updateVoucherEntryTx(tx, fe.id, usdLineAmounts(moneyString(newFreight), 0));
             } else {
-              await tx
-                .update(voucherEntries)
-                .set({
-                  ...usdLineAmounts(0, moneyString(newFreight)),
-                  ledgerAccountId: postingAccountId,
-                })
-                .where(eq(voucherEntries.id, fe.id));
+              await updateVoucherEntryTx(tx, fe.id, {
+                ...usdLineAmounts(0, moneyString(newFreight)),
+                ledgerAccountId: postingAccountId,
+              });
             }
           }
         }

@@ -2,6 +2,11 @@ import { indexCutoverTargets } from "./cutoverStockTargets";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { assertNoInventoryCutoverTx } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
+import {
+  deleteInventoryRowTx,
+  insertInventoryBalanceTx,
+  overwriteInventoryBalanceTx,
+} from "../../../services/inventory/inventory-balance-writes/inventoryRowWrites";
 import { loadStockItemMap, pn } from "./spMigrationRehearsalCommon";
 import { resolveTargetLocation } from "./spMigrationCutoverReadiness";
 import { exactInventoryValue, numbersDiffer, type VerificationIssue } from "./spMigrationFinalCutoverPolicy";
@@ -88,53 +93,53 @@ export async function buildExactInventoryPlan(sourceId: number, targetId: number
   const plannedByTargetKey = new Map<string, InventoryPlanEntry>();
   const updateBlockers = () => {
     for (const sourceRow of sourceRows) {
-    const sourceStockItemId = pn(sourceRow.stock_item_id);
-    const targetStockItemId = stockItemMap.get(sourceStockItemId);
-    const sourceLocationId = sourceRow.location_id ? pn(sourceRow.location_id) : null;
-    const targetLocationId = targetLocationBySource.get(sourceLocationId);
-    if (!targetStockItemId) {
-      blockers.push({
-        code: "UNMAPPED_INVENTORY_ITEM",
-        message: `Source inventory ${sourceRow.id} has no target stock-item mapping.`,
-        detail: { sourceInventoryId: pn(sourceRow.id), sourceStockItemId },
-      });
-      continue;
-    }
-    if (!targetLocationId) continue;
+      const sourceStockItemId = pn(sourceRow.stock_item_id);
+      const targetStockItemId = stockItemMap.get(sourceStockItemId);
+      const sourceLocationId = sourceRow.location_id ? pn(sourceRow.location_id) : null;
+      const targetLocationId = targetLocationBySource.get(sourceLocationId);
+      if (!targetStockItemId) {
+        blockers.push({
+          code: "UNMAPPED_INVENTORY_ITEM",
+          message: `Source inventory ${sourceRow.id} has no target stock-item mapping.`,
+          detail: { sourceInventoryId: pn(sourceRow.id), sourceStockItemId },
+        });
+        continue;
+      }
+      if (!targetLocationId) continue;
 
-    const targetKey = `${targetStockItemId}:${targetLocationId}`;
-    if (plannedByTargetKey.has(targetKey)) {
-      blockers.push({
-        code: "INVENTORY_TARGET_KEY_COLLISION",
-        message: `More than one source inventory row maps to target stock item ${targetStockItemId}, location ${targetLocationId}.`,
-        detail: {
-          targetStockItemId,
-          targetLocationId,
-          sourceInventoryIds: [plannedByTargetKey.get(targetKey)?.sourceInventoryId, pn(sourceRow.id)],
-        },
-      });
-      continue;
-    }
+      const targetKey = `${targetStockItemId}:${targetLocationId}`;
+      if (plannedByTargetKey.has(targetKey)) {
+        blockers.push({
+          code: "INVENTORY_TARGET_KEY_COLLISION",
+          message: `More than one source inventory row maps to target stock item ${targetStockItemId}, location ${targetLocationId}.`,
+          detail: {
+            targetStockItemId,
+            targetLocationId,
+            sourceInventoryIds: [plannedByTargetKey.get(targetKey)?.sourceInventoryId, pn(sourceRow.id)],
+          },
+        });
+        continue;
+      }
 
-    plannedByTargetKey.set(targetKey, {
-      key: `source:${pn(sourceRow.id)}`,
-      sourceInventoryId: pn(sourceRow.id),
-      targetInventoryId: null,
-      sourceStockItemId,
-      targetStockItemId,
-      sourceLocationId,
-      targetLocationId,
-      beforeQuantity: 0,
-      beforeAverageRate: 0,
-      beforeTotalValue: 0,
-      afterQuantity: pn(sourceRow.quantity),
-      afterAverageRate: pn(sourceRow.average_rate),
-      afterTotalValue: exactInventoryValue(sourceRow.quantity, sourceRow.average_rate, sourceRow.total_value),
-      createdTargetInventory: false,
-      targetOnly: false,
-      changed: false,
-    });
-  }
+      plannedByTargetKey.set(targetKey, {
+        key: `source:${pn(sourceRow.id)}`,
+        sourceInventoryId: pn(sourceRow.id),
+        targetInventoryId: null,
+        sourceStockItemId,
+        targetStockItemId,
+        sourceLocationId,
+        targetLocationId,
+        beforeQuantity: 0,
+        beforeAverageRate: 0,
+        beforeTotalValue: 0,
+        afterQuantity: pn(sourceRow.quantity),
+        afterAverageRate: pn(sourceRow.average_rate),
+        afterTotalValue: exactInventoryValue(sourceRow.quantity, sourceRow.average_rate, sourceRow.total_value),
+        createdTargetInventory: false,
+        targetOnly: false,
+        changed: false,
+      });
+    }
   };
   updateBlockers();
 
@@ -142,29 +147,29 @@ export async function buildExactInventoryPlan(sourceId: number, targetId: number
   const { targetByKey, entries } = indexCutoverTargets(targetRows, blockers, plannedByTargetKey);
   const updateEntries = () => {
     for (const [targetKey, target] of targetByKey.entries()) {
-    if (plannedByTargetKey.has(targetKey)) continue;
-    const beforeQuantity = pn(target.quantity);
-    const beforeAverageRate = pn(target.average_rate);
-    const beforeTotalValue = exactInventoryValue(target.quantity, target.average_rate, target.total_value);
-    entries.push({
-      key: `target-only:${pn(target.id)}`,
-      sourceInventoryId: null,
-      targetInventoryId: pn(target.id),
-      sourceStockItemId: null,
-      targetStockItemId: pn(target.stock_item_id),
-      sourceLocationId: null,
-      targetLocationId: pn(target.location_id),
-      beforeQuantity,
-      beforeAverageRate,
-      beforeTotalValue,
-      afterQuantity: 0,
-      afterAverageRate: 0,
-      afterTotalValue: 0,
-      createdTargetInventory: false,
-      targetOnly: true,
-      changed: numbersDiffer(beforeQuantity, 0, 0.0001) || numbersDiffer(beforeTotalValue, 0, 0.01),
-    });
-  }
+      if (plannedByTargetKey.has(targetKey)) continue;
+      const beforeQuantity = pn(target.quantity);
+      const beforeAverageRate = pn(target.average_rate);
+      const beforeTotalValue = exactInventoryValue(target.quantity, target.average_rate, target.total_value);
+      entries.push({
+        key: `target-only:${pn(target.id)}`,
+        sourceInventoryId: null,
+        targetInventoryId: pn(target.id),
+        sourceStockItemId: null,
+        targetStockItemId: pn(target.stock_item_id),
+        sourceLocationId: null,
+        targetLocationId: pn(target.location_id),
+        beforeQuantity,
+        beforeAverageRate,
+        beforeTotalValue,
+        afterQuantity: 0,
+        afterAverageRate: 0,
+        afterTotalValue: 0,
+        createdTargetInventory: false,
+        targetOnly: true,
+        changed: numbersDiffer(beforeQuantity, 0, 0.0001) || numbersDiffer(beforeTotalValue, 0, 0.01),
+      });
+    }
   };
   updateEntries();
 
@@ -203,14 +208,18 @@ export async function synchronizeExactCutoverStock(cutoverId: number, sourceId: 
         continue;
       }
       const entry = { ...originalEntry };
+      const after = {
+        quantity: entry.afterQuantity.toFixed(4),
+        averageRate: entry.afterAverageRate.toFixed(6),
+        totalValue: entry.afterTotalValue.toFixed(2),
+      };
       if (!entry.targetInventoryId) {
-        const insertedResult = await tx.execute(sql`
-          INSERT INTO inventory (company_id, location_id, stock_item_id, quantity, average_rate, total_value)
-          VALUES (${targetId}, ${entry.targetLocationId}, ${entry.targetStockItemId},
-                  ${entry.afterQuantity.toFixed(4)}, ${entry.afterAverageRate.toFixed(6)}, ${entry.afterTotalValue.toFixed(2)})
-          RETURNING id
-        `);
-        entry.targetInventoryId = pn(resultRows(insertedResult)[0].id);
+        const insertedId = await insertInventoryBalanceTx(
+          tx,
+          { companyId: targetId, locationId: entry.targetLocationId, stockItemId: entry.targetStockItemId },
+          after
+        );
+        entry.targetInventoryId = pn(insertedId);
         entry.createdTargetInventory = true;
         await snapshotDelta(tx, cutoverId, entry);
         inserted++;
@@ -218,13 +227,7 @@ export async function synchronizeExactCutoverStock(cutoverId: number, sourceId: 
       }
 
       await snapshotDelta(tx, cutoverId, entry);
-      await tx.execute(sql`
-        UPDATE inventory
-        SET quantity = ${entry.afterQuantity.toFixed(4)},
-            average_rate = ${entry.afterAverageRate.toFixed(6)},
-            total_value = ${entry.afterTotalValue.toFixed(2)}
-        WHERE id = ${entry.targetInventoryId} AND company_id = ${targetId}
-      `);
+      await overwriteInventoryBalanceTx(tx, { id: entry.targetInventoryId, companyId: targetId }, after);
       if (entry.targetOnly) zeroed++;
       else updated++;
     }
@@ -250,18 +253,14 @@ export async function restoreExactCutoverStock(
   await db.transaction(async (tx) => {
     for (const row of resultRows(result)) {
       if (row.created_target_inventory) {
-        await tx.execute(
-          sql`DELETE FROM inventory WHERE id = ${pn(row.target_inventory_id)} AND company_id = ${targetId}`
-        );
+        await deleteInventoryRowTx(tx, { id: pn(row.target_inventory_id), companyId: targetId });
         deleted++;
       } else if (row.target_inventory_id) {
-        await tx.execute(sql`
-          UPDATE inventory
-          SET quantity = ${row.before_quantity},
-              average_rate = ${row.before_average_rate},
-              total_value = ${row.before_total_value}
-          WHERE id = ${pn(row.target_inventory_id)} AND company_id = ${targetId}
-        `);
+        await overwriteInventoryBalanceTx(
+          tx,
+          { id: pn(row.target_inventory_id), companyId: targetId },
+          { quantity: row.before_quantity, averageRate: row.before_average_rate, totalValue: row.before_total_value }
+        );
         restored++;
       }
     }

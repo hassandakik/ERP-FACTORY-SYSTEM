@@ -4,7 +4,7 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { vouchers, voucherEntries } from "@shared/schema";
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   differsByMoreThanTolerance as differs,
   isCreditOnlyEntry as isCreditOnly,
@@ -15,6 +15,11 @@ import { usdLineAmounts } from "../../../services/factory/factory-voucher-postin
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
 import type { ResyncPoVoucherCostingArgs } from "./costingVoucherResyncTypes";
 import { defined } from "@shared/defined";
+import {
+  deleteVoucherEntriesTx,
+  insertVoucherEntriesTx,
+  updateVoucherEntryTx,
+} from "../../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export async function resyncPoVoucherCosting(args: ResyncPoVoucherCostingArgs) {
   const {
@@ -80,30 +85,20 @@ export async function resyncPoVoucherCosting(args: ResyncPoVoucherCostingArgs) {
                       entries,
                       poFreightParentAccountId
                     );
-                    if (toDeleteIds.length > 0)
-                      await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
+                    if (toDeleteIds.length > 0) await deleteVoucherEntriesTx(tx, toDeleteIds);
                     if (purchasesEntryId !== null)
-                      await tx
-                        .update(voucherEntries)
-                        .set(usdLineAmounts(moneyString(grossTotal), 0))
-                        .where(eq(voucherEntries.id, purchasesEntryId));
+                      await updateVoucherEntryTx(tx, purchasesEntryId, usdLineAmounts(moneyString(grossTotal), 0));
                     if (mainCrEntryId !== null)
-                      await tx
-                        .update(voucherEntries)
-                        .set(usdLineAmounts(0, moneyString(intercoTotal)))
-                        .where(eq(voucherEntries.id, mainCrEntryId));
+                      await updateVoucherEntryTx(tx, mainCrEntryId, usdLineAmounts(0, moneyString(intercoTotal)));
                     const _syncAllFreightNarration = narration;
                     if (freightCrEntryId !== null) {
-                      await tx
-                        .update(voucherEntries)
-                        .set({
-                          ...usdLineAmounts(0, moneyString(poFreight)),
-                          ledgerAccountId: defined(poFreightParentAccountId, "parent freight account"),
-                          narration: _syncAllFreightNarration,
-                        })
-                        .where(eq(voucherEntries.id, freightCrEntryId));
+                      await updateVoucherEntryTx(tx, freightCrEntryId, {
+                        ...usdLineAmounts(0, moneyString(poFreight)),
+                        ledgerAccountId: defined(poFreightParentAccountId, "parent freight account"),
+                        narration: _syncAllFreightNarration,
+                      });
                     } else {
-                      await tx.insert(voucherEntries).values({
+                      await insertVoucherEntriesTx(tx, {
                         voucherId: poVoucherId,
                         ledgerAccountId: defined(poFreightParentAccountId, "parent freight account"),
                         ...usdLineAmounts(0, moneyString(poFreight)),
@@ -127,16 +122,13 @@ export async function resyncPoVoucherCosting(args: ResyncPoVoucherCostingArgs) {
                       );
 
                       if (toDeleteIds.length > 0) {
-                        await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
+                        await deleteVoucherEntriesTx(tx, toDeleteIds);
                       }
 
                       if (parentCreditEntryId !== null) {
-                        await tx
-                          .update(voucherEntries)
-                          .set(usdLineAmounts(0, moneyString(grossTotal)))
-                          .where(eq(voucherEntries.id, parentCreditEntryId));
+                        await updateVoucherEntryTx(tx, parentCreditEntryId, usdLineAmounts(0, moneyString(grossTotal)));
                       } else if (parentCreditAcctId) {
-                        await tx.insert(voucherEntries).values({
+                        await insertVoucherEntriesTx(tx, {
                           voucherId: poVoucherId,
                           ledgerAccountId: parentCreditAcctId,
                           ...usdLineAmounts(0, moneyString(grossTotal)),
@@ -145,7 +137,7 @@ export async function resyncPoVoucherCosting(args: ResyncPoVoucherCostingArgs) {
                       }
 
                       if (purchasesAcctId) {
-                        await tx.insert(voucherEntries).values([
+                        await insertVoucherEntriesTx(tx, [
                           {
                             voucherId: poVoucherId,
                             ledgerAccountId: purchasesAcctId,
@@ -177,15 +169,9 @@ export async function resyncPoVoucherCosting(args: ResyncPoVoucherCostingArgs) {
                 for (const entry of entries) {
                   const isDebit = isSupplierDebit(entry);
                   if (isDebit) {
-                    await tx
-                      .update(voucherEntries)
-                      .set(usdLineAmounts(moneyString(expectedLocalTotal), 0))
-                      .where(eq(voucherEntries.id, entry.id));
+                    await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(moneyString(expectedLocalTotal), 0));
                   } else {
-                    await tx
-                      .update(voucherEntries)
-                      .set(usdLineAmounts(0, moneyString(expectedLocalTotal)))
-                      .where(eq(voucherEntries.id, entry.id));
+                    await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(0, moneyString(expectedLocalTotal)));
                   }
                 }
               }
@@ -255,30 +241,21 @@ async function repairOwnFreight(
       if (isDebit) {
         if (!purchasesAcctId) purchasesAcctId = entry.ledgerAccountId ?? null;
         if (entry.ledgerAccountId !== freightAccountId) {
-          await tx
-            .update(voucherEntries)
-            .set(usdLineAmounts(moneyString(intercoTotal), 0))
-            .where(eq(voucherEntries.id, entry.id));
+          await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(moneyString(intercoTotal), 0));
         }
       } else if (isCredit) {
         if (entry.ledgerAccountId === freightAccountId) {
           freightCrFound = true;
-          await tx
-            .update(voucherEntries)
-            .set(usdLineAmounts(0, moneyString(poFreight)))
-            .where(eq(voucherEntries.id, entry.id));
+          await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(0, moneyString(poFreight)));
         } else {
-          await tx
-            .update(voucherEntries)
-            .set(usdLineAmounts(0, moneyString(intercoTotal)))
-            .where(eq(voucherEntries.id, entry.id));
+          await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(0, moneyString(intercoTotal)));
         }
       }
     };
     await applyDebitEntry();
   }
   if (!freightCrFound && purchasesAcctId) {
-    await tx.insert(voucherEntries).values([
+    await insertVoucherEntriesTx(tx, [
       {
         voucherId: poVoucherId,
         ledgerAccountId: purchasesAcctId,

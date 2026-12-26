@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { parseId } from "../../lib/parseId";
@@ -54,7 +54,7 @@ export function registerFactoryContainerTrackingRoutes(app: Express) {
           .status(410)
           .json({ message: "Automated container tracking is disabled. Update container data manually or by import." });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to refresh ETAs" });
+        sendHttpError(res, err);
       }
     }
   );
@@ -70,7 +70,7 @@ export function registerFactoryContainerTrackingRoutes(app: Express) {
         const summary = await getFactoryEtaTrackingSummary(companyId);
         res.json(summary);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to fetch ETA tracking summary" });
+        sendHttpError(res, err);
       }
     }
   );
@@ -98,7 +98,7 @@ export function registerFactoryContainerTrackingRoutes(app: Express) {
 
       res.json(events);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) || "Failed to fetch tracking events" });
+      sendHttpError(res, err);
     }
   });
 
@@ -131,7 +131,7 @@ export function registerFactoryContainerTrackingRoutes(app: Express) {
 
       res.json(checks);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) || "Failed to fetch tracking checks" });
+      sendHttpError(res, err);
     }
   });
 
@@ -143,7 +143,7 @@ export function registerFactoryContainerTrackingRoutes(app: Express) {
       const steps = getFactoryTrackingProgress(containerId);
       res.json(steps);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) || "Failed to fetch tracking progress" });
+      sendHttpError(res, err);
     }
   });
 
@@ -186,7 +186,7 @@ export function registerFactoryContainerTrackingRoutes(app: Express) {
           .status(410)
           .json({ message: "Automated container tracking is disabled. Update container data manually or by import." });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to update tracking settings" });
+        sendHttpError(res, err);
       }
     }
   );

@@ -6,6 +6,7 @@ import { PostingValidationError, type PostingSourceIdentity } from "./centralPos
 import { currentAuditActor } from "../audit/auditActorContext";
 import { sha256Hex } from "../../lib/sha256";
 import { requiredTextCheck } from "../../lib/requiredValue";
+import { deleteLinesOfVoucherTx } from "./voucher-entry-writes/voucherEntryWrites";
 
 type VoucherInsert = typeof vouchers.$inferInsert;
 type VoucherRow = typeof vouchers.$inferSelect;
@@ -185,7 +186,7 @@ export async function insertInfrastructureVoucherTx(
 
     assertStoredIdentityMatches({ source, requestFingerprint, stored: marker });
     if (options.replaceEntriesOnReplay !== false) {
-      await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, existing.id));
+      await deleteLinesOfVoucherTx(tx, existing.id);
     }
     return { voucher: existing, replayed: true };
   }

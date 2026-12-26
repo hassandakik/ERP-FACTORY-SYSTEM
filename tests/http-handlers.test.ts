@@ -22,6 +22,11 @@ describe("getErrorMessage", () => {
     expect(getErrorMessage(new HttpError(404, "missing"))).toBe("missing");
   });
 
+  it("keeps an empty message empty for callers with their own fallback, but never replies with one", () => {
+    expect(getErrorMessage(new Error(""))).toBe("");
+    expect(errorBody(new Error(""))).toEqual({ message: "Unexpected server error" });
+  });
+
   it("returns a safe fallback for non-Error values", () => {
     expect(getErrorMessage("a string")).toBe("Unexpected server error");
     expect(getErrorMessage(null)).toBe("Unexpected server error");

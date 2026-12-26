@@ -1,7 +1,7 @@
 // Extracted from ./registerWhatsAppSettingsRoutes.ts
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { fetchGreenApiRecipientDirectory } from "../../services/whatsappGreenApiInstance";
 import { requireAuth, requireRole } from "../../auth";
 import { pool } from "../../db";
@@ -68,7 +68,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
         }))
       );
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -98,7 +98,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
         const r = result.rows[0];
         res.json({ id: r.id, chatId: r.chat_id, name: r.name, isGroup: r.is_group, active: r.active });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -126,7 +126,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
         }
         res.json({ message: "Updated" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -150,7 +150,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
         }
         res.json({ message: "Deleted" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -166,7 +166,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
       const chats = await fetchGreenApiChats(s.instanceId, s.apiToken);
       res.json(chats);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -186,7 +186,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
         hasCredentials: !!(s.instanceId && s.apiToken),
       });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -219,7 +219,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
 
         res.json({ message: "Saved" });
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -236,7 +236,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
           : await fetchGreenApiChats(s.instanceId, s.apiToken);
       res.json(chats);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -252,7 +252,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
       const state = await getStrictGreenMainInstanceState(s.instanceId, s.apiToken);
       res.json({ state });
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 }
