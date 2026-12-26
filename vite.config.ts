@@ -40,10 +40,11 @@ const productionNodeEnvPlugin = {
 };
 
 function releaseCommit(): string {
-  const provided = process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA;
-  if (provided) return provided;
-  try { return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(); }
-  catch { return ""; }
+  try {
+    return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  } catch {
+    return process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || "";
+  }
 }
 
 export default defineConfig({
@@ -51,8 +52,8 @@ export default defineConfig({
     productionNodeEnvPlugin,
     releaseBuildInfoPlugin({
       readHistory: () => readReleaseHistory(import.meta.dirname),
-      resolveInfo: () => ({
-        version: readReleaseHistory(import.meta.dirname)[0].version,
+      resolveInfo: (history) => ({
+        version: history[0].version,
         commit: releaseCommit(),
         builtAt: new Date().toISOString(),
       }),

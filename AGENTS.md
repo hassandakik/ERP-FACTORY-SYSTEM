@@ -26,6 +26,7 @@ These instructions apply to every human or AI contributor, including ChatGPT, Co
 - Never edit or delete a note that is already on `main`. The only exception is a PR that contains nothing but `npm run release:fold`.
 - Another PR merging first does not change your note. Update your branch from `main` only for a real conflict or when your change depends on it.
 - `npm run preflight` runs the same guard as the PR checks: `RELEASE_BASE_SHA=$(git merge-base origin/main HEAD) node --test tests/ci-release-version.node.test.mjs`. Leave version numbers out of PR titles and branch names.
+- Independently of CI, the release build replays main's first-parent history after the ledger anchor. A merge without a note gets a patch using its real merge title. Prefer squash or normal PR merges (a rebase without PR boundaries is counted per landed commit). Explicit release notes remain required by preflight; don't backfill a change already represented by the automatic ledger. The release build deepens a shallow clone as needed and refuses unknown history rather than publish an incorrect version or text.
 - The sidebar displays the version worked out for the checked-out build (`npm run release:version`). The release entry date and build time are not proof of a successful deployment. Keep build/cache-recovery identifiers independent.
 
 ## Mandatory shared helpers
