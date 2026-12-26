@@ -1,12 +1,12 @@
-// Keep long-running reports on their existing five-minute budget.
-const lookupPaths = new Set(["/api/ledger-accounts", "/api/bank-accounts", "/api/chat/unread-count"]);
+import { QUICK_LOOKUP_PATHS } from "./api/quickLookupPaths";
 
 export async function withReadDeadline<T>(
   url: string,
   caller: AbortSignal | undefined,
   read: (signal: AbortSignal) => Promise<T>
 ): Promise<T> {
-  const lookup = lookupPaths.has(url.split("?")[0]);
+  // Keep long-running reports on their existing five-minute budget.
+  const lookup = QUICK_LOOKUP_PATHS.has(url.split("?")[0]);
   const limits = lookup ? [12_000, 30_000] : [300_000];
   for (const limit of limits) {
     caller?.throwIfAborted();

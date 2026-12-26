@@ -158,6 +158,20 @@ describe("one company", () => {
     expect(screen.getByTestId("button-item-market-groups")).toHaveTextContent("All Stock Groups");
   });
 
+  it("keeps the stock groups to choose from while the report reloads", async () => {
+    let calls = 0;
+    const page = open({
+      api: (api) => api.get(REPORT, () => (++calls === 1 ? report(twoCompanies) : new Promise(() => undefined))),
+    });
+    await screen.findByTestId("row-item-market-1-11");
+    await page.user.click(screen.getByTestId("button-item-market-groups"));
+    await page.user.click(screen.getByRole("checkbox", { name: "Tops" }));
+    await waitFor(() => expect(calls).toBe(2));
+    expect(screen.queryByTestId("row-item-market-1-11")).toBeNull();
+    await page.user.click(screen.getByRole("checkbox", { name: "Shoes" }));
+    expect(screen.getByTestId("button-item-market-groups")).toHaveTextContent("2 Stock Groups");
+  });
+
   it("shows 250 items at a time", async () => {
     const many = Array.from({ length: 260 }, (_, index) => row(1, index + 1, `Item${String(index).padStart(3, "0")}`));
     const page = open({}, many);

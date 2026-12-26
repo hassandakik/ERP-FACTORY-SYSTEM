@@ -150,7 +150,7 @@ describe("timeouts and cancellation", () => {
     const queryFn = client.getQueryFn({ on401: "throw" });
 
     const pending = queryFn({ queryKey: slowKey } as Parameters<typeof queryFn>[0]);
-    const settled = expect(pending).rejects.toThrow("Request timed out after 30 seconds: GET /api/slow");
+    const settled = expect(pending).rejects.toThrow("Request timed out after 300 seconds: GET /api/slow");
     await vi.advanceTimersByTimeAsync(300_000);
     await settled;
   });
