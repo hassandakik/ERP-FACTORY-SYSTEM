@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
@@ -49,7 +50,7 @@ export function registerRawStockSupplierRateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
       const companyId = resolveCompanyId();
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { supplierId, dryRun } = req.body;
       const isDryRun = dryRun === true;
       // DEFECT 13 FIX: The non-dryRun apply path is deprecated. Use Historical Replay.

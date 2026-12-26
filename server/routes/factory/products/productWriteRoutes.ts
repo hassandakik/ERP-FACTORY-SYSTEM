@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { logger } from "../../../lib/logger";
@@ -26,7 +27,7 @@ export function registerFactoryProductWriteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const callerRole = req.user?.role || "";
         const authorizationError = await productCreationAuthorizationError(callerRole, req.body.adminAuth, companyId);
@@ -61,7 +62,7 @@ export function registerFactoryProductWriteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

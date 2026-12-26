@@ -1,4 +1,5 @@
 // Extracted from ./posImportRoutes.ts to keep that module under the source-size cap.
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
 import { errorStatus, getErrorMessage, HttpError } from "../../lib/httpHandlers";
 import { PosZmwRateError } from "../../services/pos/posZmwRatePolicy";
@@ -78,7 +79,7 @@ export function registerPosImportRoutes(app: Express) {
     validateRequest(salesImportParseInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) return res.status(400).json({ message: "No company selected" });
+        if (!req.session.currentCompanyId) return sendNoCompanySelected(res);
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const workbook = await readExcel(req.file.buffer);
@@ -116,7 +117,7 @@ export function registerPosImportRoutes(app: Express) {
 
   app.post("/api/pos-import/validate", requireAuth, validateRequest(salesImportValidateInput), async (req, res) => {
     try {
-      if (!req.session.currentCompanyId) return res.status(400).json({ message: "No company selected" });
+      if (!req.session.currentCompanyId) return sendNoCompanySelected(res);
       const { locationId, items } = req.body;
       if (!locationId || !items || !Array.isArray(items)) {
         return res.status(400).json({ message: "Missing required fields" });

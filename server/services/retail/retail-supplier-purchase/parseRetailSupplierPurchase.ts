@@ -1,5 +1,5 @@
 // Extracted from ./retailSupplierPurchaseService.ts
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../lib/sha256";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import {
@@ -76,7 +76,7 @@ export const retailSupplierPurchaseSchema = z
 export type RetailSupplierPurchaseInput = z.infer<typeof retailSupplierPurchaseSchema>;
 
 export function retailSupplierPurchaseFingerprint(input: RetailSupplierPurchaseInput): string {
-  return createHash("sha256").update(JSON.stringify(input)).digest("hex");
+  return sha256Hex(JSON.stringify(input));
 }
 
 export function parseRetailSupplierPurchase(raw: unknown) {

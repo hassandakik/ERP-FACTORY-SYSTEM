@@ -1,4 +1,5 @@
 // Extracted from ./advanceManagementRoutes.ts to keep that module under the source-size cap.
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { parseOptionalId } from "../../lib/parseId";
@@ -54,7 +55,7 @@ export function registerAdvanceReverseAndPostingRoutes(app: Express) {
           return res.status(403).json({ message: "Only Admin, Owner, or Developer can reverse advances" });
         }
         const companyId = req.body.companyId || getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = validatedInput(req, reverseAdvanceInput).params.id;
 
         const [advance] = await db
@@ -153,7 +154,7 @@ export function registerAdvanceReverseAndPostingRoutes(app: Express) {
           return res.status(403).json({ message: "Only Admin or Owner can post accounting" });
         }
         const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const cashAccountId = req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null;
         if (!cashAccountId) return res.status(400).json({ message: "Cash account is required" });

@@ -1,5 +1,5 @@
+import { sha256Hex } from "../../../lib/sha256";
 import { resolvePostingTargets, validatePosting } from "./paymentReceiptTargets";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import type { VoucherEntryInsertFields } from "../account/accountingTypes";
 import { PostingValidationError, type CentralPostingRequest, type PostingActor } from "../centralPostingEngine";
@@ -116,33 +116,31 @@ function fingerprint(input: {
   effectiveDate: string | null;
   entries: VoucherEntryInsertFields[];
 }): string {
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId: input.companyId,
-        voucherType: input.voucherType,
-        voucherDate: input.voucherDate,
-        notes: input.notes,
-        currency: input.currency,
-        exchangeRate: input.exchangeRate,
-        effectiveDate: input.effectiveDate,
-        entries: input.entries.map((entry) => ({
-          ledgerAccountId: entry.ledgerAccountId ?? null,
-          bankAccountId: entry.bankAccountId ?? null,
-          fixedAssetId: entry.fixedAssetId ?? null,
-          supplierId: entry.supplierId ?? null,
-          employeeId: entry.employeeId ?? null,
-          customerId: entry.customerId ?? null,
-          factorySupplierId: entry.factorySupplierId ?? null,
-          transactionDebitAmount: entry.transactionDebitAmount ?? null,
-          transactionCreditAmount: entry.transactionCreditAmount ?? null,
-          baseDebitAmount: entry.baseDebitAmount ?? null,
-          baseCreditAmount: entry.baseCreditAmount ?? null,
-          narration: entry.narration ?? null,
-        })),
-      })
-    )
-    .digest("hex");
+  return sha256Hex(
+    JSON.stringify({
+      companyId: input.companyId,
+      voucherType: input.voucherType,
+      voucherDate: input.voucherDate,
+      notes: input.notes,
+      currency: input.currency,
+      exchangeRate: input.exchangeRate,
+      effectiveDate: input.effectiveDate,
+      entries: input.entries.map((entry) => ({
+        ledgerAccountId: entry.ledgerAccountId ?? null,
+        bankAccountId: entry.bankAccountId ?? null,
+        fixedAssetId: entry.fixedAssetId ?? null,
+        supplierId: entry.supplierId ?? null,
+        employeeId: entry.employeeId ?? null,
+        customerId: entry.customerId ?? null,
+        factorySupplierId: entry.factorySupplierId ?? null,
+        transactionDebitAmount: entry.transactionDebitAmount ?? null,
+        transactionCreditAmount: entry.transactionCreditAmount ?? null,
+        baseDebitAmount: entry.baseDebitAmount ?? null,
+        baseCreditAmount: entry.baseCreditAmount ?? null,
+        narration: entry.narration ?? null,
+      })),
+    })
+  );
 }
 
 export async function buildPaymentReceiptPostingRequest(

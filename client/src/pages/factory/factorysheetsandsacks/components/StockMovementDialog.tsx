@@ -2,6 +2,7 @@
  * Add or deduct pieces of a sheets-and-sacks item (by packs or by pieces), on
  * FormDialog. RestockDialog and DeductDialog are this dialog in each mode.
  */
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -84,7 +85,7 @@ export function StockMovementDialog({
       toast({ title: text.done, description: text.doneText(body.pieces, item.name) });
       onClose();
     },
-    onError: (e: Error) => toast({ title: text.failed, description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: text.failed }),
   });
   const renderFormTextareaField = () => (
     <FormDialog

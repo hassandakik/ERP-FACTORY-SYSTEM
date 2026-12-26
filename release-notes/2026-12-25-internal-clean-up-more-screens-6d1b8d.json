@@ -1,0 +1,8 @@
+{
+  "bump": "patch",
+  "created": "2026-12-25T22:51:32.714Z",
+  "changes": [
+    "Internal clean-up: more screens and routes now use the shared versions for replies, downloads, Excel files and error messages.",
+    "Downloads with Arabic or accented names keep their real name in more places, and saving offline no longer shows a red failure on more screens."
+  ]
+}

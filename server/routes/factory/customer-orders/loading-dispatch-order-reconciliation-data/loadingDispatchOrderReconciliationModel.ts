@@ -4,7 +4,7 @@
  * This pure builder refuses mismatched goods, unexpected/duplicate barcodes,
  * missing order bales, unposted trips, and incorrect signed financial snapshots.
  */
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../../lib/sha256";
 import { sumMoney } from "../../../../lib/money";
 import {
   initializeOrderReview,
@@ -93,30 +93,28 @@ export function calculateOrderDispatchReconciliation(input: OrderReconciliationI
   }
   addPurchaseOrderWarning(tr, warnings);
   const includedPostingIds = postingIds.slice().sort((a, b) => Number(a) - Number(b));
-  const fingerprint = createHash("sha256")
-    .update(
-      JSON.stringify({
-        version: 1,
-        companyId: input.companyId,
-        orderId: input.orderId,
-        status: input.status,
-        loaded: [...input.loaded].sort((a, b) => a.baleId - b.baleId),
-        scans: [...input.scans].sort((a, b) => a.scanId.localeCompare(b.scanId)),
-        trips: [...input.trips].sort((a, b) => a.id.localeCompare(b.id)),
-        // ERP PO file generation is independent and can occur after the Factory
-        // order is signed. Exclude export metadata from the approval fingerprint.
-        financials: [...input.financials]
-          .sort((a, b) => a.dispatchId.localeCompare(b.dispatchId))
-          .map((f) => ({
-            ...f,
-            exportedPoNumber: null,
-            exportedAt: null,
-            financialBales: [...f.financialBales].sort((a, b) => a.baleId - b.baleId),
-          })),
-        orderCharges: input.orderCharges.slice().sort((a, b) => a.id - b.id),
-      })
-    )
-    .digest("hex");
+  const fingerprint = sha256Hex(
+    JSON.stringify({
+      version: 1,
+      companyId: input.companyId,
+      orderId: input.orderId,
+      status: input.status,
+      loaded: [...input.loaded].sort((a, b) => a.baleId - b.baleId),
+      scans: [...input.scans].sort((a, b) => a.scanId.localeCompare(b.scanId)),
+      trips: [...input.trips].sort((a, b) => a.id.localeCompare(b.id)),
+      // ERP PO file generation is independent and can occur after the Factory
+      // order is signed. Exclude export metadata from the approval fingerprint.
+      financials: [...input.financials]
+        .sort((a, b) => a.dispatchId.localeCompare(b.dispatchId))
+        .map((f) => ({
+          ...f,
+          exportedPoNumber: null,
+          exportedAt: null,
+          financialBales: [...f.financialBales].sort((a, b) => a.baleId - b.baleId),
+        })),
+      orderCharges: input.orderCharges.slice().sort((a, b) => a.id - b.id),
+    })
+  );
   return {
     fingerprint,
     ready: issues.size === 0,

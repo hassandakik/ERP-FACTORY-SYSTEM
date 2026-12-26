@@ -1,5 +1,5 @@
 // Extracted from ./SpOffloadDialog.tsx: state, queries and handlers for SpOffloadDialog.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -170,7 +170,7 @@ export function useSpOffloadDialogModel({
       setPhase8RequestId(crypto.randomUUID());
       onSuccess?.();
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   return {

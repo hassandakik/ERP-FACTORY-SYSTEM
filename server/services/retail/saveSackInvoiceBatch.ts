@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { retailStockOperations } from "@shared/schema";
@@ -43,7 +43,7 @@ export const sackInvoiceBatchSchema = z.strictObject({
     .min(1)
     .max(MAX_INVOICE_SACKS),
 });
-const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+const hash = (value: string) => sha256Hex(value);
 
 export async function saveSackInvoiceBatch(companyId: number, userId: string, raw: unknown) {
   const input = sackInvoiceBatchSchema.parse(raw);

@@ -1,5 +1,5 @@
 // Extracted from ./stockAdjustmentInventorySide.ts
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../lib/sha256";
 import type { PoolClient } from "pg";
 import { MoneyDecimal } from "../../../lib/money";
 
@@ -167,5 +167,5 @@ export async function derivePlan(client: PoolClient, companyId: number): Promise
     blockers,
     total: { debit: totalDebit.toFixed(2), credit: totalCredit.toFixed(2) },
   };
-  return { ...plan, planHash: createHash("sha256").update(JSON.stringify(plan)).digest("hex") };
+  return { ...plan, planHash: sha256Hex(JSON.stringify(plan)) };
 }

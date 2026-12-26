@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useId, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -97,12 +98,7 @@ export function RetailCustomerPicker({
         description: `${created.legalName} (${created.code})`,
       });
     },
-    onError: (error) =>
-      toast({
-        title: t("pos.retailCustomerPicker.couldNotCreateCustomer"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("pos.retailCustomerPicker.couldNotCreateCustomer") }),
   });
 
   if (customer) {

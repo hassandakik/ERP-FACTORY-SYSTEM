@@ -4,6 +4,7 @@
  * Registered first by registerBaleLookupRoutes in baleLookupRoutes.ts, at the
  * original position.
  */
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -20,7 +21,7 @@ export function registerBaleLookupArticleRoutes(app: Express) {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const search = req.params.articleCode.trim();

@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { defined } from "@shared/defined";
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { appWithRoutes, routeHandler } from "./helpers/routeCapture";
 
 interface QueryBuilder {
@@ -170,8 +170,14 @@ function responseHarness() {
 describe("factory weekly report export behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The fake workbook has no data to hand to the worker thread, so it is written in-process.
+    vi.stubEnv("EXPORT_WORKER_DISABLED", "1");
     harness.selectResults.splice(0);
     harness.worksheets.splice(0);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("keeps opening/closing balances consistent across stock-in, consumption, gaps, and manual adjustments", async () => {

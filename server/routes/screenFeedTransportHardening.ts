@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../lib/sha256";
 import type { Express, NextFunction, Request, Response } from "express";
 import { getSessionUserId } from "../lib/requestContext";
 import { screenFeedStoreKey } from "../screenFeedStore";
@@ -56,7 +56,7 @@ function frameEtag(userId: string, frame: ScreenFeedFrame): string {
     frame?.captureFailure?.stage ?? "",
     frame?.captureFailure?.reason ?? "",
   ].join(":");
-  const digest = createHash("sha256").update(identity).digest("hex");
+  const digest = sha256Hex(identity);
   return `W/"screen-feed-${digest}"`;
 }
 

@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../lib/contentDisposition";
 import { parseId } from "../../lib/parseId";
 import { Readable } from "node:stream";
 import type { Express, Request, Response } from "express";
@@ -198,15 +199,10 @@ export function registerTicketRoutes(app: Express) {
         attachmentId = parseId(req.params.attachmentId);
       if (!id || !attachmentId) return res.status(400).json({ message: "Invalid attachment" });
       const file = await getTicketEvidence(await actorForTicket(req), id, attachmentId);
-      const asciiName =
-        file.fileName
-          .replace(/[^\x20-\x7e]/g, "_")
-          .replace(/["\\]/g, "_")
-          .slice(0, 160) || "attachment";
       res.setHeader("Content-Type", file.mimeType);
       res.setHeader(
         "Content-Disposition",
-        `${file.mimeType.startsWith("image/") ? "inline" : "attachment"}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`
+        contentDisposition(file.fileName, file.mimeType.startsWith("image/") ? "inline" : "attachment")
       );
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cache-Control", "private, no-store");

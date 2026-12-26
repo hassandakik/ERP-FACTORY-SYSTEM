@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, ilike } from "drizzle-orm";
 import { accountingPostingRequests, salesItems } from "@shared/schema";
@@ -96,7 +97,7 @@ async function handleGoldenCoastPosDelete(req: Request, res: Response, next: Nex
     return;
   }
   if (!Number.isInteger(companyId) || companyId <= 0) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return;
   }
 

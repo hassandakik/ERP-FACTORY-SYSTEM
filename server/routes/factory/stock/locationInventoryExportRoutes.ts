@@ -1,3 +1,4 @@
+import { sendWorkbook } from "../../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 /**
@@ -209,11 +210,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         { name: "Bale Details", headerRow: 1 },
         { name: "Garbage & Wiper Details", headerRow: 1 },
       ]);
-      const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="inventory_all_locations_${dateStr}.xlsx"`);
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
+      await sendWorkbook(res, workbook, `inventory_all_locations_${dateStr}.xlsx`);
     } catch (error: unknown) {
       logger.error("Error exporting all-locations inventory Excel:", { error: error });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
