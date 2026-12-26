@@ -110,8 +110,6 @@ function ownerIntelligenceRoutes() {
  * returned as a fragment because wouter's <Switch> flattens fragments, so these
  * routes are matched exactly as if they were written inline after the first half.
  */
-const BarcodeLookupPage = () => <BarcodeLookup />;
-
 function partiesAndAdminRoutes({
   user,
   myAccess,
@@ -150,7 +148,7 @@ function partiesAndAdminRoutes({
         <Redirect replace to="/factory/intelligence/supplier-hub?section=statement" />
       </Route>
       <Route path="/factory/broker-visual-statement" component={FactoryBrokerVisualStatement} />
-      <Route path="/factory/barcode-lookup" component={BarcodeLookupPage} />
+      <Route path="/factory/barcode-lookup" component={BarcodeLookup} />
       <Route path="/factory/import" component={FactoryImport} />
       <Route path="/factory/bale-relabeling" component={FactoryBaleRelabeling} />
       <Route path="/factory/merge-bale-products" component={MergeBaleProducts} />

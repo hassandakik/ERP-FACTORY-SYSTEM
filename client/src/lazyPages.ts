@@ -122,7 +122,7 @@ export const ClosingStockDetail = lazy(() => import("@/pages/ClosingStockDetail"
 export const LedgerMonthlySummary = lazy(() => import("@/pages/ledger-monthly-summary/LedgerMonthlySummary"));
 export const LedgerVouchers = lazy(() => import("@/pages/ledger-vouchers/LedgerVouchers"));
 export const VoucherDetail = lazy(() => import("@/pages/voucher-detail/VoucherDetail"));
-export const BarcodeLookup = lazy(() => import("@/pages/barcodelookup/BarcodeLookup"));
+export const BarcodeLookup = lazy(() => import("@/pages/barcodelookup/BarcodeLookupPage"));
 export const BarcodeManager = lazy(() => import("@/pages/barcode-manager/BarcodeManager"));
 export const ImportCycleDiagnostics = lazy(() => import("@/pages/import-cycle-diagnostics/ImportCycleDiagnostics"));
 export const InventoryRepair = lazy(() => import("@/pages/inventory-repair/InventoryRepair"));
@@ -172,6 +172,7 @@ export const FactoryOpeningBalanceEdit = lazy(
   () => import("@/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit")
 );
 export const BaleStockEntry = lazy(() => import("@/pages/factory/bale-stock-entry/BaleStockEntry"));
+export const BalesHistory = lazy(() => import("@/pages/factory/baleshistory/BalesHistoryRedirect"));
 export const FactoryBaleProductHistory = lazy(() =>
   import("@/pages/factory/FactoryBaleProductHistory").then((m) => ({
     default: m.FactoryBaleProductHistory,
