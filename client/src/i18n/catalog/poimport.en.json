@@ -72,7 +72,7 @@
   "poimport.containersSupplierIdentitiesTo": "{count} containers · {supplierCount} supplier identities to transfer · signed supplier total USD {signedSupplierTotal}.",
   "poimport.correctionChainReviewRequired": "(correction chain review required)",
   "poimport.createSeparately": "Create separately",
-  "poimport.createSupplier": "Add supplier",
+  "poimport.createSupplier": "Create supplier",
   "poimport.creditPairEvidence": "Credit-pair evidence",
   "poimport.currencyHistoricalFxReview": "Currency / historical FX review",
   "poimport.currentErpParentCurrent": "Current ERP parent: {parentCompanyId} · Current Properties parent: {parentCompanyId2} · Visible global parent: {globalParentId}",

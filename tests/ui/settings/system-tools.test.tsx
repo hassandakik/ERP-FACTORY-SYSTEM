@@ -234,7 +234,7 @@ describe("parent credit account", () => {
     expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
       "Not Set",
       "Head Office Loan",
-      expect.stringContaining("Create New Account"),
+      expect.stringContaining("Add Account"),
     ]);
     await page.user.click(screen.getByRole("option", { name: "Not Set" }));
     expect(await screen.findByText("Parent credit account updated")).toBeInTheDocument();

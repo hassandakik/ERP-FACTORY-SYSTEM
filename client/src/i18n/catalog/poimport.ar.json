@@ -72,7 +72,7 @@
   "poimport.containersSupplierIdentitiesTo": "{count} حاوية · {supplierCount} هوية مورد للنقل · إجمالي الموردين بالإشارة USD {signedSupplierTotal}.",
   "poimport.correctionChainReviewRequired": "(يلزم مراجعة سلسلة التصحيحات)",
   "poimport.createSeparately": "إنشاء بشكل منفصل",
-  "poimport.createSupplier": "إضافة مورد",
+  "poimport.createSupplier": "إنشاء مورد",
   "poimport.creditPairEvidence": "أدلة زوج الائتمان",
   "poimport.currencyHistoricalFxReview": "مراجعة العملة / الصرف التاريخي",
   "poimport.currentErpParentCurrent": "شركة ERP الأم الحالية: {parentCompanyId} · الشركة الأم الحالية للعقارات: {parentCompanyId2} · الشركة الأم العامة الظاهرة: {globalParentId}",

@@ -254,7 +254,7 @@ describe("Reprint bale labels", () => {
     const reprint = () =>
       page.user.click(within(screen.getByTestId("row-product-8")).getByRole("button", { name: "Print barcodes" }));
     await reprint();
-    expect(await screen.findByText("No IN_STOCK bales found for this product at this location.")).toBeInTheDocument();
+    expect(await screen.findByText("No in-stock bales found for this product at this location.")).toBeInTheDocument();
     expect(screen.getByTestId("button-reprint-confirm")).toBeDisabled();
     await page.user.click(screen.getByTestId("button-reprint-cancel"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
