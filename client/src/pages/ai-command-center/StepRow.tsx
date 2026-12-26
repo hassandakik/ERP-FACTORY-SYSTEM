@@ -6,7 +6,7 @@ import type { PlanStep, StepStatus } from "./ApprovalCard";
 
 const STEP_ICON: Record<StepStatus, React.ReactNode> = {
   pending: <Clock className="h-4 w-4 text-muted-foreground" />,
-  running: <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />,
+  running: <Loader2 className="h-4 w-4 text-primary animate-spin" />,
   completed: <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />,
   failed: <XCircle className="h-4 w-4 text-destructive-soft-foreground" />,
   waiting_approval: <ShieldCheck className="h-4 w-4 text-warning-soft-foreground" />,

@@ -1,18 +1,19 @@
 /** Giving the AI worker a job, and keeping it working until it stops. */
+import { AI_AGENT_PATHS } from "@/lib/api/aiAgentPaths";
 import { apiSend } from "@/lib/api/request";
 import { uploadFactoryForm } from "@/lib/factory/uploadFactoryForm";
 import { aiCommandCenterText } from "@/i18n/catalog/ai-command-center";
 import type { POImportDraft } from "@/components/chat-widget/chatWidgetTypes";
 import type { AgentTask, TaskStatus } from "./ApprovalCard";
 
-export const TASKS = "/api/ai-agent/tasks";
+export const TASKS = AI_AGENT_PATHS.tasks;
 
 /** Reads an attached purchase order; the server keeps its lines with the job. */
 async function readPurchaseOrder(file: File) {
   const form = new FormData();
   form.append("file", file);
   const data: POImportDraft = await uploadFactoryForm(
-    "/api/chatbot/parse-po-file",
+    AI_AGENT_PATHS.parsePurchaseOrder,
     form,
     aiCommandCenterText("ai-command-center.fileNotRead")
   );
@@ -57,6 +58,6 @@ export async function workOnJob(taskId: number, message: string | undefined, onP
 export const approveJobAction = ({ id }: { id: number; taskId: number }) =>
   apiSend<{ success: boolean; message: string | null; taskStatus: TaskStatus }>(
     "POST",
-    `/api/ai-agent/approvals/${id}/approve`,
+    `${AI_AGENT_PATHS.approvals}/${id}/approve`,
     {}
   );
