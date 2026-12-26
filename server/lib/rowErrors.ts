@@ -26,7 +26,8 @@ export function readEveryRow<Row, Read>(
       result.push(read(row, index));
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
-      errors.push(/^Row \d+:/.test(error.message) ? error.message : `Row ${rowNumber(index)}: ${error.message}`);
+      const reason = error.message;
+      errors.push(/^Row \d+:/.test(reason) ? reason : `Row ${rowNumber(index)}: ${reason}`);
     }
   });
   if (errors.length > 0) throw refuse(listRowErrors(errors));

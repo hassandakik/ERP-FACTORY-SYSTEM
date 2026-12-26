@@ -1,5 +1,6 @@
 /** Who scanned a bale first and when, for the message of a repeated scan. */
-import { errorFacts, type ErrorFact } from "@shared/errorFacts";
+import type { ErrorFact } from "@shared/errorFacts";
+import { refusalBody } from "../../lib/httpError";
 
 export interface EarlierScan {
   reference_number: string;
@@ -17,14 +18,11 @@ export function repeatedScan(
   const by = earlier?.scanned_by ? ` by ${earlier.scanned_by}` : "";
   const at = earlier?.scanned_at ? ` at ${earlier.scanned_at}` : "";
   const scan = by || at ? `,${by}${at}` : "";
-  return {
-    message: `This bale has already been scanned${day ? ` for ${day}` : ""}: ${reference}${scan}.`,
-    facts: errorFacts({
-      bale: reference,
-      article: earlier?.article_code,
-      date: day,
-      scannedBy: earlier?.scanned_by,
-      scannedAt: earlier?.scanned_at,
-    }),
-  };
+  return refusalBody(`This bale has already been scanned${day ? ` for ${day}` : ""}: ${reference}${scan}.`, {
+    bale: reference,
+    article: earlier?.article_code,
+    date: day,
+    scannedBy: earlier?.scanned_by,
+    scannedAt: earlier?.scanned_at,
+  });
 }

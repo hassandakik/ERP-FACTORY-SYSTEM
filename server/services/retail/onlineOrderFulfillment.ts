@@ -1,10 +1,21 @@
+import { errorFacts } from "@shared/errorFacts";
 import { sql } from "drizzle-orm";
+import { HttpError } from "../../lib/httpError";
 import type { RetailTransaction } from "./retailStockLedger";
 import { lockInventoryRowExact } from "./retailStockLedger";
 import { createRetailSaleInTx } from "./retail-sale/createRetailSaleInTx";
 import type { RetailSaleInput } from "./retail-sale/retailSaleServiceLoadSaleResponse";
 
 type Allocation = { variant_id: number; quantity: number };
+
+/** Names the variant and both quantities, so the order can be corrected. */
+function notEnoughStock(allocation: Allocation, stock: { quantity: number | string }): HttpError {
+  return HttpError.about(
+    409,
+    "Insufficient stock for online order",
+    errorFacts({ item: `#${allocation.variant_id}`, available: stock.quantity, requested: allocation.quantity })
+  );
+}
 
 /** Called only from the authorized POS sale route. All writes share the sale transaction. */
 export async function fulfillOnlineOrderTx(
@@ -55,10 +66,7 @@ export async function fulfillOnlineOrderTx(
       // removing our hold. Other transactions never see the hold released early.
       for (const allocation of allocations) {
         const stock = await lockInventoryRowExact(tx, companyId, allocation.variant_id, locationId);
-        if (Number(stock.quantity) < allocation.quantity)
-          throw new Error(
-            `Insufficient stock for online order: variant #${allocation.variant_id} has ${stock.quantity}, order needs ${allocation.quantity}`
-          );
+        if (Number(stock.quantity) < allocation.quantity) throw notEnoughStock(allocation, stock);
       }
       await tx.execute(sql`
       INSERT INTO retail_online_fulfillments(company_id,order_id,location_id,sale_id,actor_id,request_hash)
