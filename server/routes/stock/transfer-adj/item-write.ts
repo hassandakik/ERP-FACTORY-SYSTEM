@@ -1,4 +1,4 @@
-import { errorFacts } from "@shared/errorFacts";
+import { refusalBody } from "../../../lib/httpError";
 import { RequestRefusal } from "../../../lib/requestRefusal";
 import type { Request as HttpRequest } from "express";
 /**
@@ -72,10 +72,7 @@ export function registerStockItemWriteRoutes(app: Express) {
         if (updates.code && updates.code !== existingItem.code) {
           const duplicate = await storage.getStockItemByCode(updates.code, companyId);
           if (duplicate) {
-            return res.status(400).json({
-              message: "Stock item code already exists",
-              facts: errorFacts({ code: updates.code, usedBy: duplicate.name }),
-            });
+            return res.status(400).json(refusalBody("Stock item code already exists", { code: updates.code }));
           }
         }
 

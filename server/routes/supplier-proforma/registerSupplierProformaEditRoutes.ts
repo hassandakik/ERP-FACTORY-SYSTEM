@@ -1,6 +1,6 @@
 // Extracted from ./supplierProformaRoutes.ts to keep that module under the source-size cap.
 import { parseId } from "../../lib/parseId";
-import { sendHttpError } from "../../lib/httpHandlers";
+import { getErrorMessage } from "../../lib/httpHandlers";
 import { logAudit } from "../helpers/_helpers";
 import { Express, type Request, type RequestHandler, type Response } from "express";
 import { db } from "../../db";
@@ -90,8 +90,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
             .select()
             .from(supplierProformas)
             .where(and(eq(supplierProformas.id, proformaId), eq(supplierProformas.companyId, companyId)));
-          const hasUnstarProformaBeforeChanging = () =>
-            existing?.isStarred && (existing.destinationCompanyId ?? companyId) !== destinationId;
+          const hasUnstarProformaBeforeChanging = () => existing?.isStarred && (existing.destinationCompanyId ?? companyId) !== destinationId;
           if (hasUnstarProformaBeforeChanging())
             return res.status(409).json({ message: "Unstar this proforma before changing its destination" });
         }
@@ -107,7 +106,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
         if (!updated) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
         res.json(updated);
       } catch (error: unknown) {
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -150,7 +149,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
         });
         res.json({ success: true });
       } catch (error: unknown) {
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -185,7 +184,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
         await db.update(supplierProformas).set({ updatedAt: new Date() }).where(eq(supplierProformas.id, proformaId));
         res.json(line);
       } catch (error: unknown) {
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -221,7 +220,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
         await db.update(supplierProformas).set({ updatedAt: new Date() }).where(eq(supplierProformas.id, proforma.id));
         res.json(updated);
       } catch (error: unknown) {
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -247,7 +246,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
         await db.update(supplierProformas).set({ updatedAt: new Date() }).where(eq(supplierProformas.id, proforma.id));
         res.json({ success: true });
       } catch (error: unknown) {
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );

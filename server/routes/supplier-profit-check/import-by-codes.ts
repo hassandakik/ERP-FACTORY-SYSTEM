@@ -8,7 +8,7 @@
  */
 import type { Express, Request, Response, RequestHandler } from "express";
 import { pool } from "../../db";
-import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
+import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { buildSupplierProfitRows, type ProfitSourceItem } from "./analysis-core";
 import { getProfitCheckSupplierScope } from "./supplier-scope";
@@ -64,8 +64,7 @@ export function registerSupplierProfitImportRoutes(app: Express, requireAuth: Re
         const validCodes = normalizedCodes.filter(Boolean);
         if (validCodes.length === 0) return res.status(400).json({ message: "No valid codes provided" });
         let supplierId: number | null = null;
-        const hasInvalidSupplierId = () =>
-          rawSupplierId !== undefined && rawSupplierId !== null && rawSupplierId !== "";
+        const hasInvalidSupplierId = () => rawSupplierId !== undefined && rawSupplierId !== null && rawSupplierId !== "";
         if (hasInvalidSupplierId()) {
           supplierId = Number(rawSupplierId);
           if (!Number.isInteger(supplierId) || supplierId <= 0) {
@@ -158,7 +157,7 @@ export function registerSupplierProfitImportRoutes(app: Express, requireAuth: Re
         res.json({ rows, notFound, matches });
       } catch (err: unknown) {
         logger.error("[supplier-profit-check/import-by-codes]", { error: getErrorMessage(err) });
-        sendHttpError(res, err);
+        res.status(500).json({ message: getErrorMessage(err) });
       }
     }
   );

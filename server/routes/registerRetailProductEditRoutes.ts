@@ -4,7 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { retailBrands, retailProducts, retailProductVariants, retailProductWriteSchema } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../auth";
 import { db } from "../db";
-import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
+import { getErrorMessage } from "../lib/httpHandlers";
 import { validateRequest, validatedInput } from "../lib/validateRequest";
 import { updateRetailProductInput } from "./retailProductRouteSchemas";
 import { validateRetailVariantPayload } from "../services/retail/retailProductValidation";
@@ -37,7 +37,7 @@ export function registerRetailProductEditRoutes(app: Express) {
         .orderBy(asc(retailBrands.isNoBrand), asc(retailBrands.name));
       res.json(brands);
     } catch (error) {
-      sendHttpError(res, error);
+      res.status(500).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -175,9 +175,7 @@ export function registerRetailProductEditRoutes(app: Express) {
               variantId = createdVariant.id;
               submittedIds.add(variantId);
             }
-            const buildWriteVariantInventoryWithMovementInput = (): Parameters<
-              typeof writeVariantInventoryWithMovement
-            >[1] => ({
+            const buildWriteVariantInventoryWithMovementInput = (): Parameters<typeof writeVariantInventoryWithMovement>[1] => ({
               companyId,
               variantId,
               cost: variantInput.cost,

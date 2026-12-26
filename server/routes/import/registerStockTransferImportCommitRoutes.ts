@@ -1,6 +1,6 @@
 // Extracted from ./registerStockTransferImportTemplateRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
+import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -65,8 +65,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
         if (!req.session.currentCompanyId) return res.status(400).json({ message: "No company selected" });
 
         const { sourceLocationId, destinationLocationId, transferDate, items, notes } = req.body;
-        const hasMissingRequiredFields = () =>
-          !sourceLocationId || !destinationLocationId || !transferDate || !items || !Array.isArray(items);
+        const hasMissingRequiredFields = () => !sourceLocationId || !destinationLocationId || !transferDate || !items || !Array.isArray(items);
         if (hasMissingRequiredFields()) {
           return res.status(400).json({ message: "Missing required fields" });
         }
@@ -123,17 +122,17 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
           // The source's average rate; with no source row, the item's latest cost as a
           // provisional cost (selling price only when it has none; wave 17 B).
           const provisional = inventoryItem ? null : await provisionalTransferImportRate(db, companyId, stockItem);
-          const resolveRate = () => (provisional ? provisional.rate : toMoney(inventoryItem.averageRate));
+          const resolveRate = () => provisional ? provisional.rate : toMoney(inventoryItem.averageRate);
           const rate = resolveRate();
           const quantity = requestQuantity(item.quantity);
           totalValue = totalValue.plus(rate.times(quantity));
 
-          const resolveProvisionalBasis = () => (provisional ? { provisional: provisional.basis } : {});
+          const resolveProvisionalBasis = () => provisional ? { provisional: provisional.basis } : {};
           transferItems.push({
             stockItemId: stockItem.id,
             quantity,
             rate,
-            ...resolveProvisionalBasis(),
+            ...(resolveProvisionalBasis()),
           });
         }
         // Factory LAN server: the import becomes an ordinary offline transfer (same code, recorded for the cloud).
@@ -239,7 +238,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
       } catch (error: unknown) {
         if (sendStockTransferImportRefusal(res, error)) return;
         logger.error("Stock Transfer Import error:", { error: error });
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );

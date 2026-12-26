@@ -134,7 +134,7 @@ export default function PressingHistoryReport(props: {
             <div className="text-xs text-muted-foreground">07:00–17:00 Beirut · worker targets remain separate</div>
           </div>
           {model.allConfirmed.isError ? (
-            <ErrorText as="span" role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               Unable to load scan totals
             </ErrorText>
           ) : model.allConfirmed.data ? (

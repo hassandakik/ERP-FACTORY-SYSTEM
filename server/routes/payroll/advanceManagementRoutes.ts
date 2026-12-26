@@ -1,6 +1,6 @@
 import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { sendHttpError } from "../../lib/httpHandlers";
+import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
@@ -91,18 +91,14 @@ function registerAdvanceCashAccountRoutes(app: Express) {
               : [];
           const workerMap = new Map<number, string>(workerRows.map((w) => [w.id, w.fullName]));
           // Find or create the "Factory Worker Advances" asset ledger account
-          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
-            tx,
-            companyId,
-            "Factory Worker Advances"
-          );
+          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
           if (!advancesAccount) {
             const maxCodeResult = await tx
               .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
               .from(ledgerAccounts)
               .where(and(eq(ledgerAccounts.companyId, companyId), sql`code ~ '^\\d+$'`));
             const resolveMaxCodeResult = () => maxCodeResult[0]?.maxCode ?? 0;
-            const nextCode = String(resolveMaxCodeResult() + 1);
+            const nextCode = String((resolveMaxCodeResult()) + 1);
             [advancesAccount] = await tx
               .insert(ledgerAccounts)
               .values({
@@ -222,7 +218,7 @@ function registerAdvanceCashAccountRoutes(app: Express) {
       } catch (error: unknown) {
         logger.error("Error bulk-updating advance cash accounts:", { error: error });
         if (sendVoucherCorrectionRefusal(res, error)) return;
-        sendHttpError(res, error);
+        res.status(500).json({ message: getErrorMessage(error) });
       }
     }
   );
