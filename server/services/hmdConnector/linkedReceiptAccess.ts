@@ -22,27 +22,32 @@ async function activePair(database: DbTransaction, trade: TradePair) {
     return false;
   return true;
 }
-export async function receiptRoles(database: DbTransaction, actor: ConnectorActor, trade: TradePair) {
-  if (!(await activePair(database, trade))) return null;
-  const memberships = await database
-    .select({ companyId: userCompanyRoles.companyId, role: userCompanyRoles.role, active: users.active })
+export async function activeMemberships(database: DbTransaction, actor: ConnectorActor, companyIds: number[]) {
+  const rows = await database
+    .select({
+      companyId: userCompanyRoles.companyId,
+      role: userCompanyRoles.role,
+      active: users.active,
+      location: userCompanyRoles.assignedLocationId,
+      viewOnly: userCompanyRoles.posViewOnly,
+      hidden: users.hiddenErpCostFields,
+    })
     .from(userCompanyRoles)
     .innerJoin(users, eq(users.id, userCompanyRoles.userId))
-    .where(
-      and(
-        eq(userCompanyRoles.userId, actor.employeeId),
-        inArray(userCompanyRoles.companyId, [trade.sourceCompanyId, trade.destinationCompanyId])
-      )
-    )
+    .where(and(eq(userCompanyRoles.userId, actor.employeeId), inArray(userCompanyRoles.companyId, companyIds)))
     .for("share");
+  return rows.filter(
+    (row) =>
+      row.active && privileged(row.role) && row.location === null && row.viewOnly === false && row.hidden?.length === 0
+  );
+}
+
+export async function receiptRoles(database: DbTransaction, actor: ConnectorActor, trade: TradePair) {
+  if (!(await activePair(database, trade))) return null;
+  if (trade.sourceCompanyId === trade.destinationCompanyId) return null;
+  const memberships = await activeMemberships(database, actor, [trade.sourceCompanyId, trade.destinationCompanyId]);
   const sourceMembership = memberships.find((row) => row.companyId === trade.sourceCompanyId),
     destinationMembership = memberships.find((row) => row.companyId === trade.destinationCompanyId);
-  if (
-    !sourceMembership?.active ||
-    !destinationMembership?.active ||
-    !privileged(sourceMembership.role) ||
-    !privileged(destinationMembership.role)
-  )
-    return null;
+  if (!sourceMembership || !destinationMembership) return null;
   return { sourceMembership, destinationMembership };
 }

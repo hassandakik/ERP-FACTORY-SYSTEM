@@ -448,6 +448,18 @@
     {
       "id": "0112_company_scope_scan_sorting_and_grant_tables",
       "checksum": "f3a32ab6329fa14798c1b4ba4adee81eba94e3c61b687bdeb85a70a57964aded"
+    },
+    {
+      "id": "0113_worker_masters",
+      "checksum": "47442e711a8fcc1053f8fdd014ea1074c96b5bcf541c71e148125844fc51c9b8"
+    },
+    {
+      "id": "0114_product_masters",
+      "checksum": "0c1c5aae517ff02d689a8d36f07b2c6135d3c44324bdeda8af51f8205c8596ec"
+    },
+    {
+      "id": "0115_maintenance_scope_without_company",
+      "checksum": "d45642cb9cd7de6bd69a72b60050fa728d06de43b72cc96b7ca46a7cff47e9aa"
     }
   ]
 }

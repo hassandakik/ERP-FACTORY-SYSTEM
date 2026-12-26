@@ -1,4 +1,5 @@
 import { voucherEntries, type vouchers } from "@shared/schema";
+import { restateVoucherEntryAmountsTx } from "../accounting/replaceVoucherEntriesTx";
 import { eq } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
 import type { NormalizedEntryAmounts } from "../accounting/currencyAmountsCore";
@@ -63,9 +64,10 @@ export async function editVoucherEntryAmounts({
   return db.transaction(async (tx) => {
     // Phase 22 (B), G4: an amount edit is open-period only (409 otherwise).
     await assertVoucherEditableTx(tx, voucher.id, { companyId });
-    const [written] = await tx
-      .update(voucherEntries)
-      .set({
+    await restateVoucherEntryAmountsTx(tx, {
+      voucherId: voucher.id,
+      entryId: id,
+      amounts: {
         transactionCurrency: normalized.transactionCurrency,
         transactionDebitAmount: normalized.transactionDebitAmount,
         transactionCreditAmount: normalized.transactionCreditAmount,
@@ -76,9 +78,9 @@ export async function editVoucherEntryAmounts({
         debitAmount: normalized.debitAmount,
         creditAmount: normalized.creditAmount,
         narration: narration ?? previous.narration,
-      })
-      .where(eq(voucherEntries.id, id))
-      .returning();
+      },
+    });
+    const [written] = await tx.select().from(voucherEntries).where(eq(voucherEntries.id, id));
     // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
     await syncStockAdjustmentInventoryTx(tx, companyId, voucher.id);
     await assertEditedVoucherPostingTx(tx, voucher);

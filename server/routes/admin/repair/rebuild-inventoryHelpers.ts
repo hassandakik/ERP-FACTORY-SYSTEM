@@ -12,6 +12,13 @@ import { z } from "zod";
 import { emptyQuery, type RequestSchemas } from "../../../lib/validateRequest";
 import { inventory, stockItems, stockTransferVouchers, vouchers, locations } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";
+import {
+  replayOffloads,
+  replayTransfers,
+  replayAdjustments,
+  replaySales,
+  replayCreditAndDebitNotes,
+} from "../../../services/inventory/expectedInventoryReplay";
 
 export const rebuildInventoryInput = {
   query: emptyQuery,
@@ -28,9 +35,13 @@ export const rebuildInventoryInput = {
 
 export type ExpectedInventory = Map<string, { quantity: Decimal; totalValue: Decimal }>;
 
+type InventoryRow = typeof inventory.$inferSelect;
+
 export type InventoryDiscrepancy = {
   locationId: number;
   stockItemId: number;
+  /** The row as it was compared; undefined when there was none. */
+  read: InventoryRow | undefined;
   currentQty: Decimal;
   expectedQty: Decimal;
   difference: Decimal;
@@ -99,7 +110,7 @@ export async function fixStaleTransferFlags(companyId: number, dryRun: boolean) 
 /** The expected-inventory accumulator the voucher replay adds into. */
 export type AddToExpected = (locationId: number, stockItemId: number, qty: Decimal.Value, value: Decimal.Value) => void;
 
-export function createExpectedInventory() {
+function createExpectedInventory() {
   const expectedInv: ExpectedInventory = new Map<string, { quantity: Decimal; totalValue: Decimal }>();
 
   const addToExpected: AddToExpected = (locationId, stockItemId, qty, value) => {
@@ -117,13 +128,27 @@ export function createExpectedInventory() {
   return { expectedInv, addToExpected };
 }
 
-/** Compares the company's current inventory rows with the replayed expectation. */
-export async function findInventoryDiscrepancies(companyId: number, expectedInv: ExpectedInventory) {
+/**
+ * Compares the company's inventory rows with what its documents add up to. The
+ * rows are read before the documents, so a document saved meanwhile shows as a
+ * balance that no longer matches `read`, which applying the rebuild refuses.
+ */
+export async function compareInventoryWithDocuments(companyId: number) {
   const currentInventory = await db.select().from(inventory).where(eq(inventory.companyId, companyId));
-  const currentMap = new Map<string, { id: number; quantity: Decimal; totalValue: Decimal }>();
+  const { expectedInv, addToExpected } = createExpectedInventory();
+  await replayOffloads(companyId, addToExpected);
+  await replayTransfers(companyId, addToExpected);
+  await replayAdjustments(companyId, addToExpected);
+  await replaySales(companyId, addToExpected);
+  await replayCreditAndDebitNotes(companyId, addToExpected);
+  return { currentInventory, discrepancies: findInventoryDiscrepancies(currentInventory, expectedInv) };
+}
+
+function findInventoryDiscrepancies(currentInventory: InventoryRow[], expectedInv: ExpectedInventory) {
+  const currentMap = new Map<string, { read?: InventoryRow; quantity: Decimal; totalValue: Decimal }>();
   for (const inv of currentInventory) {
     currentMap.set(`${inv.locationId}-${inv.stockItemId}`, {
-      id: inv.id,
+      read: inv,
       quantity: toInventoryDecimal(inv.quantity),
       totalValue: toInventoryDecimal(inv.totalValue),
     });
@@ -141,7 +166,7 @@ export async function findInventoryDiscrepancies(companyId: number, expectedInv:
       totalValue: toInventoryDecimal(0),
     };
     const current = currentMap.get(key) || {
-      id: 0,
+      read: undefined,
       quantity: toInventoryDecimal(0),
       totalValue: toInventoryDecimal(0),
     };
@@ -152,6 +177,7 @@ export async function findInventoryDiscrepancies(companyId: number, expectedInv:
       discrepancies.push({
         locationId,
         stockItemId,
+        read: current.read,
         currentQty: current.quantity,
         expectedQty: toInventoryDecimal(inventoryQuantity(expected.quantity)),
         difference: toInventoryDecimal(inventoryQuantity(subtractInventoryValues(expected.quantity, current.quantity))),
@@ -161,7 +187,7 @@ export async function findInventoryDiscrepancies(companyId: number, expectedInv:
     }
   }
 
-  return { currentInventory, currentMap, discrepancies };
+  return discrepancies;
 }
 
 /** Adds location and stock-item names to each discrepancy for the response. */

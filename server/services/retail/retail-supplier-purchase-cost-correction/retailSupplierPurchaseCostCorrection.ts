@@ -1,11 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import {
-  retailStockMovements,
-  retailStockOperations,
-  voucherEntries,
-  vouchers,
-  type VoucherEntry,
-} from "@shared/schema";
+import { retailStockMovements, retailStockOperations, vouchers, type VoucherEntry } from "@shared/schema";
+import { restateVoucherEntryAmountsTx } from "../../accounting/replaceVoucherEntriesTx";
 import type { DbTransaction } from "../../../db";
 import { recordVoucherEditAuditTx } from "../../accounting/voucherCorrection";
 import { retireVouchersTx } from "../../accounting/voucher-retirement/voucherRetirement";
@@ -128,14 +123,8 @@ async function applyCorrectedVoucherTx(
       });
       zeroValuePosting = null;
     } else {
-      await tx
-        .update(voucherEntries)
-        .set(debit)
-        .where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.id, inventory.id)));
-      await tx
-        .update(voucherEntries)
-        .set(credit)
-        .where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.id, supplier.id)));
+      await restateVoucherEntryAmountsTx(tx, { voucherId: originalId, entryId: inventory.id, amounts: debit });
+      await restateVoucherEntryAmountsTx(tx, { voucherId: originalId, entryId: supplier.id, amounts: credit });
       await tx
         .update(vouchers)
         .set({ totalAmount: debit.debitAmount })

@@ -1,4 +1,5 @@
 import { voucherEntries } from "@shared/schema";
+import { restateVoucherEntryAmountsTx } from "../accounting/replaceVoucherEntriesTx";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { writeAuditEvent } from "../audit";
@@ -23,7 +24,8 @@ export async function updateVoucherEntryNarration({
 }) {
   // Wave 12: a narration-only edit of a posted line is audited in its transaction (it was unaudited).
   return await db.transaction(async (tx) => {
-    const [written] = await tx.update(voucherEntries).set({ narration }).where(eq(voucherEntries.id, id)).returning();
+    await restateVoucherEntryAmountsTx(tx, { voucherId: previous.voucherId, entryId: id, amounts: { narration } });
+    const [written] = await tx.select().from(voucherEntries).where(eq(voucherEntries.id, id));
     await writeAuditEvent(
       {
         userId,

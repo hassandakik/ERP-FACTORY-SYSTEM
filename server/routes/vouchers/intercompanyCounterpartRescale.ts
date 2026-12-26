@@ -28,6 +28,7 @@
 import type Decimal from "decimal.js";
 import { and, eq, or } from "drizzle-orm";
 import { factoryDaybookEntries, interCompanyTransfers, voucherEntries, vouchers } from "@shared/schema";
+import { restateVoucherEntryAmountsTx } from "../../services/accounting/replaceVoucherEntriesTx";
 import { db, type DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { noteRealtimeCompanyWrite } from "../../lib/realtimeWriteScope";
@@ -169,42 +170,39 @@ export async function syncIntercompanyCounterpartTx(
   const newCredits = rescaleWithRemainderOnLast(creditLines.map(txCredit), ratio, newSideTotal);
 
   let newBaseTotal = new MoneyDecimal(0);
+  const restate = (entry: Entry, amounts: Partial<Entry>) =>
+    restateVoucherEntryAmountsTx(tx, { voucherId: otherVoucherId, entryId: entry.id, amounts });
   const writeLine = async (entry: Entry, amount: Decimal, side: "debit" | "credit") => {
     if (!entry.transactionCurrency) {
       // Legacy line (no transaction amounts): the base column is the amount.
       if (side === "debit") newBaseTotal = newBaseTotal.plus(amount);
-      await tx
-        .update(voucherEntries)
-        .set(side === "debit" ? { debitAmount: amount.toFixed(2) } : { creditAmount: amount.toFixed(2) })
-        .where(eq(voucherEntries.id, entry.id));
+      await restate(entry, side === "debit" ? { debitAmount: amount.toFixed(2) } : { creditAmount: amount.toFixed(2) });
       return;
     }
     const base = baseOf(amount, entry.rateConvention, entry.historicalExchangeRate);
     if (side === "debit") newBaseTotal = newBaseTotal.plus(base);
     const transaction = amount.toFixed(6);
     const baseText = base.toFixed(6);
-    await tx
-      .update(voucherEntries)
-      .set(
-        side === "debit"
-          ? {
-              transactionDebitAmount: transaction,
-              transactionCreditAmount: "0.000000",
-              baseDebitAmount: baseText,
-              baseCreditAmount: "0.000000",
-              debitAmount: baseText,
-              creditAmount: "0",
-            }
-          : {
-              transactionDebitAmount: "0.000000",
-              transactionCreditAmount: transaction,
-              baseDebitAmount: "0.000000",
-              baseCreditAmount: baseText,
-              debitAmount: "0",
-              creditAmount: baseText,
-            }
-      )
-      .where(eq(voucherEntries.id, entry.id));
+    await restate(
+      entry,
+      side === "debit"
+        ? {
+            transactionDebitAmount: transaction,
+            transactionCreditAmount: "0.000000",
+            baseDebitAmount: baseText,
+            baseCreditAmount: "0.000000",
+            debitAmount: baseText,
+            creditAmount: "0",
+          }
+        : {
+            transactionDebitAmount: "0.000000",
+            transactionCreditAmount: transaction,
+            baseDebitAmount: "0.000000",
+            baseCreditAmount: baseText,
+            debitAmount: "0",
+            creditAmount: baseText,
+          }
+    );
   };
   for (const [index, entry] of debitLines.entries()) await writeLine(entry, newDebits[index], "debit");
   for (const [index, entry] of creditLines.entries()) await writeLine(entry, newCredits[index], "credit");

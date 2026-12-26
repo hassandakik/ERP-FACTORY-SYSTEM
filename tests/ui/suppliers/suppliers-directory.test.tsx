@@ -15,9 +15,18 @@ describe("the supplier list", () => {
     expect(rows()).toEqual(["row-supplier-2", "row-supplier-1"]);
     expect(screen.getByTestId("text-active-suppliers")).toHaveTextContent("2");
     expect(screen.getByTestId("text-total-containers")).toHaveTextContent("4");
+    expect(screen.getByTestId("text-we-owe")).toHaveTextContent("375");
+    expect(screen.getByTestId("text-owed-to-us")).toHaveTextContent("20");
     expect(screen.getByTestId("text-total-balance")).toHaveTextContent("355");
+    expect(screen.getByTestId("notice-hidden-zero-balances")).toHaveTextContent(
+      "1 supplier with a zero balance is hidden"
+    );
 
+    // The button names what a click does, as on Customers.
+    expect(screen.getByTestId("button-toggle-zero-balance")).toHaveTextContent("Show Zero");
     await page.user.click(screen.getByTestId("button-toggle-zero-balance"));
+    expect(screen.getByTestId("button-toggle-zero-balance")).toHaveTextContent("Hide Zero");
+    expect(screen.queryByTestId("notice-hidden-zero-balances")).toBeNull();
     expect(rows()).toEqual(["row-supplier-2", "row-supplier-3", "row-supplier-1"]);
     expect(screen.getByTestId("row-supplier-3")).toHaveTextContent("No containers");
     expect(screen.getByTestId("text-balance-3")).toHaveTextContent("—");
@@ -32,6 +41,24 @@ describe("the supplier list", () => {
     expect(await screen.findByText("No results")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-reset-filters"));
     await waitFor(() => expect(rows()).toHaveLength(2));
+  });
+
+  it("finds a zero-balance supplier by name, and shows them all from the notice", async () => {
+    const page = openSuppliers();
+    await screen.findByTestId("row-supplier-1");
+    fill("input-supplier-search", "quiet");
+    await waitFor(() => expect(rows()).toEqual(["row-supplier-3"]));
+    expect(screen.queryByTestId("notice-hidden-zero-balances")).toBeNull();
+    fill("input-supplier-search", "");
+    await page.user.click(await screen.findByTestId("button-show-zero-balances"));
+    expect(rows()).toHaveLength(3);
+  });
+
+  it("says every supplier has a zero balance instead of no results", async () => {
+    const page = openSuppliers({ api: (api) => api.get("/api/suppliers/stats", [supplier(7, "New Mill")]) });
+    expect(await screen.findByText("All suppliers have a zero balance")).toBeInTheDocument();
+    await page.user.click(screen.getByTestId("button-show-zero-balances"));
+    expect(screen.getByTestId("row-supplier-7")).toBeInTheDocument();
   });
 
   it("says the list could not load and loads it on retry", async () => {

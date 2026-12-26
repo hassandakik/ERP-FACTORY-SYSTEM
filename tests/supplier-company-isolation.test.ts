@@ -180,6 +180,45 @@ describe("strict supplier company ownership", () => {
     expect(stats.body.some((supplier: { id: number }) => supplier.id === parentSupplierId)).toBe(false);
   });
 
+  it("counts only the active company's containers and purchase orders in stats", async () => {
+    const [supplier, idle] = await db
+      .insert(companyScopedSuppliers)
+      .values(
+        ["COUNT", "IDLE"].map((name) => ({
+          companyId: ctx.companyId,
+          code: `${TEST_PREFIX.toUpperCase()}-${name}`,
+          legalName: `${TEST_PREFIX} ${name}`,
+          email: `${TEST_PREFIX}.${name.toLowerCase()}@example.com`,
+        }))
+      )
+      .returning();
+    const containerRow = (companyId: number, suffix: string) => ({
+      companyId,
+      supplierId: supplier.id,
+      containerNumber: `${TEST_PREFIX}-${suffix}`,
+      importDate: "2026-01-05",
+    });
+    const containers = await db
+      .insert(schema.containers)
+      .values([containerRow(ctx.companyId, "A"), containerRow(ctx.companyId, "B"), containerRow(childCompanyId, "C")])
+      .returning();
+    try {
+      const stats = await parentAgent.get("/api/suppliers/stats");
+      expect(stats.status).toBe(200);
+      const row = (id: number) => stats.body.find((entry: { id: number }) => entry.id === id);
+      expect(row(supplier.id)).toMatchObject({ containerCount: 2, hasActivity: true });
+      expect(row(idle.id)).toMatchObject({ containerCount: 0, hasActivity: false });
+    } finally {
+      await db.delete(schema.containers).where(
+        inArray(
+          schema.containers.id,
+          containers.map((container) => container.id)
+        )
+      );
+      await db.delete(companyScopedSuppliers).where(inArray(companyScopedSuppliers.id, [supplier.id, idle.id]));
+    }
+  });
+
   it("rejects an active-company override in the supplier list", async () => {
     const response = await childAgent.get(`/api/suppliers?companyId=${ctx.companyId}`);
     expect(response.status).toBe(403);

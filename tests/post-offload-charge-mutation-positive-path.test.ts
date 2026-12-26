@@ -103,7 +103,13 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock("../shared/schema", () => harness.tables);
-vi.mock("@shared/schema", () => harness.tables);
+vi.mock("@shared/schema", async (importOriginal) => {
+  // The voucher line writer compares lines column by column, so that table keeps its real columns.
+  const { voucherEntries } = await importOriginal<typeof import("@shared/schema")>();
+  const { getTableColumns } = await vi.importActual<typeof import("drizzle-orm")>("drizzle-orm");
+  Object.assign(harness.tables.voucherEntries, { [Symbol.for("drizzle:Columns")]: getTableColumns(voucherEntries) });
+  return harness.tables;
+});
 vi.mock("drizzle-orm", async (importOriginal) => {
   const actual = await importOriginal<typeof import("drizzle-orm")>();
   return {
@@ -313,7 +319,11 @@ describe("post-offload charge mutation positive paths", () => {
       daybookEntryId: 301,
       voucherId: 51,
     };
-    harness.selectResults.push([container], [existing], [{ rate: "5.08000000" }], [{ companyId: 4 }]);
+    const postedLines = [
+      { id: 901, voucherId: 51, ledgerAccountId: 88, debitAmount: "100", creditAmount: "0" },
+      { id: 902, voucherId: 51, ledgerAccountId: 55, debitAmount: "0", creditAmount: "100" },
+    ];
+    harness.selectResults.push([container], [existing], [{ rate: "5.08000000" }], [{ companyId: 4 }], postedLines);
     harness.loadActiveCharges
       .mockResolvedValueOnce([{ id: 41, amount: "50" }])
       .mockResolvedValueOnce([{ id: 41, amount: "60" }]);

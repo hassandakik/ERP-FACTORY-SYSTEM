@@ -16,6 +16,8 @@ export * from "./containers";
 export * from "./intercompanyTrading";
 export * from "./supplierTrackingDefaults";
 export * from "./supplierMasters";
+export * from "./workerMasters";
+export * from "./productMasters";
 export * from "./factory";
 export * from "./languagePreferences";
 export * from "./properties";

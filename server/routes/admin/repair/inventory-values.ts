@@ -15,21 +15,14 @@ import {
   assertNoInventoryCutoverTx,
   sendInventoryCutoverRefusal,
 } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
-import {} from "@shared/schema";
+import {
+  repairCorruptedInventory,
+  repairedValuation,
+  type CorruptedInventoryRow,
+} from "../../../services/inventory/admin-stock-repair/repairCorruptedInventory";
+import { stockRepairFailures } from "../../../services/inventory/admin-stock-repair/stockRepairFailure";
 import { sql } from "drizzle-orm";
-import { toMoney } from "../../../lib/money";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-
-type CorruptedInventoryRow = {
-  id: number;
-  location_id: number | null;
-  stock_item_id: number | null;
-  quantity: string | null;
-  average_rate: string | null;
-  total_value: string | null;
-  location_name?: string | null;
-  stock_item_name?: string | null;
-};
 
 const repairInventoryValuesInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -37,45 +30,27 @@ const repairInventoryValuesInput = { query: emptyQuery, body: emptyBody } satisf
 function previewInventoryRepair(corruptedRows: CorruptedInventoryRow[]) {
   const previewRows = [];
   for (const row of corruptedRows) {
-    const qty = toMoney(row.quantity).toNumber();
-    const oldRate = toMoney(row.average_rate).toNumber();
-    const oldValue = toMoney(row.total_value).toNumber();
-
-    let newValue = oldValue;
-    let newRate = oldRate;
+    const { qty, oldRate, oldValue, newRate, newValue } = repairedValuation(row);
     const reasons: string[] = [];
 
     if (qty <= 0 && oldValue > 0.01) reasons.push("qty <= 0 but value > 0");
-    const collectValuationWarnings = () => {
-      if (oldRate < 0) reasons.push("negative average_rate");
-      if (qty > 0 && oldValue < -0.01) reasons.push("qty > 0 but total_value < 0");
-      if (qty <= 0 && Math.abs(oldRate) > 0.001) reasons.push("qty <= 0 but rate != 0");
+    if (oldRate < 0) reasons.push("negative average_rate");
+    if (qty > 0 && oldValue < -0.01) reasons.push("qty > 0 but total_value < 0");
+    if (qty <= 0 && Math.abs(oldRate) > 0.001) reasons.push("qty <= 0 but rate != 0");
 
-      if (qty <= 0) {
-        newValue = 0;
-        newRate = 0;
-      } else if (qty > 0 && oldValue < 0) {
-        newValue = 0;
-        newRate = 0;
-      } else if (oldRate < 0) {
-        newRate = 0;
-      }
-
-      return {
-        id: row.id,
-        locationId: row.location_id,
-        locationName: row.location_name || "Unknown",
-        stockItemId: row.stock_item_id,
-        stockItemName: row.stock_item_name || "Unknown",
-        quantity: qty,
-        oldRate,
-        oldValue,
-        newRate,
-        newValue,
-        reason: reasons.join("; "),
-      };
-    };
-    previewRows.push(collectValuationWarnings());
+    previewRows.push({
+      id: row.id,
+      locationId: row.location_id,
+      locationName: row.location_name || "Unknown",
+      stockItemId: row.stock_item_id,
+      stockItemName: row.stock_item_name || "Unknown",
+      quantity: qty,
+      oldRate,
+      oldValue,
+      newRate,
+      newValue,
+      reason: reasons.join("; "),
+    });
   }
   return previewRows;
 }
@@ -133,75 +108,16 @@ export function registerAdminInventoryValueRepairRoutes(app: Express) {
         // Wave 11: refused after the company's perpetual-inventory cut-over.
         await assertNoInventoryCutoverTx(db, companyId, "repair-inventory-values");
 
-        const detectResult = await db.execute(
-          sql`SELECT id, location_id, stock_item_id, quantity, average_rate, total_value
-            FROM inventory
-            WHERE company_id = ${companyId}
-            AND (
-              (CAST(quantity AS DECIMAL) <= 0 AND CAST(total_value AS DECIMAL) > 0.01)
-              OR CAST(average_rate AS DECIMAL) < 0
-              OR (CAST(quantity AS DECIMAL) > 0 AND CAST(total_value AS DECIMAL) < -0.01)
-              OR (CAST(quantity AS DECIMAL) <= 0 AND ABS(CAST(average_rate AS DECIMAL)) > 0.001)
-            )`
-        );
-
-        const corruptedRows = resultRows<CorruptedInventoryRow>(detectResult);
-
-        if (!corruptedRows || corruptedRows.length === 0) {
+        const { rows: correctedRows, failed } = await repairCorruptedInventory(companyId);
+        if (correctedRows.length === 0 && failed.length === 0) {
           return res.json({ message: "No corrupted inventory rows found", corrected: 0, rows: [] });
-        }
-
-        const correctedRows = [];
-        for (const row of corruptedRows) {
-          const qty = toMoney(row.quantity).toNumber();
-          const oldRate = toMoney(row.average_rate).toNumber();
-          const oldValue = toMoney(row.total_value).toNumber();
-
-          let newValue = oldValue;
-          const calculateRate = () => {
-            let newRate = oldRate;
-
-            if (qty <= 0) {
-              newValue = 0;
-              newRate = 0;
-            } else if (qty > 0 && oldValue < 0) {
-              newValue = 0;
-              newRate = 0;
-            } else if (oldRate < 0) {
-              newRate = 0;
-            }
-            return newRate;
-          };
-          const newRate = calculateRate();
-
-          await db.execute(
-            sql`UPDATE inventory
-              SET total_value = ${newValue.toFixed(2)},
-                  average_rate = ${newRate.toFixed(2)},
-                  last_updated = NOW()
-              WHERE id = ${row.id}`
-          );
-
-          correctedRows.push({
-            id: row.id,
-            locationId: row.location_id,
-            stockItemId: row.stock_item_id,
-            quantity: qty,
-            oldRate,
-            oldValue,
-            newRate,
-            newValue,
-          });
-
-          logger.info(
-            `[InventoryRepair] Corrected row id=${row.id} loc=${row.location_id} item=${row.stock_item_id}: qty=${qty} rate=${oldRate}->${newRate} value=${oldValue}->${newValue}`
-          );
         }
 
         res.json({
           message: `Repaired ${correctedRows.length} corrupted inventory rows`,
           corrected: correctedRows.length,
           rows: correctedRows,
+          ...stockRepairFailures(failed),
         });
       } catch (error: unknown) {
         if (sendInventoryCutoverRefusal(res, error)) return;

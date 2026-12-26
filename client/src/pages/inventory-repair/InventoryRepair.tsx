@@ -24,6 +24,15 @@ import { InventoryRepairSummaryCard, type RebuildResult } from "./InventoryRepai
 import { InventoryRepairValueRepairControls, type ValueRepairRow } from "./InventoryRepairValueRepairControls";
 import { InventoryRepairValueRepairTable } from "./InventoryRepairValueRepairTable";
 import { voidAsync } from "@/lib/voidAsync";
+import { getInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
+import { localizeApiErrorMessage, type ApiErrorBody } from "@shared/i18n/serverMessages";
+
+/** The toast of a finished repair, which also says when balances were left unrepaired. */
+function repairOutcome(title: string, description: string, failure?: ApiErrorBody) {
+  if (!failure) return { title, description };
+  const unrepaired = localizeApiErrorMessage(failure, getInterfaceLanguage());
+  return { title, description: [description, unrepaired].join(" "), variant: "destructive" as const };
+}
 
 export default function InventoryRepair() {
   const company = useOptionalCompany()?.selectedCompany;
@@ -49,12 +58,15 @@ function InventoryRepairBody() {
       const data: RebuildResult = await res.json();
       setResult(data);
       setMode(dryRun ? "preview" : "applied");
-      toast({
-        title: dryRun ? "Preview Complete" : "Fixes Applied",
-        description: dryRun
-          ? `Found ${data.discrepanciesFound} discrepancies across ${data.totalInventoryRecords} inventory records.`
-          : `Applied ${data.fixesApplied} fixes. Inventory has been corrected.`,
-      });
+      toast(
+        repairOutcome(
+          dryRun ? "Preview Complete" : "Fixes Applied",
+          dryRun
+            ? `Found ${data.discrepanciesFound} discrepancies across ${data.totalInventoryRecords} inventory records.`
+            : `Applied ${data.fixesApplied} fixes. Inventory has been corrected.`,
+          data.failure
+        )
+      );
     } catch (error) {
       toast({
         title: "Repair failed",
@@ -99,10 +111,7 @@ function InventoryRepairBody() {
     try {
       const res = await modeApiRequest("POST", "/api/admin/repair-inventory-values", {});
       const data = await res.json();
-      toast({
-        title: "Repair Complete",
-        description: data.message || `Repaired ${data.corrected} rows.`,
-      });
+      toast(repairOutcome("Repair Complete", data.message || `Repaired ${data.corrected} rows.`, data.failure));
       setValueRepairRows([]);
       setValueRepairState("idle");
     } catch (error) {

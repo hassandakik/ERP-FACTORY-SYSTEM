@@ -16,9 +16,20 @@ import { Download } from "lucide-react";
 import { useSupplierDetailDialogState, type SupplierDetailDialogProps } from "./useSupplierDetailDialogState";
 import { SupplierDetailDialogTabsSection } from "./SupplierDetailDialogTabsSection";
 import { CentralizedSupplierHistoryPanel } from "./CentralizedSupplierHistoryPanel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 export type { SupplierDetailDialogProps, SupplierDetailTab } from "./useSupplierDetailDialogState";
 
+const DATE_FILTER_LABELS = {
+  all: "suppliers.all",
+  today: "suppliers.today",
+  yesterday: "suppliers.yesterday",
+  this_month: "suppliers.thisMonth",
+  this_year: "suppliers.thisYear",
+} as const;
+
 export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
+  const { t, tNode } = useModuleTranslation(suppliersCatalog);
   const {
     canExport,
     companies,
@@ -68,11 +79,11 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
           <div className="flex flex-wrap items-center gap-2 mb-4">
             <DialogTitle className="text-lg font-bold me-auto">{supplier?.legalName}</DialogTitle>
             <Select value={companyFilter} onValueChange={onCompanyFilterChange}>
-              <SelectTrigger className="w-40" data-testid="select-company-filter" aria-label="Company">
-                <SelectValue placeholder="All Companies" />
+              <SelectTrigger className="w-40" data-testid="select-company-filter" aria-label={t("suppliers.company")}>
+                <SelectValue placeholder={t("suppliers.allCompanies")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Companies</SelectItem>
+                <SelectItem value="all">{t("suppliers.allCompanies")}</SelectItem>
                 {companies.map((company) => (
                   <SelectItem key={company.id} value={company.id.toString()}>
                     {company.name}
@@ -84,18 +95,18 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
               <SelectTrigger
                 className="w-48"
                 data-testid="select-destination-filter"
-                aria-label="Filter destination company"
+                aria-label={t("suppliers.filterDestinationCompany")}
               >
-                <SelectValue placeholder="All Destinations" />
+                <SelectValue placeholder={t("suppliers.allDestinations")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Destinations</SelectItem>
+                <SelectItem value="all">{t("suppliers.allDestinations")}</SelectItem>
                 {destinationOptions.map(([id, name]) => (
                   <SelectItem key={id} value={String(id)}>
                     {name}
                   </SelectItem>
                 ))}
-                {hasUnassigned && <SelectItem value="unassigned">Unassigned</SelectItem>}
+                {hasUnassigned && <SelectItem value="unassigned">{t("suppliers.unassigned")}</SelectItem>}
               </SelectContent>
             </Select>
             <Button
@@ -107,14 +118,14 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
               data-testid="button-export-excel"
             >
               <Download className="h-4 w-4 me-1.5" />
-              Export
+              {t("suppliers.export")}
             </Button>
           </div>
 
           {/* Row 2: KPI cards */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-3">
             <div className="rounded-lg border bg-muted/30 px-4 py-2.5">
-              <p className="text-xs text-muted-foreground mb-1">Total Purchases</p>
+              <p className="text-xs text-muted-foreground mb-1">{t("suppliers.totalPurchases")}</p>
               {ledgerLoading ? (
                 <Skeleton className="h-5 w-24" />
               ) : (
@@ -122,7 +133,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
               )}
             </div>
             <div className="rounded-lg border bg-muted/30 px-4 py-2.5">
-              <p className="text-xs text-muted-foreground mb-1">Total Payments</p>
+              <p className="text-xs text-muted-foreground mb-1">{t("suppliers.totalPayments")}</p>
               {ledgerLoading ? (
                 <Skeleton className="h-5 w-24" />
               ) : (
@@ -132,7 +143,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
               )}
             </div>
             <div className="rounded-lg border bg-muted/30 px-4 py-2.5">
-              <p className="text-xs text-muted-foreground mb-1">Purchases Qty</p>
+              <p className="text-xs text-muted-foreground mb-1">{t("suppliers.purchasesQty")}</p>
               {ledgerLoading ? (
                 <Skeleton className="h-5 w-10" />
               ) : (
@@ -140,12 +151,12 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
               )}
             </div>
             <div className="rounded-lg border bg-muted/30 px-4 py-2.5">
-              <p className="text-xs text-muted-foreground mb-1">Transactions</p>
+              <p className="text-xs text-muted-foreground mb-1">{t("suppliers.transactions")}</p>
               {ledgerLoading ? <Skeleton className="h-5 w-10" /> : <p className="font-semibold text-sm">{txCount}</p>}
             </div>
             <div className="rounded-lg border bg-muted/30 px-4 py-2.5">
               <p className="text-xs text-muted-foreground mb-1">
-                {destinationFilter === "all" ? "Balance" : "Destination Net"}
+                {destinationFilter === "all" ? t("suppliers.balance") : t("suppliers.destinationNet")}
               </p>
               {ledgerLoading ? (
                 <Skeleton className="h-5 w-24" />
@@ -166,20 +177,12 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
                 onClick={() => onDateFilterChange(f)}
                 data-testid={`button-date-filter-${f}`}
               >
-                {f === "all"
-                  ? "All"
-                  : f === "today"
-                    ? "Today"
-                    : f === "yesterday"
-                      ? "Yesterday"
-                      : f === "this_month"
-                        ? "This Month"
-                        : "This Year"}
+                {t(DATE_FILTER_LABELS[f])}
               </Button>
             ))}
             {dateFilter !== "all" && (
               <span className="ms-1 text-xs text-muted-foreground">
-                {txCount} result{txCount !== 1 ? "s" : ""}
+                {tNode("suppliers.results", { count: Number(txCount), txCount })}
               </span>
             )}
           </div>

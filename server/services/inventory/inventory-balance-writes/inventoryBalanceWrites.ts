@@ -31,7 +31,8 @@ import {
   inventoryQuantity,
   inventoryUnitCost,
 } from "../../../lib/inventoryMath";
-import { recordInventoryValuationOverride } from "./recordInventoryValuationOverride";
+import { HttpError } from "../../../lib/httpError";
+import { assertOverrideRecordable, recordInventoryValuationOverride } from "./recordInventoryValuationOverride";
 
 type InventoryRow = typeof schema.inventory.$inferSelect;
 
@@ -68,7 +69,11 @@ export interface SetInventoryValuationInput {
    * journal).
    */
   overrideSourceType?: string;
+  /** With no `before`: refuse (409) when the row was created since, instead of overwriting it. */
+  refuseIfCreated?: boolean;
 }
+
+const NO_BALANCE = { quantity: "0", averageRate: "0", totalValue: "0" };
 
 /**
  * Overwrites one row's valuation (and quantity, when given), inserting the row
@@ -76,7 +81,13 @@ export interface SetInventoryValuationInput {
  */
 export async function setInventoryValuationTx(tx: DbTransaction, input: SetInventoryValuationInput): Promise<void> {
   const { companyId, locationId, stockItemId, before, averageRate, totalValue } = input;
-  const quantity = input.quantity ?? before?.quantity ?? "0";
+  const held = before ?? NO_BALANCE;
+  const quantity = input.quantity ?? held.quantity;
+  const change = {
+    before: { quantity: held.quantity, averageRate: held.averageRate, totalValue: held.totalValue },
+    after: { quantity, averageRate, totalValue },
+  };
+  if (input.overrideSourceType) assertOverrideRecordable(change);
   if (before) {
     await tx
       .update(schema.inventory)
@@ -88,26 +99,38 @@ export async function setInventoryValuationTx(tx: DbTransaction, input: SetInven
       })
       .where(eq(schema.inventory.id, before.id));
   } else {
-    await tx
-      .insert(schema.inventory)
-      .values({ companyId, locationId, stockItemId, quantity, averageRate, totalValue })
-      .onConflictDoUpdate({
-        target: [schema.inventory.locationId, schema.inventory.stockItemId],
-        set: { quantity, averageRate, totalValue, lastUpdated: new Date() },
-      });
+    await insertInventoryRowTx(tx, { companyId, locationId, stockItemId, ...change.after }, input.refuseIfCreated);
   }
   if (!input.overrideSourceType) return;
   await recordInventoryValuationOverride(tx, {
     companyId,
     locationId,
     stockItemId,
-    inventoryId: before?.id ?? null,
+    inventoryId: before?.id,
     sourceType: input.overrideSourceType,
-    before: before
-      ? { quantity: before.quantity, averageRate: before.averageRate, totalValue: before.totalValue }
-      : { quantity: "0", averageRate: "0", totalValue: "0" },
-    after: { quantity, averageRate, totalValue },
+    ...change,
   });
+}
+
+/** Inserts the row; one that exists by now is overwritten only when allowed, and never another company's. */
+async function insertInventoryRowTx(
+  tx: DbTransaction,
+  row: InventorySnapshotRow & { companyId: number },
+  refuseIfCreated = false
+): Promise<void> {
+  const insert = tx.insert(schema.inventory).values(row);
+  const target = [schema.inventory.locationId, schema.inventory.stockItemId];
+  const { quantity, averageRate, totalValue } = row;
+  const written = await (
+    refuseIfCreated
+      ? insert.onConflictDoNothing({ target })
+      : insert.onConflictDoUpdate({
+          target,
+          set: { quantity, averageRate, totalValue, lastUpdated: new Date() },
+          setWhere: eq(schema.inventory.companyId, row.companyId),
+        })
+  ).returning({ id: schema.inventory.id });
+  if (written.length === 0) throw HttpError.coded(409, "INVENTORY_BALANCE_CHANGED");
 }
 
 /** Change valuation on a locked company-owned row without changing quantity or adding separate evidence. */
