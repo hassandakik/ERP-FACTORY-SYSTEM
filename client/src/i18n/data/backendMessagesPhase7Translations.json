@@ -660,6 +660,11 @@
     "fr": "Aucun fichier téléversé"
   },
   {
+    "en": "Upload the file again before sending it.",
+    "ar": "ارفع الملف مرة أخرى قبل إرساله.",
+    "fr": "Téléversez à nouveau le fichier avant de l’envoyer."
+  },
+  {
     "en": "importType is required",
     "ar": "نوع الاستيراد importType مطلوب",
     "fr": "importType est requis"
