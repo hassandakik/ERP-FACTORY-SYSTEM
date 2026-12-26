@@ -12,12 +12,17 @@ import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { vouchers, voucherEntries, suppliers } from "@shared/schema";
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { syncIntercoParentVoucher } from "../containerHelpers";
 import { usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
 import { failSyncVoucher, finishSyncVoucher, syncVoucherInput, syncVoucherStep1 } from "./sync-voucherSteps";
 import { defined } from "@shared/defined";
+import {
+  deleteVoucherEntriesTx,
+  insertVoucherEntriesTx,
+  updateVoucherEntryTx,
+} from "../../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export function registerContainerSyncVoucherRoutes(app: Express) {
   app.post(
@@ -116,17 +121,14 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
 
                       // Delete all stale entries in one shot
                       if (toDeleteIds.length > 0) {
-                        await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
+                        await deleteVoucherEntriesTx(tx, toDeleteIds);
                       }
 
                       // Update or insert the parent credit CR (grossTotal)
                       if (parentCreditEntryId !== null) {
-                        await tx
-                          .update(voucherEntries)
-                          .set(usdLineAmounts(0, poTotal.toFixed(2)))
-                          .where(eq(voucherEntries.id, parentCreditEntryId));
+                        await updateVoucherEntryTx(tx, parentCreditEntryId, usdLineAmounts(0, poTotal.toFixed(2)));
                       } else if (parentCreditAcctId) {
-                        await tx.insert(voucherEntries).values({
+                        await insertVoucherEntriesTx(tx, {
                           voucherId: poVoucherId,
                           ledgerAccountId: parentCreditAcctId,
                           ...usdLineAmounts(0, poTotal.toFixed(2)),
@@ -136,7 +138,7 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
 
                       // Re-insert goods DR + freight DR fresh
                       if (purchasesAcctId) {
-                        await tx.insert(voucherEntries).values([
+                        await insertVoucherEntriesTx(tx, [
                           {
                             voucherId: poVoucherId,
                             ledgerAccountId: purchasesAcctId,
@@ -161,7 +163,7 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
                       const { purchasesAcctId, freightCrFound } = await updateOwnFreightEntries(tx, entries, plan);
                       // If no freight CR entry exists yet, add the freight pair
                       if (!freightCrFound && purchasesAcctId) {
-                        await tx.insert(voucherEntries).values([
+                        await insertVoucherEntriesTx(tx, [
                           {
                             voucherId: poVoucherId,
                             ledgerAccountId: purchasesAcctId,
@@ -183,15 +185,9 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
                     const syncEntries = async () => {
                       for (const entry of entries) {
                         if (standardDebit(entry)) {
-                          await tx
-                            .update(voucherEntries)
-                            .set(usdLineAmounts(poLocalTotal.toFixed(2), 0))
-                            .where(eq(voucherEntries.id, entry.id));
+                          await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(poLocalTotal.toFixed(2), 0));
                         } else {
-                          await tx
-                            .update(voucherEntries)
-                            .set(usdLineAmounts(0, poLocalTotal.toFixed(2)))
-                            .where(eq(voucherEntries.id, entry.id));
+                          await updateVoucherEntryTx(tx, entry.id, usdLineAmounts(0, poLocalTotal.toFixed(2)));
                         }
                       }
                     };

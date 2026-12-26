@@ -1,6 +1,6 @@
 import { unhandledRepairSummary } from "./standaloneRepairSummary";
 import type { Express, NextFunction, Request, Response } from "express";
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { purchaseOrders, voucherEntries, vouchers } from "@shared/schema";
 import { requireAuth } from "../../../auth";
@@ -16,6 +16,7 @@ import { isStandaloneErpCompany, type StandaloneRepairSummary } from "./standalo
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 import { defined } from "@shared/defined";
 import { rewriteStandalonePoEntriesTx } from "../../../services/containers/standalonePoVoucherEntries";
+import { deleteVoucherEntriesTx } from "../../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 /** Whether the PO voucher is anything but one debit and one supplier credit of the PO total. */
 function standaloneVoucherDiffers({
@@ -182,7 +183,7 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
 
             const extraEntryIds = entries.filter((entry) => !retainedIds.has(entry.id)).map((entry) => entry.id);
             if (extraEntryIds.length > 0) {
-              await tx.delete(voucherEntries).where(inArray(voucherEntries.id, extraEntryIds));
+              await deleteVoucherEntriesTx(tx, extraEntryIds);
             }
 
             await tx.update(vouchers).set({ totalAmount: expected }).where(eq(vouchers.id, voucherId));

@@ -36,7 +36,7 @@ vi.mock("../server/services/factory/dispatchTripFinancialPostingReversal", () =>
 vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({
   postFactoryVoucherTx: mocks.postVoucher,
 }));
-vi.mock("../server/services/accounting/perpetualInventory/factoryInvoice", () => ({
+vi.mock("../server/services/accounting/perpetualInventory/customerLedgerAccount", () => ({
   customerLedgerAccountTx: vi.fn(),
 }));
 vi.mock("../server/services/accounting/perpetualInventory/linkedJournal", () => ({ ledgerAccountByCodeTx: vi.fn() }));

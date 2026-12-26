@@ -7,6 +7,7 @@ import { installCutoverWriteGuard } from "./shared/spMigrationCutoverState";
 import { firstRow } from "../../lib/queryResult";
 import { validateRequest } from "../../lib/validateRequest";
 import { mapContainerChargeInput, mapSuspenseEntryInput } from "./request-schemas/spMigrationRequestSchemas";
+import { mapMigrationSuspenseLine } from "../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 async function mapSuspenseEntry(req: Request, res: Response): Promise<Response | void> {
   const pair = await validateMigrationPair(req, res, false);
@@ -24,20 +25,12 @@ async function mapSuspenseEntry(req: Request, res: Response): Promise<Response |
   if (!firstRow(targetAccount))
     return res.status(400).json({ message: "Target account does not belong to the target company." });
 
-  const updated = await db.execute(sql`
-    UPDATE voucher_entries e
-    SET ledger_account_id = ${targetLedgerAccountId}
-    FROM vouchers v, ledger_accounts suspense
-    WHERE e.id = ${targetEntryId}
-      AND v.id = e.voucher_id
-      AND v.company_id = ${pair.targetId}
-      AND suspense.id = e.ledger_account_id
-      AND suspense.company_id = ${pair.targetId}
-      AND suspense.sub_type = 'gc_mig_suspense'
-    RETURNING e.id
-  `);
-  if (!firstRow(updated))
-    return res.status(404).json({ message: "Suspense entry was not found or is already mapped." });
+  const mapped = await mapMigrationSuspenseLine(db, {
+    companyId: pair.targetId,
+    entryId: targetEntryId,
+    ledgerAccountId: targetLedgerAccountId,
+  });
+  if (!mapped) return res.status(404).json({ message: "Suspense entry was not found or is already mapped." });
   return res.json({ success: true, targetEntryId, targetLedgerAccountId });
 }
 

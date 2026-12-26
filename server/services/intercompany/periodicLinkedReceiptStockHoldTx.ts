@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { reverseInventoryByExactValue } from "../../inventoryHelper";
+import { setInventoryCostMemoryTx } from "../inventory/inventory-balance-writes/inventoryRowWrites";
 import { restoreHeldInventoryByExactValue } from "../inventory/value-exact-reversal/exactValueInventory";
 import { MoneyDecimal } from "../../lib/money";
 import { isPerpetualInventoryActive } from "../accounting/perpetualInventory/cutover";
@@ -107,13 +108,9 @@ export async function suspendPeriodicLinkedReceiptStockTx(tx: DbTransaction, inp
     // Seed the original pre-receipt cost memory before exact reversal. When
     // the receipt removal takes on-hand below zero, the negative layer must
     // inherit that original memory rather than the rate of later stock usage.
-    const memory = await tx.execute(sql`UPDATE public.inventory
-      SET average_rate=${item.after.costMemory}
-      WHERE company_id=${input.companyId} AND location_id=${input.locationId}
-        AND stock_item_id=${item.stockItemId}
-        AND quantity=${item.before.quantity} AND total_value=${item.before.totalValue}
-      RETURNING id`);
-    if (memory.rows.length !== 1) throw blocked("Stock changed before the receipt reversal.");
+    const row = { companyId: input.companyId, locationId: input.locationId, stockItemId: item.stockItemId };
+    const seeded = await setInventoryCostMemoryTx(tx, row, item.before, item.after.costMemory);
+    if (!seeded) throw blocked("Stock changed before the receipt reversal.");
     const change = await reverseInventoryByExactValue(
       tx,
       input.locationId,
@@ -133,10 +130,8 @@ export async function suspendPeriodicLinkedReceiptStockTx(tx: DbTransaction, inp
     ) {
       throw blocked("The exact receipt quantity and net cost were not removed.");
     }
-    const fixed = await tx.execute(sql`UPDATE public.inventory SET average_rate=${item.after.costMemory}
-      WHERE company_id=${input.companyId} AND location_id=${input.locationId} AND stock_item_id=${item.stockItemId}
-        AND quantity=${item.after.quantity} AND total_value=${item.after.totalValue} RETURNING id`);
-    if (fixed.rows.length !== 1) throw blocked("Stock changed during suspension.");
+    const fixed = await setInventoryCostMemoryTx(tx, row, item.after, item.after.costMemory);
+    if (!fixed) throw blocked("Stock changed during suspension.");
     stock.push({ ...item, canonicalId: await postMovement(tx, input, item, false) });
   }
   return stock;
@@ -179,9 +174,10 @@ export async function restorePeriodicLinkedReceiptStockTx(
       throw blocked("Stock changed while suspended; review the receiving shop before restoring.");
     // Undo this hold, not a fresh purchase. Restore the archived net value
     // without re-averaging an unrelated shortage or settling its FIFO layers.
+    const row = { companyId: input.companyId, locationId: input.locationId, stockItemId: item.stockItemId };
     const received = await restoreHeldInventoryByExactValue(
       tx,
-      { companyId: input.companyId, locationId: input.locationId, stockItemId: item.stockItemId },
+      row,
       Number(item.quantity),
       item.inventoryValue,
       `${source}:${input.receiptId}:${input.version - 1}`
@@ -193,10 +189,8 @@ export async function restorePeriodicLinkedReceiptStockTx(
     ) {
       throw blocked("Restoring the receipt would change its verified inventory cost.");
     }
-    const fixed = await tx.execute(sql`UPDATE public.inventory SET average_rate=${item.before.costMemory}
-      WHERE company_id=${input.companyId} AND location_id=${input.locationId} AND stock_item_id=${item.stockItemId}
-        AND quantity=${item.before.quantity} AND total_value=${item.before.totalValue} RETURNING id`);
-    if (fixed.rows.length !== 1) throw blocked("Stock changed during restoration.");
+    const fixed = await setInventoryCostMemoryTx(tx, row, item.before, item.before.costMemory);
+    if (!fixed) throw blocked("Stock changed during restoration.");
     restored.push({ ...item, restoredCanonicalId: await postMovement(tx, input, item, true) });
   }
   return restored;

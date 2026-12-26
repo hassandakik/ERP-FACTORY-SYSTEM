@@ -11,6 +11,11 @@ import {
 } from "../migration-rehearsal/spMigrationRehearsalCommon";
 import { resultRows, firstRow } from "../../../lib/queryResult";
 import { numericEqual, buildSalesAccountMap, existingSourceLinks } from "./spMigrationFinalCutoverReconcileHelpers";
+import {
+  copiedLineValues,
+  insertCopiedLineTx,
+  restateCopiedLineTx,
+} from "../../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 export { reconcileMigrationOwnedContainers } from "./spMigrationFinalCutoverReconcileHelpers";
 
 /** Copies amounts and narration onto the target entries already linked to a source entry; returns how many. */
@@ -25,13 +30,11 @@ async function updateLinkedEntriesTx(
     const linkedTargetEntryId = entryLinks.get(pn(sourceEntry.id));
     if (!linkedTargetEntryId) continue;
 
-    await tx.execute(sql`
-        UPDATE voucher_entries
-        SET debit_amount = ${sourceEntry.debit_amount ?? "0"},
-            credit_amount = ${sourceEntry.credit_amount ?? "0"},
-            narration = ${sourceEntry.narration ?? null}
-        WHERE id = ${linkedTargetEntryId} AND voucher_id = ${targetVoucherId}
-      `);
+    await restateCopiedLineTx(
+      tx,
+      { entryId: linkedTargetEntryId, voucherId: targetVoucherId },
+      copiedLineValues(sourceEntry)
+    );
 
     entriesUpdated++;
   }
@@ -210,14 +213,13 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
             for (const sourceEntry of unlinkedSources) {
               const targetLedgerAccountId = resolveTargetLedgerAccountId(sourceEntry, accountMap);
               const insertMigrationRecord = () =>
-                tx.execute(sql`
-            INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
-            VALUES (${targetVoucherId}, ${targetLedgerAccountId}, ${sourceEntry.debit_amount ?? "0"},
-                    ${sourceEntry.credit_amount ?? "0"}, ${sourceEntry.narration ?? null})
-            RETURNING id
-          `);
+                insertCopiedLineTx(tx, {
+                  voucherId: targetVoucherId,
+                  ledgerAccountId: targetLedgerAccountId,
+                  ...copiedLineValues(sourceEntry),
+                });
               const inserted = await insertMigrationRecord();
-              const targetEntryId = pn(resultRows(inserted)[0].id);
+              const targetEntryId = pn(inserted);
               afterCommit.push(() => trackRow(runId, "voucher_entries", targetEntryId));
               afterCommit.push(() =>
                 linkSourceRow(runId, "voucher_entries", pn(sourceEntry.id), "voucher_entries", targetEntryId)

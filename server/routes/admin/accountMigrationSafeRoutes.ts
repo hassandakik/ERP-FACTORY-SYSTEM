@@ -32,6 +32,7 @@ import {
 import { validateRequest } from "../../lib/validateRequest";
 import { undoAccountMigrationInput } from "./accountMigrationWriteSchemas";
 import type { SavedMigrationV2 } from "./accountMigrationTypes";
+import { updateVoucherEntryTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export function registerAccountMigrationSafeRoutes(app: Express) {
   registerAccountMigrationPendingRoutes(app);
@@ -56,10 +57,7 @@ async function restoreSplitVouchersTx(tx: DbTransaction, saved: SavedMigrationV2
         );
       verifyRemappedRows();
       for (const remapped of split.remappedEntries) {
-        await tx
-          .update(voucherEntries)
-          .set({ ledgerAccountId: remapped.originalLedgerAccountId })
-          .where(eq(voucherEntries.id, remapped.entryId));
+        await updateVoucherEntryTx(tx, remapped.entryId, { ledgerAccountId: remapped.originalLedgerAccountId });
       }
 
       function verifyRemappedRows() {

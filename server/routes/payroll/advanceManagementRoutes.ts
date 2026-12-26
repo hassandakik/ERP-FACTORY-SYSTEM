@@ -22,6 +22,7 @@ import { registerAdvanceDeleteRoutes } from "./registerAdvanceDeleteRoutes";
 import { registerAdvanceReverseAndPostingRoutes } from "./registerAdvanceReverseAndPostingRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { updateVoucherEntryTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 export { ADVANCE_HAS_PAYROLL_RECOVERY_MESSAGE, ADVANCE_HAS_REPAYMENTS_MESSAGE } from "./registerAdvanceDeleteRoutes";
 
 export function registerAdvanceManagementRoutes(app: Express) {
@@ -165,10 +166,7 @@ function registerAdvanceCashAccountRoutes(app: Express) {
                 .sort((a, b) => toMoney(b.creditAmount).comparedTo(toMoney(a.creditAmount)))[0];
 
               if (creditEntry) {
-                await tx
-                  .update(voucherEntries)
-                  .set({ ledgerAccountId: cashAccountId })
-                  .where(eq(voucherEntries.id, creditEntry.id));
+                await updateVoucherEntryTx(tx, creditEntry.id, { ledgerAccountId: cashAccountId });
                 await recordVoucherEditAuditTx(tx, {
                   voucherId,
                   before: editContext.before,

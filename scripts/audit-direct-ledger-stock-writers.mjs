@@ -8,7 +8,8 @@
  *   inventory          owned by the ERP inventory service (adjustInventory and
  *                      the named balance operations beside it)
  *   voucher_entries    owned by the posting engine (postBalancedVoucherTx and
- *                      replaceVoucherEntriesTx)
+ *                      replaceVoucherEntriesTx) and the voucher-entry-writes
+ *                      module every other flow writes its lines through
  *   factory_bales      owned by the Factory stock-state service
  *   factory_raw_stock  owned by the Factory stock-state service
  *
@@ -35,6 +36,7 @@ export const OWNED_TABLES = {
       "server/inventoryHelperCreateNegativeLayer.ts",
       "server/services/inventory/value-exact-reversal/exactValueInventory.ts",
       "server/services/inventory/inventory-balance-writes/inventoryBalanceWrites.ts",
+      "server/services/inventory/inventory-balance-writes/inventoryRowWrites.ts",
     ],
   },
   voucher_entries: {
@@ -43,6 +45,8 @@ export const OWNED_TABLES = {
       "server/services/accounting/voucher/voucherPostingService.ts",
       "server/services/accounting/replaceVoucherEntriesTx.ts",
       "server/services/accounting/engineRounding.ts",
+      "server/services/accounting/voucher-entry-writes/voucherEntryWrites.ts",
+      "server/services/accounting/voucher-entry-writes/voucherEntryRepairWrites.ts",
     ],
   },
   factory_bales: {
@@ -63,7 +67,7 @@ function listServerFiles(dir = path.join(projectRoot, "server"), out = []) {
       if (!SKIP_DIRS.has(entry.name)) listServerFiles(path.join(dir, entry.name), out);
       continue;
     }
-    if (!entry.name.endsWith(".ts") || entry.name.endsWith(".test.ts") || entry.name.endsWith(".d.ts")) continue;
+    if (!/\.(?:ts|mjs)$/.test(entry.name) || entry.name.endsWith(".test.ts") || entry.name.endsWith(".d.ts")) continue;
     out.push(path.join(dir, entry.name));
   }
   return out;
@@ -78,7 +82,11 @@ function lineOf(source, index) {
 function patternsFor(table, camel) {
   return [
     new RegExp(String.raw`\.(?:insert|update|delete)\(\s*(?:schema\.)?${camel}\s*\)`, "g"),
-    new RegExp(String.raw`\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"?${table}"?(?![\w])`, "g"),
+    // Upper or lower case, never mixed: "Update factory_bales" is a comment.
+    new RegExp(
+      String.raw`\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|insert\s+into|update|delete\s+from)\s+(?:public\.)?"?${table}"?(?![\w])`,
+      "g"
+    ),
   ];
 }
 
