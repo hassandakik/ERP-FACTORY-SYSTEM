@@ -50,6 +50,39 @@ describe("non-bale priority items", () => {
     expect(page.sent("PUT", URL).at(-1)).toEqual({ selectedIds: [2, 3, 1] });
   });
 
+  it("keeps double sticker selections independent and saves or clears only that list", async () => {
+    let doubleStickerIds = [2];
+    const page = renderPage(<NonBalePriorityManager />, {
+      ...factory,
+      api: (api) => {
+        api.get(URL, () => ({ selectedIds: [3], doubleStickerIds, products, canEdit: true }));
+        api.put(URL, () => {
+          doubleStickerIds = page.sent("PUT", URL).length === 1 ? [1, 2, 3] : [];
+          return { doubleStickerIds };
+        });
+      },
+    });
+    const button = (name: string) => screen.getByRole("button", { name });
+    await page.user.click(button("Manage Non-Bale Priority Items"));
+    expect(await screen.findByRole("checkbox", { name: /Loose/ })).toBeChecked();
+    await page.user.click(button("Double Sticker Printing"));
+    expect(screen.getByRole("checkbox", { name: /Bags/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Loose/ })).not.toBeChecked();
+    await page.user.type(screen.getByLabelText("Search name or code"), "toy");
+    expect(screen.queryByRole("checkbox", { name: /Bags/ })).toBeNull();
+    await page.user.click(button("Select All"));
+    await page.user.click(button("Save"));
+    expect(await screen.findByText("Double sticker items saved permanently")).toBeInTheDocument();
+    expect(page.sent("PUT", URL).at(-1)).toEqual({ doubleStickerIds: [1, 2, 3] });
+    await page.user.click(button("Deselect All"));
+    await page.user.click(button("Save"));
+    await waitFor(() => expect(page.sent("PUT", URL).at(-1)).toEqual({ doubleStickerIds: [] }));
+    await waitFor(() => expect(button("Non-Bale Priority Items")).toBeEnabled());
+    await page.user.clear(screen.getByLabelText("Search name or code"));
+    await page.user.click(button("Non-Bale Priority Items"));
+    expect(screen.getByRole("checkbox", { name: /Loose/ })).toBeChecked();
+  });
+
   it("is read-only without permission, and can retry", async () => {
     let answer: object = respond(500, {});
     const page = renderPage(<NonBalePriorityManager />, { ...factory, api: (api) => api.get(URL, () => answer) });
@@ -59,6 +92,9 @@ describe("non-bale priority items", () => {
     await page.user.click(retry);
     expect(await screen.findByRole("checkbox", { name: /Bags/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Select All" })).toBeDisabled();
+    await page.user.click(screen.getByRole("button", { name: "Double Sticker Printing" }));
+    expect(screen.getByRole("checkbox", { name: /Bags/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 });
 

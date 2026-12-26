@@ -20,11 +20,14 @@ const automaticPriorityModeInput = {
   body: z.strictObject({ enabled: z.boolean() }),
 } satisfies RequestSchemas;
 
-// client/src/pages/factory/factorysettings/NonBalePriorityManager.tsx sends { selectedIds }.
-// The handler answers a missing or malformed list with its own message.
+// NonBalePriorityManager sends one of two independent company product lists.
+// Double sticker selection is a human-operated factory print setting, excluded from connector tool activation.
 const nonBalePriorityItemsInput = {
   query: emptyQuery,
-  body: z.strictObject({ selectedIds: z.array(z.number()).optional() }),
+  body: z.strictObject({
+    selectedIds: z.array(z.number()).optional(),
+    doubleStickerIds: z.array(z.number()).optional(),
+  }),
 } satisfies RequestSchemas;
 
 export const INITIAL_FACTORY_FEATURES = {
@@ -62,6 +65,7 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
       res.set("Cache-Control", "private, no-store");
       return res.json({
         selectedIds: Array.isArray(flags.nonBalePriorityProductIds) ? flags.nonBalePriorityProductIds : [],
+        doubleStickerIds: Array.isArray(flags.doubleStickerProductIds) ? flags.doubleStickerProductIds : [],
         products,
         canEdit: ["Admin", "Developer"].includes(req.user?.role ?? ""),
       });
@@ -78,14 +82,23 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
       try {
         const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
-        const ids = req.body?.selectedIds;
+        const { selectedIds: priorityIds, doubleStickerIds } = validatedInput(req, nonBalePriorityItemsInput).body;
+        // The two preferences are saved separately so a stale editor cannot overwrite the other list.
+        if ((priorityIds === undefined) === (doubleStickerIds === undefined)) {
+          return res.status(400).json({ message: "Provide exactly one product selection" });
+        }
+        const settingKey = doubleStickerIds === undefined ? "nonBalePriorityProductIds" : "doubleStickerProductIds";
+        if (doubleStickerIds !== undefined && !["Admin", "Developer"].includes(req.user?.role ?? "")) {
+          return res.status(403).json({ message: "Only Admin or Developer can change double sticker items" });
+        }
+        const ids = doubleStickerIds ?? priorityIds;
         if (
           !Array.isArray(ids) ||
           ids.length > 20000 ||
-          ids.some((id: unknown) => !Number.isSafeInteger(id) || (id as number) <= 0)
+          ids.some((id) => !Number.isSafeInteger(id) || id <= 0 || id > 2147483647)
         )
           return res.status(400).json({ message: "Invalid product IDs" });
-        const selectedIds = [...new Set(ids as number[])].sort((a, b) => a - b);
+        const selectedIds = [...new Set(ids)].sort((a, b) => a - b);
         const result = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE},${companyId})`);
           const valid = await tx.execute(
@@ -96,19 +109,39 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
           );
           const found = Array.isArray(valid) ? valid : (valid as { rows: unknown[] }).rows;
           if (found.length !== selectedIds.length) return false;
-          await tx
+          const patch = { [settingKey]: selectedIds };
+          const [saved] = await tx
             .insert(factorySettings)
-            .values({ companyId, extraSettings: { nonBalePriorityProductIds: selectedIds } })
+            .values({ companyId, ...INITIAL_FACTORY_FEATURES, updatedAt: new Date(), extraSettings: patch })
             .onConflictDoUpdate({
               target: factorySettings.companyId,
               set: {
-                extraSettings: sql`COALESCE(${factorySettings.extraSettings},'{}'::jsonb)||jsonb_build_object('nonBalePriorityProductIds',${JSON.stringify(selectedIds)}::jsonb)`,
+                extraSettings: sql`COALESCE(${factorySettings.extraSettings}, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb`,
+                updatedAt: new Date(),
               },
-            });
+            })
+            .returning({ id: factorySettings.id });
+          if (doubleStickerIds !== undefined) {
+            await writeAuditEvent(
+              {
+                userId: String(req.session.userId),
+                username: String(req.session.username || req.session.userId),
+                companyId,
+                action: "settings_change",
+                tableName: "factory_settings",
+                recordId: saved.id,
+                recordIdentifier: settingKey,
+                changes: { [settingKey]: { new: selectedIds } },
+              },
+              tx
+            );
+          }
           return true;
         });
         if (!result) return res.status(400).json({ message: "A selected product was not found for this company" });
-        return res.json({ selectedIds });
+        cache.del(`factory_settings:${companyId}`);
+        res.set("Cache-Control", "private, no-store");
+        return res.json(doubleStickerIds === undefined ? { selectedIds } : { doubleStickerIds: selectedIds });
       } catch (error) {
         return sendHttpError(res, error);
       }

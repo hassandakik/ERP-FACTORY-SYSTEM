@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-26T07:54:26.341Z",
+  "changes": [
+    "Factory Settings: select and save the items intended for double sticker printing inside Manage Non-Bale Priority Items. Printing behavior remains unchanged until automatic printing is implemented."
+  ]
+}

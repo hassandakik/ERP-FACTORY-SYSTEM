@@ -59,10 +59,12 @@ export function useFactorySettingsPersistence({
     const {
       automaticPriorityPrintingEnabled: _automaticMode,
       monthlyProductionRowOrder: _rowOrder,
+      doubleStickerProductIds: _doubleStickerProductIds,
       ...bulkSettings
     } = data as FactorySettingsData & {
       automaticPriorityPrintingEnabled?: boolean;
       monthlyProductionRowOrder?: unknown;
+      doubleStickerProductIds?: unknown;
     };
     return { ...defaultSettings, ...bulkSettings };
   }, [data]);
