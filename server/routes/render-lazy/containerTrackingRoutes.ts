@@ -7,7 +7,7 @@
  */
 
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { containerTrackingEvents } from "../../../shared/schema";
@@ -165,7 +165,7 @@ export function registerContainerTrackingRoutes(app: Express) {
           .limit(100);
         res.json(events);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) ?? "Failed to load events" });
+        sendHttpError(res, err);
       }
     }
   );

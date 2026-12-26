@@ -2,7 +2,7 @@
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
@@ -75,7 +75,7 @@ export function registerSupplierRateAuditRoutes(app: Express) {
         res.json(rows);
       } catch (err: unknown) {
         logger.error("[supplier-rate/recompute-audit] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to fetch recompute audit" });
+        sendHttpError(res, err);
       }
     }
   );
@@ -185,7 +185,7 @@ export function registerSupplierRateAuditRoutes(app: Express) {
         });
       } catch (err: unknown) {
         logger.error("[supplier-rate/restore-from-audit] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to restore supplier rates" });
+        sendHttpError(res, err);
       }
     }
   );

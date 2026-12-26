@@ -1,7 +1,7 @@
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getCompanyId, type RentalModule } from "./shared";
 import { createRentalPaymentGroup } from "../../services/rental/rentalPaymentPostingService";
@@ -110,7 +110,7 @@ export function registerRentalBulkPaymentRoutes(
         res.json({ processed: results.length, results });
       } catch (e: unknown) {
         logger.error(`${tag} bulk-payments:`, { error: e });
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

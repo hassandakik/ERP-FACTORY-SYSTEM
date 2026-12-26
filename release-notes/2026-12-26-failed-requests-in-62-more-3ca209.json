@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T20:22:31.666Z",
+  "changes": [
+    "Failed requests in 62 more server files give a clear reason and the right status, instead of a general server error."
+  ]
+}

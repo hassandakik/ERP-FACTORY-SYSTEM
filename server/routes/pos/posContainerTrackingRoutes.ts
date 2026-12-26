@@ -10,6 +10,7 @@ import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { readPosContainerItems } from "../../services/pos/readPosContainerItems";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 // The departure-date editor sends exactly { portDepartureDate } (a YYYY-MM-DD string or null).
 const departureDateInput = {
@@ -149,9 +150,7 @@ export function registerPosContainerTrackingRoutes(app: Express): void {
         containers,
       });
     } catch (error) {
-      return res.status(500).json({
-        message: error instanceof Error ? error.message : "Failed to load containers",
-      });
+      return sendHttpError(res, error);
     }
   });
 
@@ -202,9 +201,7 @@ export function registerPosContainerTrackingRoutes(app: Express): void {
         res.setHeader("Cache-Control", "no-store");
         return res.json(updated);
       } catch (error) {
-        return res
-          .status(500)
-          .json({ message: error instanceof Error ? error.message : "Could not save departure date" });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -257,9 +254,7 @@ export function registerPosContainerTrackingRoutes(app: Express): void {
         totalQty,
       });
     } catch (error) {
-      return res.status(500).json({
-        message: error instanceof Error ? error.message : "Failed to load container",
-      });
+      return sendHttpError(res, error);
     }
   });
 }

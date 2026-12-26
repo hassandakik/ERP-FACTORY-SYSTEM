@@ -5,7 +5,7 @@ import type { Express, Request } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 
@@ -115,7 +115,7 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching optimized waste dispatch history", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -166,7 +166,7 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Error fetching waste dispatch history details", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

@@ -9,7 +9,7 @@
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { pool } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { buildSupplierProfitRows, type ProfitSourceItem } from "./analysis-core";
 import { getProfitCheckSupplierScope } from "./supplier-scope";
@@ -159,7 +159,7 @@ export function registerSupplierProfitImportRoutes(app: Express, officeOnly: Req
         res.json({ rows, notFound, matches });
       } catch (err: unknown) {
         logger.error("[supplier-profit-check/import-by-codes]", { error: getErrorMessage(err) });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
