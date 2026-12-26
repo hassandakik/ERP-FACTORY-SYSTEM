@@ -189,7 +189,7 @@ describe("Sales Report detail states", () => {
       a.get("/api/sales-report", () => (calls++ === 0 ? respond(500, { message: "Report service down" }) : SALES))
     );
     expect(await screen.findByText("Could not load sales details")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("row-item-101")).toBeInTheDocument();
   });
 

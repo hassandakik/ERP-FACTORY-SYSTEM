@@ -131,7 +131,7 @@ describe("reading", () => {
     const page = open({ api: (api) => api.get(REPORT, respond(400, { message: "Period too long" })) });
     expect(await screen.findByText("Period too long")).toBeVisible();
     page.api.get(REPORT, report([], ["2026-05-31", "2026-06-01"]));
-    await page.user.click(screen.getByRole("button", { name: "Try Again" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No workers or payroll records found for this period.")).toBeVisible();
     expect(screen.getByText("2026-05-31 – 2026-06-01")).toBeInTheDocument();
   });

@@ -1403,7 +1403,7 @@
   "retail.youCanUploadUp": "You can upload up to {MAX_VARIANT_IMAGES} images per variant.",
   "retail.youNeedRetailAnalytics": "You need Retail analytics, cost and profit permissions to view sack profitability.",
   "retail.openingDate": "Opening Date",
-  "retail.newProduct": "Add product",
-  "retail.newVariant": "Add variant",
+  "retail.newProduct": "New product",
+  "retail.newVariant": "New variant",
   "retail.existingVariantRestock": "Existing variant — restock"
 }

@@ -2,10 +2,10 @@
  * Full-page V5 Create Proforma: loads the whole allocation snapshot, totals the
  * quantities typed per product, refuses an incomplete proforma, and posts the exact one.
  */
-import { screen,waitFor,within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import { chooseOption } from "./factoryProformasPage";
-import { ALLOCATION_URL,openCreate,snapshot,tile,typeQty } from "./v5ProformaPage";
+import { ALLOCATION_URL, openCreate, snapshot, tile, typeQty } from "./v5ProformaPage";
 
 const CREATE_URL = "/api/factory/v5/proforma-with-loading";
 
@@ -24,7 +24,7 @@ describe("V5 Create Proforma page", () => {
     const page = openCreate({ api: (api) => api.get(ALLOCATION_URL, respond(500, { message: "Allocation offline" })) });
     expect(await screen.findByText("Allocation offline", {}, { timeout: 6000 })).toBeInTheDocument();
     page.api.get(ALLOCATION_URL, snapshot());
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("row-v5-create-A1")).toBeInTheDocument();
   });
 

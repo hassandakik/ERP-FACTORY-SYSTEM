@@ -28,7 +28,8 @@ const harness = vi.hoisted(() => ({
   formResets: [] as ReturnType<typeof vi.fn>[],
 }));
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     const root = queryKey?.[0];
     if (root === "/api/employees") {

@@ -1403,7 +1403,7 @@
   "retail.youCanUploadUp": "يمكنك رفع حتى {MAX_VARIANT_IMAGES} صور لكل متغير.",
   "retail.youNeedRetailAnalytics": "تحتاج إلى أذونات تحليلات التجزئة والتكلفة والربح لعرض ربحية الأكياس.",
   "retail.openingDate": "تاريخ الافتتاح",
-  "retail.newProduct": "إضافة منتج",
-  "retail.newVariant": "إضافة متغير",
+  "retail.newProduct": "منتج جديد",
+  "retail.newVariant": "متغير جديد",
   "retail.existingVariantRestock": "متغير موجود — إعادة تخزين"
 }

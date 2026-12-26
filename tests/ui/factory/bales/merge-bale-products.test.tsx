@@ -151,7 +151,7 @@ describe("Merge bale products", () => {
         }),
     });
     expect(await screen.findByText("Stats offline")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Try Again" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No bale products found for this company.")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Back" }));
     expect(page.path()).toBe("/factory/settings");

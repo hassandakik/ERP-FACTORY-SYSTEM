@@ -143,7 +143,7 @@ describe("daily export", () => {
     expect(await screen.findByText(/Owners only/)).toBeInTheDocument();
     expect(page.api.callsTo("GET", "/api/export/recipients")).toEqual([]);
     refuse = false;
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("button-export-now")).toBeInTheDocument();
   });
 });

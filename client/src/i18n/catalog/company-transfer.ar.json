@@ -28,7 +28,7 @@
   "company-transfer.leaveAllUncheckedEvery": "(اترك الكل دون تحديد = كل حسابات النقد)",
   "company-transfer.missingFields": "حقول ناقصة",
   "company-transfer.moveABalanceFrom": "نقل رصيد من شركة إلى أخرى. يُخصم المبلغ من المصدر ويُضاف إلى الوجهة.",
-  "company-transfer.newRule": "إضافة قاعدة",
+  "company-transfer.newRule": "قاعدة جديدة",
   "company-transfer.noAccountsFound": "لم يتم العثور على حسابات",
   "company-transfer.noRules": "لا توجد قواعد",
   "company-transfer.note": "ملاحظة",

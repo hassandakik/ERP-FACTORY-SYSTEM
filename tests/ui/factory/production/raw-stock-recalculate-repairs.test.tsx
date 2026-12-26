@@ -348,9 +348,10 @@ describe("historical replay", () => {
   it("says when nothing can or needs to be replayed, and retries a failed preview", async () => {
     let answer: object = respond(500, { message: "Timed out" });
     const page = await openTab(/Historical Replay/, { api: (api) => api.get(REPLAY, () => answer) });
-    expect(await screen.findByText("Timed out")).toBeInTheDocument();
+    // The replay summary above the tabs reads the same preview, so it reports the failure too.
+    expect(await screen.findAllByText("Timed out")).toHaveLength(2);
     answer = preview([ROWS[2]]);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getAllByRole("button", { name: "Try again" }).at(-1)!);
     expect(await screen.findByText(/No suppliers are safe to repair automatically/)).toBeInTheDocument();
     answer = preview([]);
     await page.user.click(screen.getAllByRole("button", { name: "Refresh" })[1]);

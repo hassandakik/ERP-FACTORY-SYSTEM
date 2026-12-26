@@ -156,7 +156,7 @@ describe("Daybook stock voucher details", () => {
     expect(
       await within(history).findByText("Could not load revision history", {}, { timeout: 3000 })
     ).toBeInTheDocument();
-    await view.user.click(within(history).getByRole("button", { name: "Retry" }));
+    await view.user.click(within(history).getByRole("button", { name: "Try again" }));
     expect(await within(history).findByText("No revisions recorded for this transfer")).toBeInTheDocument();
   });
 

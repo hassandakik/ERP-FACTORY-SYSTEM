@@ -97,7 +97,7 @@ describe("the overview", () => {
     const page = openReport("", { api: (api) => api.get(REPORT, respond(500, { message: "Report is busy" })) });
     expect(await screen.findByText("Report is busy", {}, { timeout: 8000 })).toBeInTheDocument();
     page.api.get(REPORT, { ...overview, rows: [], rowCount: 0 });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No stock or sales activity found for these filters.")).toBeInTheDocument();
   });
 
@@ -253,7 +253,7 @@ describe("the details of a period", () => {
       items: [],
       metadata: { ...details.metadata, counts: { stockIn: 0, stockOut: 0, adjustments: 0 } },
     });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No direct container offloads found.")).toBeInTheDocument();
     expect(screen.getByText("No stock adjustments found.")).toBeInTheDocument();
     expect(screen.getByText("No sales found.")).toBeInTheDocument();
