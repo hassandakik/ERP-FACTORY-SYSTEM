@@ -22,7 +22,6 @@ import type { RetailCustomerSummary as Customer } from "./retailTypes";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function invalidateRetailCustomerQueries(companyId: number | undefined) {
   return Promise.all([
