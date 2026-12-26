@@ -420,7 +420,7 @@ describe("Phase 30 chatbot PO import branch gaps", () => {
     await handler(parseRequest(), res);
 
     expect(res.statusCode).toBe(500);
-    expect(res.body).toEqual({ message: "Internal server error" });
+    expect(res.body).toEqual({ message: "An unexpected error occurred. Please try again." });
     expect(harness.loggerError).toHaveBeenCalled();
   });
 });

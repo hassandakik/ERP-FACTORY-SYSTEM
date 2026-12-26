@@ -139,7 +139,7 @@ export function registerRawStockPartialOffloadScanRoutes(app: Express) {
         res.json({ dryRun: false, applied: applied.length, skipped: skipped.length, results });
       } catch (err: unknown) {
         if (err instanceof RepairTokenConfigurationError) {
-          return res.status(500).json({ message: err.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
+          return sendHttpError(res, err, { code: "REPAIR_TOKEN_MISCONFIGURED" });
         }
         logger.error("[partial-offload-scan apply] error:", { error: err });
         sendHttpError(res, err);

@@ -14,6 +14,7 @@ import { canAccess } from "../../lib/permissionHelpers";
 import { loadUserPermissionMap } from "../../services/security/userFeatureOverrideStore";
 import { validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { defined } from "@shared/defined";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 export function respondError(res: Response, error: unknown) {
   const code = error instanceof Error ? error.message : "TICKET_ERROR";
@@ -37,7 +38,7 @@ export function respondError(res: Response, error: unknown) {
     return res.status(400).json({ message: "Assignee or linked record is not valid in the active company." });
   }
   logger.error("Ticket operation failed", { module: "tickets", error });
-  return res.status(500).json({ message: "Ticket operation failed" });
+  return sendHttpError(res, error, { message: "Ticket operation failed" });
 }
 
 export async function permitted(companyId: number, role: string, key: string, userId?: string): Promise<boolean> {

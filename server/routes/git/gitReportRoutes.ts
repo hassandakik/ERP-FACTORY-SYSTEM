@@ -36,6 +36,7 @@ import { registerGitAgentDutySummaryRoutes } from "./registerGitAgentDutySummary
 import { registerGitContainerRoutes } from "./registerGitContainerRoutes";
 import { registerGitSummaryRoutes } from "./registerGitSummaryRoutes";
 import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 const replyToKnownError = knownErrorReply([
   knownError(GitContinuousSnapshotError),
@@ -246,7 +247,7 @@ export function registerGitReportRoutes(app: Express) {
     } catch (err) {
       if (replyToKnownError(res, err)) return;
       logger.error("[gitRoutes] listing error:", { error: err });
-      res.status(500).json({ message: "Internal server error" });
+      sendHttpError(res, err, UNEXPECTED_FAILURE);
     }
   }
 

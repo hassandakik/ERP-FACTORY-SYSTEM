@@ -13,6 +13,7 @@ import { writeRemoteSupportAudit } from "../../services/remote-support-audit/rem
 
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, type RequestSchemas } from "../../lib/validateRequest";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 export const sessionParams = z.strictObject({ sessionId: stringParam });
 export const authorizationInput = {
@@ -95,7 +96,7 @@ export function handleError(error: unknown, res: Response): void {
     res.status(error.statusCode).json({ code: error.code, message: error.message });
     return;
   }
-  res.status(500).json({ message: "Unable to manage keyboard control." });
+  sendHttpError(res, error, { message: "Unable to manage keyboard control." });
 }
 
 export function respondAuditUnavailable(res: Response): void {

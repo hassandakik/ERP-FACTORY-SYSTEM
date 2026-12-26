@@ -5,7 +5,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { storage } from "../../storage";
 import { getClientDate } from "../../lib/dateUtils";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { consolidatedAccountingReport } from "../../services/accounting/group-consolidation/groupConsolidationService";
 import { intercompanyTransferEvidence } from "../../services/accounting/groupTransferEvidence";
 
@@ -52,15 +52,19 @@ function sendError(res: Response, error: unknown) {
       : /invalid|selected|select |must contain|USD functional currency/i.test(msg)
         ? 400
         : 500);
-  return res.status(status).json({
-    code:
-      status === 403
-        ? "CONSOLIDATION_ACCESS_DENIED"
-        : status === 400
-          ? "CONSOLIDATION_INVALID_REQUEST"
-          : "CONSOLIDATION_FAILED",
-    message: status === 500 ? "Could not calculate the intercompany report" : msg,
-  });
+  if (status === 500) {
+    return sendHttpError(res, error, {
+      code: "CONSOLIDATION_FAILED",
+      message: "Could not calculate the intercompany report",
+    });
+  }
+  const code =
+    status === 403
+      ? "CONSOLIDATION_ACCESS_DENIED"
+      : status === 400
+        ? "CONSOLIDATION_INVALID_REQUEST"
+        : "CONSOLIDATION_FAILED";
+  return res.status(status).json({ code, message: msg });
 }
 function accessibleCompanies<T extends { id: number; active?: boolean | null }>(all: T[], allowed: Set<number>) {
   return all.filter((c) => c.active !== false && allowed.has(c.id));

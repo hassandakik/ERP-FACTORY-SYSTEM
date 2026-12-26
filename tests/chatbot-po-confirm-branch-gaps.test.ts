@@ -488,7 +488,7 @@ describe("Phase 30 chatbot PO confirm branch gaps", () => {
     await handler(confirmRequest(), res);
 
     expect(res.statusCode).toBe(500);
-    expect(res.body).toEqual({ message: "Internal server error" });
+    expect(res.body).toEqual({ message: "An unexpected error occurred. Please try again." });
     expect(harness.loggerError).toHaveBeenCalled();
   });
 });

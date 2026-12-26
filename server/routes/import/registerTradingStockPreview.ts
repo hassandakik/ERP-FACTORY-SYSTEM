@@ -10,6 +10,7 @@ import { StockMappingError } from "../../services/intercompany/destinationStockM
 import { parseIntercompanyWorkbook, TradingImportError } from "../../services/intercompany/containerTradingImport";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const stockPreviewInput = {
   query: emptyQuery,
@@ -47,7 +48,7 @@ export function sendError(res: import("express").Response, error: unknown) {
     });
   }
   logger.error("Intercompany container trading error", { error });
-  return res.status(500).json({
+  return sendHttpError(res, error, {
     code: "INTERCOMPANY_INTERNAL_ERROR",
     message: "Container trading could not be completed. No partial import was committed.",
   });

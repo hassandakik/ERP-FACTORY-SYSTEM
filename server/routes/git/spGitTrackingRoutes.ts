@@ -9,6 +9,7 @@ import { resolveGitCompanyScope } from "../../lib/gitHelpers";
 import { SP_GIT_STATUSES, SP_GIT_FIELDS } from "../../lib/spGitTracking";
 import { updateContainerTrackingSchema } from "@shared/schema";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const names: Record<(typeof SP_GIT_FIELDS)[number], string> = {
   shopName: "shop_name",
@@ -146,7 +147,7 @@ export function registerSpGitTrackingRoutes(app: Express): void {
         return res.json({ ok: true, containerId: id });
       } catch (error) {
         logger.error("SP GIT tracking update failed", { containerId: id, error });
-        return res.status(500).json({ message: "Unable to update Supplier Partner tracking" });
+        return sendHttpError(res, error, { message: "Unable to update Supplier Partner tracking" });
       }
     }
   );

@@ -10,6 +10,7 @@ import { startWebPushRetryWorker } from "../../services/notificationPushDelivery
 import { validateRequest, emptyQuery, emptyBody, type RequestSchemas } from "../../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sha256Hex } from "../../lib/sha256";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const subscribeInput = {
   query: emptyQuery,
@@ -105,8 +106,8 @@ export function registerPushSubscriptionRoutes(app: Express): void {
         .limit(1);
       res.setHeader("Cache-Control", "private, no-store");
       return res.json(preferences ?? DEFAULT_PUSH_MUTE_PREFERENCES);
-    } catch {
-      return res.status(500).json({ message: "Could not read push preferences" });
+    } catch (error: unknown) {
+      return sendHttpError(res, error, { message: "Could not read push preferences" });
     }
   });
 
@@ -142,8 +143,8 @@ export function registerPushSubscriptionRoutes(app: Express): void {
           });
         res.setHeader("Cache-Control", "private, no-store");
         return res.json(updated);
-      } catch {
-        return res.status(500).json({ message: "Could not save push preferences" });
+      } catch (error: unknown) {
+        return sendHttpError(res, error, { message: "Could not save push preferences" });
       }
     }
   );

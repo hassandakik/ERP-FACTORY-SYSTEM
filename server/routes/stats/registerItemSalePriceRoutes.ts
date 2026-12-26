@@ -26,6 +26,7 @@ import { storage } from "../../storage";
 import { exportSalePricesSchema, first, salePriceQuerySchema } from "./itemMarketAnalysisRoutesParseStockGroupNames";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { defined } from "@shared/defined";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const exportSalePricesInput = { query: emptyQuery, body: exportSalePricesSchema } satisfies RequestSchemas;
 
@@ -136,7 +137,7 @@ export function registerItemSalePriceRoutes(app: Express) {
           companyId: activeCompanyId,
           error,
         });
-        return res.status(500).json({ message: "Failed to load item sale price breakdown" });
+        return sendHttpError(res, error, { message: "Failed to load item sale price breakdown" });
       }
     }
   );
@@ -262,7 +263,7 @@ export function registerItemSalePriceRoutes(app: Express) {
           companyId: activeCompanyId,
           error,
         });
-        return res.status(500).json({ message: "Failed to export item sale price breakdown" });
+        return sendHttpError(res, error, { message: "Failed to export item sale price breakdown" });
       }
     }
   );

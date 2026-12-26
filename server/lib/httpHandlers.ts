@@ -3,7 +3,7 @@ import { centralizedSupplierErrorResponse } from "./centralizedSupplierError";
 import { closedPeriodErrorResponse } from "./closedPeriodError";
 import type { ErrorFact } from "@shared/errorFacts";
 import { duplicateRefusal, linkRefusal, requiredColumnRefusal, type DatabaseRefusal } from "./databaseRefusal";
-import { explainedMessage } from "./explainedError";
+import { explainedMessage, writtenForUser } from "./explainedError";
 import { HttpError } from "./httpError";
 import { logger } from "./logger";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
@@ -197,20 +197,34 @@ export interface HttpErrorResponse {
   status(code: number): { json(body: unknown): unknown };
 }
 
+/** What a route adds to a failure it did not expect. Write both by hand: never pass on an error's own text. */
+export interface FailureReply {
+  /** Shown instead of the error's own text, for example "Unable to load the ledger. Please try again." */
+  message?: string;
+  /** Sent when the error has no code of its own. */
+  code?: string;
+}
+
+/** For a route with nothing better to say: the same text the live server shows for any hidden failure. */
+export const UNEXPECTED_FAILURE: FailureReply = { message: "An unexpected error occurred. Please try again." };
+
 /**
  * Answers a failed request: the status and code an HttpError carries, 409 with
  * its code for a closed period, a plain message for a database refusal, and 500
- * for anything else. A temporary database error answers 503, not 409, because
+ * for anything else, with the route's own message and code if it gives them.
+ * A temporary database error answers 503, not 409, because
  * the offline queue retries 5xx by itself but holds a 409 for a person.
  */
-export function sendHttpError(response: HttpErrorResponse, error: unknown): void {
-  const known = error instanceof HttpError || closedPeriodErrorResponse(error);
+export function sendHttpError(response: HttpErrorResponse, error: unknown, reply: FailureReply = {}): void {
+  const code = reply.code ? { code: reply.code } : {};
+  const known = error instanceof HttpError || error instanceof PostingValidationError || databaseGuardResponse(error);
   const translated = known ? null : translateDatabaseError(error);
   if (translated) {
     const status = isTemporaryDatabaseError(error) ? 503 : translated.statusCode;
-    response.status(status).json(httpErrorBody(translated));
+    response.status(status).json({ ...code, ...httpErrorBody(translated) });
     return;
   }
-
-  response.status(errorStatus(error)).json(errorBody(error));
+  // With its own message the route keeps the error to itself, so it is not logged here either.
+  const body = known || !reply.message ? errorBody(error) : { message: writtenForUser(reply.message) };
+  response.status(errorStatus(error)).json({ ...code, ...body });
 }

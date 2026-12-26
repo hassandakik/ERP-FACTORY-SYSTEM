@@ -4,6 +4,7 @@
  * catch(unknown) migration), so their contract is pinned down here, along with
  * HttpError, getAuthenticatedUserId, database translation, and sendHttpError.
  */
+import { isExplainedText } from "../server/lib/explainedError";
 import { classifyOfflineResponse } from "../client/src/lib/offline/operationContract";
 import { PostingValidationError } from "../server/services/accounting/postingValidationError";
 import {
@@ -191,5 +192,54 @@ describe("sendHttpError", () => {
     sendHttpError(res, "weird");
     expect(res.statusCode).toBe(500);
     expect(res.body).toEqual({ message: "Unexpected server error" });
+  });
+});
+
+describe("sendHttpError with the route's own message and code", () => {
+  const reply = { code: "LEDGER_FAILED", message: "Unable to load the ledger." };
+  function sent(error: unknown, own: { code?: string; message?: string } = reply) {
+    const answer: { status?: number; body?: unknown } = {};
+    const response = {
+      status(status: number) {
+        answer.status = status;
+        return { json: (body: unknown) => (answer.body = body) };
+      },
+    };
+    sendHttpError(response, error, own);
+    return answer;
+  }
+
+  it("answers an unexpected failure with them, never with the error's own text", () => {
+    expect(sent(new Error("connect ECONNREFUSED 10.0.0.1"))).toEqual({ status: 500, body: reply });
+    expect(sent("not an error")).toEqual({ status: 500, body: reply });
+  });
+
+  it("keeps the reason, status and code of a refusal", () => {
+    expect(sent(new HttpError(409, "Bale B-1 is already loaded", "BALE_LOADED"))).toEqual({
+      status: 409,
+      body: { code: "BALE_LOADED", message: "Bale B-1 is already loaded" },
+    });
+    expect(sent(new HttpError(404, "Not found")).body).toEqual({ code: "LEDGER_FAILED", message: "Not found" });
+    expect(sent(new PostingValidationError("UNBALANCED", "The voucher does not balance")).status).toBe(400);
+  });
+
+  it("explains a database refusal, and lets a temporary one be retried", () => {
+    expect(sent(Object.assign(new Error("dup"), { code: "23505" })).status).toBe(409);
+    expect(sent(Object.assign(new Error("deadlock"), { code: "40P01" })).status).toBe(503);
+  });
+
+  it("uses the error's own text when the route only gives a code", () => {
+    expect(sent(new Error("Rate missing"), { code: "FX_FAILED" }).body).toEqual({
+      code: "FX_FAILED",
+      message: "Rate missing",
+    });
+  });
+
+  it("lets the route's message reach the user in production, and nothing else", () => {
+    const own = "Unable to load the pressing history. Please try again.";
+    expect(isExplainedText(own)).toBe(false);
+    sent(new Error("select * from bales where id = 1"), { message: own });
+    expect(isExplainedText(own)).toBe(true);
+    expect(isExplainedText("select * from bales where id = 1")).toBe(false);
   });
 });

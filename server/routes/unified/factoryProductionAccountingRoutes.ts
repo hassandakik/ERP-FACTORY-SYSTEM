@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { factoryProductionAccountingAuditTx } from "../../services/accounting/perpetualInventory/factoryProductionAccountingAudit";
 
 const request = z.object({
@@ -36,7 +36,7 @@ export function registerFactoryProductionAccountingRoutes(app: Express): void {
         );
         return res.json(result);
       } catch (e) {
-        return res.status(500).json({ code: "FACTORY_ACCOUNTING_AUDIT_FAILED", message: getErrorMessage(e) });
+        return sendHttpError(res, e, { code: "FACTORY_ACCOUNTING_AUDIT_FAILED" });
       }
     }
   );

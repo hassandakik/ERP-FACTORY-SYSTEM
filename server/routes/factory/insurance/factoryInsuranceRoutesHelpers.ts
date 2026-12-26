@@ -7,6 +7,7 @@ import { ledgerAccounts } from "@shared/schema";
 import { isCompanyIsolationError } from "../../../services/security/requestCompanyScope";
 import { toMoney } from "../../../lib/money";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 export const CLEAR_CONFIRMATION = "CLEAR ALL INSURANCE";
 
@@ -56,16 +57,13 @@ export const insuranceImportApplySchema = z.object({
     .max(10_000),
 });
 
-export function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
 export function sendRouteError(res: import("express").Response, error: unknown, fallback: string): void {
   if (isCompanyIsolationError(error)) {
     res.status(403).json(apiError("ROLE_FORBIDDEN"));
     return;
   }
-  res.status(500).json({ message: errorMessage(error, fallback) });
+  const hasOwnMessage = error instanceof Error && error.message;
+  sendHttpError(res, error, hasOwnMessage ? {} : { message: fallback });
 }
 
 export async function findOrCreateLedger(

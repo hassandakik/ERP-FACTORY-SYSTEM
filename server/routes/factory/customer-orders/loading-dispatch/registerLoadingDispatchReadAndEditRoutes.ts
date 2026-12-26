@@ -6,7 +6,7 @@ import { requireAuth } from "../../../../auth";
 import { requireFactoryTabAccess } from "../../../../lib/factoryAccessControl";
 import { parseId } from "../../../../lib/parseId";
 import { resultRows } from "../../../../lib/queryResult";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { isUniqueViolation, parseOptionalText, parseTripNumber, resolveOrder } from "./loadingDispatchRouteHelpers";
 import { validateRequest } from "../../../../lib/validateRequest";
@@ -52,7 +52,7 @@ export function registerLoadingDispatchReadAndEditRoutes(app: Express) {
       });
     } catch (error) {
       logger.error("Error listing Factory loading dispatches", { error });
-      res.status(500).json({ message: "Could not load dispatch trips" });
+      sendHttpError(res, error, { message: "Could not load dispatch trips" });
     }
   });
 
@@ -88,7 +88,7 @@ export function registerLoadingDispatchReadAndEditRoutes(app: Express) {
         return res.json({ ...dispatch, containerNumber: scope.order.containerNumber });
       } catch (error) {
         logger.error("Error reading Factory loading dispatch", { error });
-        return res.status(500).json({ message: "Could not load dispatch trip" });
+        return sendHttpError(res, error, { message: "Could not load dispatch trip" });
       }
     }
   );
@@ -111,8 +111,7 @@ export function registerLoadingDispatchReadAndEditRoutes(app: Express) {
         if (dispatchId === null) return res.status(400).json({ message: "Invalid dispatch ID" });
         const editable = ["tripNumber", "notes"] as const;
         const matchesBody = () => req.body && typeof req.body === "object" && !Array.isArray(req.body);
-        const body: Record<string, unknown> =
-          matchesBody() ? req.body : {};
+        const body: Record<string, unknown> = matchesBody() ? req.body : {};
         const provided = Object.keys(body);
         if (provided.length === 0 || provided.some((key) => !editable.includes(key as (typeof editable)[number]))) {
           return res.status(400).json({ message: "Only tripNumber and notes may be updated" });
@@ -198,7 +197,7 @@ export function registerLoadingDispatchReadAndEditRoutes(app: Express) {
         logger.error("Error updating Factory loading dispatch metadata", { error });
         if (isUniqueViolation(error))
           return res.status(409).json({ message: "Trip number already exists for this loading" });
-        return res.status(500).json({ message: "Could not update dispatch details" });
+        return sendHttpError(res, error, { message: "Could not update dispatch details" });
       }
     }
   );
