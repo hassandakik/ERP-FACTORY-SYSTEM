@@ -18,7 +18,11 @@ export interface AttendanceAdminCredentials {
   adminPassword: string;
 }
 
-export function canSkipAttendanceApproval(role: string | undefined, dates: string[], today = attendanceToday()): boolean {
+export function canSkipAttendanceApproval(
+  role: string | undefined,
+  dates: string[],
+  today = attendanceToday()
+): boolean {
   if (hasRolePermission(role, "system.admin")) return true;
   return hasRolePermission(role, "company.owner") && dates.every((date) => isCurrentFactoryMonthToDate(date, today));
 }
