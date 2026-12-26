@@ -2,6 +2,7 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { readQzCredential, signQzMessage } from "./qzWorkstationCredentials";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
 import { isNativeStickerZpl } from "./nativeStickerZpl";
+import { loadQzTray, type PrintData, type QzTray } from "./qzTrayLibrary";
 import { setHybridA4Printer, setNativeStickerPrinter } from "./baleLabelFastPrintSettings";
 
 const PRINT_MODE_KEY = "LABEL_PRINT_MODE";
@@ -11,24 +12,6 @@ const STICKER_PRINTER_KEY = "LABEL_STICKER_PRINTER_NAME";
 export type PrintMode = "BROWSER" | "ZEBRA_RAW" | "QZ_DUAL" | "HMD_AGENT";
 export type PrinterRole = "paper" | "sticker";
 
-type PrintData =
-  | { type: "raw"; format: "plain"; data: string }
-  | { type: "raw"; format: "command"; flavor: "plain"; data: string }
-  | { type: "pixel"; format: "pdf"; flavor: "base64"; data: string };
-
-interface QzTray {
-  api: { setSha256Type: (hash: (message: string) => Promise<string>) => void };
-  security: {
-    setCertificatePromise: (factory: () => Promise<string>, options?: { rejectOnFailure: boolean }) => void;
-    setSignatureAlgorithm: (algorithm: "SHA512") => void;
-    setSignaturePromise: (factory: (message: string) => Promise<string>) => void;
-  };
-  websocket: { isActive: () => boolean; connect: () => Promise<void>; disconnect: () => Promise<void> };
-  printers: { find: () => Promise<string[]> };
-  configs: { create: (printer: string, options: Record<string, unknown>) => unknown };
-  print: (config: unknown, data: PrintData[]) => Promise<void>;
-}
-type WindowWithQz = Window & typeof globalThis & { qz?: QzTray };
 export function getPrintMode(): PrintMode {
   const mode = localStorage.getItem(PRINT_MODE_KEY);
   return mode === "HMD_AGENT" || mode === "QZ_DUAL" || mode === "ZEBRA_RAW" ? mode : "BROWSER";
@@ -67,43 +50,6 @@ export function isAutomaticPrinterMode(): boolean {
 }
 export function isDualPrinterMode(): boolean {
   return getPrintMode() === "QZ_DUAL";
-}
-
-let loadingQz: Promise<QzTray> | undefined;
-function loadQzTray(): Promise<QzTray> {
-  const existing = (window as WindowWithQz).qz;
-  if (existing) return Promise.resolve(existing);
-  if (!loadingQz) {
-    loadingQz = new Promise<QzTray>((resolve, reject) => {
-      const script = document.createElement("script");
-      // QZ's pinned, unmodified browser SDK is served by this ERP origin.
-      // Production CSP intentionally permits only same-origin scripts.
-      script.src = "/vendor/qz-tray/2.2.5/qz-tray.js";
-      const timer = setTimeout(() => {
-        script.remove();
-        reject(new Error("QZ Tray library timed out."));
-      }, 8000);
-      script.onload = () => {
-        clearTimeout(timer);
-        const qz = (window as WindowWithQz).qz;
-        if (qz) resolve(qz);
-        else {
-          script.remove();
-          reject(new Error("HMD printing library could not load. Refresh the ERP and try again."));
-        }
-      };
-      script.onerror = () => {
-        clearTimeout(timer);
-        script.remove();
-        reject(new Error("HMD printing library could not load. Refresh the ERP and try again."));
-      };
-      document.head.appendChild(script);
-    }).catch((error) => {
-      loadingQz = undefined;
-      throw error;
-    });
-  }
-  return loadingQz;
 }
 
 /** Load the same-origin SDK on a printing page without contacting QZ Tray or
