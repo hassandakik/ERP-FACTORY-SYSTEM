@@ -13,21 +13,12 @@ import { requireAuth } from "../../../auth";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { users, directMessages, insertDirectMessageSchema, userPresence } from "@shared/schema";
 import { eq, and, desc, or, sql } from "drizzle-orm";
-import multer from "multer";
-import path from "path";
-import fs from "fs";
-import { rejectActiveContentUploads, storedUploadExtension } from "../../../security/uploadedFileResponse";
-import {
-  chatUploadInput,
-  chatTypingInput,
-  chatMessageInput,
-  chatMarkReadInput,
-  chatClearInput,
-} from "./chatRoutesHelpers";
-import { betweenPeople, clearConversationFor, notClearedBy } from "../../../services/directMessageClears";
+import { chatTypingInput, chatMessageInput, chatMarkReadInput, chatClearInput } from "./chatRoutesHelpers";
+import { clearConversationFor } from "../../../services/directMessageClears";
+import { betweenPeople, notClearedBy } from "../../../services/directMessageVisibility";
+import { ownAttachmentForMessage } from "../../../services/chatAttachments";
+import { registerChatAttachmentRoutes } from "./chatAttachmentRoutes";
 import { legacyListCeiling, sendLegacyListPage } from "../../../lib/sqlListPage";
-
-const CHAT_UPLOAD_OPTIONS = { limits: { fileSize: 25 * 1024 * 1024 }, fileFilter: rejectActiveContentUploads };
 
 /** Everyone the user has exchanged a message with, and how many of theirs the user has not read. */
 async function loadConversationSummaries(userId: string) {
@@ -45,40 +36,9 @@ async function loadConversationSummaries(userId: string) {
 export function registerFactoryChatRoutes(app: Express) {
   // ============ DIRECT MESSAGES / CHAT ============
 
-  const chatUploadsDir = path.resolve("uploads/chat");
-  if (!fs.existsSync(chatUploadsDir)) fs.mkdirSync(chatUploadsDir, { recursive: true });
-
-  const chatStorage = multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, chatUploadsDir),
-    filename: (_req, file, cb) => {
-      const ext = storedUploadExtension(file.originalname);
-      cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
-    },
-  });
-  const chatUpload = multer({ storage: chatStorage, ...CHAT_UPLOAD_OPTIONS });
-
   const typingStatus = new Map<string, { receiverId: string; until: number }>();
 
-  app.post(
-    "/api/chat/upload",
-    requireAuth,
-    chatUpload.single("file"),
-    validateRequest(chatUploadInput),
-    async (req: Request, res: Response) => {
-      try {
-        if (!req.file) return res.status(400).json({ message: "No file uploaded" });
-        const fileUrl = `/uploads/chat/${req.file.filename}`;
-        res.json({
-          fileUrl,
-          fileName: req.file.originalname,
-          fileType: req.file.mimetype,
-          fileSize: req.file.size,
-        });
-      } catch (error: unknown) {
-        sendHttpError(res, error);
-      }
-    }
-  );
+  registerChatAttachmentRoutes(app);
 
   app.post("/api/chat/typing", requireAuth, validateRequest(chatTypingInput), async (req: Request, res: Response) => {
     try {
@@ -190,16 +150,17 @@ export function registerFactoryChatRoutes(app: Express) {
           senderId: currentUserId,
         });
 
+        const file = parsed.fileUrl ? await ownAttachmentForMessage(currentUserId, parsed.fileUrl) : null;
+        if (parsed.fileUrl && !file)
+          return res.status(400).json({ message: "Upload the file again before sending it." });
+
         const [msg] = await db
           .insert(directMessages)
           .values({
             senderId: currentUserId,
             receiverId: parsed.receiverId,
             message: parsed.message || null,
-            fileUrl: parsed.fileUrl || null,
-            fileName: parsed.fileName || null,
-            fileType: parsed.fileType || null,
-            fileSize: parsed.fileSize || null,
+            ...file,
           })
           .returning();
 

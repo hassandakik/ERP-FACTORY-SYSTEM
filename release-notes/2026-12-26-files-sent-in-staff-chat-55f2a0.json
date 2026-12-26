@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T21:53:03.356Z",
+  "changes": [
+    "Files sent in staff chat now open. They are kept in the database, so an update no longer deletes them, and only the two people in the conversation can open them."
+  ]
+}

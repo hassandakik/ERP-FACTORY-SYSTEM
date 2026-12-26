@@ -480,6 +480,10 @@
     {
       "id": "0120_uploaded_images",
       "checksum": "513cd2ef33b8451dc14f6d461182e87b1ff64bc3fdf53de66cad5198318ae243"
+    },
+    {
+      "id": "0121_chat_attachments",
+      "checksum": "9e3c53202466c54db94a93402eb091748b64853454d30f600f8fc4431e03725d"
     }
   ]
 }
