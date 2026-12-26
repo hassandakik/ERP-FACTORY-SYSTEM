@@ -1,3 +1,4 @@
+import { verifyTransit } from "./hmd-erp-inventory-fixtures";
 import { isolatedIdentity } from "../server/services/hmdConnector/isolatedIdentity";
 import { saleFixture, stockInput, destinationFixture, transitFixture } from "./hmd-erp-inventory-fixtures";
 import { inventoryFixture, verifyInventory, purchasingFixture, verifyPurchasing } from "./hmd-erp-inventory-fixtures";
@@ -9,7 +10,7 @@ import type { Intent, Json } from "hmd-system-connector/security";
 import { businessWrites } from "../server/services/hmdConnector/businessWrites";
 import { selectedRules } from "../server/services/hmdConnector/isolatedRegistry";
 import { permits } from "../server/services/hmdConnector/isolatedPolicy";
-import { cases, assignProfile, checkRevocation } from "./hmd-action-cases";
+import { cases, assignProfile, checkRevocation, verifyFinancialDrift } from "./hmd-action-cases";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 afterAll(async () => {
@@ -311,7 +312,14 @@ describe("ledger actions", () => {
                   return { asOfDate: "2025-01-31", expectedItems: 1 };
                 })()
               : tracking || renumber
-                ? await transitFixture(db, companyId, tracking, fx === "POSTED")
+                ? await transitFixture(
+                    db,
+                    companyId,
+                    tracking,
+                    ["POSTED", "OFFLOADED", "LINES"].includes(fx),
+                    fx === "OFFLOADED",
+                    fx === "LINES"
+                  )
                 : voidJournal
                   ? { voucherId: (await journal()).voucherId }
                   : resource === "retail.products"
@@ -370,7 +378,7 @@ describe("ledger actions", () => {
                                                 : rental
                                                   ? await unit()
                                                   : action === "reverse" || optional
-                                                    ? await journal()
+                                                    ? await journal(fx)
                                                     : action === "create"
                                                       ? { name: "Created", code: "NEWLED", accountType: "Asset" }
                                                       : action === "edit"
@@ -412,6 +420,8 @@ describe("ledger actions", () => {
           return { intent, run: async () => op.execute(db, actor, intent) };
         }
         expect(() => invocation(".preview", { ...request, companyId })).toThrow();
+        if (fx === "OFFLOADED")
+          await expect(invocation(".preview", { ...request, freight: "1" }).run()).rejects.toThrow();
         const { previewId, summary } = (await invocation(".preview", request).run()) as {
           previewId: string;
           summary: string;
@@ -421,6 +431,8 @@ describe("ledger actions", () => {
         expect(layer.checkApprovalIntent({ ...actor, employeeId: "foreign" }, post.intent)).toBe(false);
         await expect(invocation(".post", { previewId, request, summary: "altered" }).run()).rejects.toThrow();
         await db.query("savepoint before_write");
+        if (fx === "LINES" || (action === "reverse" && fx !== "USD"))
+          await verifyFinancialDrift(db, companyId, fx, post.run);
         if (optional && action !== "create") {
           await db.query(
             "insert into intercompany_payment_requests(link_id,from_company_id,from_voucher_id,from_voucher_number,from_voucher_date,amount) values(1,$1,$2,'HMDTEST','2025-01-01',10)",
@@ -521,25 +533,7 @@ describe("ledger actions", () => {
           return;
         }
         if (tracking || renumber) {
-          if (fx === "POSTED")
-            expect(
-              (
-                await db.query(
-                  "select id from vouchers where company_id=$1 and voucher_number='P-OLD' and total_amount=195.25",
-                  [companyId]
-                )
-              ).rowCount
-            ).toBe(1);
-          expect(
-            (
-              await db.query(
-                tracking
-                  ? "select id from containers where company_id=$1 and tracking_location='Port' and doc_received and duty_fee=80.25 and transport_fee=0 and eta='2026-08-10'"
-                  : "select id from purchase_orders where company_id=$1 and po_number='PO2' and freight=50.25 and discount=5",
-                [companyId]
-              )
-            ).rowCount
-          ).toBe(1);
+          await verifyTransit(db, companyId, tracking, fx);
           await expect(post.run()).rejects.toThrow();
           return;
         }

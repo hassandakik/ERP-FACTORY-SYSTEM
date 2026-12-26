@@ -61,7 +61,7 @@ export function SupplierOrderTable({
 }: Pick<OrderState, "sortedPOs" | "onPOClick" | "onContainerClick" | "formatAmount" | "grandTotal"> & {
   poHeaders: ReturnType<typeof useSupplierOrderMenus>;
 }) {
-  const { tNode, t } = useModuleTranslation(suppliersCatalog);
+  const { t, tNode } = useModuleTranslation(suppliersCatalog);
   const displayedPOs = poHeaders.filteredRows;
   return (
     <div className="space-y-2">
@@ -72,7 +72,7 @@ export function SupplierOrderTable({
         onRowClick={onPOClick}
         rowProps={() => ({ className: "text-sm cursor-pointer" })}
         wrapperClassName="max-h-[calc(90vh-340px)]"
-        emptyMessage={t("suppliers.noPurchaseOrdersMatch")}
+        emptyMessage={t("suppliers.noPurchaseOrdersMatchRules")}
         columns={[...orderIdentityColumns(poHeaders, onContainerClick), ...orderValueColumns(poHeaders, formatAmount)]}
       />
       <div className="flex justify-end">

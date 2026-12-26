@@ -42,6 +42,14 @@ function DestinationFilterOptions({
   );
 }
 
+const DATE_FILTER_LABELS = {
+  all: "suppliers.all",
+  today: "suppliers.today",
+  yesterday: "suppliers.yesterday",
+  this_month: "suppliers.thisMonth",
+  this_year: "suppliers.thisYear",
+} as const;
+
 export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
   const { t, tNode } = useModuleTranslation(suppliersCatalog);
   const {
@@ -183,15 +191,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
                 onClick={() => onDateFilterChange(f)}
                 data-testid={`button-date-filter-${f}`}
               >
-                {f === "all"
-                  ? t("suppliers.all")
-                  : f === "today"
-                    ? t("suppliers.today")
-                    : f === "yesterday"
-                      ? t("suppliers.yesterday")
-                      : f === "this_month"
-                        ? t("suppliers.thisMonth")
-                        : t("suppliers.thisYear")}
+                {t(DATE_FILTER_LABELS[f])}
               </Button>
             ))}
             {dateFilter !== "all" && (

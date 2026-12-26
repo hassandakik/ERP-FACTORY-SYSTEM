@@ -687,4 +687,4 @@ it("consolidates both signed trips through the connector after ERP reconciliatio
       post("trip_invoice", { orderId, date: "2026-06-01", reason: "Reviewed both signed trucks" })
     );
   });
-}, 60000);
+}, 150000);

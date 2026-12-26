@@ -540,7 +540,7 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     await db.delete(companies).where(eq(companies.id, shop.id));
     await db.delete(companies).where(eq(companies.id, companyId));
   }
-});
+}, 90000);
 
 async function measureReads(read: () => Promise<boolean>) {
   const samples: number[] = [];

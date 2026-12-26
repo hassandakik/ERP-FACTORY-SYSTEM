@@ -123,8 +123,14 @@ describe("supplier balances", () => {
     await section(page, "suppliers");
     expect(await screen.findByTestId("analytics-supplier-1")).toHaveTextContent("Acme$100.00 Cr");
     expect(screen.getByTestId("analytics-supplier-2")).toHaveTextContent("Zed$40.50 Dr");
+    expect(screen.queryByTestId("analytics-supplier-3")).toBeNull();
+    expect(rowText(/^Total/)).toBe("Total | $59.50 Cr");
+
+    await page.user.click(screen.getByTestId("button-show-zero-balances"));
     expect(screen.getByTestId("analytics-supplier-3")).toHaveTextContent("Nil$0.00");
     expect(rowText(/^Total/)).toBe("Total | $59.50 Cr");
+    await page.user.click(screen.getByTestId("button-hide-zero-balances"));
+    expect(screen.queryByTestId("analytics-supplier-3")).toBeNull();
     expect(screen.queryByTestId("analytics-period-filter")).toBeNull();
   });
 
@@ -143,6 +149,17 @@ describe("supplier balances", () => {
     expect(screen.getByTestId("analytics-supplier-2")).toBeInTheDocument();
     expect(screen.queryByTestId("analytics-supplier-3")).toBeNull();
     expect(rowText(/^Total/)).toBe("Total | $59.50 Cr");
+  });
+
+  it("says every supplier has a zero balance instead of none found", async () => {
+    const page = openAnalytics({
+      api: (api) => api.get("/api/suppliers/stats", [{ id: 3, legalName: "Nil", balance: 0 }]),
+    });
+    await section(page, "suppliers");
+    expect(await screen.findByText("All suppliers have a zero balance")).toBeInTheDocument();
+    expect(screen.getByTestId("notice-hidden-zero-balances")).toHaveTextContent(
+      "1 supplier with a zero balance is hidden"
+    );
   });
 
   it("does not turn an unknown Factory balance into zero", async () => {

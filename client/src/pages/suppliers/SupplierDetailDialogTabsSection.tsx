@@ -117,7 +117,7 @@ export function SupplierDetailDialogTabsSection({
   const emptyLedgerMessage =
     hidePayments && filteredLedgerRows.length > 0
       ? t("suppliers.allTransactionsArePayments")
-      : t("suppliers.noTransactionsInThis");
+      : t("suppliers.noTransactionsInPeriod");
   function renderSupplierLedger() {
     return (
       <DataTable
@@ -197,7 +197,7 @@ export function SupplierDetailDialogTabsSection({
           </TabsTrigger>
           <TabsTrigger value="purchase-orders" data-testid="tab-purchase-orders">
             <FileText className="h-3.5 w-3.5 me-1.5" />
-            {tNode("suppliers.purchaseOrders", { value: sortedPOs.length > 0 && `(${sortedPOs.length})` })}
+            {tNode("suppliers.purchaseOrders", { value: sortedPOs.length > 0 ? `(${sortedPOs.length})` : "" })}
           </TabsTrigger>
         </TabsList>
         {dialogTab === "transactions" && (

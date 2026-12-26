@@ -22,8 +22,8 @@ vi.mock("../server/routes/suppliers/supplierRepository", () => ({
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
-    getContainerCount: vi.fn(),
-    getPurchaseOrders: vi.fn(),
+    getContainerCounts: vi.fn(),
+    getSupplierIdsWithPurchaseOrders: vi.fn(),
     stockGroupExists: vi.fn(),
     updateStockGroup: vi.fn(),
   },
@@ -59,8 +59,8 @@ describe("supplier parent fallback scope", () => {
     vi.mocked(supplierRepository.listAll).mockImplementation((companyId: number) =>
       Promise.resolve(companyId === parentCompanyId ? [statsSupplier] : [])
     );
-    vi.mocked(supplierRepository.getContainerCount).mockResolvedValue(0);
-    vi.mocked(supplierRepository.getPurchaseOrders).mockResolvedValue([]);
+    vi.mocked(supplierRepository.getContainerCounts).mockResolvedValue(new Map());
+    vi.mocked(supplierRepository.getSupplierIdsWithPurchaseOrders).mockResolvedValue(new Set());
     vi.mocked(getSupplierBalanceForContext).mockResolvedValue({
       balance: 0,
       openingBalance: 0,
@@ -84,6 +84,40 @@ describe("supplier parent fallback scope", () => {
     // engine reads the opening side itself, so stats no longer preloads it.
     expect(getSupplierBalanceForContext).toHaveBeenCalledWith(statsSupplier, activeCompanyId);
     expect(result[0]).toMatchObject({ balanceBasis: "ledger", postedFromOtherCompany: true });
+  });
+
+  it("reads container counts and purchase orders once for the whole list", async () => {
+    const own = [1, 2, 3].map(
+      (id) => ({ ...parentSupplier, id, companyId: activeCompanyId, active: true, openingBalance: "0" }) as SupplierRow
+    );
+    vi.mocked(supplierRepository.listAll).mockResolvedValue(own);
+    vi.mocked(supplierRepository.getContainerCounts).mockResolvedValue(new Map([[1, 4]]));
+    vi.mocked(supplierRepository.getSupplierIdsWithPurchaseOrders).mockResolvedValue(new Set([2]));
+    vi.mocked(getSupplierBalanceForContext).mockResolvedValue({
+      balance: 0,
+      openingBalance: 0,
+      openingBalanceSide: "Cr",
+      periodOpeningBalance: 0,
+      hasActivity: false,
+      entries: [],
+      balancesByCurrency: {},
+      historicalBaseBalance: 0,
+      balanceBasis: "ledger",
+      voucherCompanyId: activeCompanyId,
+    });
+
+    const result = await supplierService.stats(activeCompanyId);
+
+    expect(result.map(({ id, containerCount, hasActivity }) => ({ id, containerCount, hasActivity }))).toEqual([
+      { id: 1, containerCount: 4, hasActivity: true },
+      { id: 2, containerCount: 0, hasActivity: true },
+      { id: 3, containerCount: 0, hasActivity: false },
+    ]);
+    expect(supplierRepository.getContainerCounts).toHaveBeenCalledExactlyOnceWith([1, 2, 3], activeCompanyId);
+    expect(supplierRepository.getSupplierIdsWithPurchaseOrders).toHaveBeenCalledExactlyOnceWith(
+      [1, 2, 3],
+      activeCompanyId
+    );
   });
 
   it("keeps the normal supplier list empty when the active company has no suppliers", async () => {

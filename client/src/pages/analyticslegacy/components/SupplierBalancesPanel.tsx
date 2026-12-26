@@ -1,19 +1,14 @@
 import { DataTable } from "@/components/ui/data-table";
-import { useQuery } from "@tanstack/react-query";
 import { Truck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import type { SupplierWithStats } from "@/pages/suppliers/supplierDisplay";
-import type { SupplierWithBalance } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
+import { ZeroBalanceNotice } from "@/pages/suppliers/ZeroBalanceNotice";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
-import {
-  erpSupplierBalanceRows,
-  factorySupplierBalanceRows,
-  supplierBalanceTotal,
-  withoutZeroBalances,
-} from "../supplierBalanceRows";
+import type { SupplierBalanceRow } from "../supplierBalanceRows";
+import { useSupplierBalances } from "../useSupplierBalances";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog, analyticsText } from "@/i18n/catalog/analytics";
 
@@ -29,31 +24,18 @@ function balanceColor(value: number | null) {
   return value > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
 }
 
+function supplierAnalyticsResource(factory: boolean, companyType: string | undefined) {
+  if (factory) return "factory.analytics";
+  return companyType === "properties" ? "properties.analytics" : "erp.analytics";
+}
+
 export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const { t } = useModuleTranslation(analyticsCatalog);
-  const { appMode, selectedCompany, modeApiRequest } = analytics;
-  const factory = appMode === "factory";
-  const path = factory ? "/api/factory/suppliers/with-balances" : "/api/suppliers/stats";
-  const {
-    data: suppliers = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: [path, selectedCompany?.id, "analytics-supplier-balances"],
-    queryFn: async () => {
-      const response = await modeApiRequest("GET", factory ? `${path}?includeOtw=false` : path);
-      if (!response.ok) throw new Error(t("analytics.failedToFetchSupplier"));
-      if (factory) return factorySupplierBalanceRows((await response.json()) as SupplierWithBalance[]);
-      return erpSupplierBalanceRows((await response.json()) as SupplierWithStats[]);
-    },
-    enabled: selectedCompany?.id != null,
-  });
-
-  const properties = !factory && selectedCompany?.companyType === "properties";
-  const rows = properties ? withoutZeroBalances(suppliers) : suppliers;
-  const total = supplierBalanceTotal(suppliers);
-  const resource = factory ? "factory.analytics" : properties ? "properties.analytics" : "erp.analytics";
+  const { t: supplierText } = useModuleTranslation(suppliersCatalog);
+  const { factory, isError, isLoading, refetch, rows, showZero, toggleZero, total, zeroCount } =
+    useSupplierBalances(analytics);
+  const { selectedCompany } = analytics;
+  const resource = supplierAnalyticsResource(factory, selectedCompany?.companyType);
   const renderRowsExportMenu = () => (
     <div className="flex flex-wrap items-center justify-between gap-3 -mx-6 px-6 pb-4 mb-4 border-b border-border">
       <SupplierBalancesSection />
@@ -94,6 +76,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
     <Card>
       <CardContent className="p-6">
         {renderRowsExportMenu()}
+        {!isError && <ZeroBalanceNotice count={zeroCount} shown={showZero} onToggle={toggleZero} />}
         {isError ? (
           <ErrorState onAction={() => void refetch()} actionLabel={t("analytics.tryAgain")} />
         ) : isLoading ? (
@@ -103,43 +86,11 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
             ))}
           </div>
         ) : rows.length === 0 ? (
-          <EmptyState title={t("analytics.noSuppliersFound")} />
+          <EmptyState
+            title={zeroCount > 0 ? supplierText("suppliers.allZeroBalance") : t("analytics.noSuppliersFound")}
+          />
         ) : (
-          <div className="table-responsive">
-            <DataTable
-              footerWhenEmpty
-              rows={rows}
-              rowKey={(row) => row.id}
-              rowProps={(row) => ({ "data-testid": `analytics-supplier-${row.id}` })}
-              columns={[
-                {
-                  id: "supplierName",
-                  header: t("analytics.supplierName"),
-                  className: "font-medium",
-                  cell: (row) => row.name,
-                  footer: t("analytics.totalLabel"),
-                  footerClassName: "font-semibold",
-                },
-                {
-                  id: "ledgerBalanceUsd",
-                  header: t("analytics.ledgerBalanceUsd"),
-                  align: "end",
-                  className: (row) => `font-mono tabular-nums ${balanceColor(row.balance)}`,
-                  cell: (row) => ledgerAmount(row.balance),
-                  footer: ledgerAmount(total),
-                  footerClassName: `font-bold font-mono ${balanceColor(total)}`,
-                },
-                factory && {
-                  id: "statementUsd",
-                  header: t("analytics.statementUsd"),
-                  align: "end",
-                  className: (row) => `font-mono tabular-nums ${balanceColor(row.statementBalance)}`,
-                  cell: (row) =>
-                    row.statementBalance === null ? t("analytics.unavailable") : usd.format(-row.statementBalance || 0),
-                },
-              ]}
-            />
-          </div>
+          <SupplierBalancesTable rows={rows} total={total} factory={factory} />
         )}
       </CardContent>
     </Card>
@@ -157,6 +108,55 @@ function SupplierBalancesSection() {
         <h4 className="font-semibold text-base">{t("analytics.supplierBalances")}</h4>
         <p className="text-sm text-muted-foreground">{t("analytics.currentPosted")}</p>
       </div>
+    </div>
+  );
+}
+
+function SupplierBalancesTable({
+  rows,
+  total,
+  factory,
+}: {
+  rows: SupplierBalanceRow[];
+  total: number | null;
+  factory: boolean;
+}) {
+  const { t } = useModuleTranslation(analyticsCatalog);
+  return (
+    <div className="table-responsive">
+      <DataTable
+        footerWhenEmpty
+        rows={rows}
+        rowKey={(row) => row.id}
+        rowProps={(row) => ({ "data-testid": `analytics-supplier-${row.id}` })}
+        columns={[
+          {
+            id: "supplierName",
+            header: t("analytics.supplierName"),
+            className: "font-medium",
+            cell: (row) => row.name,
+            footer: t("analytics.totalLabel"),
+            footerClassName: "font-semibold",
+          },
+          {
+            id: "ledgerBalanceUsd",
+            header: t("analytics.ledgerBalanceUsd"),
+            align: "end",
+            className: (row) => `font-mono tabular-nums ${balanceColor(row.balance)}`,
+            cell: (row) => ledgerAmount(row.balance),
+            footer: ledgerAmount(total),
+            footerClassName: `font-bold font-mono ${balanceColor(total)}`,
+          },
+          factory && {
+            id: "statementUsd",
+            header: t("analytics.statementUsd"),
+            align: "end",
+            className: (row) => `font-mono tabular-nums ${balanceColor(row.statementBalance)}`,
+            cell: (row) =>
+              row.statementBalance === null ? t("analytics.unavailable") : usd.format(-row.statementBalance || 0),
+          },
+        ]}
+      />
     </div>
   );
 }

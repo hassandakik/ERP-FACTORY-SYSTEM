@@ -162,14 +162,7 @@ export function CentralizedSupplierHistoryPanel({
           {history.data?.continuity && (
             <div className="min-w-0 space-y-3 rounded-lg border p-3">
               <h4 className="text-sm font-semibold">{t("suppliers.combinedSupplierStatementHisto")}</h4>
-              <p className="text-xs">
-                {tNode("suppliers.openingClosingLedgerDifference", {
-                  opening: history.data.continuity.opening,
-                  combinedClosing: history.data.continuity.combinedClosing,
-                  difference: history.data.continuity.difference,
-                  count: history.data.continuity.bridgeRows.length,
-                })}
-              </p>
+              <ContinuitySummary continuity={history.data.continuity} />
               <div
                 className="max-h-80 min-w-0 overflow-auto"
                 role="region"
@@ -241,5 +234,19 @@ export function CentralizedSupplierHistoryPanel({
         </>
       )}
     </section>
+  );
+}
+
+function ContinuitySummary({ continuity }: { continuity: NonNullable<Response["continuity"]> }) {
+  const { tNode } = useModuleTranslation(suppliersCatalog);
+  return (
+    <p className="text-xs">
+      {tNode("suppliers.openingClosingLedgerDifference", {
+        opening: continuity.opening,
+        combinedClosing: continuity.combinedClosing,
+        difference: continuity.difference,
+        count: continuity.bridgeRows.length,
+      })}
+    </p>
   );
 }

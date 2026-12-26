@@ -1,10 +1,10 @@
 // Extracted from ./Suppliers.tsx
-import type { SupplierWithStats } from "./supplierDisplay";
 import { ErpRecordAction } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Edit, FileText } from "lucide-react";
-import { getAvatarColor, getInitials } from "./supplierDisplay";
+import { getAvatarColor, getInitials, type SupplierWithStats } from "./supplierDisplay";
+import { isZeroBalance } from "./supplierDirectoryRows";
 import { useSuppliersState } from "./useSuppliersState";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
@@ -71,42 +71,7 @@ export function SuppliersContent({
           {/* Name + meta */}
           <SupplierNameCell supplier={supplier} />
 
-          {/* Balance */}
-          <div className="shrink-0 text-end hidden sm:block">
-            {supplier.balance === 0 ? (
-              <span className="text-xs text-muted-foreground" data-testid={`text-balance-${supplier.id}`}>
-                —
-              </span>
-            ) : (
-              <span
-                className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-semibold ${
-                  supplier.balance > 0
-                    ? "bg-destructive-soft text-destructive-soft-foreground"
-                    : "bg-success-soft text-success-soft-foreground"
-                }`}
-                data-testid={`text-balance-${supplier.id}`}
-              >
-                {formatAmount(Math.abs(supplier.balance))}
-                <span className="ms-1 opacity-70 text-[11px]">
-                  {supplier.balance > 0 ? t("suppliers.cr") : t("suppliers.dr")}
-                </span>
-              </span>
-            )}
-          </div>
-
-          {/* Mobile balance */}
-          <div className="shrink-0 sm:hidden">
-            {supplier.balance !== 0 && (
-              <span
-                className={`text-xs font-mono font-semibold ${
-                  supplier.balance > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"
-                }`}
-                data-testid={`text-balance-mobile-${supplier.id}`}
-              >
-                {formatAmount(Math.abs(supplier.balance))}
-              </span>
-            )}
-          </div>
+          <SupplierRowBalance supplier={supplier} formatAmount={formatAmount} />
 
           {/* Actions */}
           <StopRowActivation className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity">
@@ -138,5 +103,51 @@ export function SuppliersContent({
         </div>
       ))}
     </div>
+  );
+}
+
+function SupplierRowBalance({
+  supplier,
+  formatAmount,
+}: { supplier: SupplierWithStats } & Pick<ReturnType<typeof useSuppliersState>, "formatAmount">) {
+  const { t } = useModuleTranslation(suppliersCatalog);
+  return (
+    <>
+      <div className="shrink-0 text-end hidden sm:block">
+        {isZeroBalance(supplier.balance) ? (
+          <span className="text-xs text-muted-foreground" data-testid={`text-balance-${supplier.id}`}>
+            —
+          </span>
+        ) : (
+          <span
+            className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-semibold ${
+              supplier.balance > 0
+                ? "bg-destructive-soft text-destructive-soft-foreground"
+                : "bg-success-soft text-success-soft-foreground"
+            }`}
+            data-testid={`text-balance-${supplier.id}`}
+          >
+            {formatAmount(Math.abs(supplier.balance))}
+            <span className="ms-1 opacity-70 text-[11px]">
+              {supplier.balance > 0 ? t("suppliers.cr") : t("suppliers.dr")}
+            </span>
+          </span>
+        )}
+      </div>
+
+      {/* Mobile balance */}
+      <div className="shrink-0 sm:hidden">
+        {!isZeroBalance(supplier.balance) && (
+          <span
+            className={`text-xs font-mono font-semibold ${
+              supplier.balance > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"
+            }`}
+            data-testid={`text-balance-mobile-${supplier.id}`}
+          >
+            {formatAmount(Math.abs(supplier.balance))}
+          </span>
+        )}
+      </div>
+    </>
   );
 }

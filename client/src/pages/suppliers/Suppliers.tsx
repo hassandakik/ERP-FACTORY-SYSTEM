@@ -10,6 +10,7 @@ import { SupplierDetailDialog } from "./SupplierDetailDialog";
 import { SuppliersSection, useSuppliersState } from "./useSuppliersState";
 import { SuppliersContent } from "./SuppliersContent";
 import { supplierDirectoryColumns } from "./supplierColumns";
+import { ZeroBalanceNotice } from "./ZeroBalanceNotice";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -21,6 +22,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     refetch,
     isError,
     activeSuppliers,
+    balanceSides,
     companies,
     companyFilter,
     dateFilter,
@@ -34,6 +36,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     handleSupplierClick,
     handleTransactionClick,
     hasActiveFilters,
+    hiddenZeroCount,
     hidePayments,
     hideZeroBalance,
     isLoading,
@@ -56,7 +59,6 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     setHidePayments,
     sortedSuppliers,
     suppliers,
-    totalBalance,
     totalContainers,
     tradingCopy,
     unifiedLedger,
@@ -118,6 +120,8 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
         description={isProperties ? t("suppliers.useAddSupplierAbove") : t("suppliers.createSuppliersInThe")}
         className="py-16"
       />
+    ) : hiddenZeroCount === suppliers.length ? (
+      <EmptyState icon={Truck} title={t("suppliers.allZeroBalance")} className="py-16" />
     ) : sortedSuppliers.length === 0 || supplierRules.noMatches ? (
       <div className="border rounded-xl bg-muted/20 flex flex-col items-center justify-center py-12 gap-3 text-center">
         <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
@@ -143,11 +147,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       {embedded ? (
         <div className="flex flex-wrap justify-end gap-2">{headerActions}</div>
       ) : (
-        <PageHeader
-          title={t("suppliers.suppliers")}
-          subtitle={t("suppliers.manageSupplierAccountsAnd")}
-          showBackButton={false}
-        >
+        <PageHeader title={t("suppliers.suppliers")} subtitle={t("suppliers.subtitle")} showBackButton={false}>
           {headerActions}
         </PageHeader>
       )}
@@ -157,7 +157,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
         activeSuppliers={activeSuppliers}
         formatAmount={formatAmount}
         isLoading={isLoading}
-        totalBalance={totalBalance}
+        balanceSides={balanceSides}
         totalContainers={totalContainers}
       />
 
@@ -172,13 +172,13 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
         onResetFilters={resetFilters}
         filters={
           <Button
-            variant={hideZeroBalance ? "secondary" : "outline"}
+            variant="outline"
             type="button"
             onClick={() => setFilter("hideZeroBalance", !hideZeroBalance)}
             data-testid="button-toggle-zero-balance"
           >
-            {hideZeroBalance ? <EyeOff className="h-4 w-4 me-2" /> : <Eye className="h-4 w-4 me-2" />}
-            {hideZeroBalance ? t("suppliers.hideZero") : t("suppliers.showAll")}
+            {hideZeroBalance ? <Eye className="h-4 w-4 me-2" /> : <EyeOff className="h-4 w-4 me-2" />}
+            {hideZeroBalance ? t("suppliers.showZero") : t("suppliers.hideZero")}
           </Button>
         }
         actions={
@@ -191,6 +191,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       />
       {/* Supplier list */}
       {!isLoading && supplierRules.controls}
+      <ZeroBalanceNotice count={hiddenZeroCount} onToggle={() => setFilter("hideZeroBalance", false)} />
       {isLoading ? renderSuppliersDiv() : renderSuppliersContent()}
 
       {/* Supplier Details Dialog */}
