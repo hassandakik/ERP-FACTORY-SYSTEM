@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T19:38:53.106Z",
+  "changes": [
+    "Maintenance: tidied the code layout of the attendance approval rules. Nothing changes in how attendance works."
+  ]
+}
