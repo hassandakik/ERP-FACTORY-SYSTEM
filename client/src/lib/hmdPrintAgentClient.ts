@@ -1,3 +1,4 @@
+import { printingText } from "@/i18n/catalog/printing";
 import type { PixelPrintFormat } from "./zebraPrint";
 export const HMD_AGENT_URL = "http://127.0.0.1:17843";
 const KEY = "HMD_PRINT_AGENT_PAIR";
@@ -56,7 +57,8 @@ async function request<T>(route: string, method: string, body?: unknown, token?:
     };
     const response = await fetch(HMD_AGENT_URL + route, options);
     const data = await response.json();
-    if (!response.ok) throw new AgentHttpError(data.message || "Print agent request failed.", response.status);
+    if (!response.ok)
+      throw new AgentHttpError(data.message || printingText("printing.hmdAgentRequestFailed"), response.status);
     return data as T;
   } finally {
     clearTimeout(timer);
@@ -64,11 +66,11 @@ async function request<T>(route: string, method: string, body?: unknown, token?:
 }
 export async function pairAgent(code: string) {
   const { token } = await request<{ token: string }>("/v1/pair", "POST", { code });
-  if (!/^[a-f0-9]{64}$/.test(token)) throw new Error("Invalid pairing response.");
+  if (!/^[a-f0-9]{64}$/.test(token)) throw new Error(printingText("printing.hmdAgentInvalidPairing"));
   savePair({ token, paper: "", sticker: "" });
 }
 export async function agentStatus(pair = getAgentPair()): Promise<AgentStatus> {
-  if (!pair) throw new Error("Pair this browser in Print Settings.");
+  if (!pair) throw new Error(printingText("printing.hmdAgentPairInSettings"));
   const status = await request<AgentStatus>("/v1/status", "GET", undefined, pair.token);
   if (getAgentPair()?.token === pair.token)
     savePair({ token: pair.token, paper: status.paper, sticker: status.sticker });
@@ -76,7 +78,7 @@ export async function agentStatus(pair = getAgentPair()): Promise<AgentStatus> {
 }
 export async function setAgentPrinters(paper: string, sticker: string) {
   const pair = getAgentPair();
-  if (!pair) throw new Error("Pair this browser first.");
+  if (!pair) throw new Error(printingText("printing.hmdAgentPairFirst"));
   const result = await request<{ paper: string; sticker: string }>(
     "/v1/settings",
     "PUT",
@@ -96,17 +98,17 @@ export async function unpairAgent() {
   if (getAgentPair()?.token === pair.token) localStorage.removeItem(KEY);
 }
 export async function validateAgentPrinters(pair: Pair | null, names: string[]) {
-  if (!pair) throw new Error("Pair and configure the HMD Print Agent first.");
+  if (!pair) throw new Error(printingText("printing.hmdAgentConfigureFirst"));
   const status = await agentStatus(pair);
   if (status.paper !== pair.paper || status.sticker !== pair.sticker)
-    throw new Error("Printer assignments changed. Retry printing.");
+    throw new Error(printingText("printing.hmdAgentAssignmentsChanged"));
   if (
     !pair.paper ||
     !pair.sticker ||
     pair.paper === pair.sticker ||
     names.some((name) => !status.printers.some((p) => p.name === name))
   )
-    throw new Error("An assigned printer is missing or not configured.");
+    throw new Error(printingText("printing.hmdAgentPrinterMissing"));
 }
 export async function submitAgentJob(
   pair: Pair | null,
@@ -129,11 +131,11 @@ export async function submitAgentJob(
     try {
       result = await request<JobResult>("/v1/jobs/" + id, "GET", undefined, pair.token);
     } catch {
-      throw new Error("Print acknowledgment lost. Check the printer queue before retrying. Job: " + id);
+      throw new Error(printingText("printing.hmdAgentAckLost", { id }));
     }
   }
-  if (result.id !== id) throw new Error("Invalid printer acknowledgment. Verify the queue. Job: " + id);
+  if (result.id !== id) throw new Error(printingText("printing.hmdAgentAckInvalid", { id }));
   if (result.state === "submitted") return;
   if (result.state === "rejected") throw new SafeAgentRejection(result.message);
-  throw new Error(result.message + ". Check the printer queue before retrying. Job: " + id);
+  throw new Error(printingText("printing.hmdAgentCheckQueue", { message: result.message, id }));
 }

@@ -1,3 +1,5 @@
+import { printingText } from "@/i18n/catalog/printing";
+
 export type PrintData =
   | { type: "raw"; format: "plain"; data: string }
   | { type: "raw"; format: "command"; flavor: "plain"; data: string }
@@ -30,7 +32,7 @@ export function loadQzTray(): Promise<QzTray> {
       script.src = "/vendor/qz-tray/2.2.5/qz-tray.js";
       const timer = setTimeout(() => {
         script.remove();
-        reject(new Error("QZ Tray library timed out."));
+        reject(new Error(printingText("printing.qzLibraryTimedOut")));
       }, 8000);
       script.onload = () => {
         clearTimeout(timer);
@@ -38,13 +40,13 @@ export function loadQzTray(): Promise<QzTray> {
         if (qz) resolve(qz);
         else {
           script.remove();
-          reject(new Error("HMD printing library could not load. Refresh the ERP and try again."));
+          reject(new Error(printingText("printing.qzLibraryFailed")));
         }
       };
       script.onerror = () => {
         clearTimeout(timer);
         script.remove();
-        reject(new Error("HMD printing library could not load. Refresh the ERP and try again."));
+        reject(new Error(printingText("printing.qzLibraryFailed")));
       };
       document.head.appendChild(script);
     }).catch((error) => {

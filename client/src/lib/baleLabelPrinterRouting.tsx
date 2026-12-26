@@ -1,3 +1,4 @@
+import { printingText } from "@/i18n/catalog/printing";
 import { ToastAction } from "@/components/ui/toast";
 import { toast as defaultToast } from "@/hooks/use-toast";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
@@ -155,7 +156,7 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
       return;
     }
     notify({
-      title: engine.name + " unavailable — browser fallback",
+      title: printingText("printing.engineUnavailable", { name: engine.name }),
       description:
         (result.error ?? "") +
         (result.uncertain

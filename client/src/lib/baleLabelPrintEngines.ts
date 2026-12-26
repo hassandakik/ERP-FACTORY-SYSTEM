@@ -1,3 +1,4 @@
+import { printingText } from "@/i18n/catalog/printing";
 import { ensureLabelDesignSlotsForPrint } from "./labelHtmlHelpers";
 import { getHybridA4Printer, getNativeStickerPrinter } from "./baleLabelFastPrintSettings";
 import {
@@ -24,8 +25,6 @@ export type LabelPrintEngine = {
   name: string;
   prepare: (jobs: LabelPrintJob[]) => Promise<() => Promise<DirectResult>>;
 };
-
-const SETTINGS_CHANGED = "Print workstation settings changed. Use the manual print fallback.";
 
 /** Loads the label artwork once per batch, together with the page renderer. */
 function rendererLoader(assertCurrent: () => void) {
@@ -56,7 +55,7 @@ function qzEngine(assertCompany: () => void): LabelPrintEngine {
       nativeSticker !== usesNativeSticker() ||
       hybridA4 !== usesHybridA4()
     )
-      throw new Error(SETTINGS_CHANGED);
+      throw new Error(printingText("printing.workstationSettingsChanged"));
   };
   const loadRenderer = rendererLoader(assertCurrent);
   const deps: DirectDeps = {
@@ -95,7 +94,7 @@ function agentEngine(assertCompany: () => void): LabelPrintEngine {
     assertCompany();
     const now = getAgentPair();
     if (!isHmdAgentMode() || now?.token !== pair?.token || now?.paper !== pair?.paper || now?.sticker !== pair?.sticker)
-      throw new Error(SETTINGS_CHANGED);
+      throw new Error(printingText("printing.workstationSettingsChanged"));
   };
   const loadRenderer = rendererLoader(assertCurrent);
   const deps: DirectDeps<string[], AgentRequest> = {
