@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { stockGroups } from "@shared/schema";
+import { containers, purchaseOrders, stockGroups } from "@shared/schema";
 import { companyScopedSuppliers, type InsertCompanyScopedSupplier } from "@shared/schema/supplierCompanyScope";
 import type { CreateSupplierInput } from "../../storage/suppliers";
 
@@ -59,12 +59,25 @@ export const supplierRepository = {
     return storage.deleteSupplier(supplierId, companyId);
   },
 
-  getContainerCount(supplierId: number, companyId: number) {
-    return storage.getContainerCountBySupplier(supplierId, companyId);
+  /** Containers per supplier in the company; a supplier without any is absent. One query for the whole list. */
+  async getContainerCounts(supplierIds: number[], companyId: number): Promise<Map<number, number>> {
+    if (supplierIds.length === 0) return new Map();
+    const rows = await db
+      .select({ supplierId: containers.supplierId, count: sql<string>`count(*)` })
+      .from(containers)
+      .where(and(eq(containers.companyId, companyId), inArray(containers.supplierId, supplierIds)))
+      .groupBy(containers.supplierId);
+    return new Map(rows.map((row) => [Number(row.supplierId), Number(row.count)]));
   },
 
-  getPurchaseOrders(supplierId: number, companyId: number) {
-    return storage.getPurchaseOrdersBySupplier(supplierId, companyId);
+  /** The suppliers that have at least one purchase order in the company. One query for the whole list. */
+  async getSupplierIdsWithPurchaseOrders(supplierIds: number[], companyId: number): Promise<Set<number>> {
+    if (supplierIds.length === 0) return new Set();
+    const rows = await db
+      .selectDistinct({ supplierId: purchaseOrders.supplierId })
+      .from(purchaseOrders)
+      .where(and(eq(purchaseOrders.companyId, companyId), inArray(purchaseOrders.supplierId, supplierIds)));
+    return new Set(rows.map((row) => Number(row.supplierId)));
   },
 
   async stockGroupExists(stockGroupId: number, companyId: number): Promise<boolean> {

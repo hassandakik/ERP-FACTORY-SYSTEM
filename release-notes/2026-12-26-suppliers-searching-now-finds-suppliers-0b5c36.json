@@ -1,0 +1,13 @@
+{
+  "bump": "minor",
+  "created": "2026-12-26T00:56:20.313Z",
+  "changes": [
+    "Suppliers: searching now finds suppliers with a zero balance, so a newly added supplier is easy to find.",
+    "Suppliers and Analytics → Suppliers say how many zero-balance suppliers are hidden, with a button to show them.",
+    "Analytics → Suppliers now hides zero balances for ERP companies too, as it does for Properties. Totals are unchanged.",
+    "Suppliers: the zero-balance button now reads Show Zero or Hide Zero for what a click does, as on Customers.",
+    "Suppliers: the summary shows We Owe and Owed to Us separately, next to the net amount.",
+    "Suppliers: more of the page and the supplier statement now appears in Arabic and French.",
+    "The supplier list loads with fewer database queries."
+  ]
+}

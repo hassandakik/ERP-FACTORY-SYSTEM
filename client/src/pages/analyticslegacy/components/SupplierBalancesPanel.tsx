@@ -1,19 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
 import { Truck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import type { SupplierWithStats } from "@/pages/suppliers/supplierDisplay";
-import type { SupplierWithBalance } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
+import { ZeroBalanceNotice } from "@/pages/suppliers/ZeroBalanceNotice";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
-import {
-  erpSupplierBalanceRows,
-  factorySupplierBalanceRows,
-  supplierBalanceTotal,
-  withoutZeroBalances,
-} from "../supplierBalanceRows";
+import type { SupplierBalanceRow } from "../supplierBalanceRows";
+import { useSupplierBalances } from "../useSupplierBalances";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
@@ -29,31 +24,18 @@ function balanceColor(value: number | null) {
   return value > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
 }
 
+function supplierAnalyticsResource(factory: boolean, companyType: string | undefined) {
+  if (factory) return "factory.analytics";
+  return companyType === "properties" ? "properties.analytics" : "erp.analytics";
+}
+
 export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const { t } = useModuleTranslation(analyticsCatalog);
-  const { appMode, selectedCompany, modeApiRequest } = analytics;
-  const factory = appMode === "factory";
-  const path = factory ? "/api/factory/suppliers/with-balances" : "/api/suppliers/stats";
-  const {
-    data: suppliers = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: [path, selectedCompany?.id, "analytics-supplier-balances"],
-    queryFn: async () => {
-      const response = await modeApiRequest("GET", factory ? `${path}?includeOtw=false` : path);
-      if (!response.ok) throw new Error("Failed to fetch supplier balances");
-      if (factory) return factorySupplierBalanceRows((await response.json()) as SupplierWithBalance[]);
-      return erpSupplierBalanceRows((await response.json()) as SupplierWithStats[]);
-    },
-    enabled: selectedCompany?.id != null,
-  });
-
-  const properties = !factory && selectedCompany?.companyType === "properties";
-  const rows = properties ? withoutZeroBalances(suppliers) : suppliers;
-  const total = supplierBalanceTotal(suppliers);
-  const resource = factory ? "factory.analytics" : properties ? "properties.analytics" : "erp.analytics";
+  const { t: supplierText } = useModuleTranslation(suppliersCatalog);
+  const { factory, isError, isLoading, refetch, rows, showZero, toggleZero, total, zeroCount } =
+    useSupplierBalances(analytics);
+  const { selectedCompany } = analytics;
+  const resource = supplierAnalyticsResource(factory, selectedCompany?.companyType);
   const renderRowsExportMenu = () => (
     <div className="flex flex-wrap items-center justify-between gap-3 -mx-6 px-6 pb-4 mb-4 border-b border-border">
       <SupplierBalancesSection />
@@ -94,6 +76,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
     <Card>
       <CardContent className="p-6">
         {renderRowsExportMenu()}
+        {!isError && <ZeroBalanceNotice count={zeroCount} shown={showZero} onToggle={toggleZero} />}
         {isError ? (
           <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
         ) : isLoading ? (
@@ -103,45 +86,11 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
             ))}
           </div>
         ) : rows.length === 0 ? (
-          <EmptyState title={t("analytics.noSuppliersFound")} />
+          <EmptyState
+            title={zeroCount > 0 ? supplierText("suppliers.allZeroBalance") : t("analytics.noSuppliersFound")}
+          />
         ) : (
-          <div className="table-responsive">
-            <Table mobileLayout="cards">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("analytics.supplierName")}</TableHead>
-                  <TableHead className="text-end">{t("analytics.ledgerBalanceUsd")}</TableHead>
-                  {factory && <TableHead className="text-end">{t("analytics.statementUsd")}</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.id} data-testid={`analytics-supplier-${row.id}`}>
-                    <TableCell className="font-medium">{row.name}</TableCell>
-                    <TableCell className={`text-end font-mono tabular-nums ${balanceColor(row.balance)}`}>
-                      {ledgerAmount(row.balance)}
-                    </TableCell>
-                    {factory && (
-                      <TableCell className={`text-end font-mono tabular-nums ${balanceColor(row.statementBalance)}`}>
-                        {row.statementBalance === null
-                          ? t("analytics.unavailable")
-                          : usd.format(-row.statementBalance || 0)}
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-              <TableFooter>
-                <TableRow>
-                  <TableCell className="font-semibold">{t("analytics.totalLabel")}</TableCell>
-                  <TableCell className={`text-end font-bold font-mono ${balanceColor(total)}`}>
-                    {ledgerAmount(total)}
-                  </TableCell>
-                  {factory && <TableCell />}
-                </TableRow>
-              </TableFooter>
-            </Table>
-          </div>
+          <SupplierBalancesTable rows={rows} total={total} factory={factory} />
         )}
       </CardContent>
     </Card>
@@ -159,6 +108,55 @@ function SupplierBalancesSection() {
         <h4 className="font-semibold text-base">{t("analytics.supplierBalances")}</h4>
         <p className="text-sm text-muted-foreground">{t("analytics.currentPosted")}</p>
       </div>
+    </div>
+  );
+}
+
+function SupplierBalancesTable({
+  rows,
+  total,
+  factory,
+}: {
+  rows: SupplierBalanceRow[];
+  total: number | null;
+  factory: boolean;
+}) {
+  const { t } = useModuleTranslation(analyticsCatalog);
+  return (
+    <div className="table-responsive">
+      <Table mobileLayout="cards">
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("analytics.supplierName")}</TableHead>
+            <TableHead className="text-end">{t("analytics.ledgerBalanceUsd")}</TableHead>
+            {factory && <TableHead className="text-end">{t("analytics.statementUsd")}</TableHead>}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.id} data-testid={`analytics-supplier-${row.id}`}>
+              <TableCell className="font-medium">{row.name}</TableCell>
+              <TableCell className={`text-end font-mono tabular-nums ${balanceColor(row.balance)}`}>
+                {ledgerAmount(row.balance)}
+              </TableCell>
+              {factory && (
+                <TableCell className={`text-end font-mono tabular-nums ${balanceColor(row.statementBalance)}`}>
+                  {row.statementBalance === null ? t("analytics.unavailable") : usd.format(-row.statementBalance || 0)}
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+        <TableFooter>
+          <TableRow>
+            <TableCell className="font-semibold">{t("analytics.totalLabel")}</TableCell>
+            <TableCell className={`text-end font-bold font-mono ${balanceColor(total)}`}>
+              {ledgerAmount(total)}
+            </TableCell>
+            {factory && <TableCell />}
+          </TableRow>
+        </TableFooter>
+      </Table>
     </div>
   );
 }
