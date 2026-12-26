@@ -174,5 +174,6 @@
   "settings-system.configuration": "Configuration",
   "settings-system.developerOnly": "Developer only",
   "settings-system.workspaceTools": "Workspace tools",
-  "settings-system.showInactiveCount": "Show inactive ({count})"
+  "settings-system.showInactiveCount": "Show inactive ({count})",
+  "settings-system.filterByCompanyType": "Filter by company type"
 }

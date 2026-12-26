@@ -147,7 +147,8 @@ describe("one company", () => {
     fill("input-item-market-search", "shi");
     await page.user.click(screen.getByTestId("button-item-market-groups"));
     await page.user.click(screen.getByRole("checkbox", { name: "Tops" }));
-    await page.user.click(screen.getByRole("checkbox", { name: "Shoes" }));
+    // Each choice loads a new report, and the list is empty until it arrives.
+    await page.user.click(await screen.findByRole("checkbox", { name: "Shoes" }));
     expect(screen.getByTestId("button-item-market-groups")).toHaveTextContent("2 Stock Groups");
     await waitFor(() => {
       const query = page.api.callsTo("GET", REPORT).at(-1)?.query;

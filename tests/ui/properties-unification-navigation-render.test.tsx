@@ -109,7 +109,11 @@ describe("Properties All Daybook", () => {
     await screen.findByTestId("transaction-journal-page");
     expect(page.api.callsTo("GET", "/api/global/transactions")[0]?.query.get("companyIds")).toBe("4");
     await page.user.click((await screen.findAllByTitle("View detail"))[0]);
-    expect(await screen.findByRole("dialog", { name: "Voucher Details" })).toBeInTheDocument();
+    // The loading dialog has the same name and is replaced once the voucher arrives.
+    await waitFor(() => {
+      expect(screen.getByRole("dialog", { name: "Voucher Details" })).toBeInTheDocument();
+      expect(screen.queryByText("Loading voucher details…")).toBeNull();
+    });
     expect(page.path()).toBe(route);
     expect(page.writes()).toEqual([]);
   });
