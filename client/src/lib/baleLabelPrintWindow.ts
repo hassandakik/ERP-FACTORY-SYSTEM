@@ -217,7 +217,7 @@ async function printLabelBatch({
       : undefined,
     options.confirmationRequired
   );
-  if (options.autoPrint !== false) print();
+  if (options.autoPrint !== false && !options.confirmationRequired) print();
   return print;
 }
 

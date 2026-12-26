@@ -148,6 +148,29 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     });
   });
 
+  it("opens both uncertain jobs for manual review without automatically printing either", async () => {
+    mocks.submit.mockImplementationOnce(async requests => {
+      requests.forEach(request => request.beforeSend?.());
+      return requests.map(() => ({ status: "rejected" as const, reason: new Error("lost acknowledgement") }));
+    });
+    const open = vi.spyOn(window, "open").mockReturnValue({ closed: false } as Window);
+    routeBaleLabelJobs(jobs(1), { toast });
+    await vi.waitFor(() => expect(mocks.writeSingle).toHaveBeenCalledOnce());
+    expect(open).toHaveBeenCalledOnce();
+    expect(mocks.writePair).not.toHaveBeenCalled();
+    expect(mocks.writeSingle.mock.calls[0][3]).toMatchObject({
+      autoPrint: false, reviewMode: true, confirmationRequired: true,
+      alternate: { confirmationRequired: true },
+    });
+  });
+
+  it("does not resubmit an uncertain legacy raw sticker through the direct engine", () => {
+    vi.spyOn(window, "open").mockReturnValue({ closed: false } as Window);
+    routeBaleLabelJobs([jobs(1)[1]], { toast, reviewSticker: true });
+    expect(mocks.submit).not.toHaveBeenCalled();
+    expect(mocks.writeSingle.mock.calls[0][3]).toMatchObject({ autoPrint: false, confirmationRequired: true });
+  });
+
   it("prepares the next batch while the first is accepting, without opening popups or sending out of order", async () => {
     const accepting = gate();
     const submit = originalSubmit();
