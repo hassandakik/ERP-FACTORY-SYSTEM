@@ -17,8 +17,10 @@ describe("Phase 3 translation completion", () => {
     // question describing what reverting actually does (2026-12-02); 8328 when
     // the renamed location-delete and stock-import toasts got their entries back
     // (2026-12-10); 8329 when the AI provider card explained that only a
-    // Developer can change it (#4226).
-    expect(entries).toHaveLength(8329);
+    // Developer can change it (#4226); 7995 after 334 phrases left the inventory
+    // because no screen, server message or screen catalog holds that wording any
+    // more (2026-12-26).
+    expect(entries).toHaveLength(7995);
     expect(new Set(entries.map((entry) => entry.en)).size).toBe(entries.length);
   });
 

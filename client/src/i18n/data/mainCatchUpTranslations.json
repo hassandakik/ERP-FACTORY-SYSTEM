@@ -245,11 +245,6 @@
     "fr": "Stock indépendant. La création d’une balle mère ne déduit pas de matières premières."
   },
   {
-    "en": "Could not load factory products and locations.",
-    "ar": "تعذّر تحميل منتجات المصنع ومواقعه.",
-    "fr": "Impossible de charger les produits et emplacements de l’usine."
-  },
-  {
     "en": "Product, location and original weight are locked to preserve stock integrity.",
     "ar": "المنتج والموقع والوزن الأصلي مقفلة للحفاظ على سلامة المخزون.",
     "fr": "Le produit, l’emplacement et le poids d’origine sont verrouillés pour préserver l’intégrité du stock."
@@ -273,11 +268,6 @@
     "en": "Loading master bales…",
     "ar": "جارٍ تحميل البالات الرئيسية…",
     "fr": "Chargement des balles mères…"
-  },
-  {
-    "en": "Could not load master bales.",
-    "ar": "تعذّر تحميل البالات الرئيسية.",
-    "fr": "Impossible de charger les balles mères."
   },
   {
     "en": "REF SACs",
@@ -1318,11 +1308,6 @@
     "en": "REF SAC stock link missing.",
     "ar": "رابط مخزون REF SAC مفقود.",
     "fr": "Lien de stock REF SAC manquant."
-  },
-  {
-    "en": "This bale has already been scanned.",
-    "ar": "تم مسح هذه البالة بالفعل.",
-    "fr": "Cette balle a déjà été scannée."
   },
   {
     "en": "Stock changed concurrently. Refresh and retry the same request.",
@@ -3345,11 +3330,6 @@
     "fr": "La valeur comptable historique des EUR de l’agent est indisponible"
   },
   {
-    "en": "Optional FX draft was changed during settlement",
-    "ar": "تم تغيير المسودة الاختيارية أثناء التسوية",
-    "fr": "Le brouillon facultatif a été modifié pendant le règlement"
-  },
-  {
     "en": "Broker statement is unavailable",
     "ar": "كشف الوسيط غير متاح",
     "fr": "Le relevé du courtier est indisponible"
@@ -4690,11 +4670,6 @@
     "fr": "Impossible d’exporter un historique de paiements multidevise en USD sans conversion comptabilisée"
   },
   {
-    "en": "Failed to load posted rent expense",
-    "ar": "فشل تحميل مصروف الإيجار المرحّل",
-    "fr": "Échec du chargement de la charge de loyer comptabilisée"
-  },
-  {
     "en": "History copied",
     "ar": "تم نسخ السجل",
     "fr": "Historique copié"
@@ -4933,21 +4908,6 @@
     "en": "Only the selected POS user can approve and automatically send transfer revisions.",
     "ar": "لا يمكن إلا لمستخدم نقاط البيع المحدد الموافقة على مراجعات التحويل وإرسالها تلقائيًا.",
     "fr": "Seul l’utilisateur POS sélectionné peut approuver et envoyer automatiquement les révisions de transfert."
-  },
-  {
-    "en": "Could not load POS transfer approval settings.",
-    "ar": "تعذّر تحميل إعدادات موافقة تحويلات نقاط البيع.",
-    "fr": "Impossible de charger les paramètres d’approbation des transferts POS."
-  },
-  {
-    "en": "Could not check WhatsApp connection.",
-    "ar": "تعذّر التحقق من اتصال واتساب.",
-    "fr": "Impossible de vérifier la connexion WhatsApp."
-  },
-  {
-    "en": "Could not save the approval delegate.",
-    "ar": "تعذّر حفظ مفوَّض الموافقة.",
-    "fr": "Impossible d’enregistrer le délégué d’approbation."
   },
   {
     "en": "WhatsApp group ID or international number@c.us",
@@ -5828,11 +5788,6 @@
     "en": "Full supplier scope includes held or unreviewed supplier mappings",
     "ar": "يتضمن نطاق الموردين الكامل مطابقات موردين معلّقة أو غير مراجَعة",
     "fr": "Le périmètre fournisseur complet inclut des correspondances suspendues ou non revues"
-  },
-  {
-    "en": "Historical PO editing requires disposable rehearsal or a committed demo trade",
-    "ar": "يتطلب تعديل أمر الشراء التاريخي تجربة قابلة للتخلص أو تداولًا تجريبيًا ملتزمًا",
-    "fr": "La modification d’un bon de commande historique exige une répétition jetable ou un échange de démo validé"
   },
   {
     "en": "Unsupported original voucher currency or line",
@@ -7140,11 +7095,6 @@
     "fr": "Total des frais locaux invalide"
   },
   {
-    "en": "Local linked charges are restricted to committed historical demo receipts",
-    "ar": "الرسوم المحلية المرتبطة مقصورة على استلامات العرض التاريخية المعتمدة",
-    "fr": "Les frais locaux liés sont réservés aux réceptions de démonstration historiques validées"
-  },
-  {
     "en": "Post local offload charges from the receiving ERP company",
     "ar": "رحّل رسوم التفريغ المحلية من شركة ERP المستلمة",
     "fr": "Comptabilisez les frais locaux de déchargement depuis la société ERP réceptrice"
@@ -7448,11 +7398,6 @@
     "en": "Invalid exact freight amount",
     "ar": "مبلغ شحن دقيق غير صالح",
     "fr": "Montant exact de fret invalide"
-  },
-  {
-    "en": "Reason for locking or reopening",
-    "ar": "سبب القفل أو إعادة الفتح",
-    "fr": "Motif du verrouillage ou de la réouverture"
   },
   {
     "en": "Management accounting lock (no fiscal journal)",
@@ -8780,11 +8725,6 @@
     "fr": "Un taux de change salarial approuvé est requis"
   },
   {
-    "en": "The report may be incomplete because it reached the 2,000-row limit. Narrow the report above to enable column filters.",
-    "ar": "قد يكون التقرير غير مكتمل لأنه بلغ حد 2,000 صف. قلّص نطاق التقرير أعلاه لتفعيل عوامل تصفية الأعمدة.",
-    "fr": "Le rapport peut être incomplet car il a atteint la limite de 2 000 lignes. Réduisez son périmètre ci-dessus pour activer les filtres de colonne."
-  },
-  {
     "en": "Could not load the variant report.",
     "ar": "تعذر تحميل تقرير المتغيرات.",
     "fr": "Impossible de charger le rapport des variantes."
@@ -9238,11 +9178,6 @@
     "en": "An unreceived PO with a locked original voucher is required",
     "ar": "يلزم أمر شراء لم يُستلم بعد وسنده الأصلي مقفل",
     "fr": "Une commande non réceptionnée avec une pièce initiale verrouillée est requise"
-  },
-  {
-    "en": "Locked freight cannot replace articles or reassign a creditor",
-    "ar": "لا يمكن استبدال الأصناف أو تغيير الدائن عند تعديل الشحن المقفل",
-    "fr": "Le fret verrouillé ne permet ni de remplacer des articles ni de changer de créancier"
   },
   {
     "en": "Opening accounts",
@@ -10905,11 +10840,6 @@
     "fr": "Motif de l’annulation"
   },
   {
-    "en": "Explain which offload details need correcting.",
-    "ar": "وضّح تفاصيل التفريغ التي تحتاج إلى تصحيح.",
-    "fr": "Expliquez quels détails du déchargement doivent être corrigés."
-  },
-  {
     "en": "Reverse Offload?",
     "ar": "عكس التفريغ؟",
     "fr": "Annuler le déchargement ?"
@@ -11113,11 +11043,6 @@
     "en": "Loading former tenants…",
     "ar": "جارٍ تحميل المستأجرين السابقين…",
     "fr": "Chargement des anciens locataires…"
-  },
-  {
-    "en": "Unable to load former tenants.",
-    "ar": "تعذر تحميل المستأجرين السابقين.",
-    "fr": "Impossible de charger les anciens locataires."
   },
   {
     "en": "View statement",
@@ -11420,11 +11345,6 @@
     "fr": "Ventes mensuelles moyennes"
   },
   {
-    "en": "Average value per KG",
-    "ar": "متوسط القيمة لكل كغ",
-    "fr": "Valeur moyenne par KG"
-  },
-  {
     "en": "Backdated production",
     "ar": "إنتاج بتاريخ سابق",
     "fr": "Production antidatée"
@@ -11705,11 +11625,6 @@
     "fr": "Employés présents"
   },
   {
-    "en": "End-of-day surplus or shortfall",
-    "ar": "فائض أو عجز نهاية اليوم",
-    "fr": "Excédent ou déficit en fin de journée"
-  },
-  {
     "en": "Entered by",
     "ar": "أدخله",
     "fr": "Saisi par"
@@ -11798,26 +11713,6 @@
     "en": "Finished stock cost",
     "ar": "تكلفة المخزون الجاهز",
     "fr": "Coût du stock fini"
-  },
-  {
-    "en": "Fixed and variable cost",
-    "ar": "التكلفة الثابتة والمتغيرة",
-    "fr": "Coûts fixes et variables"
-  },
-  {
-    "en": "Fixed cost per month",
-    "ar": "التكلفة الثابتة شهريًا",
-    "fr": "Coût fixe par mois"
-  },
-  {
-    "en": "Fixed cost per working day",
-    "ar": "التكلفة الثابتة ليوم العمل",
-    "fr": "Coût fixe par jour ouvré"
-  },
-  {
-    "en": "Fixed per working day",
-    "ar": "ثابت ليوم العمل",
-    "fr": "Fixe par jour ouvré"
   },
   {
     "en": "Forecast demand",
@@ -11918,11 +11813,6 @@
     "en": "KG per employee",
     "ar": "كغ لكل موظف",
     "fr": "KG par employé"
-  },
-  {
-    "en": "KG per labor hour",
-    "ar": "كغ لكل ساعة عمل",
-    "fr": "KG par heure de travail"
   },
   {
     "en": "KG to produce",
@@ -12175,11 +12065,6 @@
     "fr": "Bénéfice de production (vue d’ensemble)"
   },
   {
-    "en": "Production and break-even by day",
-    "ar": "الإنتاج ونقطة التعادل حسب اليوم",
-    "fr": "Production et seuil de rentabilité par jour"
-  },
-  {
     "en": "Production by category",
     "ar": "الإنتاج حسب الفئة",
     "fr": "Production par catégorie"
@@ -12198,11 +12083,6 @@
     "en": "Production by hour",
     "ar": "الإنتاج حسب الساعة",
     "fr": "Production par heure"
-  },
-  {
-    "en": "Production by hour of the day (whole period)",
-    "ar": "الإنتاج حسب ساعة اليوم (الفترة كاملة)",
-    "fr": "Production par heure de la journée (toute la période)"
   },
   {
     "en": "Production by item",
@@ -12335,11 +12215,6 @@
     "fr": "Stock de sécurité"
   },
   {
-    "en": "Salary accrual per day",
-    "ar": "استحقاق الرواتب اليومي",
-    "fr": "Salaires courus par jour"
-  },
-  {
     "en": "Sell-through %",
     "ar": "نسبة البيع %",
     "fr": "Taux d’écoulement %"
@@ -12433,11 +12308,6 @@
     "en": "Value and cost",
     "ar": "القيمة والتكلفة",
     "fr": "Valeur et coût"
-  },
-  {
-    "en": "Value and cost by KG produced",
-    "ar": "القيمة والتكلفة حسب الوزن المنتج",
-    "fr": "Valeur et coût par KG produit"
   },
   {
     "en": "Value difference",
@@ -12595,11 +12465,6 @@
     "fr": "Des informations de coût manquent"
   },
   {
-    "en": "Break-even is not reached yet",
-    "ar": "لم يتم بلوغ نقطة التعادل بعد",
-    "fr": "Le seuil de rentabilité n’est pas encore atteint"
-  },
-  {
     "en": "Owner Control Dashboard",
     "ar": "لوحة تحكم المالك",
     "fr": "Tableau de bord du propriétaire"
@@ -12665,11 +12530,6 @@
     "fr": "Résultat d’exploitation estimé de la production après matière, main-d’œuvre, énergie, emballage et coûts indirects."
   },
   {
-    "en": "The KG and bales needed to cover fixed costs, and when today's production should reach them.",
-    "ar": "الوزن والبالات اللازمة لتغطية التكاليف الثابتة، ومتى يُتوقع أن يبلغها إنتاج اليوم.",
-    "fr": "Les KG et balles nécessaires pour couvrir les coûts fixes, et quand la production du jour devrait les atteindre."
-  },
-  {
     "en": "Targets against output by item, category, worker, machine, hour and day, adjusted to the time of day.",
     "ar": "الأهداف مقابل الإنتاج حسب الصنف والفئة والعامل والآلة والساعة واليوم، معدّلة حسب وقت اليوم.",
     "fr": "Objectifs et production par article, catégorie, ouvrier, machine, heure et jour, ajustés à l’heure du jour."
@@ -12678,11 +12538,6 @@
     "en": "What-if prices, quantities and costs. Results stay in the simulator; actual prices never change.",
     "ar": "أسعار وكميات وتكاليف افتراضية. تبقى النتائج في المحاكي ولا تتغير الأسعار الفعلية أبدًا.",
     "fr": "Prix, quantités et coûts hypothétiques. Les résultats restent dans le simulateur ; les prix réels ne changent jamais."
-  },
-  {
-    "en": "Accrued and payroll labor cost against KG, bales and hours, by employee, department and period.",
-    "ar": "تكلفة العمالة المستحقة والمسجلة في الرواتب مقابل الوزن والبالات والساعات، حسب الموظف والقسم والفترة.",
-    "fr": "Coût de main-d’œuvre couru et de paie rapporté aux KG, balles et heures, par employé, service et période."
   },
   {
     "en": "Finished bales by age since their original production date.",
@@ -12715,11 +12570,6 @@
     "fr": "Ajouté ou retourné"
   },
   {
-    "en": "Break-even cannot be reached",
-    "ar": "لا يمكن بلوغ نقطة التعادل",
-    "fr": "Le seuil de rentabilité ne peut pas être atteint"
-  },
-  {
     "en": "Expected closing",
     "ar": "الرصيد الختامي المتوقع",
     "fr": "Clôture attendue"
@@ -12728,11 +12578,6 @@
     "en": "Introduced to mix batches",
     "ar": "مُدخل إلى دفعات الخلط",
     "fr": "Introduit dans les lots de mélange"
-  },
-  {
-    "en": "Labor cost per KG is unusual",
-    "ar": "تكلفة العمالة لكل كغ غير معتادة",
-    "fr": "Le coût de main-d’œuvre par KG est inhabituel"
   },
   {
     "en": "Raw material",
@@ -13010,11 +12855,6 @@
     "fr": "Calculé d’après les présences au taux actuel de chacun, jusqu’à maintenant pour aujourd’hui ; pas la paie comptabilisée."
   },
   {
-    "en": "Actual KG ÷ break-even KG. No factory expense is counted yet, so the real break-even is higher.",
-    "ar": "الكيلوغرام الفعلي ÷ كيلوغرام التعادل. لم تُحتسب أي مصاريف للمصنع بعد، لذلك نقطة التعادل الحقيقية أعلى.",
-    "fr": "KG réels ÷ KG du seuil. Aucune dépense de l’usine n’est encore comptée, donc le seuil réel est plus élevé."
-  },
-  {
     "en": "Bales confirmed at the presses against the hourly pressing targets. Other bales are not part of this.",
     "ar": "البالات المؤكدة على المكابس مقابل أهداف الكبس بالساعة. البالات الأخرى غير مشمولة.",
     "fr": "Balles confirmées aux presses face aux objectifs horaires de pressage. Les autres balles n’en font pas partie."
@@ -13033,16 +12873,6 @@
     "en": "Break-even",
     "ar": "نقطة التعادل",
     "fr": "Seuil de rentabilité"
-  },
-  {
-    "en": "Break-even achievement (labor only)",
-    "ar": "تحقيق نقطة التعادل (العمالة فقط)",
-    "fr": "Atteinte du seuil (main-d’œuvre seule)"
-  },
-  {
-    "en": "Break-even on labor only",
-    "ar": "نقطة التعادل على العمالة فقط",
-    "fr": "Seuil de rentabilité sur la main-d’œuvre seule"
   },
   {
     "en": "Difference KG",
@@ -13088,11 +12918,6 @@
     "en": "KG confirmed at the presses ÷ the pressing KG due by now. Bales that skip the press are not part of it.",
     "ar": "الكيلوغرام المؤكد على المكابس ÷ كيلوغرام الكبس المستحق حتى الآن. البالات التي لا تمر على المكبس غير مشمولة.",
     "fr": "KG confirmés aux presses ÷ KG de pressage dus à cette heure. Les balles qui ne passent pas à la presse n’en font pas partie."
-  },
-  {
-    "en": "Labor in every KG",
-    "ar": "العمالة في كل كغ",
-    "fr": "Main-d’œuvre dans chaque KG"
   },
   {
     "en": "Labor is already counted from attendance.",
@@ -13223,21 +13048,6 @@
     "en": "Production, last 14 days",
     "ar": "الإنتاج، آخر 14 يوماً",
     "fr": "Production, 14 derniers jours"
-  },
-  {
-    "en": "Value and cost, last 14 days",
-    "ar": "القيمة والتكلفة، آخر 14 يوماً",
-    "fr": "Valeur et coût, 14 derniers jours"
-  },
-  {
-    "en": "Operating profit, last 14 days",
-    "ar": "الربح التشغيلي، آخر 14 يوماً",
-    "fr": "Bénéfice d’exploitation, 14 derniers jours"
-  },
-  {
-    "en": "Labor cost per KG, last 14 days",
-    "ar": "تكلفة العمالة لكل كغ، آخر 14 يوماً",
-    "fr": "Coût de main-d’œuvre par KG, 14 derniers jours"
   },
   {
     "en": "Actual and target, last 14 days",
