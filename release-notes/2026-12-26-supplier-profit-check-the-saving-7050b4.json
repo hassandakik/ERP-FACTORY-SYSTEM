@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T19:33:35.498Z",
+  "changes": [
+    "Supplier Profit Check: the saving message no longer disappears while a new save is still running."
+  ]
+}
