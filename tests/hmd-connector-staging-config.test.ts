@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { build } from "esbuild";
 import type { Response } from "express";
 import { readStagingConfig } from "../server/services/hmdConnector/staging/stagingConfig";
 import {
@@ -101,7 +101,21 @@ describe("connector test service requests", () => {
     expect(post.writeHead).toBe(writeHead);
   });
 
-  it("is never loaded by the live ERP server", () => {
-    expect(readFileSync("server/index.ts", "utf8")).not.toMatch(/hmdConnector/);
+  it("is never part of the live ERP server build", async () => {
+    const { metafile } = await build({
+      entryPoints: ["server/index.ts"],
+      platform: "node",
+      packages: "external",
+      bundle: true,
+      format: "esm",
+      outdir: "dist",
+      write: false,
+      metafile: true,
+    });
+    const files = Object.keys(metafile.inputs);
+    expect(files).toContain("server/index.ts");
+    expect(files.filter((file) => file.includes("hmdConnector/staging") || file.includes("connector-staging"))).toEqual(
+      []
+    );
   });
 });
