@@ -18,22 +18,26 @@ import { ledgerAccounts } from "./accounting";
 import { stockItems } from "./inventory";
 import { isNonNegativeNumeric, isPositiveNumeric } from "../numericString";
 
-export const draftPosSales = pgTable("draft_pos_sales", {
-  id: serial("id").primaryKey(),
-  userId: varchar("user_id", { length: 255 }).notNull(),
-  locationId: integer("location_id")
-    .notNull()
-    .references(() => locations.id, { onDelete: "cascade" }),
-  paymentAccountType: text("payment_account_type"),
-  paymentAccountId: integer("payment_account_id"),
-  isCreditSale: boolean("is_credit_sale").default(false),
-  notes: text("notes"),
-  // Nullable for pre-metadata drafts: never infer their original currency.
-  currencyCode: text("currency_code"),
-  exchangeRate: decimal("exchange_rate", { precision: 20, scale: 10 }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+export const draftPosSales = pgTable(
+  "draft_pos_sales",
+  {
+    id: serial("id").primaryKey(),
+    userId: varchar("user_id", { length: 255 }).notNull(),
+    locationId: integer("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    paymentAccountType: text("payment_account_type"),
+    paymentAccountId: integer("payment_account_id"),
+    isCreditSale: boolean("is_credit_sale").default(false),
+    notes: text("notes"),
+    // Nullable for pre-metadata drafts: never infer their original currency.
+    currencyCode: text("currency_code"),
+    exchangeRate: decimal("exchange_rate", { precision: 20, scale: 10 }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("draft_pos_sales_location_idx").on(t.locationId)]
+);
 
 export const insertDraftPosSaleSchema = createInsertSchema(draftPosSales)
   .omit({

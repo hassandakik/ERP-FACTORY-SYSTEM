@@ -1,12 +1,11 @@
 /** Confirmed HP-borne shared invoices: exact proportional allocation and controlled revisions. */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   containerCharges,
   intercompanyAuditEvents,
   intercompanySharedChargeAllocations,
   intercompanySharedChargeInvoices,
   intercompanySharedChargePoAllocations,
-  intercompanyTrades,
 } from "@shared/schema";
 import { db } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
@@ -31,7 +30,12 @@ import {
   validateAllocations,
   type ChargeField,
 } from "./previewSharedChargeAllocation";
-import { withGrantedInvoiceScope, type ReviseSharedChargeInput } from "./sharedChargeSyncHelpers";
+import {
+  tradesOfSharedInvoice,
+  withGrantedInvoiceScope,
+  type ReviseSharedChargeInput,
+} from "./sharedChargeSyncHelpers";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { assertSharedFreightCreditorTx } from "./sharedFreightCreditor";
 import { defined } from "@shared/defined";
 export { sharedInvoiceDetail, type ReviseSharedChargeInput } from "./sharedChargeSyncHelpers";
@@ -70,15 +74,7 @@ export async function reviseSharedCharge(input: ReviseSharedChargeInput, identit
     .select()
     .from(intercompanySharedChargeAllocations)
     .where(eq(intercompanySharedChargeAllocations.invoiceId, invoice.id));
-  const trades = await db
-    .select()
-    .from(intercompanyTrades)
-    .where(
-      inArray(
-        intercompanyTrades.id,
-        current.map((e) => e.tradeId)
-      )
-    );
+  const trades = await tradesOfSharedInvoice(identity, invoice.sourceCompanyId, current);
   const relationIds = trades.map((t) => t.relationshipId);
   if (
     !trades.some((t) => [t.sourceCompanyId, t.destinationCompanyId].includes(identity.initiatingCompanyId)) ||
@@ -114,6 +110,8 @@ export async function reviseSharedCharge(input: ReviseSharedChargeInput, identit
         const sorted = [...input.allocations].sort((a, b) => a.tradeId - b.tradeId);
         const result = [];
         for (const item of sorted) {
+          // Posting the previous container left the transaction on one side of its trade.
+          await assertTransactionCompanyScope(tx, identity.initiatingCompanyId);
           const snap = await loadTradeTx(tx, item.tradeId);
           requireUnreceived(snap);
           if (snap.trade.version !== item.expectedVersion)
