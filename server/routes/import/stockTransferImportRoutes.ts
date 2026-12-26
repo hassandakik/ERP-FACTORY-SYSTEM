@@ -1,3 +1,4 @@
+import { transferRowErrors } from "./transferRowErrors";
 import { scheduleTransferNotice } from "./scheduleTransferNotice";
 /**
  * Stock-transfer Excel-import routes.
@@ -64,11 +65,8 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           return res.status(400).json({ message: "Missing required fields" });
         }
 
-        if (items.some(hasInvalidTransferFields)) {
-          return res.status(400).json({
-            message: "Some items have validation errors. Please validate and fix before importing.",
-          });
-        }
+        const badRows = transferRowErrors(items);
+        if (badRows) return res.status(400).json({ message: badRows });
 
         // Get destination location for the name - verify it belongs to this company
         const destLocation = await storage.getLocationById(destinationLocationId);
@@ -275,13 +273,4 @@ function registerStockTransferImportCommitRoutes(app: Express) {
       }
     }
   );
-}
-
-function hasInvalidTransferFields(item: {
-  stockItemId?: unknown;
-  sourceLocationId?: unknown;
-  quantity?: unknown;
-  error?: unknown;
-}) {
-  return !item.stockItemId || !item.sourceLocationId || !item.quantity || !!item.error;
 }
