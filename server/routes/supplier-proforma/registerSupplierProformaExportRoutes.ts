@@ -1,4 +1,5 @@
 // Extracted from ./supplierProformaRoutes.ts
+import { solidFill } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
 import { parseId } from "../../lib/parseId";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -105,7 +106,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
         const t1 = ws.getCell("A1");
         t1.value = "SUPPLIER PROFORMA";
         t1.font = { bold: true, size: 18, color: { argb: C.headerText }, name: "Calibri" };
-        t1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.navy } };
+        t1.fill = solidFill(C.navy);
         t1.alignment = { horizontal: "center", vertical: "middle" };
 
         // ── Row 2 — supplier | reference ──────────────────────────────────────
@@ -115,12 +116,12 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
         const suppCell = ws.getCell(2, 1);
         suppCell.value = `Supplier: ${supplier?.legalName || `#${sid}`}`;
         suppCell.font = { bold: true, size: 11, color: { argb: C.navy } };
-        suppCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.subtleBg } };
+        suppCell.fill = solidFill(C.subtleBg);
         suppCell.alignment = { vertical: "middle", indent: 1 };
         const refCell = ws.getCell(2, 5);
         refCell.value = `Reference: ${proforma.reference}`;
         refCell.font = { bold: true, size: 11, color: { argb: C.navy } };
-        refCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.subtleBg } };
+        refCell.fill = solidFill(C.subtleBg);
         refCell.alignment = { horizontal: "right", vertical: "middle", indent: 1 };
 
         // ── Row 3 — date | item count ─────────────────────────────────────────
@@ -135,12 +136,12 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
         const dateCell = ws.getCell(3, 1);
         dateCell.value = `Date: ${dateStr}`;
         dateCell.font = { size: 9, italic: true, color: { argb: "FF555566" } };
-        dateCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF4F8FE" } };
+        dateCell.fill = solidFill("FFF4F8FE");
         dateCell.alignment = { vertical: "middle", indent: 1 };
         const cntCell = ws.getCell(3, 5);
         cntCell.value = `${lines.length} line items`;
         cntCell.font = { size: 9, italic: true, color: { argb: "FF555566" } };
-        cntCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF4F8FE" } };
+        cntCell.fill = solidFill("FFF4F8FE");
         cntCell.alignment = { horizontal: "right", vertical: "middle", indent: 1 };
 
         // ── Row 4 — notes (optional) ──────────────────────────────────────────
@@ -151,7 +152,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
           const nc = ws.getCell(4, 1);
           nc.value = `Notes: ${proforma.notes}`;
           nc.font = { size: 9, italic: true, color: { argb: "FF444444" } };
-          nc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.notesBg } };
+          nc.fill = solidFill(C.notesBg);
           nc.alignment = { vertical: "middle", indent: 1, wrapText: true };
           nextRowIdx = 5;
         }
@@ -177,7 +178,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
         hdrRow.height = 30;
         hdrRow.eachCell((cell, col: number) => {
           cell.font = { bold: true, size: 10, color: { argb: C.headerText } };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.blueMid } };
+          cell.fill = solidFill(C.blueMid);
           cell.alignment = {
             horizontal: col <= 3 ? "left" : "right",
             vertical: "middle",
@@ -216,7 +217,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
           const rowBg = isAlt ? C.altRow : C.whiteRow;
 
           row.eachCell((cell, col: number) => {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowBg } };
+            cell.fill = solidFill(rowBg);
             cell.border = allBorder();
             cell.alignment = {
               horizontal: col <= 3 ? "left" : "right",
@@ -241,7 +242,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
         totalRow.height = 28;
         totalRow.eachCell((cell, col: number) => {
           cell.font = { bold: true, size: 11, color: { argb: C.totalText } };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.totalBg } };
+          cell.fill = solidFill(C.totalBg);
           cell.border = { top: medium(), bottom: medium(), left: thin(), right: thin() };
           cell.alignment = {
             horizontal: col <= 3 ? (col === 3 ? "left" : "center") : "right",

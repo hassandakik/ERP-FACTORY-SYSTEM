@@ -1,4 +1,5 @@
 // Extracted from ./generateNetPositionExcel.ts to keep that module under the source-size cap.
+import { solidFill } from "../lib/excelSheet";
 import ExcelJS from "exceljs";
 import { calculateNetPositionAsOf, NetPositionLineItem } from "./calculateNetPositionAsOf";
 import { calculateIncomeStatementForPeriod, IncomeStatement } from "./calculateIncomeStatementForPeriod";
@@ -52,7 +53,7 @@ export function generateMonthEnds(startDate: string, endDate: string): string[] 
 export function styleTitle(cell: ExcelJS.Cell, text: string, fontSize = 16) {
   cell.value = text;
   cell.font = { bold: true, size: fontSize, color: { argb: C.WHITE } };
-  cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.DARK_BLUE } };
+  cell.fill = solidFill(C.DARK_BLUE);
   cell.alignment = { horizontal: "center", vertical: "middle" };
 }
 
@@ -125,7 +126,7 @@ export async function buildNetPositionSummarySheets(
   const kpiTitle = wsOv.getCell("A4");
   kpiTitle.value = `Current Position  (as of ${lastSnap.dateStr})`;
   kpiTitle.font = { bold: true, size: 12, color: { argb: C.WHITE } };
-  kpiTitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.MID_BLUE } };
+  kpiTitle.fill = solidFill(C.MID_BLUE);
   kpiTitle.alignment = { horizontal: "center", vertical: "middle" };
   wsOv.getRow(4).height = 26;
 
@@ -137,7 +138,7 @@ export async function buildNetPositionSummarySheets(
   [1, 3, 5].forEach((col) => {
     const cell = kpiHdrRow.getCell(col);
     cell.font = { bold: true, color: { argb: C.WHITE }, size: 10 };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.DARK_BLUE } };
+    cell.fill = solidFill(C.DARK_BLUE);
     cell.alignment = { horizontal: "center", vertical: "middle" };
   });
 
@@ -154,7 +155,7 @@ export async function buildNetPositionSummarySheets(
     const cell = kpiValRow.getCell(col as number);
     cell.numFmt = currencyFmt;
     cell.font = { bold: true, size: 16, color: { argb: color as string } };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.LIGHT_BLUE } };
+    cell.fill = solidFill(C.LIGHT_BLUE);
     cell.alignment = { horizontal: "center", vertical: "middle" };
     cell.border = { bottom: { style: "medium", color: { argb: C.DARK_BLUE } } };
   });
@@ -167,7 +168,7 @@ export async function buildNetPositionSummarySheets(
   const stCell = statusRow.getCell(5);
   stCell.font = { bold: true, size: 12, color: { argb: isFinalPos ? C.GREEN : C.RED } };
   stCell.alignment = { horizontal: "center" };
-  stCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.LIGHT_BLUE } };
+  stCell.fill = solidFill(C.LIGHT_BLUE);
 
   wsOv.addRow([]);
 
@@ -176,7 +177,7 @@ export async function buildNetPositionSummarySheets(
   const trendTitle = wsOv.getCell("A9");
   trendTitle.value = "Monthly Trend";
   trendTitle.font = { bold: true, size: 11, color: { argb: C.WHITE } };
-  trendTitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.MID_BLUE } };
+  trendTitle.fill = solidFill(C.MID_BLUE);
   trendTitle.alignment = { horizontal: "center", vertical: "middle" };
   wsOv.getRow(9).height = 24;
 
@@ -193,11 +194,11 @@ export async function buildNetPositionSummarySheets(
     dr.getCell(3).numFmt = currencyFmt;
     dr.getCell(3).font = { color: { argb: C.RED } };
     dr.getCell(4).numFmt = currencyFmt;
-    const resolveArgb = () => isPos ? C.GREEN : C.RED;
+    const resolveArgb = () => (isPos ? C.GREEN : C.RED);
     dr.getCell(4).font = { bold: true, color: { argb: resolveArgb() } };
     dr.getCell(5).font = { bold: true, color: { argb: isPos ? C.GREEN : C.RED } };
     dr.eachCell((cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: isPos ? C.GREEN_BG : C.RED_BG } };
+      cell.fill = solidFill(isPos ? C.GREEN_BG : C.RED_BG);
       setThin(cell);
     });
   }
@@ -241,7 +242,7 @@ export async function buildNetPositionSummarySheets(
     dr.getCell(4).numFmt = currencyFmt;
     dr.getCell(4).font = { bold: true, color: { argb: isProfit ? C.GREEN : C.RED } };
     dr.eachCell((cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: isProfit ? C.GREEN_BG : C.RED_BG } };
+      cell.fill = solidFill(isProfit ? C.GREEN_BG : C.RED_BG);
       setThin(cell);
     });
   }
@@ -263,7 +264,7 @@ export async function buildNetPositionSummarySheets(
   incTotRow.getCell(3).font = { bold: true, color: { argb: C.RED } };
   incTotRow.getCell(4).font = { bold: true, size: 12, color: { argb: isTotProfit ? C.GREEN : C.RED } };
   incTotRow.eachCell((cell) => {
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: isTotProfit ? "FFB3F5D3" : "FFFDCFCF" } };
+    cell.fill = solidFill(isTotProfit ? "FFB3F5D3" : "FFFDCFCF");
     cell.border = {
       top: { style: "medium", color: { argb: C.DARK_BLUE } },
       bottom: { style: "medium", color: { argb: C.DARK_BLUE } },

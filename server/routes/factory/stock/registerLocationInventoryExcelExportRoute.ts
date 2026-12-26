@@ -1,3 +1,4 @@
+import { solidFill } from "../../../lib/excelSheet";
 import { sendWorkbook } from "../../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./locationInventoryRoutes.ts to keep that module under the source-size cap.
@@ -170,7 +171,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
           const gtr = garbageDetailSheet.addRow(gtd);
           gtr.font = { bold: true };
           gtr.eachCell({ includeEmpty: false }, (cell) => {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: TOTAL_BG } };
+            cell.fill = solidFill(TOTAL_BG);
           });
           gtr.getCell("weightKg").numFmt = NUM_FMT;
           if (includeCost) gtr.getCell("totalCost").numFmt = usdMoneyFmt;

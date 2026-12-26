@@ -5,5 +5,8 @@
   "release.commit": "Git commit",
   "release.buildTime": "Build time (UTC)",
   "release.unavailable": "Unavailable",
-  "release.loading": "Loading release history…"
+  "release.historyMismatch": "The release history belongs to a different build. Reload this page to view the correct release notes.",
+  "release.loading": "Loading release history…",
+  "release.syncingShort": "Syncing",
+  "release.syncingDescription": "Release history is syncing. The version and notes shown are last verified, not the installed build. They will update automatically."
 }

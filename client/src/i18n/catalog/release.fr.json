@@ -5,5 +5,8 @@
   "release.commit": "Commit Git",
   "release.buildTime": "Heure de compilation (UTC)",
   "release.unavailable": "Indisponible",
-  "release.loading": "Chargement de l’historique des versions…"
+  "release.historyMismatch": "L’historique des versions appartient à une autre compilation. Rechargez cette page pour afficher les bonnes notes de version.",
+  "release.loading": "Chargement de l’historique des versions…",
+  "release.syncingShort": "Synchronisation",
+  "release.syncingDescription": "Synchronisation de l’historique des versions. La version et les notes affichées sont les dernières vérifiées, et non celles de la version installée. Elles seront actualisées automatiquement."
 }

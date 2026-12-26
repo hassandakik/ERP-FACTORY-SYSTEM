@@ -28,14 +28,17 @@ export function useSettingsState() {
       .filter((item) => !item.href)
       .map((item) => item.key)
   );
-  const [activeSection, setActiveSection] = useHubQueryState<string>({
+  const [requestedSection, setActiveSection] = useHubQueryState<string>({
     key: "section",
-    allowedValues: access.userLoaded ? allowedSectionKeys : knownSectionKeys,
-    knownValues: knownSectionKeys,
+    allowedValues: [...(access.userLoaded ? allowedSectionKeys : knownSectionKeys), "floating-widgets"],
+    knownValues: [...knownSectionKeys, "floating-widgets"],
     defaultValue: "users-permissions",
     clearKeys: ["tab"],
     omitDefault: true,
   });
+
+  // Keep shared links and bookmarks from the former widget section working.
+  const activeSection = requestedSection === "floating-widgets" ? "preferences" : requestedSection;
 
   const openSection = (key: string) => {
     const item = visibleSidebarGroups.flatMap((group) => group.items).find((entry) => entry.key === key);
