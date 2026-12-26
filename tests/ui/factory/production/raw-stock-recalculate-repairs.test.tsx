@@ -351,7 +351,8 @@ describe("historical replay", () => {
     // The replay summary above the tabs reads the same preview, so it reports the failure too.
     expect(await screen.findAllByText("Timed out")).toHaveLength(2);
     answer = preview([ROWS[2]]);
-    await page.user.click(screen.getAllByRole("button", { name: "Try again" }).at(-1)!);
+    const retries = screen.getAllByRole("button", { name: "Try again" });
+    await page.user.click(retries[retries.length - 1]);
     expect(await screen.findByText(/No suppliers are safe to repair automatically/)).toBeInTheDocument();
     answer = preview([]);
     await page.user.click(screen.getAllByRole("button", { name: "Refresh" })[1]);
