@@ -23,6 +23,11 @@ import {
   updateRehearsalSupplier,
   readRehearsalPurchaseOrder,
 } from "../../../services/sp/migration-rehearsal/rehearsalContainerSuppliers";
+import {
+  insertCopiedLineTx,
+  insertCopiedSupplierLineTx,
+  restateCopiedLineTx,
+} from "../../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 export async function importContainers(req: Request, res: Response): Promise<Response | void> {
   const started = await containersStart(req, res);
@@ -171,27 +176,32 @@ export async function importContainers(req: Request, res: Response): Promise<Res
                 summary.otwVouchersReused++;
               }
 
+              const goodsLine = {
+                debitAmount: money(invoiceTotal),
+                creditAmount: "0.0000",
+                narration: `Goods OTW — container ${sourceContainer.container_number}`,
+              };
+              const clearingLine = {
+                supplierId: supplier.supplierId,
+                debitAmount: "0.0000",
+                creditAmount: money(invoiceTotal),
+                narration: `Goods OTW clearing — container ${sourceContainer.container_number}`,
+              };
               const debitEntry = await tx.execute(sql`
               SELECT id FROM voucher_entries
               WHERE voucher_id = ${voucherId} AND ledger_account_id = ${pn(otwAssetAccount.id)}
               LIMIT 1
             `);
               if (!firstRow(debitEntry)) {
-                const inserted = await tx.execute(sql`
-                INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
-                VALUES (${voucherId}, ${pn(otwAssetAccount.id)}, ${money(invoiceTotal)}, '0.0000',
-                        ${`Goods OTW — container ${sourceContainer.container_number}`})
-                RETURNING id
-              `);
-                pendingTracks.push(["voucher_entries", pn(resultRows(inserted)[0].id)]);
+                const insertedId = await insertCopiedLineTx(tx, {
+                  voucherId,
+                  ledgerAccountId: pn(otwAssetAccount.id),
+                  ...goodsLine,
+                });
+                pendingTracks.push(["voucher_entries", pn(insertedId)]);
                 rowsCreated++;
               } else {
-                await tx.execute(sql`
-                UPDATE voucher_entries
-                SET debit_amount = ${money(invoiceTotal)}, credit_amount = '0.0000',
-                    narration = ${`Goods OTW — container ${sourceContainer.container_number}`}
-                WHERE id = ${pn(resultRows(debitEntry)[0].id)}
-              `);
+                await restateCopiedLineTx(tx, { entryId: pn(resultRows(debitEntry)[0].id) }, goodsLine);
               }
 
               const creditEntry = await tx.execute(sql`
@@ -200,23 +210,15 @@ export async function importContainers(req: Request, res: Response): Promise<Res
               LIMIT 1
             `);
               if (!firstRow(creditEntry)) {
-                const inserted = await tx.execute(sql`
-                INSERT INTO voucher_entries
-                  (voucher_id, ledger_account_id, supplier_id, debit_amount, credit_amount, narration)
-                VALUES (${voucherId}, ${pn(otwClearingAccount.id)}, ${supplier.supplierId}, '0.0000',
-                        ${money(invoiceTotal)}, ${`Goods OTW clearing — container ${sourceContainer.container_number}`})
-                RETURNING id
-              `);
-                pendingTracks.push(["voucher_entries", pn(resultRows(inserted)[0].id)]);
+                const insertedId = await insertCopiedSupplierLineTx(tx, {
+                  voucherId,
+                  ledgerAccountId: pn(otwClearingAccount.id),
+                  ...clearingLine,
+                });
+                pendingTracks.push(["voucher_entries", pn(insertedId)]);
                 rowsCreated++;
               } else {
-                await tx.execute(sql`
-                UPDATE voucher_entries
-                SET supplier_id = ${supplier.supplierId}, debit_amount = '0.0000',
-                    credit_amount = ${money(invoiceTotal)},
-                    narration = ${`Goods OTW clearing — container ${sourceContainer.container_number}`}
-                WHERE id = ${pn(resultRows(creditEntry)[0].id)}
-              `);
+                await restateCopiedLineTx(tx, { entryId: pn(resultRows(creditEntry)[0].id) }, clearingLine);
               }
 
               await tx.execute(sql`

@@ -36,15 +36,21 @@ Each `inventory` row represents the current balance of one stock item at one loc
 `tests/direct-ledger-stock-writers.remaining.json` lists every statement outside the inventory service that writes
 the `inventory` table; the list may only shrink. A balance overwrite that moves no units goes through
 `setInventoryValuationTx`, given an `overrideSourceType` unless its own document is the evidence; a POS sale is
-taken back through `restorePosSaleInventoryForReversal`. The writers left, and why:
+taken back through `restorePosSaleInventoryForReversal`.
 
-| Writer | Writes | Why it stays |
-|---|---|---|
-| `server/storage/containers-store/receiveOffloadedStockAndDuties.ts` | 2 | Older offload, not called by any route. Its receipt keeps 6 decimals of the average and values stock still short after the receipt at the new rate; the shared receipt keeps 7 and leaves the shortage at its provisional cost, so converting it changes figures. |
-| `server/routes/admin/deleted-items/permanentDeleteCasesHelpers.ts` | 1 | Deletes the empty rows of an item with no stock history; nothing moves. |
-| `server/services/scheduler/maintenancePurgeOldSoftDeletes.ts` | 1 | The same deletion, made by the 30-day purge. |
-| `server/routes/sp-migration/registerSpMigrationStockOpeningRoutes.ts` | 1 | One-off migration opening, inserted at a 2-decimal rate only when no row exists and tracked by row id for rollback; a shared receipt would store another rate. |
-| `server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts` | 4 | Cut-over copy and its exact undo: they work from their own per-row snapshot (`sp_migration_cutover_stock_deltas`), and the undo deletes the rows the copy created. |
+A few flows write a row from their own recorded balances rather than from a movement. They call a named function in
+`server/services/inventory/inventory-balance-writes/inventoryRowWrites.ts`, and keep their own figures on purpose:
+
+| Flow | Why it is not a movement |
+|---|---|
+| Linked-receipt corrections (`compensateLinkedReceiptStockTx`, `periodicLinkedReceiptStockHoldTx`) | They restore the balance or the cost memory recorded with the receipt, and only while the row still holds it. |
+| `receiveOffloadedStockAndDuties` | Older offload, not called by any route but covered by tests. It keeps 6 decimals of the average and values stock still short after the receipt at the new rate; the shared receipt keeps 7 and leaves the shortage at its provisional cost. |
+| Permanent deletion and the 30-day purge of a stock item | They delete the empty rows of an item with no stock history; nothing moves. |
+| `registerSpMigrationStockOpeningRoutes` | One-off migration opening, inserted at a 2-decimal rate only when no row exists and tracked by row id for rollback. |
+| `spMigrationFinalCutoverInventory` | Cut-over copy and its exact undo, both from a per-row snapshot (`sp_migration_cutover_stock_deltas`). |
+
+One direct writer is left: `server/startup/inventoryValuationRepair.mjs`, a guarded one-time repair that runs in plain
+Node before the server bundle and cannot import the TypeScript module.
 
 ---
 

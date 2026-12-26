@@ -21,13 +21,14 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import { getOrCreateLedgerAccount } from "../factory/helpers/_helpers";
 import { toMoney } from "../../lib/money";
 import { sendCompanyAccessError } from "../../security/companyAccessBoundary";
-import { ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
+import { ledgerAccounts, vouchers } from "@shared/schema";
 import { resultRows } from "../../lib/queryResult";
 import { normFactoryEntry } from "../../services/factory/factoryVoucherEntryAmounts";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../services/factory/factoryDocumentFxRate";
 import { registerOffloadRepairAndListRoutes } from "./registerOffloadRepairAndListRoutes";
 import { registerOffloadDiagnosticsRoutes } from "./registerOffloadDiagnosticsRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { insertVoucherEntriesTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 const backfillPostOffloadVouchersInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -209,14 +210,14 @@ function registerOffloadDetailRoutes(app: Express) {
                 .returning();
 
               // DR FACTORY_CHARGES_PAYABLE
-              await tx.insert(voucherEntries).values({
+              await insertVoucherEntriesTx(tx, {
                 voucherId: posted.id,
                 ledgerAccountId: cpAcctId,
                 ...normFactoryEntry(chargeCcy, amount.toFixed(), "0", chargeFx),
                 narration: `${description} payable — container ${containerNumber}`,
               });
               // CR chosen ledger account
-              await tx.insert(voucherEntries).values({
+              await insertVoucherEntriesTx(tx, {
                 voucherId: posted.id,
                 ledgerAccountId,
                 ...normFactoryEntry(chargeCcy, "0", amount.toFixed(), chargeFx),

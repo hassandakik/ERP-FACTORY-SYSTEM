@@ -117,6 +117,11 @@ const VOUCHER_POSTING_CALL =
 const INVENTORY_SERVICE_WRITE_CALL =
   /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems|applyRebuiltInventory|repairCorruptedInventory|resetOrphanedNegativeStock)\s*\(/;
 
+// A file that imports a shared single-statement writer writes its table just as
+// much as when the statement was its own.
+const SHARED_VOUCHER_LINE_WRITER = /from "[^"]*\/voucherEntry(?:Repair)?Writes"/;
+const SHARED_INVENTORY_ROW_WRITER = /from "[^"]*\/inventoryRowWrites"/;
+
 /** Ways this codebase writes: drizzle builders and raw SQL alike. */
 function writesSensitiveTable(source) {
   for (const table of SENSITIVE_TABLES) {
@@ -135,6 +140,8 @@ function writesSensitiveTable(source) {
   if (VOUCHER_RETIREMENT_CALL.test(source)) return "vouchers";
   if (VOUCHER_POSTING_CALL.test(source)) return "vouchers";
   if (INVENTORY_SERVICE_WRITE_CALL.test(source)) return "inventory";
+  if (SHARED_VOUCHER_LINE_WRITER.test(source)) return "voucher_entries";
+  if (SHARED_INVENTORY_ROW_WRITER.test(source)) return "inventory";
   return null;
 }
 

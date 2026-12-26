@@ -4,7 +4,7 @@
  * Every write of the `inventory` table goes through the inventory service:
  * a movement (a receipt or an issue) through adjustInventory or
  * receiveInventoryAtValue (server/inventoryHelper.ts), an exact reversal
- * through reverseInventoryByExactValue, and the three operations below, which
+ * through reverseInventoryByExactValue, and the operations below, which
  * change a row without moving units:
  *
  *   - setInventoryValuationTx: overwrite a row (cost-price import, a location

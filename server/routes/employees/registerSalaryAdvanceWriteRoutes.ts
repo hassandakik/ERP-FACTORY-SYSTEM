@@ -33,6 +33,7 @@ import {
   sessionPostingActor,
 } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { updateVoucherLineTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export function registerSalaryAdvanceWriteRoutes(app: Express) {
   // Reassign an incorrectly attributed worker advance. An advance with any
@@ -129,10 +130,7 @@ export function registerSalaryAdvanceWriteRoutes(app: Express) {
               entries: [debitEntry],
               direction: "reverse",
             });
-            await tx
-              .update(voucherEntries)
-              .set({ employeeId: newEmployeeId })
-              .where(and(eq(voucherEntries.id, debitEntry.id), eq(voucherEntries.voucherId, voucher.id)));
+            await updateVoucherLineTx(tx, { id: debitEntry.id, voucherId: voucher.id }, { employeeId: newEmployeeId });
             await applyEmployeeBalanceDeltasTx({
               tx,
               companyId,

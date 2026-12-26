@@ -54,6 +54,7 @@ export type {
   InsuranceRepairVoucher,
   InsuranceRepairPlan,
 } from "./insuranceHistoricalRepairRoutesTypes";
+import { swapLineSidesTx } from "../../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 const PLAN_HASH = /^[0-9a-f]{64}$/;
 const PLAN_ROUTE = "/api/insurance/admin/journal-direction/plan";
@@ -200,15 +201,12 @@ export async function applyInsuranceJournalDirectionRepair(
     }
     for (const candidate of plan.candidates) {
       for (const line of candidate.lines) {
-        const updated = await tx.execute(sql`
-          UPDATE voucher_entries
-             SET debit_amount = credit_amount, credit_amount = debit_amount,
-                 transaction_debit_amount = transaction_credit_amount,
-                 transaction_credit_amount = transaction_debit_amount,
-                 base_debit_amount = base_credit_amount, base_credit_amount = base_debit_amount
-           WHERE id = ${line.entryId} AND voucher_id = ${candidate.voucherId}
-             AND debit_amount = ${line.debit} AND credit_amount = ${line.credit}
-        `);
+        const updated = await swapLineSidesTx(tx, {
+          entryId: line.entryId,
+          voucherId: candidate.voucherId,
+          debit: line.debit,
+          credit: line.credit,
+        });
         if (updated.rowCount !== 1) throw new Error("An insurance journal line changed during the repair");
       }
     }

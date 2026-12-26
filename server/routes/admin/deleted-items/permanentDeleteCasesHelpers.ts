@@ -11,7 +11,6 @@ import {
   employeeBalePctRates,
   erpWorkerDocs,
   erpPayrollRunItems,
-  inventory,
   stockItems,
   stockItemCodeAliases,
   stockItemLocationPrices,
@@ -27,6 +26,7 @@ import {
 import type { permanentDeleteStep } from "./permanentDeleteStep";
 import type { Request, Response } from "express";
 import { toMoney } from "../../../lib/money";
+import { deleteInventoryRowsOfItemTx } from "../../../services/inventory/inventory-balance-writes/inventoryRowWrites";
 import { STOCK_ITEM_HAS_HISTORY_MESSAGE, stockItemHasHistory } from "../../../services/inventory/stockItemHistory";
 
 export type PermanentDeleteStepResult = Awaited<ReturnType<typeof permanentDeleteStep>>;
@@ -187,7 +187,7 @@ export async function permanentDeleteStockItem({
       .select()
       .from(stockItems)
       .where(and(eq(stockItems.id, itemId), eq(stockItems.companyId, companyId)));
-    await tx.delete(inventory).where(eq(inventory.stockItemId, itemId));
+    await deleteInventoryRowsOfItemTx(tx, itemId);
     await tx.delete(stockItemCodeAliases).where(eq(stockItemCodeAliases.stockItemId, itemId));
     await tx.delete(stockItemLocationPrices).where(eq(stockItemLocationPrices.stockItemId, itemId));
     await tx.delete(stockItems).where(and(eq(stockItems.id, itemId), eq(stockItems.companyId, companyId)));

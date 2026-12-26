@@ -31,7 +31,7 @@
  */
 import Decimal from "decimal.js";
 import { and, eq, sql } from "drizzle-orm";
-import { voucherEntries, vouchers } from "@shared/schema";
+import { vouchers } from "@shared/schema";
 
 import type { DbTransaction } from "../../../db";
 import type { VoucherEntryInsertFields, VoucherInsertFields } from "../../accounting/account/accountingTypes";
@@ -51,6 +51,7 @@ import {
   type FactoryVoucherPostingInput,
   type FactoryVoucherPostingResult,
 } from "./factoryVoucherPostingHelpers";
+import { insertVoucherEntriesTx } from "../../accounting/voucher-entry-writes/voucherEntryWrites";
 export {
   currentGenerationIdentityTx,
   factorySourceVoucherIdsTx,
@@ -248,7 +249,10 @@ export async function postFactoryPartyLineVoucherTx(
     source,
     { entries: request.entries }
   );
-  await tx.insert(voucherEntries).values(request.entries.map((entry) => ({ voucherId: voucher.id, ...entry })));
+  await insertVoucherEntriesTx(
+    tx,
+    request.entries.map((entry) => ({ voucherId: voucher.id, ...entry }))
+  );
   return { voucherId: voucher.id, replayed };
 }
 
