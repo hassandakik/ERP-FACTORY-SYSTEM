@@ -38,6 +38,7 @@ import {
 } from "@/components/sidebar/sidebarPrimitives";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { useNewMessageToast } from "@/components/sidebar/useNewMessageToast";
+import { ReportBuilderNavLink } from "@/components/sidebar/ReportBuilderNavLink";
 import { shellCatalog } from "@/i18n/catalog/shell";
 
 export { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erpPageRegistry";
@@ -222,17 +223,7 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
             label={t("shell.icRequests")}
             testId="link-ic-requests"
           />
-          {isItemVisible({ title: "Settings", url: "/settings", icon: Settings }) && (
-            <SidebarFlatLink href="/settings" icon={Settings} label={t("shell.settings")} testId="link-settings" />
-          )}
-          {isItemVisible({ title: "IC Links", url: "/intercompany-links", icon: Settings }) && (
-            <SidebarFlatLink
-              href="/intercompany-links"
-              icon={ArrowRight}
-              label={t("shell.icLinks")}
-              testId="link-ic-links"
-            />
-          )}
+          <AdministrationLinks isItemVisible={isItemVisible} role={currentRole} companyId={selectedCompany?.id} />
         </div>
       </SidebarContent>
 
@@ -304,5 +295,34 @@ function ToolsSection({ isItemVisible }: { isItemVisible: ReturnType<typeof useE
         ))}
       </div>
     </div>
+  );
+}
+
+/** Report Builder, Settings and IC Links at the bottom of the ERP sidebar, each shown only when allowed. */
+function AdministrationLinks({
+  isItemVisible,
+  role,
+  companyId,
+}: {
+  isItemVisible: (item: NavItem) => boolean;
+  role: string;
+  companyId: number | undefined;
+}) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <>
+      <ReportBuilderNavLink role={role} companyId={companyId} />
+      {isItemVisible({ title: "Settings", url: "/settings", icon: Settings }) && (
+        <SidebarFlatLink href="/settings" icon={Settings} label={t("shell.settings")} testId="link-settings" />
+      )}
+      {isItemVisible({ title: "IC Links", url: "/intercompany-links", icon: Settings }) && (
+        <SidebarFlatLink
+          href="/intercompany-links"
+          icon={ArrowRight}
+          label={t("shell.icLinks")}
+          testId="link-ic-links"
+        />
+      )}
+    </>
   );
 }

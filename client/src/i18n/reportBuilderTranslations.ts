@@ -6,6 +6,12 @@ import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
  * client validates and must stay identical in every language.
  */
 const reportBuilderPhrases = [
+  { en: "Report Builder", ar: "منشئ التقارير", fr: "Générateur de rapports" },
+  {
+    en: "Report storage is not set up on the server yet, so workbooks cannot be imported and reports cannot be generated, previewed or downloaded. An administrator needs to add the private storage disk and encryption key.",
+    ar: "لم يتم إعداد تخزين التقارير على الخادم بعد، لذلك لا يمكن استيراد المصنفات ولا إنشاء التقارير أو معاينتها أو تنزيلها. يجب على المسؤول إضافة قرص التخزين الخاص ومفتاح التشفير.",
+    fr: "Le stockage des rapports n’est pas encore configuré sur le serveur : les classeurs ne peuvent pas être importés et les rapports ne peuvent pas être générés, prévisualisés ou téléchargés. Un administrateur doit ajouter le disque de stockage privé et la clé de chiffrement.",
+  },
   { en: "Report Builder access", ar: "الوصول إلى منشئ التقارير", fr: "Accès au générateur de rapports" },
   {
     en: "Allow this user to build and generate Excel reports",

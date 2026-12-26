@@ -355,5 +355,6 @@
   "shell.yourAccountIsSigned": "تم تسجيل دخولك، لكن الوصول إلى المصنع غير متاح للشركة المختارة. اطلب من المسؤول التحقق من وحدة المصنع والصفحات المخصصة لك، ثم تحقق من الوصول مرة أخرى.",
   "shell.yourChangesHaveBeen": "تم حفظ تغييراتك.",
   "shell.errorHelp": "كيفية حل هذا الخطأ",
-  "shell.errorReason": "السبب: {reason}"
+  "shell.errorReason": "السبب: {reason}",
+  "shell.reportBuilder": "منشئ التقارير"
 }
