@@ -12660,6 +12660,16 @@
     "fr": "Une page pour les propriétaires : production, stock, présence, alertes et indicateurs des autres fonctions activées."
   },
   {
+    "en": "Profit of production: the value of finished bales minus the material inside them.",
+    "ar": "ربح الإنتاج: قيمة البالات الجاهزة ناقص المواد التي بداخلها.",
+    "fr": "Profit de la production : la valeur des balles finies moins la matière qu’elles contiennent."
+  },
+  {
+    "en": "Profit ÷ production value.",
+    "ar": "الربح ÷ قيمة الإنتاج.",
+    "fr": "Profit ÷ valeur de la production."
+  },
+  {
     "en": "Estimated operating profit of production after material, labor, energy, packaging and indirect costs.",
     "ar": "الربح التشغيلي التقديري للإنتاج بعد تكاليف المواد والعمالة والطاقة والتغليف والتكاليف غير المباشرة.",
     "fr": "Résultat d’exploitation estimé de la production après matière, main-d’œuvre, énergie, emballage et coûts indirects."
