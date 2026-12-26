@@ -24,6 +24,19 @@ describe("release build info plugin", () => {
     })).toThrow("does not match");
   });
 
+  it("emits a syncing artifact with the last verified history when GitHub is unavailable", () => {
+    const checkpoint = { commit: "a".repeat(40), history: [{ version: "3.28.0", date: "2026-12-20", changes: ["Verified"] }], pending: [] };
+    const snapshot = createReleaseBuildSnapshot({
+      readHistory: () => { throw new Error("GitHub unavailable"); },
+      resolveInfo: (history) => ({ ...info, version: history[0].version }),
+      readPending: () => [],
+      readFallback: () => checkpoint,
+    });
+    expect(snapshot.info).toMatchObject({ version: "3.28.0", commit: info.commit, syncing: true, historyCommit: checkpoint.commit });
+    expect(JSON.parse(snapshot.history)[0]).toMatchObject({ buildCommit: checkpoint.commit, installedCommit: info.commit, syncing: true });
+    expect(JSON.parse(snapshot.runtime!)).toEqual({ installedCommit: info.commit, syncing: true, snapshot: checkpoint });
+  });
+
   it("flags hashed assets that embed the commit or build time", () => {
     const leaked = findBuildIdentityInAssets(
       {

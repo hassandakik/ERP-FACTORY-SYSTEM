@@ -66,6 +66,26 @@ describe("ERP release information", () => {
     }
   });
 
+  it("accepts a recovered version only for the pending installed build", async () => {
+    const meta = document.createElement("meta");
+    meta.name = "dakzo-release";
+    const installed = "b".repeat(40), previous = "a".repeat(40);
+    meta.content = JSON.stringify({ version: "3.56.5", commit: installed, syncing: true, historyCommit: previous });
+    document.head.appendChild(meta);
+    try {
+      const row = { version: "3.56.5", date: "2026-12-26", changes: ["Verified"], buildCommit: previous, installedCommit: installed, syncing: true };
+      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([row])));
+      await expect(fetchReleaseHistory()).resolves.toMatchObject([row]);
+      const recovered = { ...row, version: "3.56.6", buildCommit: installed, syncing: false };
+      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([recovered])));
+      await expect(fetchReleaseHistory()).resolves.toMatchObject([recovered]);
+      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([{ ...recovered, installedCommit: previous }])));
+      await expect(fetchReleaseHistory()).rejects.toThrow("release-history-build-mismatch");
+    } finally {
+      meta.remove();
+    }
+  });
+
   it("reads the build identity from the index.html meta tag", () => {
     const meta = document.createElement("meta");
     meta.name = "dakzo-release";
