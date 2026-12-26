@@ -11,7 +11,7 @@ import { type AgentStatementPanelProps } from "./AgentStatementPanelTypes";
 import { AgentStatementPanelHeader } from "./AgentStatementPanelHeader";
 import { AgentStatementLedger } from "./AgentStatementLedger";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { agentsCatalog, agentsText } from "@/i18n/catalog/agents";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 import { AgentStatementPrintHeader } from "./AgentStatementPrintHeader";
 
 export function AgentStatementPanel({
@@ -40,10 +40,10 @@ export function AgentStatementPanel({
     const hasEnd = !!periodFilter.toDate;
     if (hasStart && hasEnd)
       return `${formatDisplayDate(periodFilter.fromDate)} → ${formatDisplayDate(periodFilter.toDate)}`;
-    if (hasStart) return agentsText("agents.from", { fromDate: formatDisplayDate(periodFilter.fromDate) });
-    if (hasEnd) return agentsText("agents.upTo", { toDate: formatDisplayDate(periodFilter.toDate) });
-    return agentsText("agents.allDates");
-  }, [periodFilter, formatDisplayDate]);
+    if (hasStart) return t("agents.from", { fromDate: formatDisplayDate(periodFilter.fromDate) });
+    if (hasEnd) return t("agents.upTo", { toDate: formatDisplayDate(periodFilter.toDate) });
+    return t("agents.allDates");
+  }, [periodFilter, formatDisplayDate, t]);
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,

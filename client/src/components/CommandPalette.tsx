@@ -166,10 +166,10 @@ export function CommandPalette({
         ]
       ).map((page) =>
         isRetailCompany && page.path === "/vouchers"
-          ? { ...page, description: panelsText("panels.paymentAndReceiptVouchers") }
+          ? { ...page, description: mt("panels.paymentAndReceiptVouchers") }
           : page
       ),
-    [erpSections, erpPinnedItems, erpUtilityItems, erpIsItemVisible, isRetailCompany, canSeeAdminCommands]
+    [erpSections, erpPinnedItems, erpUtilityItems, erpIsItemVisible, isRetailCompany, canSeeAdminCommands, mt]
   );
 
   const factoryPages = useMemo(() => {

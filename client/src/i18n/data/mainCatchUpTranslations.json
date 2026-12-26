@@ -13578,5 +13578,10 @@
     "en": "Integration, permissions and rollout",
     "ar": "التكامل والصلاحيات والإطلاق",
     "fr": "Intégration, autorisations et déploiement"
+  },
+  {
+    "en": "Compare production with targets by item, review categories and bale counts by worker, and track daily trends.",
+    "ar": "قارن الإنتاج بالأهداف حسب الصنف، وراجع الفئات وعدد البالات لكل عامل، وتابع الاتجاهات اليومية.",
+    "fr": "Comparez la production aux objectifs par article, examinez les catégories et le nombre de balles par ouvrier, et suivez les tendances quotidiennes."
   }
 ]

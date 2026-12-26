@@ -1,4 +1,5 @@
 // Extracted from ./WipersReEntry.tsx to keep that module under the source-size cap.
+import { CodeLabel } from "@/components/CodeLabel";
 import { AlertTriangle, CalendarDays, CheckSquare, ChevronDown, ChevronUp, Square, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -154,7 +155,7 @@ export function WipersReEntryCleanupCard({
                         <TableCell className="font-mono text-sm">{bale.referenceNumber}</TableCell>
                         <TableCell className="text-sm">{bale.productName || bale.category || "-"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">
-                          {(bale.status || "-").replace(/_/g, " ")}
+                          <CodeLabel code={bale.status} />
                         </TableCell>
                         <TableCell className="text-end font-mono text-sm">
                           {formatLabelNum(parseFloat(bale.weightKg || "0"))}

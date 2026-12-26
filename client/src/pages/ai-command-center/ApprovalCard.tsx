@@ -1,4 +1,5 @@
 // Extracted from ./useAICommandCenterState.tsx
+import { CodeLabel } from "@/components/CodeLabel";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -135,7 +136,9 @@ function NeedsApprovalCardHeader({ approval }: { approval: Approval }) {
     <CardHeader className="pb-2 flex flex-row items-start justify-between gap-2 flex-wrap">
       <div className="min-w-0">
         <CardTitle className="text-sm font-semibold leading-tight">{approval.actionLabel}</CardTitle>
-        <p className="text-xs text-muted-foreground mt-0.5">{approval.actionType.replace(/_/g, " ")}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          <CodeLabel code={approval.actionType} />
+        </p>
       </div>
       <Badge variant="warning" className="text-xs shrink-0">
         {t("ai-command-center.needsApproval")}

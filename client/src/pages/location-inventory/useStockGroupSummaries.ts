@@ -1,7 +1,8 @@
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import type { InventoryItem, StockGroupSummary } from "./locationInventoryTypes";
-import { locationInventoryText } from "@/i18n/catalog/location-inventory";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 interface UseStockGroupSummariesParams {
   openingInventoryData: InventoryItem[];
@@ -21,6 +22,39 @@ interface UseStockGroupSummariesParams {
   selectedGroup: StockGroupSummary | null;
   currentLocationId: number | undefined;
   viewAllItems?: boolean;
+}
+
+function groupByStockGroup(inventory: InventoryItem[], ungrouped: string): StockGroupSummary[] {
+  const groups: StockGroupSummary[] = [];
+  inventory.forEach((item) => {
+    const groupId = item.stockGroupId ?? null;
+    let group = groups.find((g) => g.groupId === groupId);
+    if (!group) {
+      group = {
+        groupId,
+        groupCode: item.stockGroupCode,
+        groupName: item.stockGroupName || ungrouped,
+        totalQuantity: 0,
+        totalValue: 0,
+        averageRate: 0,
+        itemCount: 0,
+        items: [],
+      };
+      groups.push(group);
+    }
+    const qty = parseFloat(item.quantity || "0");
+    group.totalQuantity += qty;
+    // Match Net Position valuation: quantity × average rate preserves the sign
+    // of negative inventory instead of treating its stored total value as positive.
+    const avgRate = parseFloat(item.averageRate || "0");
+    group.totalValue += qty * avgRate;
+    group.itemCount += 1;
+    group.items.push(item);
+  });
+  groups.forEach((g) => {
+    if (g.totalQuantity > 0) g.averageRate = g.totalValue / g.totalQuantity;
+  });
+  return groups.sort((a, b) => a.groupName.localeCompare(b.groupName));
 }
 
 export function useStockGroupSummaries({
@@ -58,44 +92,14 @@ export function useStockGroupSummaries({
     [sourceRows, currentLocationId]
   );
 
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   // All items (respecting zero filter)
   const inventory: InventoryItem[] = showZeroStock
     ? activeInventoryData
     : activeInventoryData.filter((item) => parseFloat(item.quantity || "0") !== 0);
 
   // Stock groups built from inventory
-  const stockGroups: StockGroupSummary[] = useMemo(() => {
-    const groups: StockGroupSummary[] = [];
-    inventory.forEach((item) => {
-      const groupId = item.stockGroupId ?? null;
-      let group = groups.find((g) => g.groupId === groupId);
-      if (!group) {
-        group = {
-          groupId,
-          groupCode: item.stockGroupCode,
-          groupName: item.stockGroupName || locationInventoryText("location-inventory.ungrouped"),
-          totalQuantity: 0,
-          totalValue: 0,
-          averageRate: 0,
-          itemCount: 0,
-          items: [],
-        };
-        groups.push(group);
-      }
-      const qty = parseFloat(item.quantity || "0");
-      group.totalQuantity += qty;
-      // Match Net Position valuation: quantity × average rate preserves the sign
-      // of negative inventory instead of treating its stored total value as positive.
-      const avgRate = parseFloat(item.averageRate || "0");
-      group.totalValue += qty * avgRate;
-      group.itemCount += 1;
-      group.items.push(item);
-    });
-    groups.forEach((g) => {
-      if (g.totalQuantity > 0) g.averageRate = g.totalValue / g.totalQuantity;
-    });
-    return groups.sort((a, b) => a.groupName.localeCompare(b.groupName));
-  }, [inventory]);
+  const stockGroups = useMemo(() => groupByStockGroup(inventory, t("location-inventory.ungrouped")), [inventory, t]);
 
   // Filter stock groups by search + category + negative stock toggle
   const filteredStockGroups = useMemo(() => {

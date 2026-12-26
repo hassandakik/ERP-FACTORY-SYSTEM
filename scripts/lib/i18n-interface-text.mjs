@@ -67,6 +67,28 @@ const isShownInJsx = (path) => {
   return Boolean(container?.isJSXExpressionContainer()) && !container.parentPath.isJSXAttribute() && !isProtectedJsx(path);
 };
 
+/** `row.status.replace(/_/g, " ")` in JSX: a stored code shown as English words. */
+function showsRawCode(path, name) {
+  const [from, to] = path.node.arguments;
+  return (
+    /^replace(?:All)?$/.test(name) &&
+    (from?.value ?? from?.pattern) === "_" &&
+    to?.value === " " &&
+    Boolean(path.findParent((parent) => parent.isJSXExpressionContainer()))
+  );
+}
+
+/** A memo that reads catalog text but does not depend on `t` or the language keeps the text it computed first. */
+function keepsFirstLanguage(path, source) {
+  const [compute, dependencies] = path.node.arguments;
+  const textOf = (node) => (node ? source.slice(node.start, node.end) : "");
+  return (
+    dependencies?.type === "ArrayExpression" &&
+    /\b[a-z]\w*Text\("/.test(textOf(compute)) &&
+    !/\b(?:t|\w*[tT]|\w*[lL]anguage|translate\w*)\b/.test(textOf(dependencies))
+  );
+}
+
 /** Locales or options that make a date read "26 Dec" in every language. */
 function isEnglishDate(callee, args, usesDateFns) {
   const name = nameOf(callee.type === "MemberExpression" ? callee.property : callee);
@@ -142,6 +164,9 @@ export function findInterfaceText(source, filename) {
       // A catalog text read while the file loads is English for good: the translation arrives later.
       if (/^[a-z]\w*Text$/.test(callee.name) && catalogTexts.has(callee.name) && !path.getFunctionParent())
         add(path.node.loc.start.line, `${callee.name}(${JSON.stringify(path.node.arguments[0]?.value)})`, "read at load");
+      if (name === "useMemo" && keepsFirstLanguage(path, source))
+        add(path.node.loc.start.line, "useMemo without t", "kept from the first language");
+      if (showsRawCode(path, name)) add(path.node.loc.start.line, "stored code", "shown with spaces; use codeLabel");
       if (isShownInJsx(path) && !COMPARISON.test(name) && !path.node.arguments.some((argument) => ARABIC.test(argument.value))) {
         for (const argument of path.node.arguments)
           if (argument.type === "StringLiteral" && argument.value.includes(" ")) addAll(argument, "wrapped text", true);

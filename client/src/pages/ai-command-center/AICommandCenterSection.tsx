@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/StatusBadge";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { renderEmptyTasks } from "./commandTaskEmptyState";
 
@@ -118,9 +119,7 @@ export function AICommandCenterSection({
           <TabsTrigger value="task" data-testid="tab-task">
             {t("ai-command-center.activeTask")}
             {activeTask && (
-              <Badge variant="secondary" className="ms-2 text-[11px] px-1.5">
-                {activeTask.status.replace(/_/g, " ")}
-              </Badge>
+              <StatusBadge status={activeTask.status} showIcon={false} className="ms-2 text-[11px] px-1.5" />
             )}
           </TabsTrigger>
           <TabsTrigger value="approvals" data-testid="tab-approvals">

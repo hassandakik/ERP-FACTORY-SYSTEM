@@ -70,6 +70,7 @@ export const monthText = (months: string) =>
     })
     .join(", ");
 
+export const dateLabel = (value: string | null) => (value ? value.slice(0, 10) : "—");
 export const format = (count: number) => count.toLocaleString();
 
 export const kg = (value: string | number) => formatQuantity(Number(value));

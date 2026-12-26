@@ -77,6 +77,16 @@ describe("English-only text in source", () => {
     ]);
   });
 
+  it("finds stored codes shown as words, and memos that keep the first language", () => {
+    expect(textsIn('export const Cell = ({ row }) => <td>{row.status.replaceAll("_", " ")}</td>;')).toEqual([
+      "stored code",
+    ]);
+    const memo = (dependencies: string) =>
+      `export const useLabel = (rows) => useMemo(() => stockText("stock.total"), ${dependencies});`;
+    expect(textsIn(memo("[rows]"))).toEqual(["useMemo without t"]);
+    expect(textsIn(memo("[rows, t]"))).toEqual([]);
+  });
+
   it("finds text a helper returns, and catalog text read once while the file loads", () => {
     expect(textsIn("export function age(minutes) { return `${minutes}m ago`; }")).toEqual(["{}m ago"]);
     const catalog = 'import { stockText } from "@/i18n/catalog/stock";';

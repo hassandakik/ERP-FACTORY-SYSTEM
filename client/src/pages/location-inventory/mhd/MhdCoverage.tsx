@@ -22,14 +22,12 @@ export function MhdCoverage({ rows, companies, data }: { rows: MhdRow[]; compani
           return [
             company.name +
               " · " +
-              (link === "conflict"
-                ? locationInventoryText("location-inventory.conflictingCodes")
-                : locationInventoryText("location-inventory.noMatch")),
+              (link === "conflict" ? t("location-inventory.conflictingCodes") : t("location-inventory.noMatch")),
           ];
         });
         return missing.length ? [{ row, missing }] : [];
       }),
-    [rows, companies, data]
+    [rows, companies, data, t]
   );
   if (!rows.length) return <span>{t("location-inventory.openInventoryToCheck")}</span>;
   const summary = locationInventoryText("location-inventory.numberCountMatched", {

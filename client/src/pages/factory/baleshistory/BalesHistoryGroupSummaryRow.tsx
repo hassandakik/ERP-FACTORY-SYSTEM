@@ -97,7 +97,7 @@ export function BalesHistoryGroupSummaryRow({
       <TableCell>
         <div className="flex flex-wrap gap-1">
           {uniqueStatuses.map((s) => (
-            <StatusBadge key={s} status={s} label={s.replace(/_/g, " ")} showIcon={false} className="text-xs" />
+            <StatusBadge key={s} status={s} showIcon={false} className="text-xs" />
           ))}
         </div>
       </TableCell>

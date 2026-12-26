@@ -22,7 +22,10 @@ Every screen works in English, Arabic and French. A pull request that shows Engl
 5. Format dates with `formatDatePattern` from `@/lib/format/dates`. For a month or weekday name use `formatNamedDate`,
    and for "5m ago" `formatTimeAgo`, both from `@/lib/format/namedDates`. For `Intl` or `toLocale…String`, pass
    `interfaceLocale()` from `@/lib/format/formatSettings`.
-6. On the server, return `apiError("CODE")` from `@shared/i18n/serverMessages`, so the message follows the reader.
+6. Show a stored status, event or type with `<CodeLabel code={…} />`, or `codeLabel(code)` in an export, from
+   `@/components/CodeLabel`. Never replace the underscores with spaces.
+7. In `useMemo`, use `t` and list it as a dependency, or the first language stays.
+8. On the server, return `apiError("CODE")` from `@shared/i18n/serverMessages`, so the message follows the reader.
 
 A new page in a new module needs a new catalog: copy a small one, for example `client/src/i18n/catalog/factory-access-recovery.ts`.
 

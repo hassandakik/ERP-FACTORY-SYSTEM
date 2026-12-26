@@ -1,4 +1,5 @@
 // Extracted from ./FactoryFinalizedSaleReturns.tsx
+import { getInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
@@ -6,7 +7,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { getFinalizedSaleReturnCopy, finalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
+import { getFinalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -74,7 +75,7 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
   const value = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(value.message || finalizedSaleReturnCopy.en.requestFailed);
+  if (!response.ok) throw new Error(value.message || getFinalizedSaleReturnCopy(getInterfaceLanguage()).requestFailed);
   return value as T;
 }
 

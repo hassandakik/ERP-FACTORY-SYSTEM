@@ -1,5 +1,6 @@
 // Extracted from ./Containers.tsx
-import { containersText } from "@/i18n/catalog/containers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog, containersText } from "@/i18n/catalog/containers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useContainerQueries } from "../containers/useContainerQueries";
 import { useContainerFilters } from "../containers/useContainerFilters";
@@ -14,6 +15,7 @@ export function useContainerListHeaders(
   hasLoadedSuppliers: boolean,
   selectedCompany: ReturnType<typeof useCompany>["selectedCompany"]
 ) {
+  const { t } = useModuleTranslation(containersCatalog);
   const getSupplierName = (supplierId: number) => {
     const supplier = suppliers.find((s) => s.id === supplierId);
     return supplier ? supplier.legalName : containersText("containers.unknown");
@@ -22,7 +24,7 @@ export function useContainerListHeaders(
     () => new Map(suppliers.map((supplier) => [supplier.id, supplier.legalName])),
     [suppliers]
   );
-  const listColumns = useMemo(() => containerListColumns(supplierNames), [supplierNames]);
+  const listColumns = useMemo(() => containerListColumns(supplierNames, t), [supplierNames, t]);
   const listHeaders = useLoadedTableColumnMenus(
     hasLoadedContainers && hasLoadedSuppliers ? containers : [],
     listColumns,

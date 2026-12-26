@@ -99,7 +99,7 @@ function LoadedOrderHeading({ order }: { order: LoadedOrderInfo }) {
     <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20 flex-wrap">
       <Ship className="h-4 w-4 text-muted-foreground shrink-0" />
       <span className="font-semibold text-sm">{t("barcodelookup.loadedOntoOutboundContainer")}</span>
-      <StatusBadge status={order.status} label={order.status.replace("_", " ")} showIcon={false} className="text-xs" />
+      <StatusBadge status={order.status} showIcon={false} className="text-xs" />
     </div>
   );
 }

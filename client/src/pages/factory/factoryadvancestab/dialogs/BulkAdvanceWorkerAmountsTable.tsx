@@ -1,5 +1,5 @@
-import { formatNamedDate } from "@/lib/format/namedDates";
 // Extracted from ./BulkAdvanceDialog.tsx
+import { DuePeriod } from "./DuePeriod";
 import { Info } from "lucide-react";
 import type { useAdvancesModel } from "../advances/useAdvancesModel";
 import { Button } from "@/components/ui/button";
@@ -103,28 +103,6 @@ function WorkerAmountsHeader() {
         <TableHead className="w-40">{t("factory-payroll.amount3")}</TableHead>
       </TableRow>
     </TableHeader>
-  );
-}
-
-function DuePeriod({ due }: { due: AmountDueRecord[number] }) {
-  return (
-    <>
-      <FactoryPayrollMessage
-        k="factory-payroll.period2"
-        params={{
-          fmtDate: formatNamedDate(due.periodStart, "day"),
-          fmtDate2: formatNamedDate(due.periodEnd, "day"),
-        }}
-      />
-      {due.lastPaidThrough && (
-        <span className="block">
-          <FactoryPayrollMessage
-            k="factory-payroll.lastPaidThrough"
-            params={{ fmtDate: formatNamedDate(due.lastPaidThrough, "day") }}
-          />
-        </span>
-      )}
-    </>
   );
 }
 
