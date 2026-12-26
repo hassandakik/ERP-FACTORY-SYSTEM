@@ -9,4 +9,4 @@ export declare function nextVersion(version: string, bump: ReleaseBump): string;
 export declare function parseNote(file: string, text: string): ReleaseNote;
 export declare function readNotes(root: string): ReleaseNote[];
 export declare function numberNotes(history: Release[], notes: ReleaseNote[]): Release[];
-export declare function readReleaseHistory(root: string): Release[];
+export declare function readReleaseHistory(root: string, ref?: string): Release[];

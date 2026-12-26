@@ -36,31 +36,46 @@ export function findBuildIdentityInAssets(bundle: Record<string, BundleEntry>, i
     .map(([fileName]) => fileName);
 }
 
-export function releaseBuildInfoPlugin(options: { readHistory: () => unknown; resolveInfo: () => ReleaseBuildInfo }): Plugin {
-  let info: ReleaseBuildInfo | null = null;
-  const current = () => (info ??= options.resolveInfo());
-  const history = () => JSON.stringify(options.readHistory());
+type ReleaseEntry = { version: string; date: string; changes: string[] };
+
+export function createReleaseBuildSnapshot(options: {
+  readHistory: () => ReleaseEntry[];
+  resolveInfo: (history: ReleaseEntry[]) => ReleaseBuildInfo;
+}) {
+  const entries = options.readHistory();
+  if (!entries.length) throw new Error("Release history cannot be empty.");
+  const info = options.resolveInfo(entries);
+  if (info.version !== entries[0].version) throw new Error("Release build identity does not match its release notes.");
+  // Keep the array format for older browser tabs and add the immutable build
+  // identity to the first entry. New clients reject a mismatched response.
+  const history = JSON.stringify([{ ...entries[0], buildCommit: info.commit }, ...entries.slice(1)]);
+  return { info, history };
+}
+
+export function releaseBuildInfoPlugin(options: Parameters<typeof createReleaseBuildSnapshot>[0]): Plugin {
+  let snapshot: ReturnType<typeof createReleaseBuildSnapshot> | undefined;
+  const current = () => (snapshot ??= createReleaseBuildSnapshot(options));
   return {
     name: "dakzo-release-build-info",
     transformIndexHtml: {
       order: "pre",
-      handler: () => [{ tag: "meta", attrs: { name: "dakzo-release", content: JSON.stringify(current()) }, injectTo: "head" }],
+      handler: () => [{ tag: "meta", attrs: { name: "dakzo-release", content: JSON.stringify(current().info) }, injectTo: "head" }],
     },
     generateBundle(_options, bundle) {
-      const leaked = findBuildIdentityInAssets(bundle, current());
+      const leaked = findBuildIdentityInAssets(bundle, current().info);
       if (leaked.length) {
         this.error(
           `Per-deploy build identity leaked into hashed assets (${leaked.slice(0, 5).join(", ")}). ` +
             "Read it from readReleaseBuild() instead, or every deploy will change unrelated asset hashes."
         );
       }
-      this.emitFile({ type: "asset", fileName: RELEASE_HISTORY_FILE, source: history() });
+      this.emitFile({ type: "asset", fileName: RELEASE_HISTORY_FILE, source: current().history });
     },
     configureServer(server) {
       server.middlewares.use(`/${RELEASE_HISTORY_FILE}`, (_req, res) => {
         res.setHeader("Content-Type", "application/json");
         res.setHeader("Cache-Control", "no-store");
-        res.end(history());
+        res.end(current().history);
       });
     },
   };

@@ -44,11 +44,12 @@ export function releaseHistoryUrl(build: ReleaseBuild = readReleaseBuild()): str
   return `/release-history.json?v=${encodeURIComponent(build.version)}&b=${encodeURIComponent(build.commit.slice(0, 12))}`;
 }
 
-export type ReleaseHistoryEntry = { version: string; date: string; changes: string[] };
+export type ReleaseHistoryEntry = { version: string; date: string; changes: string[]; buildCommit?: string };
 
 function isReleaseHistory(value: unknown): value is ReleaseHistoryEntry[] {
   return (
     Array.isArray(value) &&
+    value.length > 0 &&
     value.every(
       (entry) =>
         entry &&
@@ -61,9 +62,13 @@ function isReleaseHistory(value: unknown): value is ReleaseHistoryEntry[] {
 }
 
 export async function fetchReleaseHistory(signal?: AbortSignal): Promise<ReleaseHistoryEntry[]> {
-  const response = await fetch(releaseHistoryUrl(), { credentials: "omit", signal });
+  const build = readReleaseBuild();
+  const response = await fetch(releaseHistoryUrl(build), { credentials: "omit", cache: "no-store", signal });
   if (!response.ok) throw Object.assign(new Error("release-history-http"), { status: response.status });
   const body: unknown = await response.json();
   if (!isReleaseHistory(body)) throw new Error("release-history-invalid-shape");
+  if (body[0].version !== build.version || (build.commit && body[0].buildCommit !== build.commit)) {
+    throw new Error("release-history-build-mismatch");
+  }
   return body;
 }

@@ -5,5 +5,6 @@
   "release.commit": "معرّف الالتزام في Git",
   "release.buildTime": "وقت البناء (UTC)",
   "release.unavailable": "غير متاح",
+  "release.historyMismatch": "سجل الإصدارات يخص إصدارًا آخر. أعد تحميل هذه الصفحة لعرض ملاحظات الإصدار الصحيحة.",
   "release.loading": "جارٍ تحميل سجل الإصدارات…"
 }
