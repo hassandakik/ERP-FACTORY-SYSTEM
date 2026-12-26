@@ -11,9 +11,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customers, customerLogos } from "@shared/schema";
 import { eq, and, asc } from "drizzle-orm";
-import multer from "multer";
-import path from "path";
-import fs from "fs";
+import { imageUpload, saveUploadedImage, sendUploadedImage } from "../../../services/uploadedImageStore";
 import { z } from "zod";
 import {
   emptyBody,
@@ -47,25 +45,9 @@ const deleteLogoInput = {
 export function registerFactoryCustomerLogoRoutes(app: Express) {
   // ── Customer Logos ──────────────────────────────────────────────────────────
 
-  const customerLogoStorage = multer.diskStorage({
-    destination: (_req, _file, cb) => {
-      const dir = path.join(process.cwd(), "uploads", "customer-logos");
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      cb(null, dir);
-    },
-    filename: (_req, file, cb) => {
-      const ext = path.extname(file.originalname).toLowerCase();
-      cb(null, `cust-logo-${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
-    },
-  });
-
-  const customerLogoUpload = multer({
-    storage: customerLogoStorage,
-    limits: { fileSize: 500 * 1024 },
-    fileFilter: (_req, file, cb) => {
-      if (["image/png", "image/jpeg", "image/webp"].includes(file.mimetype)) cb(null, true);
-      else cb(new Error("Only PNG, JPG and WEBP images are allowed"));
-    },
+  const customerLogoUpload = imageUpload(500 * 1024, (_req, file, cb) => {
+    if (["image/png", "image/jpeg", "image/webp"].includes(file.mimetype)) cb(null, true);
+    else cb(new Error("Only PNG, JPG and WEBP images are allowed"));
   });
 
   app.get("/api/factory/customers/:id/logos", requireAuth, async (req: Request, res: Response) => {
@@ -116,18 +98,16 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
           .from(customers)
           .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
         if (!cust) return res.status(404).json({ message: "Customer not found" });
-        const name = ((req.body.name || req.file.originalname.replace(/\.[^.]+$/, "")) as string).substring(0, 100);
-        const [logo] = await db
-          .insert(customerLogos)
-          .values({
-            companyId,
-            customerId,
-            name,
-            filePath: req.file.filename,
-            mimeType: req.file.mimetype,
-            active: true,
-          })
-          .returning();
+        const file = req.file;
+        const name = ((req.body.name || file.originalname.replace(/\.[^.]+$/, "")) as string).substring(0, 100);
+        const logo = await db.transaction(async (tx) => {
+          const filePath = await saveUploadedImage(tx, companyId, "customer-logos", file);
+          const [row] = await tx
+            .insert(customerLogos)
+            .values({ companyId, customerId, name, filePath, mimeType: file.mimetype, active: true })
+            .returning();
+          return row;
+        });
         res.status(201).json(logo);
       } catch (e: unknown) {
         sendHttpError(res, e);
@@ -202,11 +182,8 @@ export function registerFactoryCustomerLogoRoutes(app: Express) {
         .from(customerLogos)
         .where(and(eq(customerLogos.id, logoId), eq(customerLogos.companyId, companyId)));
       if (!logo) return res.status(404).json({ message: "Logo not found" });
-      const filePath = path.join(process.cwd(), "uploads", "customer-logos", logo.filePath);
-      if (!fs.existsSync(filePath)) return res.status(404).json({ message: "Image file not found" });
-      res.setHeader("Content-Type", logo.mimeType);
       res.setHeader("Cache-Control", "private, max-age=86400");
-      res.sendFile(filePath);
+      await sendUploadedImage(res, companyId, "customer-logos", logo.filePath);
     } catch (e: unknown) {
       sendHttpError(res, e);
     }

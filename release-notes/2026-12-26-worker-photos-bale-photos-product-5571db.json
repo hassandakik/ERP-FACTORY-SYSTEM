@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T20:20:37.984Z",
+  "changes": [
+    "Worker photos, bale photos, product images and customer logos no longer disappear after an update."
+  ]
+}

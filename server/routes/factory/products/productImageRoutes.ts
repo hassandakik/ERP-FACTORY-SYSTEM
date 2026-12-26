@@ -13,9 +13,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProductImages } from "@shared/schema";
 import { eq, and, asc } from "drizzle-orm";
-import multer from "multer";
-import path from "path";
-import fs from "fs";
+import { deleteUploadedImage, imageUpload, saveUploadedImage } from "../../../services/uploadedImageStore";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deleteFactoryByIdInput, uploadProductImageInput } from "./factoryProductRouteSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
@@ -45,24 +43,9 @@ export function registerFactoryProductImageRoutes(app: Express) {
   // ───────────────────────────────────────────────
 
   // ── Bale Product Images ──────────────────────────────────────────────────────
-  const productImageStorage = multer.diskStorage({
-    destination: (_req, _file, cb) => {
-      const dir = path.join(process.cwd(), "uploads", "product-images");
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      cb(null, dir);
-    },
-    filename: (_req, file, cb) => {
-      const ext = path.extname(file.originalname).toLowerCase();
-      cb(null, `prod-${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
-    },
-  });
-  const productImageUpload = multer({
-    storage: productImageStorage,
-    limits: { fileSize: 10 * 1024 * 1024 },
-    fileFilter: (_req, file, cb) => {
-      if (file.mimetype.startsWith("image/")) cb(null, true);
-      else cb(new Error("Only image files are allowed"));
-    },
+  const productImageUpload = imageUpload(10 * 1024 * 1024, (_req, file, cb) => {
+    if (file.mimetype.startsWith("image/")) cb(null, true);
+    else cb(new Error("Only image files are allowed"));
   });
 
   app.get("/api/factory/bale-product-images", requireAuth, async (req: Request, res: Response) => {
@@ -99,18 +82,22 @@ export function registerFactoryProductImageRoutes(app: Express) {
         if (!req.file) return res.status(400).json({ message: "No image uploaded" });
         const { articleCode, productId } = req.body;
         if (!articleCode) return res.status(400).json({ message: "articleCode is required" });
-        const url = `/api/factory/uploads/product-images/${req.file.filename}`;
-        const [created] = await db
-          .insert(factoryBaleProductImages)
-          .values({
-            companyId,
-            articleCode,
-            productId: productId ? parseInt(productId) : null,
-            url,
-            fileName: req.file.originalname,
-            sortOrder: 0,
-          })
-          .returning();
+        const file = req.file;
+        const created = await db.transaction(async (tx) => {
+          const stored = await saveUploadedImage(tx, companyId, "product-images", file);
+          const [row] = await tx
+            .insert(factoryBaleProductImages)
+            .values({
+              companyId,
+              articleCode,
+              productId: productId ? parseInt(productId) : null,
+              url: `/api/factory/uploads/product-images/${stored}`,
+              fileName: file.originalname,
+              sortOrder: 0,
+            })
+            .returning();
+          return row;
+        });
         res.json(created);
       } catch (e: unknown) {
         sendHttpError(res, e);
@@ -133,15 +120,13 @@ export function registerFactoryProductImageRoutes(app: Express) {
           .from(factoryBaleProductImages)
           .where(and(eq(factoryBaleProductImages.id, id), eq(factoryBaleProductImages.companyId, companyId)));
         if (!img) return res.status(404).json({ message: "Image not found" });
-        // Delete physical file
         const filename = img.url.split("/").pop();
-        if (filename) {
-          const filePath = path.join(process.cwd(), "uploads", "product-images", filename);
-          if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-        }
-        await db
-          .delete(factoryBaleProductImages)
-          .where(and(eq(factoryBaleProductImages.id, id), eq(factoryBaleProductImages.companyId, companyId)));
+        await db.transaction(async (tx) => {
+          await tx
+            .delete(factoryBaleProductImages)
+            .where(and(eq(factoryBaleProductImages.id, id), eq(factoryBaleProductImages.companyId, companyId)));
+          if (filename) await deleteUploadedImage(tx, companyId, "product-images", filename);
+        });
         res.json({ ok: true });
       } catch (e: unknown) {
         sendHttpError(res, e);

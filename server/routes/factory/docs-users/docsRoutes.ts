@@ -18,7 +18,7 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/v
 import path from "path";
 import fs from "fs";
 
-import { safeSendFile } from "./_helpers";
+import { sendUploadedFile } from "./_helpers";
 import { registerContainerDocumentUploadRoutes } from "./registerContainerDocumentUploadRoutes";
 import { PRIVILEGED_ROLE_LIST, isPrivilegedRole } from "../../../lib/privilegedRoles";
 
@@ -170,7 +170,7 @@ export function registerFactoryDocsRoutes(app: Express) {
         res.setHeader("Content-Disposition", resolveContentDispositionSanitiseFilename());
         return res.send(buffer);
       }
-      safeSendFile(res, folder, filename);
+      await sendUploadedFile(res, companyId, folder, filename);
     } catch (error: unknown) {
       sendHttpError(res, error);
     }
