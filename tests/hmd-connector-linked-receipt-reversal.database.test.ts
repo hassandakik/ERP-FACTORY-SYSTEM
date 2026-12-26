@@ -16,6 +16,20 @@ describe("HMD canonical permanent linked receipt reversal", () => {
     });
     const pending = await app.prepare(view);
     await app.approve(pending);
+    const location = await pool.query(
+      "insert into locations(company_id,code,name) values($1,'LIMITED','Limited') returning id",
+      [fixture.destinationCompanyId]
+    );
+    await pool.query("update user_company_roles set assigned_location_id=$3 where user_id=$1 and company_id=$2", [
+      fixture.userId,
+      fixture.destinationCompanyId,
+      location.rows[0].id,
+    ]);
+    await expect(app.execute(view, pending)).rejects.toThrow();
+    await pool.query("update user_company_roles set assigned_location_id=null where user_id=$1 and company_id=$2", [
+      fixture.userId,
+      fixture.destinationCompanyId,
+    ]);
     const altered = structuredClone(view);
     altered.plan.canonicalPlan.rows[0].afterValue = "1.00";
     await expect(app.execute(altered, pending)).rejects.toThrow();

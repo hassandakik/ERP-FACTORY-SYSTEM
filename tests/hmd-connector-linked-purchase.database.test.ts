@@ -1,3 +1,5 @@
+import { activeMemberships } from "../server/services/hmdConnector/linkedReceiptAccess";
+import { connectorTransaction } from "../server/services/hmdConnector/connectorTransaction";
 import { createHash, randomBytes } from "node:crypto";
 import ExcelJS from "exceljs";
 import { Pool } from "pg";
@@ -179,19 +181,12 @@ describe("HMD canonical linked Properties purchase", () => {
           receiptLayer.checkProjection(intent, value, layer.checkProjection(intent, value, value as Json)),
         allowApproval: async (context: unknown, employeeId: string, _requester: typeof actor, intent: Intent) => {
           if (employeeId !== approverId || intent.companyId !== world.sourceCompanyId) return false;
-          const result = await (context as Pick<import("pg").PoolClient, "query">).query(
-            `SELECT u.active,r.company_id,r.role FROM users u
-             JOIN user_company_roles r ON r.user_id=u.id
-             WHERE u.id=$1 AND r.company_id=ANY($2::int[])`,
-            [employeeId, [world.sourceCompanyId, world.destinationCompanyId]]
+          const memberships = await activeMemberships(
+            connectorTransaction(context as import("pg").PoolClient),
+            { employeeId },
+            [world.sourceCompanyId, world.destinationCompanyId]
           );
-          return (
-            result.rows.length === 2 &&
-            result.rows.every(
-              (row: { active: boolean; role: string }) =>
-                row.active === true && ["Owner", "Developer", "Administrator", "Admin"].includes(row.role)
-            )
-          );
+          return memberships.length === 2;
         },
       },
       identityService: {
@@ -297,6 +292,18 @@ describe("HMD canonical linked Properties purchase", () => {
     const currentView = await preview(ref.fileId, containerNumber);
     const currentPending = await prepare(currentView, `linked-${suffix}-current`);
     await approve(currentPending);
+    await pool.query("update user_company_roles set pos_view_only=true where user_id=$1 and company_id=$2", [
+      approverId,
+      world.destinationCompanyId,
+    ]);
+    await expect(execute(currentView, currentPending, `linked-${suffix}-current`)).rejects.toThrow();
+    await pool.query("update user_company_roles set pos_view_only=false where user_id=$1 and company_id=$2", [
+      approverId,
+      world.destinationCompanyId,
+    ]);
+    await pool.query("update users set hidden_erp_cost_fields=ARRAY['cost'] where id=$1", [world.userId]);
+    await expect(execute(currentView, currentPending, `linked-${suffix}-current`)).rejects.toThrow();
+    await pool.query("update users set hidden_erp_cost_fields='{}' where id=$1", [world.userId]);
     await pool.query("UPDATE user_company_roles SET role='View Only' WHERE user_id=$1 AND company_id=$2", [
       world.userId,
       world.sourceCompanyId,
