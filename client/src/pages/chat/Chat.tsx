@@ -63,17 +63,14 @@ export default function Chat() {
   return (
     // Below md the conversation list is a bounded pane above the thread, and the thread keeps its
     // own scroll inside the viewport so long histories never push the composer off screen.
-    <div
-      className="h-[calc(100dvh-6rem)] flex flex-col max-md:h-[calc(var(--app-viewport-height)-7rem)] max-md:max-h-[calc(var(--app-viewport-height)-7rem)] max-md:min-h-0 max-md:w-full max-md:min-w-0 max-md:overflow-hidden"
-      data-testid="chat-page"
-    >
+    <div className="h-[calc(100dvh-6rem)] flex flex-col max-md:h-[calc(var(--app-viewport-height)-7rem)] max-md:max-h-[calc(var(--app-viewport-height)-7rem)] max-md:min-h-0 max-md:w-full max-md:min-w-0 max-md:overflow-hidden">
       <PageHeader title={t("chat.messages")} icon={<MessageSquare className="h-5 w-5" />}>
         <Button onClick={() => setNewChatOpen(true)} data-testid="button-new-chat">
           <Plus className="h-4 w-4" />
           {t("chat.newMessage")}
         </Button>
       </PageHeader>
-      <div className="flex min-h-0 flex-1 gap-3 max-md:flex-col">
+      <div className="flex min-h-0 flex-1 gap-3 max-md:flex-col" data-testid="chat-page">
         {/* Left panel: conversations */}
         <Card className="w-64 shrink-0 flex flex-col max-md:w-full max-md:max-h-[min(36dvh,20rem)] max-md:flex-none">
           <div className="flex-1 overflow-y-auto">

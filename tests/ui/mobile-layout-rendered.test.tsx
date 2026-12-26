@@ -251,12 +251,13 @@ describe("critical master/detail flows on phones", () => {
 
   it("keeps the Chat thread internally scrollable below md with a bounded conversation list", async () => {
     await mountPage(() => import("@/pages/chat/Chat"), "Chat");
+    // Below the page header, the list stacks above the thread and both share the remaining height.
+    const panels = screen.getByTestId("chat-page");
+    expectClasses(panels, "flex min-h-0 flex-1 max-md:flex-col");
     expectClasses(
-      screen.getByTestId("chat-page"),
+      panels.parentElement as HTMLElement,
       "flex-col max-md:h-[calc(var(--app-viewport-height)-7rem)] max-md:max-h-[calc(var(--app-viewport-height)-7rem)] max-md:min-h-0 max-md:overflow-hidden"
     );
-    // Below the page header, the list stacks above the thread and both share the remaining height.
-    expectSomeElement("flex min-h-0 flex-1 max-md:flex-col");
     expectSomeElement("w-64 shrink-0 max-md:w-full max-md:max-h-[min(36dvh,20rem)] max-md:flex-none");
     expectSomeElement("flex-1 max-md:min-h-0 max-md:overflow-hidden");
   });
