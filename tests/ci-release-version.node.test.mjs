@@ -20,6 +20,20 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const HOW = 'Add one with: npm run release:note -- patch "What changed." See release-notes/README.md.';
 
+function withEnv(values, run) {
+  const saved = { ...process.env };
+  for (const [name, value] of Object.entries(values)) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+  try {
+    run();
+  } finally {
+    for (const name of Object.keys(values)) delete process.env[name];
+    Object.assign(process.env, saved);
+  }
+}
+
 function compare(a, b) {
   const [left, right] = [a, b].map((version) => version.split(".").map(Number));
   return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
@@ -147,7 +161,8 @@ test("main ledger automatically numbers missing notes, preserves actual merge or
       git("commit", "-qm", message);
       return git("rev-parse", "HEAD");
     };
-    const note = (file, bump, created, change) => put(`${NOTES_DIR}/${file}.json`, { bump, created, changes: [change] });
+    const note = (file, bump, created, change) =>
+      put(`${NOTES_DIR}/${file}.json`, { bump, created, changes: [change] });
     const releases = () => readReleaseHistory(directory);
     git("init", "-q", "-b", "main");
     put(HISTORY_FILE, [{ version: "1.0.0", date: "2026-12-01", changes: ["Initial"] }]);
@@ -161,12 +176,15 @@ test("main ledger automatically numbers missing notes, preserves actual merge or
     put(`${NOTES_DIR}/ledger-anchor.txt`, baseline + "\n" + floor + "\n");
     note("automation", "patch", "2026-12-01T00:00:00.000Z", "Automatic versioning");
     commit("Automatic versioning (#10) [skip ci]");
-    assert.deepEqual(releases().map(({ version, changes }) => [version, changes[0]]), [
-      ["1.1.1", "Automatic versioning"],
-      ["1.1.0", "Merged second"],
-      ["1.0.1", "Merged first"],
-      ["1.0.0", "Initial"],
-    ]);
+    assert.deepEqual(
+      releases().map(({ version, changes }) => [version, changes[0]]),
+      [
+        ["1.1.1", "Automatic versioning"],
+        ["1.1.0", "Merged second"],
+        ["1.0.1", "Merged first"],
+        ["1.0.0", "Initial"],
+      ]
+    );
     put("small.txt", "small correction");
     commit("Fix small screen (#11) [skip ci]");
     assert.equal(releases()[0].version, "1.1.2");
@@ -196,6 +214,22 @@ test("main ledger automatically numbers missing notes, preserves actual merge or
     // the timestamps written on the note files.
     execFileSync("git", ["clone", "-q", "--depth=1", `file://${directory}`, clone], { stdio: "pipe" });
     assert.deepEqual(readReleaseHistory(clone), releases());
+
+    // Render builds from a shallow checkout without a usable origin. The
+    // repository named by the host is used, and without one the build stops.
+    rmSync(clone, { recursive: true, force: true });
+    execFileSync("git", ["clone", "-q", "--depth=1", `file://${directory}`, clone], { stdio: "pipe" });
+    execFileSync("git", ["remote", "remove", "origin"], { cwd: clone, stdio: "pipe" });
+    withEnv({ RENDER_GIT_REPO_SLUG: undefined, GITHUB_REPOSITORY: undefined }, () =>
+      assert.throws(() => readReleaseHistory(clone), /could not retrieve the required Git history.*Tried origin: /)
+    );
+    const hosted = {
+      RENDER_GIT_REPO_SLUG: "example/erp",
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: `url.file://${directory}.insteadOf`,
+      GIT_CONFIG_VALUE_0: "https://github.com/example/erp.git",
+    };
+    withEnv(hosted, () => assert.deepEqual(readReleaseHistory(clone), releases()));
 
     // A fold of automatic-only notes must not create or drop a version.
     const automaticOnly = releases();
@@ -250,7 +284,9 @@ if (base) {
       const changedPaths = git("diff", "--name-only", base, "--").trim().split("\n");
       const deleted = files("D").sort();
       const expectedDeletes = git("ls-tree", "-r", "--name-only", base, "--", NOTES_DIR)
-        .split("\n").filter((file) => /^release-notes\/[^/]+\.json$/.test(file)).sort();
+        .split("\n")
+        .filter((file) => /^release-notes\/[^/]+\.json$/.test(file))
+        .sort();
       assert.deepEqual(deleted, expectedDeletes, "Fold must remove exactly the pending explicit notes");
       assert.deepEqual(changedPaths.sort(), [HISTORY_FILE, ...deleted].sort(), "Fold must not include other changes");
     } else {

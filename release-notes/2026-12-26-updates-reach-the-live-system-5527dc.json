@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T08:50:20.702Z",
+  "changes": [
+    "Updates reach the live system again: working out the version number no longer stops the build on the hosting server."
+  ]
+}

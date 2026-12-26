@@ -25,26 +25,54 @@ function optionalGit(root, ...args) {
   }
 }
 
+/** Where missing history can be fetched from. A host such as Render can build
+ * from a checkout whose origin is missing or unusable, so the repository the
+ * host names is tried next. */
+function historySources(env = process.env) {
+  const slug = env.RENDER_GIT_REPO_SLUG || env.GITHUB_REPOSITORY || "";
+  return /^[\w.-]+\/[\w.-]+$/.test(slug) ? ["origin", `https://github.com/${slug}.git`] : ["origin"];
+}
+
+/** Deepen in bounded increments until complete. Returns why it stopped, or "" when complete. */
+function deepenFrom(root, source, complete) {
+  // Name the commit: without a configured remote there is no branch to follow.
+  const refs = source === "origin" ? [] : [releaseGit(root, "rev-parse", "HEAD")];
+  for (const depth of [64, 256, 1024, 4096]) {
+    try {
+      execFileSync("git", ["fetch", `--deepen=${depth}`, "--no-tags", source, ...refs], {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["ignore", "ignore", "pipe"],
+        env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+      });
+    } catch (error) {
+      const reason = String(error.stderr || error.message).trim().split("\n")[0];
+      return `${source}: ${reason.replace(/\/\/[^/@\s]+@/g, "//")}`;
+    }
+    if (complete()) return "";
+  }
+  return `${source}: the required commits were not found`;
+}
+
 export function ensureReleaseGit(root, anchor, floor) {
   const shallow = optionalGit(root, "rev-parse", "--is-shallow-repository");
   if (!shallow) throw new Error("Release numbering requires a Git checkout with main's history.");
-  // Only the era of per-PR notes is required. Deepen in bounded increments
-  // rather than fetching years of unrelated ERP source history on every build.
+  // Only the era of per-PR notes is required, not years of unrelated ERP
+  // source history on every build.
   const complete = () =>
     optionalGit(root, "rev-list", "--first-parent", anchor).split("\n").includes(floor) &&
     optionalGit(root, "merge-base", anchor, "HEAD") === anchor;
   if (complete()) return;
-  if (shallow === "true") {
-    for (const depth of [64, 256, 1024, 4096]) {
-      try {
-        releaseGit(root, "fetch", `--deepen=${depth}`, "--no-tags", "origin");
-      } catch {
-        break;
-      }
-      if (complete()) return;
-    }
+  const reasons = [];
+  for (const source of shallow === "true" ? historySources() : []) {
+    const reason = deepenFrom(root, source, complete);
+    if (!reason) return;
+    reasons.push(reason);
   }
-  throw new Error("Release numbering could not retrieve the required Git history. Build from a checkout containing the release ledger anchor and floor.");
+  const details = reasons.length ? ` Tried ${reasons.join("; ")}.` : "";
+  throw new Error(
+    `Release numbering could not retrieve the required Git history. Build from a checkout containing the release ledger anchor and floor.${details}`
+  );
 }
 
 const validSha = (value) => /^[a-f0-9]{40}$/.test(value);
