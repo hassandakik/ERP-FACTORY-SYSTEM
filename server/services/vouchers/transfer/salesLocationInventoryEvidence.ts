@@ -2,9 +2,9 @@ import type { DbTransaction } from "../../../db";
 import { salesItems, vouchers } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { adjustInventory } from "../../../inventoryHelper";
-import { nextCanonicalSourceRevision } from "../../../services/inventory/canonicalSourceRevision";
-import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
-import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
+import { nextCanonicalSourceRevision } from "../../inventory/canonicalSourceRevision";
+import { createDatabaseStockMovementAdapter } from "../../inventory/databaseStockMovementAdapter";
+import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
 import { toMoney } from "../../../lib/money";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();

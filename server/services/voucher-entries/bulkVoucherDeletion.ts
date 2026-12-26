@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
 import { db } from "../../db";
-import { reversePaidPayrollRunForVoucherTx } from "../../routes/voucher-entries/bulkDeletePayrollReversal";
+import { reversePaidPayrollRunForVoucherTx } from "../vouchers/bulkDeletePayrollReversal";
 import type { DeleteVoucherInput } from "../../routes/voucher-entries/deleteSoftDeleteInterCompanyCounterpartTx";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../../routes/helpers/voucherAuditTrail";
 import { assertFxSourceVoucherDeletableTx } from "../accounting/automaticFxVoucherGuard";

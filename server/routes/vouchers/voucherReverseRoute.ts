@@ -10,7 +10,7 @@ import { PostingValidationError } from "../../services/accounting/centralPosting
 import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { sendInventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { reverseVoucherTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
-import { capturePcReversalTx, pcReversalSnapshotTx } from "./reversalPcCapture";
+import { capturePcReversalTx, pcReversalSnapshotTx } from "../../services/vouchers/reversalPcCapture";
 
 const postingDependencies = createDatabasePostingDependencies();
 

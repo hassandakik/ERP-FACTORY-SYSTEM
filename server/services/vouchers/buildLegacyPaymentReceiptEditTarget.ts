@@ -2,13 +2,13 @@
 import { and, eq, or } from "drizzle-orm";
 import { interCompanyTransfers, ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../db";
-import { IntercompanyTransferLegEditRefused } from "../../services/accounting/intercompanyTransferLegGuard";
-import type { VoucherEntryInsertFields } from "../../services/accounting/account/accountingTypes";
-import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
-import type { BuildPaymentReceiptPostingInput } from "../../services/accounting/payment-receipt/paymentReceiptPosting";
-import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../../services/accounting/voucherCorrection";
-import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
+import { IntercompanyTransferLegEditRefused } from "../accounting/intercompanyTransferLegGuard";
+import type { VoucherEntryInsertFields } from "../accounting/account/accountingTypes";
+import { PostingValidationError } from "../accounting/centralPostingEngine";
+import { createDatabasePostingDependencies } from "../accounting/database-posting-dependencies/databasePostingDependencies";
+import type { BuildPaymentReceiptPostingInput } from "../accounting/payment-receipt/paymentReceiptPosting";
+import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
+import { expectedVoucherVersion } from "../accounting/voucher/voucherEditVersion";
 
 export type CentralPaymentReceiptBody = Omit<
   BuildPaymentReceiptPostingInput,
@@ -115,7 +115,8 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
     // Recheck both new accounts against the active company's account catalog.
     for (const { newId } of changes) {
       const [account] = await tx.select().from(ledgerAccounts).where(eq(ledgerAccounts.id, newId)).limit(1);
-      const hasPostingTargetInvalid = () => !account || account.companyId !== companyId || !account.active || account.deletedAt;
+      const hasPostingTargetInvalid = () =>
+        !account || account.companyId !== companyId || !account.active || account.deletedAt;
       if (hasPostingTargetInvalid()) {
         throw new PostingValidationError(
           "POSTING_TARGET_INVALID",

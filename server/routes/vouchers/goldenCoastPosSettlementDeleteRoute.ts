@@ -21,7 +21,7 @@ import {
   GOLDEN_COAST_POS_SETTLEMENT_SOURCE_TYPE,
   parseSettlementSourceId,
   isCashTransferRole,
-} from "./loadGoldenCoastSettlementForDelete";
+} from "../../services/vouchers/loadGoldenCoastSettlementForDelete";
 import { deleteGoldenCoastPosSettlement, isExactClientPrefix } from "./deleteGoldenCoastPosSettlement";
 import { defined } from "@shared/defined";
 
