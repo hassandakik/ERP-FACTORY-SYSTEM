@@ -1,4 +1,4 @@
-import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+import { STARTUP_API } from "@/lib/api/startupEndpoints";
 import { identityPermitsOfflineRead, parseVerifiedIdentityResponses } from "./saveVerifiedOfflineReadBatchHelpers";
 // Extracted from ./offlineReadCache.ts to keep that module under the source-size cap.
 import { type ColdStartIdentity, type OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
@@ -12,8 +12,8 @@ export async function fetchIdentityResponses(): Promise<{
 } | null> {
   const [userRes, companyRes, assignmentsRes] = await Promise.all([
     fetch(API.auth.me.path, { credentials: "include", cache: "no-store" }),
-    fetch(OFFLINE_API.identity.sessionCompany, { credentials: "include", cache: "no-store" }),
-    fetch(OFFLINE_API.identity.userCompanies, { credentials: "include", cache: "no-store" }),
+    fetch(STARTUP_API.identity.sessionCompany, { credentials: "include", cache: "no-store" }),
+    fetch(STARTUP_API.identity.userCompanies, { credentials: "include", cache: "no-store" }),
   ]);
   if (
     [userRes, companyRes, assignmentsRes].some(
@@ -27,7 +27,11 @@ export async function fetchIdentityResponses(): Promise<{
   return { user, selected, assignments };
 }
 
-const COLD_IDENTITY_PATHS = [API.auth.me.path, OFFLINE_API.identity.sessionCompany, OFFLINE_API.identity.userCompanies] as const;
+const COLD_IDENTITY_PATHS = [
+  API.auth.me.path,
+  STARTUP_API.identity.sessionCompany,
+  STARTUP_API.identity.userCompanies,
+] as const;
 export function identityFingerprint(user: unknown, assignments: unknown, companyId: number): string {
   const u = user && typeof user === "object" ? (user as Record<string, unknown>) : {};
   const fields = [
@@ -83,8 +87,11 @@ export function hasSameIdentity(
 ) {
   return (
     !!previous &&
-    identityFingerprint(previous[OFFLINE_API.identity.me], previous[OFFLINE_API.identity.userCompanies], actor.companyId) ===
-      identityFingerprint(user, assignments, actor.companyId)
+    identityFingerprint(
+      previous[STARTUP_API.identity.me],
+      previous[STARTUP_API.identity.userCompanies],
+      actor.companyId
+    ) === identityFingerprint(user, assignments, actor.companyId)
   );
 }
 export async function fetchRefreshIdentity(

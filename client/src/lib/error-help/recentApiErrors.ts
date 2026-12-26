@@ -5,8 +5,7 @@
  * voucher number). Filled by the app's fetch wrapper (lib/clientObservability),
  * so it covers every screen. Nothing is stored or sent anywhere.
  */
-import { API } from "@/lib/api/endpoints";
-import { API_PATH_PREFIX } from "@/lib/api/offlineEndpoints";
+import { API, API_PATH_PREFIX } from "@/lib/api/endpoints";
 import { readErrorFacts, type ErrorFact, type ErrorFactKey } from "@shared/errorFacts";
 import { localizeApiErrorMessage } from "@shared/i18n/serverMessages";
 import { isRecord } from "@shared/typeGuards";

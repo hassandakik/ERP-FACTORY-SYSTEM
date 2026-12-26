@@ -1,21 +1,21 @@
-import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+import { STARTUP_API } from "@/lib/api/startupEndpoints";
 // Extracted from ./offlineReadCache.ts to keep that module under the source-size cap.
 import { offlineError } from "./offlineError";
 import { type OfflineVaultKey } from "./secureSnapshotVault";
 import { setColdStartReadOnlyUntil } from "./coldStartState";
 import {
-    MAX_OFFLINE_READ_AGE,
-    type ColdStartIdentity,
-    type OfflineReadActor,
-    type ReadBatchInput,
+  MAX_OFFLINE_READ_AGE,
+  type ColdStartIdentity,
+  type OfflineReadActor,
+  type ReadBatchInput,
 } from "./offlineReadCacheFindColdStartTicket";
 import { coldStartTicketParticipantsAgree, isSameOfflineReadActor } from "./offlineReadScopeChecks";
 import {
-    buildOfflineReadGrant,
-    deleteColdStartAccess,
-    parseVerifiedIdentityResponses,
-    storeOfflineReadBatch,
-    type VerifiedIdentityFacts,
+  buildOfflineReadGrant,
+  deleteColdStartAccess,
+  parseVerifiedIdentityResponses,
+  storeOfflineReadBatch,
+  type VerifiedIdentityFacts,
 } from "./saveVerifiedOfflineReadBatchHelpers";
 import { fetchIdentityResponses, fetchRefreshIdentity, hasSameIdentity } from "./offlineIdentityChecks";
 import { persistColdTicket, prepareSealedBatch, readColdTicket, openVerifiedVault } from "./offlineVaultAccess";
@@ -151,7 +151,11 @@ export async function verifyOfflineReadScope(companyId: number): Promise<Offline
     activateVerifiedOfflineReadScope(actor);
     lastVerifiedIdentity = {
       ...actor,
-      identity: { [OFFLINE_API.identity.me]: user, [OFFLINE_API.identity.sessionCompany]: selected, [OFFLINE_API.identity.userCompanies]: assignments },
+      identity: {
+        [STARTUP_API.identity.me]: user,
+        [STARTUP_API.identity.sessionCompany]: selected,
+        [STARTUP_API.identity.userCompanies]: assignments,
+      },
     };
     if (typeof window !== "undefined") window.dispatchEvent(new Event("erp:offline-read-scope-verified"));
     return actor;
@@ -280,9 +284,9 @@ export async function reverifyUnlockedOfflineScope(
     // preparation rather than retaining responses downloaded under the old role.
     const previous = lastVerifiedIdentity?.identity;
     const identity = {
-      [OFFLINE_API.identity.me]: user,
-      [OFFLINE_API.identity.sessionCompany]: selected,
-      [OFFLINE_API.identity.userCompanies]: assignments,
+      [STARTUP_API.identity.me]: user,
+      [STARTUP_API.identity.sessionCompany]: selected,
+      [STARTUP_API.identity.userCompanies]: assignments,
     };
     if (!hasSameIdentity(previous, user, assignments, actor)) {
       await invalidate();

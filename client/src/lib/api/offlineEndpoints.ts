@@ -9,27 +9,15 @@
  */
 import { API } from "./endpoints";
 import { erpEndpoints } from "./erpEndpoints";
+import { STARTUP_API } from "./startupEndpoints";
 
 type Query = URLSearchParams | string;
 const withQuery = (path: `/api/${string}`, query: Query): string => `${path}?${query}`;
 
-/** The prefix every API URL starts with; used to reject non-API inputs. */
-export const API_PATH_PREFIX = "/api/";
+export { API_PATH_PREFIX } from "./endpoints";
 
 export const OFFLINE_API = {
-  identity: {
-    me: API.auth.me.path,
-    sessionCompany: "/api/auth/session-company",
-    userCompanies: "/api/user/companies",
-  },
-  auth: {
-    login: "/api/auth/login",
-    twoFactorEnrollStart: API.auth.twoFactorEnrollStart.path,
-    twoFactorEnrollConfirm: API.auth.twoFactorEnrollConfirm.path,
-    twoFactorVerify: API.auth.twoFactorVerify.path,
-    logout: "/api/auth/logout",
-    csrfToken: "/api/csrf-token",
-  },
+  ...STARTUP_API,
   myErpPages: "/api/my-erp-pages",
   phonePreviewVersion: "/api/phone-preview/version",
   inventory: API.inventory.root.path,
@@ -50,7 +38,6 @@ export const OFFLINE_API = {
   daybookPage: (query: Query) => withQuery(API.daybook.root.path, query),
   vouchers: API.vouchers.root.path,
   vouchersPage: (query: Query) => withQuery(API.vouchers.root.path, query),
-  voucherWithEntries: "/api/vouchers/with-entries",
   paymentReceipt: "/api/vouchers/payment-receipt",
   journal: "/api/vouchers/journal",
   netProfitStockAdjusted: "/api/stats/net-profit?stockAdjustments=1",
