@@ -20,7 +20,8 @@ type NewEntry = Omit<typeof voucherEntries.$inferInsert, "voucherId">;
 
 /** Columns that are identity or managed by the database, never compared. */
 const SKIPPED = new Set(["id", "voucherId", "companyId", "createdAt", "narration"]);
-const COLUMNS = Object.entries(getTableColumns(voucherEntries)).filter(([key]) => !SKIPPED.has(key));
+/** Read when lines are compared, so importing this module never needs the table. */
+const comparedColumns = () => Object.entries(getTableColumns(voucherEntries)).filter(([key]) => !SKIPPED.has(key));
 
 function normalize(value: unknown): string | null {
   if (value === null || value === undefined) return null;
@@ -34,7 +35,7 @@ function normalize(value: unknown): string | null {
 function sameLine(existing: VoucherEntry, next: NewEntry): boolean {
   const before: Record<string, unknown> = existing;
   const after: Record<string, unknown> = next;
-  return COLUMNS.every(([key, column]) => {
+  return comparedColumns().every(([key, column]) => {
     // An omitted column with a database default takes that default on insert,
     // which is what the existing row already holds.
     if (after[key] === undefined && column.hasDefault) return true;

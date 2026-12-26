@@ -1,3 +1,4 @@
+import { factoryJournalAmounts } from "./ledgerVoucher";
 import { voidDaybookVoucherTx } from "../../routes/factory/docs-users/daybookVoucherVoid";
 import { isProductionBonusVoucher } from "../../middleware/productionBonusVoucherBoundary";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
@@ -63,7 +64,6 @@ export async function reversalPlan(db: PoolClient, employeeId: string, companyId
     original.voucher.sourceModule !== "FACTORY" ||
     original.voucher.voucherType !== "Journal" ||
     original.voucher.optional ||
-    original.voucher.currency !== "USD" ||
     original.entries.length > 250;
   if (!original || invalidOriginal()) reject();
   await requireStandaloneJournal(db, voucherId);
@@ -77,7 +77,11 @@ export async function reversalPlan(db: PoolClient, employeeId: string, companyId
     actor,
   };
   const reversal = buildExactVoucherReversal({ ...request, original });
-  const lines = reversal.entries.map(line);
+  const fx =
+    original.voucher.currency === "USD"
+      ? null
+      : await factoryJournalAmounts(tx, companyId, voucherId, original.entries.length, true);
+  const lines = fx?.lines ?? reversal.entries.map(line);
   const ids = [...new Set(lines.map((l) => l.accountId))];
   const eligible = await db.query(
     "select id from ledger_accounts where company_id=$1 and id=any($2::int[]) and active and not is_hidden and deleted_at is null for share",
@@ -86,7 +90,7 @@ export async function reversalPlan(db: PoolClient, employeeId: string, companyId
   if (eligible.rowCount !== ids.length) reject();
   const summary = {
     originalNumber: original.voucher.voucherNumber ?? null,
-    currency: "USD",
+    ...journalCurrency(fx),
     total: String(original.voucher.totalAmount),
     lines,
   };
@@ -99,9 +103,14 @@ export async function reversalPlan(db: PoolClient, employeeId: string, companyId
       !saved?.isReversal ||
       saved.voucher.sourceModule !== "FACTORY" ||
       saved.voucher.voucherNumber !== request.reversalVoucherNumber ||
-      JSON.stringify(saved.entries.map(line)) !== JSON.stringify(lines)
+      saved.voucher.currency !== summary.currency ||
+      saved.entries.length !== lines.length
     )
       reject();
+    const actual = fx
+      ? await factoryJournalAmounts(tx, companyId, id, saved.entries.length, false)
+      : saved.entries.map(line);
+    if (JSON.stringify(actual) !== JSON.stringify(fx ?? lines)) reject();
     return "factory-reversal-" + companyId + "-" + id;
   }
   return { summary, revision: JSON.stringify(original), apply };
@@ -143,4 +152,9 @@ export async function voidJournalPlan(db: PoolClient, u: string, companyId: numb
       return "daybook-void-" + companyId + "-" + voucherId;
     },
   };
+}
+
+function journalCurrency(fx: Awaited<ReturnType<typeof factoryJournalAmounts>> | null) {
+  if (!fx) return { currency: "USD" };
+  return { currency: fx.currency, exchangeRate: fx.exchangeRate, nativeTotal: fx.nativeTotal, baseTotal: fx.baseTotal };
 }

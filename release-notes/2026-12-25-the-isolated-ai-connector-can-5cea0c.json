@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-25T22:37:14.852Z",
+  "changes": [
+    "The isolated AI connector can correct quantities and rates on orders still in transit, renumber eligible offloaded orders, and reverse Factory journals at their recorded exchange rate, each with approval. Linked purchases and receipts now check access in both companies. The connector stays switched off in production."
+  ]
+}

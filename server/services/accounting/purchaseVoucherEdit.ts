@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import type Decimal from "decimal.js";
 import { containers, purchaseOrders, poLineItems, vouchers, voucherEntries, type Voucher } from "@shared/schema";
+import { restateVoucherEntryAmountsTx } from "./replaceVoucherEntriesTx";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
@@ -202,14 +203,16 @@ async function moveGoodsLinesTx(
   if (newDebit.lt(0) || newCredit.lt(0)) {
     throw new HttpError(400, "The new items total is below the purchase voucher's other lines");
   }
-  await tx
-    .update(voucherEntries)
-    .set({ debitAmount: newDebit.toFixed(2) })
-    .where(eq(voucherEntries.id, goodsDebit.id));
-  await tx
-    .update(voucherEntries)
-    .set({ creditAmount: newCredit.toFixed(2) })
-    .where(eq(voucherEntries.id, goodsCredit.id));
+  await restateVoucherEntryAmountsTx(tx, {
+    voucherId: goodsDebit.voucherId,
+    entryId: goodsDebit.id,
+    amounts: { debitAmount: newDebit.toFixed(2) },
+  });
+  await restateVoucherEntryAmountsTx(tx, {
+    voucherId: goodsCredit.voucherId,
+    entryId: goodsCredit.id,
+    amounts: { creditAmount: newCredit.toFixed(2) },
+  });
 }
 
 function headerChanges(before: Voucher, after: Voucher) {

@@ -6,6 +6,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import InventoryRepair from "@/pages/inventory-repair/InventoryRepair";
 import { ReadOnlyRoleRouteGate } from "@/components/ReadOnlyRoleRouteGate";
+import { apiError } from "@shared/i18n/serverMessages";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 
 const DISCREPANCIES = [
@@ -166,6 +167,23 @@ describe("Inventory value repair", () => {
     expect(await screen.findByText("Repaired 1 inventory row.")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByTestId("row-value-repair-0")).toBeNull());
     expect(screen.getByTestId("button-finalize-value-repair")).toBeDisabled();
+  });
+
+  it("says how many balances the repair had to leave alone", async () => {
+    const page = openRepair();
+    page.api.post("/api/admin/repair-inventory-values", {
+      message: "Repaired 1 inventory row.",
+      failure: apiError("STOCK_REPAIR_INCOMPLETE", { count: 2 }),
+    });
+    await page.user.click(screen.getByTestId("button-preview-value-repair"));
+    await screen.findByTestId("text-vr-item-0");
+    await page.user.click(screen.getByTestId("button-finalize-value-repair"));
+    await page.user.click(await screen.findByTestId("button-confirm-value-repair"));
+    expect(
+      await screen.findByText(
+        "Repaired 1 inventory row. Stock balances that could not be repaired: 2. They were not changed."
+      )
+    ).toBeInTheDocument();
   });
 
   it("says when no rows are corrupted", async () => {

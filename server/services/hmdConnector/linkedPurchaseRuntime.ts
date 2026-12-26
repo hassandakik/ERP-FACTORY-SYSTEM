@@ -11,11 +11,9 @@ import {
   ledgerAccounts,
   stockItemCodeAliases,
   stockItems,
-  userCompanyRoles,
-  users,
 } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { activeMemberships } from "./linkedReceiptAccess";
 import type { DbTransaction } from "../../db";
 import { planDestinationStockMapping } from "../intercompany/destinationStockMapping";
 import { validatedAccounts } from "../intercompany/getTradingSetup";
@@ -41,19 +39,6 @@ export type RuntimePlan = {
   importPlans: ReturnType<typeof validateWorkbookSelections>;
   mappings: ReturnType<typeof planDestinationStockMapping>["assignments"];
 };
-function permittedRole(role: string): boolean {
-  return hasRolePermission(role, "company.owner_or_developer") || hasRolePermission(role, "company.admin");
-}
-async function activeMemberships(database: DbTransaction, actor: ConnectorActor, companyIds: number[]) {
-  const rows = await database
-    .select({ companyId: userCompanyRoles.companyId, role: userCompanyRoles.role, active: users.active })
-    .from(userCompanyRoles)
-    .innerJoin(users, eq(users.id, userCompanyRoles.userId))
-    .where(and(eq(userCompanyRoles.userId, actor.employeeId), inArray(userCompanyRoles.companyId, companyIds)))
-    .for("share");
-  return rows.filter((row) => row.active && permittedRole(row.role));
-}
-
 export async function authorizeLinkedImportTx(
   database: DbTransaction,
   actor: ConnectorActor,

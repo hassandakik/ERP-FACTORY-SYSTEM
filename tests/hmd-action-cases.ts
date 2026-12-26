@@ -73,7 +73,7 @@ export async function assignProfile(
 cases.push(
   ...cases
     .filter((b) => b.resource === "erp.purchase-orders.edit" && b.action === "edit")
-    .map((b) => ({ ...b, fx: "POSTED" }))
+    .flatMap((b) => ["POSTED", "OFFLOADED", "LINES"].map((fx) => ({ ...b, fx })))
 );
 
 export async function checkRevocation(
@@ -96,4 +96,30 @@ export async function checkRevocation(
     await db.query("rollback to deny_before_post");
   }
   await db.query("release savepoint deny_before_post");
+}
+
+cases.push(
+  ...cases
+    .filter(
+      (b) =>
+        b.action === "reverse" &&
+        ["factory.vouchers.create", "factory.vouchers.edit", "factory.daybook"].includes(b.resource)
+    )
+    .flatMap((b) => ["EUR", "AUD", "ZMW", "CFA", "CDF"].map((fx) => ({ ...b, fx })))
+);
+export async function verifyFinancialDrift(db: PoolClient, companyId: number, fx: string, run: () => Promise<unknown>) {
+  if (fx === "LINES") {
+    await db.query(
+      "update po_line_items set quantity=14 where po_id in (select id from purchase_orders where company_id=$1)",
+      [companyId]
+    );
+  } else {
+    await db.query("update vouchers set exchange_rate=26 where company_id=$1", [companyId]);
+    await db.query(
+      "update voucher_entries set historical_exchange_rate=26,transaction_credit_amount=credit_amount*26,transaction_debit_amount=debit_amount*26 where company_id=$1",
+      [companyId]
+    );
+  }
+  await expect(run()).rejects.toThrow();
+  await db.query("rollback to before_write");
 }

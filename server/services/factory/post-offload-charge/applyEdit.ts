@@ -4,12 +4,13 @@ import { editPostedFactoryVoucherTx } from "../factoryVoucherCorrection";
 import Decimal from "decimal.js";
 import { toMoney } from "../../../lib/money";
 import { eq } from "drizzle-orm";
-import { factoryOffloadAdditionalCharges, vouchers, voucherEntries } from "../../../../shared/schema";
+import { factoryOffloadAdditionalCharges, vouchers } from "../../../../shared/schema";
 import { normFactoryEntry } from "../factoryVoucherEntryAmounts";
 import { retireChargeVoucherTx } from "./retireChargeVoucher";
 import type { DbTransaction } from "../../../db";
 import type { PostOffloadMutationParams } from "./types";
 import type { FactoryContainer } from "@shared/schema";
+import { replaceVoucherEntriesTx } from "../../accounting/replaceVoucherEntriesTx";
 import {
   lockAndUpdatePostOffloadCharge,
   type LoadCostInputsResult,
@@ -127,20 +128,25 @@ export async function applyPostOffloadChargeEdit({
         actor: { userId: params.userId ?? null },
         newVoucherDate: txDate,
       });
-      await editPostedFactoryVoucherTx(
-        tx,
-        buildEditPostedFactoryVoucherTxInput(),
-        async () => {
-          const lines = [
-            {
-              ledgerAccountId: chargesPayableAcctId,
-              ...normFactoryEntry(chargeData.currencyCode, String(chargeData.amount), "0", chargeData.fxRateToUsd),
-              narration: `${chargeData.description} payable — container ${container.containerNumber}`,
-            },
-            ...(chargeData.ledgerAccountId
+      await editPostedFactoryVoucherTx(tx, buildEditPostedFactoryVoucherTxInput(), async () => {
+        const lines = [
+          {
+            ledgerAccountId: chargesPayableAcctId,
+            ...normFactoryEntry(chargeData.currencyCode, String(chargeData.amount), "0", chargeData.fxRateToUsd),
+            narration: `${chargeData.description} payable — container ${container.containerNumber}`,
+          },
+          ...(chargeData.ledgerAccountId
+            ? [
+                {
+                  ledgerAccountId: chargeData.ledgerAccountId,
+                  ...normFactoryEntry(chargeData.currencyCode, "0", String(chargeData.amount), chargeData.fxRateToUsd),
+                  narration: `${chargeData.description} — container ${container.containerNumber}`,
+                },
+              ]
+            : chargeData.supplierId
               ? [
                   {
-                    ledgerAccountId: chargeData.ledgerAccountId,
+                    factorySupplierId: chargeData.supplierId,
                     ...normFactoryEntry(
                       chargeData.currencyCode,
                       "0",
@@ -150,36 +156,20 @@ export async function applyPostOffloadChargeEdit({
                     narration: `${chargeData.description} — container ${container.containerNumber}`,
                   },
                 ]
-              : chargeData.supplierId
-                ? [
-                    {
-                      factorySupplierId: chargeData.supplierId,
-                      ...normFactoryEntry(
-                        chargeData.currencyCode,
-                        "0",
-                        String(chargeData.amount),
-                        chargeData.fxRateToUsd
-                      ),
-                      narration: `${chargeData.description} — container ${container.containerNumber}`,
-                    },
-                  ]
-                : []),
-          ];
-          await tx
-            .update(vouchers)
-            .set({
-              voucherDate: txDate,
-              description: `${chargeData.description} (post-offload) — container ${container.containerNumber}`,
-              totalAmount: String(chargeData.amount),
-              currency: chargeData.currencyCode,
-              exchangeRate: String(chargeData.fxRateToUsd),
-            })
-            .where(eq(vouchers.id, editedVoucherId));
-          // Delete and recreate entries
-          await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, editedVoucherId));
-          await tx.insert(voucherEntries).values(lines.map((line) => ({ voucherId: editedVoucherId, ...line })));
-        }
-      );
+              : []),
+        ];
+        await tx
+          .update(vouchers)
+          .set({
+            voucherDate: txDate,
+            description: `${chargeData.description} (post-offload) — container ${container.containerNumber}`,
+            totalAmount: String(chargeData.amount),
+            currency: chargeData.currencyCode,
+            exchangeRate: String(chargeData.fxRateToUsd),
+          })
+          .where(eq(vouchers.id, editedVoucherId));
+        await replaceVoucherEntriesTx(tx, editedVoucherId, lines);
+      });
     }
   } else if (needsAccounting && accountingCtx && accountingCtx.chargesPayableAcctId > 0) {
     // Create a new voucher for this charge that previously had none

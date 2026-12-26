@@ -161,6 +161,31 @@ describe("service worker", () => {
     expect(reply).toHaveBeenLastCalledWith({ ready: false });
   });
 
+  it("gives the page a stored script only once the whole file has been read", async () => {
+    const sw = loadServiceWorker();
+    const path = "/assets/index-abcdef.js";
+    const open = async () => defined(await sw.fire("fetch", { request: new Request(ORIGIN + path) }), "asset response");
+    sw.fetch.mockResolvedValueOnce(new Response("start()", { headers: { "content-type": "text/javascript" } }));
+    await (await open()).text();
+    const store = defined(
+      [...sw.stores.entries()].find(([name]) => isVersionedErpCache(name)),
+      "current cache"
+    )[1];
+    const kept = defined(store.get(path), "stored script");
+
+    const answer = await open();
+    expect(kept.bodyUsed).toBe(true);
+    expect(answer).not.toBe(kept);
+    expect(answer.headers.get("content-type")).toBe("text/javascript");
+    expect(await answer.text()).toBe("start()");
+    expect(sw.fetch).toHaveBeenCalledTimes(1);
+
+    // The stored copy above is used up, so it can no longer be read: download it again.
+    sw.fetch.mockResolvedValueOnce(new Response("start again()"));
+    expect(await (await open()).text()).toBe("start again()");
+    expect(sw.fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("sends API reads to the network with no-store and never caches them", async () => {
     const sw = loadServiceWorker();
     const api = () => sw.fire("fetch", { request: new Request(`${ORIGIN}/api/companies`) });
