@@ -39,14 +39,15 @@ type AutoAssignment = {
 export const openBrowserPrint = (
   labels: LabelData[],
   preOpenedWindowsRef: React.MutableRefObject<{ a4: Window | null; sticker: Window | null } | null>,
-  toast: ToastFn
+  toast: ToastFn,
+  reviewSticker = false
 ) => {
   // Kick off banner prefetch now (user has clicked Print) so high-res images
   // are ready by the time the print window tries to render them.
   prefetchBannersForPrint();
   const preOpened = preOpenedWindowsRef.current;
   preOpenedWindowsRef.current = null;
-  printLabelSheets(labels, undefined, { preOpened, toast });
+  printLabelSheets(labels, undefined, { preOpened, toast, reviewSticker });
 };
 
 export const printLabels = async (
@@ -133,8 +134,11 @@ async function sendPreparedLabels(
   preOpenedWindowsRef: Parameters<typeof printLabels>[6]
 ) {
   if (isZebraMode() && !requiresColorLabelPrinting(labels)) {
+    let started = false;
     try {
-      await printRawZpl(buildZplBatch(labels, true));
+      await printRawZpl(buildZplBatch(labels, true), undefined, () => {
+        started = true;
+      });
       toast({ title: factoryProductionText("factory-production.labelsSentToZebra") });
       if (preOpenedWindowsRef.current) {
         if (preOpenedWindowsRef.current.a4) preOpenedWindowsRef.current.a4.close();
@@ -142,7 +146,7 @@ async function sendPreparedLabels(
         preOpenedWindowsRef.current = null;
       }
     } catch {
-      openBrowserPrint(labels, preOpenedWindowsRef, toast);
+      openBrowserPrint(labels, preOpenedWindowsRef, toast, started);
     }
   } else {
     if (isZebraMode()) {

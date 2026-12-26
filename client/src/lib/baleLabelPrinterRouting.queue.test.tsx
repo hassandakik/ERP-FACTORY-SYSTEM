@@ -103,6 +103,51 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it("uses the normal browser fallback with the original mixed sticker quantities when QZ is offline", async () => {
+    vi.spyOn(zebraPrint, "validateDualPrinters").mockRejectedValueOnce(new Error("offline"));
+    vi.spyOn(window, "open").mockReturnValue({ closed: false } as Window);
+    printLabelSheets([
+      { referenceNumber: "REF-100", articleCode: "A1", pieces: 1, approxWeightKg: "25", productName: "Bale A", stickerCopies: 2 },
+      { referenceNumber: "REF-101", articleCode: "B1", pieces: 1, approxWeightKg: "30", productName: "Bale B" },
+    ], undefined, { toast });
+    await vi.waitFor(() => expect(mocks.writePair).toHaveBeenCalledOnce());
+    expect(mocks.submit).not.toHaveBeenCalled();
+    const refs = (html: string) => Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll(".reference-number"), node => node.textContent);
+    const [, , paper, sticker] = mocks.writePair.mock.calls[0];
+    expect(refs(paper())).toEqual(["REF-100", "REF-101"]);
+    expect(refs(sticker())).toEqual(["REF-100", "REF-100", "REF-101"]);
+  });
+
+  it("automatically prints only a definitely unsent sticker when QZ accepted paper", async () => {
+    mocks.submit.mockImplementationOnce(async requests => {
+      requests[0].beforeSend?.();
+      return [{ status: "fulfilled", value: undefined }, { status: "rejected", reason: new Error("sticker not submitted") }];
+    });
+    vi.spyOn(window, "open").mockReturnValue({ closed: false } as Window);
+    routeBaleLabelJobs(jobs(1), { toast });
+    await vi.waitFor(() => expect(mocks.writeSingle).toHaveBeenCalledOnce());
+    expect(mocks.writePair).not.toHaveBeenCalled();
+    expect(mocks.writeSingle.mock.calls[0][1]()).toBe("1:sticker");
+    expect(mocks.writeSingle.mock.calls[0][3]).toEqual({ autoPrint: true });
+  });
+
+  it("automatically prints the known-unsent paper and offers the uncertain sticker in one review window", async () => {
+    mocks.submit.mockImplementationOnce(async requests => {
+      requests[1].beforeSend?.();
+      return [{ status: "rejected", reason: new Error("paper not submitted") }, { status: "rejected", reason: new Error("sticker uncertain") }];
+    });
+    const open = vi.spyOn(window, "open").mockReturnValue({ closed: false } as Window);
+    routeBaleLabelJobs(jobs(1), { toast });
+    await vi.waitFor(() => expect(mocks.writeSingle).toHaveBeenCalledOnce());
+    expect(open).toHaveBeenCalledOnce();
+    expect(mocks.writePair).not.toHaveBeenCalled();
+    expect(mocks.writeSingle.mock.calls[0][1]()).toBe("1:paper");
+    expect(mocks.writeSingle.mock.calls[0][3]).toMatchObject({
+      autoPrint: true, reviewMode: true, confirmationRequired: false,
+      alternate: { confirmationRequired: true, render: expect.any(Function) },
+    });
+  });
+
   it("prepares the next batch while the first is accepting, without opening popups or sending out of order", async () => {
     const accepting = gate();
     const submit = originalSubmit();
@@ -163,7 +208,7 @@ describe("continuous QZ Tray routing and manual fallback", () => {
     expect(mocks.writePair).not.toHaveBeenCalled();
     expect(mocks.writeSingle).toHaveBeenCalledTimes(1);
     expect(mocks.writeSingle.mock.calls[0][1]()).toBe("1:sticker");
-    expect(mocks.writeSingle.mock.calls[0][3]).toEqual({ autoPrint: false });
+    expect(mocks.writeSingle.mock.calls[0][3]).toMatchObject({ autoPrint: false, reviewMode: true, confirmationRequired: true });
     retry();
     expect(mocks.writeSingle).toHaveBeenCalledTimes(1);
   });

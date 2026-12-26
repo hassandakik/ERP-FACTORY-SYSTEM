@@ -66,15 +66,22 @@ export async function prepareBaleLabelAssets(doc: Document): Promise<void> {
 
 const activePrintWindows = new WeakMap<Window, symbol>();
 type LabelRender = () => string;
-type PrintChoice = { label: string; render: LabelRender };
+type PrintChoice = { label: string; render: LabelRender; confirmationRequired?: boolean };
 type PrintWindowOptions = {
   autoPrint?: boolean;
+  reviewMode?: boolean;
+  confirmationRequired?: boolean;
   alternate?: PrintChoice;
   current?: PrintChoice;
   afterPrint?: () => void;
 };
 
-function addPrintControls(doc: Document, print: () => void, alternate?: { label: string; action: () => void }): void {
+function addPrintControls(
+  doc: Document,
+  print: () => void,
+  alternate?: { label: string; action: () => void },
+  confirmationRequired = false
+): void {
   // The toolbar is deliberately screen-only. No button appears on any sheet.
   if (!doc.body || !doc.head) return;
   const style = doc.createElement("style");
@@ -90,6 +97,13 @@ function addPrintControls(doc: Document, print: () => void, alternate?: { label:
     control.addEventListener("click", action);
     toolbar.append(control);
   };
+  if (confirmationRequired) {
+    const warning = doc.createElement("p");
+    warning.setAttribute("role", "alert");
+    warning.style.cssText = "flex-basis:100%;margin:0;color:#92400e";
+    warning.textContent = panelsText("panels.uncertainLabelPrintWarning");
+    toolbar.append(warning);
+  }
   button(panelsText("panels.printThisLabel"), print);
   if (alternate) button(alternate.label, alternate.action);
   doc.body.prepend(toolbar);
@@ -189,6 +203,9 @@ async function printLabelBatch({
               // document.write reuses this very tab instead of relying on a second popup.
               target.removeEventListener?.("afterprint", afterPrintHandler);
               void prepareBaleLabelWindow(target, alternate.render, onError, {
+                ...(options.reviewMode
+                  ? { autoPrint: false, reviewMode: true, confirmationRequired: alternate.confirmationRequired }
+                  : {}),
                 current: alternate,
                 alternate: options.current ?? { label: panelsText("panels.printPaperLabel"), render },
               });
@@ -197,7 +214,8 @@ async function printLabelBatch({
             }
           },
         }
-      : undefined
+      : undefined,
+    options.confirmationRequired
   );
   if (options.autoPrint !== false) print();
   return print;

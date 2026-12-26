@@ -14,42 +14,22 @@ export type { DirectResult, LabelPrintJob } from "./baleLabelDirectJobs";
 
 type PrintWindows = { a4: Window | null; sticker: Window | null };
 type Toast = typeof defaultToast;
-type PrintOptions = { toast?: Toast; preOpened?: PrintWindows | null };
+type PrintOptions = { toast?: Toast; preOpened?: PrintWindows | null; reviewSticker?: boolean };
 function closePreOpened(preOpened?: PrintWindows | null): void {
   for (const win of [preOpened?.a4, preOpened?.sticker]) if (win && !win.closed) win.close();
 }
 
-const printButtonText = (job: LabelPrintJob) =>
-  job.format === "sticker" ? panelsText("panels.printSeparateSticker") : panelsText("panels.printPaperLabel");
-
-/** Shows a paper label and its sticker together. False when the browser blocked the windows. */
-function openLabelPair(
-  paper: LabelPrintJob,
-  sticker: LabelPrintJob,
-  [w1, w2]: [Window | null, Window | null],
-  onError: (message: string) => void,
-  manual: boolean
-): boolean {
-  if (!manual) return writeBaleLabelPair(w1, w2, paper.render, sticker.render, onError);
-  const pendingWindow = w1 ?? w2;
-  if (!pendingWindow) return false;
-  // Uncertain printer acknowledgment: show both pending jobs for human
-  // inspection, but never auto-print a possible duplicate.
-  const [first, second] = w1 ? [paper, sticker] : [sticker, paper];
-  writeBaleLabelWindow(pendingWindow, first.render, onError, {
-    autoPrint: false,
-    current: { label: printButtonText(first), render: first.render },
-    alternate: { label: printButtonText(second), render: second.render },
-  });
-  if (w1 && w2 && w1 !== w2) writeBaleLabelWindow(w2, sticker.render, onError, { autoPrint: false });
-  return true;
-}
+const reviewChoice = (job: LabelPrintJob, uncertainJobs: LabelPrintJob[]) => ({
+  label: panelsText(job.format === "sticker" ? "panels.viewStickerPrint" : "panels.viewPaperPrint"),
+  render: job.render,
+  confirmationRequired: uncertainJobs.includes(job),
+});
 
 function openBrowserJobs(
   jobs: LabelPrintJob[],
   notify: Toast,
   preOpened?: PrintWindows | null,
-  manual = false
+  uncertainJobs: LabelPrintJob[] = []
 ): LabelPrintJob[] {
   const failed: LabelPrintJob[] = [];
   const onError = (message: string) =>
@@ -62,18 +42,44 @@ function openBrowserJobs(
   };
   if (!paper && preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
   if (!sticker && preOpened?.sticker && !preOpened.sticker.closed) preOpened.sticker.close();
-  if (paper && sticker && !openLabelPair(paper, sticker, [open(paper), open(sticker)], onError, manual))
-    failed.push(paper, sticker);
+  if (paper && sticker) {
+    if (!uncertainJobs.length) {
+      if (!writeBaleLabelPair(open(paper), open(sticker), paper.render, sticker.render, onError))
+        failed.push(paper, sticker);
+    } else {
+      // Keep a single review window. Print a definitely unsent job first;
+      // switching to the other sheet is preview-only, never a second submission.
+      const [first, second] =
+        uncertainJobs.includes(paper) && !uncertainJobs.includes(sticker) ? [sticker, paper] : [paper, sticker];
+      const win = open(first) ?? open(second);
+      if (!win) return jobs;
+      for (const previous of [preOpened?.a4, preOpened?.sticker])
+        if (previous && previous !== win && !previous.closed) previous.close();
+      const current = reviewChoice(first, uncertainJobs);
+      writeBaleLabelWindow(win, first.render, onError, {
+        autoPrint: !current.confirmationRequired,
+        reviewMode: true,
+        confirmationRequired: current.confirmationRequired,
+        current,
+        alternate: reviewChoice(second, uncertainJobs),
+      });
+    }
+    return failed;
+  }
   for (const job of jobs) {
-    if (paper && sticker && (job === paper || job === sticker)) continue;
     const win = open(job);
-    if (win) writeBaleLabelWindow(win, job.render, onError, { autoPrint: !manual });
+    const uncertain = uncertainJobs.includes(job);
+    if (win)
+      writeBaleLabelWindow(win, job.render, onError, {
+        autoPrint: !uncertain,
+        ...(uncertain ? { reviewMode: true, confirmationRequired: true } : {}),
+      });
     else failed.push(job);
   }
   return failed;
 }
 
-type BlockedBatch = { jobs: LabelPrintJob[]; manual: boolean };
+type BlockedBatch = { jobs: LabelPrintJob[]; uncertainJobs: LabelPrintJob[] };
 type Scope = ReturnType<typeof labelBannerCompanyScope>;
 let blockedFallbacks: { scope: Scope; batches: BlockedBatch[] } | undefined;
 
@@ -88,7 +94,8 @@ function pendingFallbacks(scope: Scope) {
 function showBlockedFallbacks(scope: Scope, notify: Toast): void {
   if (scope !== labelBannerCompanyScope() || scope.transitioning) return;
   const state = pendingFallbacks(scope);
-  if (!state.batches.length) return;
+  const batch = state.batches[0];
+  if (!batch) return;
   notify({
     title: panelsText("panels.printPopupsBlocked"),
     description: panelsText("panels.countBatchEsWaitingFor", { count: state.batches.length }),
@@ -99,10 +106,14 @@ function showBlockedFallbacks(scope: Scope, notify: Toast): void {
         altText={panelsText("panels.openRemainingPrintWindows")}
         onClick={() => {
           if (scope !== labelBannerCompanyScope() || scope.transitioning || state !== blockedFallbacks) return;
-          const batch = state.batches.shift();
-          if (!batch) return;
-          const blocked = openBrowserJobs(batch.jobs, notify, null, batch.manual);
-          if (blocked.length) state.batches.unshift({ jobs: blocked, manual: batch.manual });
+          if (state.batches[0] !== batch) return;
+          state.batches.shift();
+          const blocked = openBrowserJobs(batch.jobs, notify, null, batch.uncertainJobs);
+          if (blocked.length)
+            state.batches.unshift({
+              jobs: blocked,
+              uncertainJobs: batch.uncertainJobs.filter((job) => blocked.includes(job)),
+            });
           showBlockedFallbacks(scope, notify);
         }}
       >
@@ -124,23 +135,36 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
     if (scope.transitioning || scope !== labelBannerCompanyScope())
       throw new Error("Company changed. Reopen the labels to print.");
   };
-  const fallback = (pending: LabelPrintJob[], preOpened?: PrintWindows | null, manual = false) => {
+  const fallback = (pending: LabelPrintJob[], preOpened?: PrintWindows | null, uncertainJobs: LabelPrintJob[] = []) => {
     try {
       assertCurrent();
     } catch {
       closePreOpened(preOpened);
       return;
     }
-    const blocked = openBrowserJobs(pending, notify, preOpened, manual);
-    if (blocked.length) pendingFallbacks(scope).batches.push({ jobs: blocked, manual });
+    const blocked = openBrowserJobs(pending, notify, preOpened, uncertainJobs);
+    if (blocked.length)
+      pendingFallbacks(scope).batches.push({
+        jobs: blocked,
+        uncertainJobs: uncertainJobs.filter((job) => blocked.includes(job)),
+      });
     showBlockedFallbacks(scope, notify);
   };
   if (!jobs.length) {
     closePreOpened(options.preOpened);
     return;
   }
-  if (!isDualPrinterMode() && !isHmdAgentMode()) {
-    fallback(jobs, options.preOpened);
+  // Reuse the exact HTML rendered for the attempted job, including its per-bale copy count.
+  jobs = jobs.map((job) => {
+    let html: string | undefined;
+    return { ...job, render: () => (html ??= job.render()) };
+  });
+  if (options.reviewSticker || (!isDualPrinterMode() && !isHmdAgentMode())) {
+    fallback(
+      jobs,
+      options.preOpened,
+      options.reviewSticker ? jobs.filter((job) => job.format === "sticker") : []
+    );
     return;
   }
   closePreOpened(options.preOpened);
@@ -172,7 +196,7 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
             : ""),
       variant: "destructive",
     });
-    fallback(result.pending, null, result.uncertain);
+    fallback(result.pending, null, result.uncertainJobs);
   };
   void workstationQueue.enqueue(prepare, finish).catch((error) => {
     try {

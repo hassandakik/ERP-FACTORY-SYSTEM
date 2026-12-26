@@ -54,11 +54,13 @@ export function preparePriorityWipersLabels(
 export function printLabelsInBrowser(
   labels: LabelData[],
   format: WipersPrintFormat,
-  designColor?: A4DesignColor
+  designColor?: A4DesignColor,
+  reviewSticker = false
 ): boolean {
   prefetchBannersForPrint();
   if (needsFactoryBaleBannerPicker(format, designColor, labels)) return false;
 
+  labels = labels.map((label) => ({ ...label }));
   const sticker = { format: "sticker" as const, render: () => generateStickerLabelsHtml(labels, designColor) };
   routeBaleLabelJobs(
     format === "sticker"
@@ -72,7 +74,8 @@ export function printLabelsInBrowser(
                 : generateCombinedLabelsHtml(labels, designColor),
           },
           sticker,
-        ]
+        ],
+    { reviewSticker }
   );
   return true;
 }
