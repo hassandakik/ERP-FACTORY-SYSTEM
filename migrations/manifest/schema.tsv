@@ -3578,11 +3578,12 @@ column	public.factory_worker_deductions.applied	{"type":"boolean","notNull":true
 column	public.factory_worker_deductions.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_worker_deductions.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_worker_deductions.deduction_date	{"type":"date","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_worker_deductions.employee_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_worker_deductions.erp_payroll_run_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_worker_deductions.id	{"type":"integer","notNull":true,"default":"nextval('factory_worker_deductions_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_worker_deductions.payroll_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_worker_deductions.reason	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
-column	public.factory_worker_deductions.worker_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_worker_deductions.worker_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_worker_documents.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_worker_documents.file_data	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_worker_documents.file_name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -6012,6 +6013,7 @@ column	public.stored_files.folder_id	{"type":"integer","notNull":false,"default"
 column	public.stored_files.id	{"type":"integer","notNull":true,"default":"nextval('stored_files_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.stored_files.uploaded_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.stored_files.uploaded_by	{"type":"character varying","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.supplier_container_loaded_items.added_by_hand	{"type":"boolean","notNull":true,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.supplier_container_loaded_items.barcode	{"type":"character varying(255)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.supplier_container_loaded_items.container_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.supplier_container_loaded_items.created_at	{"type":"timestamp without time zone","notNull":false,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
@@ -7624,6 +7626,8 @@ constraint	public.factory_worker_advances.factory_worker_advances_voucher_id_fke
 constraint	public.factory_worker_advances.factory_worker_advances_worker_id_fkey	{"type":"f","def":"FOREIGN KEY (worker_id) REFERENCES factory_workers(id)","validated":true}
 constraint	public.factory_worker_categories.factory_worker_categories_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_worker_categories.factory_worker_categories_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.factory_worker_deductions.factory_worker_deductions_employee_id_fkey	{"type":"f","def":"FOREIGN KEY (employee_id) REFERENCES employees(id)","validated":true}
+constraint	public.factory_worker_deductions.factory_worker_deductions_one_person_check	{"type":"c","def":"CHECK (num_nonnulls(worker_id, employee_id) = 1)","validated":true}
 constraint	public.factory_worker_deductions.factory_worker_deductions_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.factory_worker_deductions.factory_worker_deductions_worker_id_fkey	{"type":"f","def":"FOREIGN KEY (worker_id) REFERENCES factory_workers(id)","validated":true}
 constraint	public.factory_worker_documents.factory_worker_documents_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
@@ -9888,6 +9892,7 @@ index	public.factory_worker_advances_worker_idx	{"table":"public.factory_worker_
 index	public.factory_worker_categories_company_idx	{"table":"public.factory_worker_categories","def":"CREATE INDEX factory_worker_categories_company_idx ON public.factory_worker_categories USING btree (company_id)","valid":true,"constraint":false}
 index	public.factory_worker_categories_pkey	{"table":"public.factory_worker_categories","def":"CREATE UNIQUE INDEX factory_worker_categories_pkey ON public.factory_worker_categories USING btree (id)","valid":true,"constraint":true}
 index	public.factory_worker_deductions_company_idx	{"table":"public.factory_worker_deductions","def":"CREATE INDEX factory_worker_deductions_company_idx ON public.factory_worker_deductions USING btree (company_id)","valid":true,"constraint":false}
+index	public.factory_worker_deductions_employee_idx	{"table":"public.factory_worker_deductions","def":"CREATE INDEX factory_worker_deductions_employee_idx ON public.factory_worker_deductions USING btree (employee_id)","valid":true,"constraint":false}
 index	public.factory_worker_deductions_pkey	{"table":"public.factory_worker_deductions","def":"CREATE UNIQUE INDEX factory_worker_deductions_pkey ON public.factory_worker_deductions USING btree (id)","valid":true,"constraint":true}
 index	public.factory_worker_deductions_worker_idx	{"table":"public.factory_worker_deductions","def":"CREATE INDEX factory_worker_deductions_worker_idx ON public.factory_worker_deductions USING btree (worker_id)","valid":true,"constraint":false}
 index	public.factory_worker_documents_company_idx	{"table":"public.factory_worker_documents","def":"CREATE INDEX factory_worker_documents_company_idx ON public.factory_worker_documents USING btree (company_id)","valid":true,"constraint":false}

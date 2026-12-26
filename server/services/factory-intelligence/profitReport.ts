@@ -26,23 +26,41 @@ function profitKpis(totals: Totals, previous: Totals | null): ReportKpi[] {
   const estimated = { source: "estimated", table: "item" } as const;
   return [
     kpi("bales", "Bales", totals.bales, {
-      ...recorded, kind: "bales", note: "Finished bales.", previous: previous?.bales,
+      ...recorded,
+      kind: "bales",
+      note: "Finished bales.",
+      previous: previous?.bales,
     }),
     kpi("kg", "KG", totals.kg, {
-      ...recorded, kind: "kg", note: "Weight of finished bales.", previous: previous?.kg,
+      ...recorded,
+      kind: "kg",
+      note: "Weight of finished bales.",
+      previous: previous?.kg,
     }),
     kpi("value", "Value", current.value, {
-      ...estimated, kind: "money", note: "Finished bales at the selected prices.", previous: prior?.value,
+      ...estimated,
+      kind: "money",
+      note: "Finished bales at the selected prices.",
+      previous: prior?.value,
     }),
     kpi("material", "Material", current.material, {
-      ...recorded, kind: "money", note: "Material in finished bales.", previous: prior?.material,
+      ...recorded,
+      kind: "money",
+      note: "Material in finished bales.",
+      previous: prior?.material,
     }),
     kpi("profit", "Profit", current.profit, {
-      ...estimated, kind: "money", note: "Value minus Material.", previous: prior?.profit,
+      ...estimated,
+      kind: "money",
+      note: "Value minus Material.",
+      previous: prior?.profit,
       tone: profitTone(current.profit),
     }),
     kpi("profit_kg", "Profit / KG", current.rate, {
-      ...estimated, kind: "rate", note: "Profit divided by finished KG.", previous: prior?.rate,
+      ...estimated,
+      kind: "rate",
+      note: "Profit divided by finished KG.",
+      previous: prior?.rate,
       tone: profitTone(current.rate),
     }),
   ];
@@ -71,13 +89,25 @@ async function withFinalizedContainers(context: ReportContext, table: ReportTabl
     return { ...row, containers };
   });
   for (const [label, containers] of counts) {
-    rows.push({ label, key: null, containers, bales: 0, kg: 0, value: 0, material: 0,
-      profit: 0, profit_kg: null, unpriced: 0 });
+    rows.push({
+      label,
+      key: null,
+      containers,
+      bales: 0,
+      kg: 0,
+      value: 0,
+      material: 0,
+      profit: 0,
+      profit_kg: null,
+      unpriced: 0,
+    });
   }
   const columns = [...table.columns];
   columns.splice(1, 0, col("containers", "Finalized containers", "count"));
   return {
-    ...table, columns, rows,
+    ...table,
+    columns,
+    rows,
     note: "Containers are counted by finalization date. Bales and amounts use production dates. " + (table.note ?? ""),
   };
 }
@@ -98,7 +128,6 @@ export async function liveProfitReport(context: ReportContext): Promise<Intellig
     first: "Date",
     facts: facts.day,
     detail: "day",
-    note: "Labor is the day's own labor; waste and expenses are shared by KG.",
   };
   const day = breakdownTable(context, model, daySpec);
   const table = (

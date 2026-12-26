@@ -21,6 +21,7 @@ on:
     - cron: "29 2 * * 3"
     - cron: "17 4 * * 1"
     - cron: "17 5 * * *"
+    - cron: "37 * * * *"
   workflow_dispatch:
     inputs:
       only:
@@ -35,6 +36,7 @@ on:
           - dependency-toolchain-health
           - release-governance
           - source-line-report
+          - release-note-audit
 
 permissions: {}
 
@@ -465,3 +467,28 @@ jobs:
           name: file-line-cap-audit-300-500
           path: reports/
           retention-days: 30
+
+  merged-release-note-audit:
+    name: Audit merged release notes independently of PR CI
+    if: |-
+      ((github.event_name == 'schedule' && github.event.schedule == '37 * * * *')
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'release-note-audit'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout trusted main for read-only audit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+      - name: Report missing or invalid merged release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/merged-release-audit.mjs

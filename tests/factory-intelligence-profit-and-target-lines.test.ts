@@ -2,12 +2,10 @@ import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_INTELLIGENCE_CONFIG, type IntelligenceConfig } from "../shared/factoryIntelligence/config";
 import {
-  allocateRow,
   computeTotals,
   laborCost,
   materialCost,
   type ProfitInput,
-  type ProfitModel,
 } from "../server/services/factory-intelligence/profitModel";
 import {
   EMPTY_FACT,
@@ -134,21 +132,6 @@ describe("estimated profit of a period", () => {
     expect(read({ source: "accrual" }, facts)).toEqual(["estimated", "3", "4"]);
     expect(read({ source: "payroll" }, facts)).toEqual(["recorded", "3", "4"]);
     expect(read({ source: "payroll" }, null)).toEqual(["missing", null, null]);
-  });
-
-  it("gives one row its own material and a KG share of everything else", () => {
-    const totals = computeTotals(input());
-    const model: Partial<ProfitModel> = { totals };
-    const material: Partial<ProfitModel["material"]> = { ratePerKg: d("1.5") };
-    Object.assign(model, { material });
-    const row = (over: Partial<ProductionFact>, labor?: Decimal) =>
-      allocateRow(model as ProfitModel, reportContext(), fact({ kg: d(100), value: d(300), ...over }), labor);
-    const quarter = row({});
-    expect([quarter.cost, quarter.profit, quarter.margin, quarter.profitPerKg].map(text)).toEqual(
-      ["190", "110", "36.666666666666666667", "1.1"].map((v) => expect.stringContaining(v.slice(0, 8)))
-    );
-    expect(text(row({}, d(0)).cost)).toBe("172.5");
-    expect(text(row({ bales: 0, value: null }).value)).toBe("0");
   });
 });
 

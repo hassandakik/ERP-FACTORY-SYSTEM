@@ -12,9 +12,9 @@ type NameRow = { id: number; workerId: number; workerName: string | null };
 /** The query and naming rule of /api/payroll/worker-deductions before the master. */
 async function employeeNamesByOldJoin(w: FactoryWorld): Promise<NameRow[]> {
   const rows = await w.q<{ id: number; worker_id: number; first_name: string | null; last_name: string | null }>(
-    `SELECT d.id, d.worker_id, e.first_name, e.last_name FROM factory_worker_deductions d
-       LEFT JOIN employees e ON e.id = d.worker_id AND e.company_id = $1
-      WHERE d.company_id = $1 ORDER BY d.id`,
+    `SELECT d.id, d.employee_id AS worker_id, e.first_name, e.last_name FROM factory_worker_deductions d
+       LEFT JOIN employees e ON e.id = d.employee_id AND e.company_id = $1
+      WHERE d.company_id = $1 AND d.employee_id IS NOT NULL ORDER BY d.id`,
     [w.companyId]
   );
   return rows.map((row) => ({
@@ -29,7 +29,7 @@ const workerNamesByOldJoin = (w: FactoryWorld) =>
   w.q<NameRow>(
     `SELECT d.id, d.worker_id AS "workerId", f.full_name AS "workerName" FROM factory_worker_deductions d
        LEFT JOIN factory_workers f ON f.id = d.worker_id AND f.company_id = $1
-      WHERE d.company_id = $1 ORDER BY d.id`,
+      WHERE d.company_id = $1 AND d.worker_id IS NOT NULL ORDER BY d.id`,
     [w.companyId]
   );
 
@@ -43,9 +43,9 @@ async function namesFrom(w: FactoryWorld, url: string): Promise<NameRow[]> {
 }
 
 /**
- * Deductions whose worker_id is, in turn: a person of both forks with the same
- * id and different names, names with stray spaces, an empty employee name, a
- * Factory worker only, and a Factory worker of another company.
+ * One deduction per person: an employee and a Factory worker with the same id
+ * and different names, names with stray spaces, empty names, a Factory worker
+ * only, and people of another company.
  */
 async function seedDeductions(w: FactoryWorld) {
   const other = await w.one(
@@ -75,11 +75,13 @@ async function seedDeductions(w: FactoryWorld) {
          VALUES ($1, $2, $3, $4, $5, '2026-01-01')`,
         [id, person.company, `${w.tag}${index}`, ...person.employee]
       );
-    await w.q(
-      `INSERT INTO factory_worker_deductions (company_id, worker_id, amount, deduction_date)
-       VALUES ($1, $2, 5, '2026-03-01')`,
-      [w.companyId, id]
-    );
+    const rows = person.employee ? [id, null, null, id] : [id, null];
+    for (let at = 0; at < rows.length; at += 2)
+      await w.q(
+        `INSERT INTO factory_worker_deductions (company_id, worker_id, employee_id, amount, deduction_date)
+         VALUES ($1, $2, $3, 5, '2026-03-01')`,
+        [w.companyId, rows[at], rows[at + 1]]
+      );
   }
   return base;
 }
@@ -95,7 +97,6 @@ describe("worker names through the master", () => {
           "Joe Tembo",
           "Ann   Lee",
           `Worker #${base + 2}`,
-          `Worker #${base + 3}`,
           `Worker #${base + 4}`,
         ]);
         await w.q(`UPDATE employees SET last_name = 'Banda', deleted_at = now() WHERE id = $1`, [base]);

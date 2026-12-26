@@ -12,8 +12,9 @@ per factory company. A switch takes effect at once, without a deployment or envi
   adds these tables only. There are no triggers and no background jobs.
 - `tests/factory-intelligence-suite-db.test.ts` fingerprints every other table before and after all reports,
   drill-downs, scenarios, targets, counts and setting changes, and requires them to be identical.
-- Production Profit on the Factory Overview is unchanged. Live Factory Profit shows its own figure and a
-  line-by-line comparison with it.
+- Production Profit on the Factory Overview is unchanged. Live Factory Profit is the value of the
+  finished bales minus the material inside them, in its figures, its tables and on the owner dashboard. Labor,
+  waste and expenses count only in the Price Simulator.
 
 ## Features
 
@@ -54,7 +55,7 @@ any calculation. Saved settings, layouts and scenarios stay for the next time it
 - **Labor** is accrued from attendance, pay rates, overtime and bonuses, or read from payroll (a setting).
   Payments, advances and loans are not labor cost. Each bale is credited once, to the worker who finished it.
 - **Expenses** come from ledger accounts chosen in the settings, or from labeled assumptions. While none is
-  chosen, the profit page says so and offers the accounts posted in the last 90 days, sorted into
+  chosen, the Price Simulator says so and offers the accounts posted in the last 90 days, sorted into
   suggested, to decide and left out (payroll, raw material, corrections). Nothing counts until a person saves it.
   An account can count as posted, spread over its month, or as its average of the last 90 days per working day.
 - **Today** is a day in progress: salaries, expenses and targets count up to the current minute, and the
@@ -84,7 +85,7 @@ any calculation. Saved settings, layouts and scenarios stay for the next time it
 | --- | --- |
 | Settings | Eight switches, enable all, disable all, reset, per-feature configuration, change history |
 | 1 Owner dashboard | KPIs of core and enabled features, hourly and comparison charts, breakdowns, alerts, saved layout |
-| 2 Live profit | Full cost build-up, price basis, comparison with Production Profit, nine breakdowns, trends |
+| 2 Live profit | Value minus material, price basis, eight breakdowns |
 | 3 Expected vs actual | Existing and analytical targets, time-adjusted expectation, usual yield by category |
 | 4 Price simulator | Scoped changes, cost and currency changes, target margin, saved and compared scenarios |
 | 5 Stock aging | Configurable age groups, breakdowns, bale list with history link |

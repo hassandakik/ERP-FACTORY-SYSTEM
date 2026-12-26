@@ -9,6 +9,7 @@ import { offlineWorkspacePlugin } from "./build/viteOfflineWorkspacePlugin.ts";
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
 import { initialChunkAuditPlugin } from "./build/viteInitialChunkAuditPlugin.ts";
 import { releaseBuildInfoPlugin } from "./build/viteReleaseBuildInfoPlugin.ts";
+import { compactTranslationsPlugin } from "./build/viteCompactTranslationsPlugin.ts";
 import { fortuneSheetNoEvalPlugin } from "./build/viteFortuneSheetNoEvalPlugin.ts";
 import {
   bundleBudgetPlugin,
@@ -39,10 +40,11 @@ const productionNodeEnvPlugin = {
 };
 
 function releaseCommit(): string {
-  const provided = process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA;
-  if (provided) return provided;
-  try { return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(); }
-  catch { return ""; }
+  try {
+    return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  } catch {
+    return process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || "";
+  }
 }
 
 export default defineConfig({
@@ -50,8 +52,8 @@ export default defineConfig({
     productionNodeEnvPlugin,
     releaseBuildInfoPlugin({
       readHistory: () => readReleaseHistory(import.meta.dirname),
-      resolveInfo: () => ({
-        version: readReleaseHistory(import.meta.dirname)[0].version,
+      resolveInfo: (history) => ({
+        version: history[0].version,
         commit: releaseCommit(),
         builtAt: new Date().toISOString(),
       }),
@@ -59,6 +61,7 @@ export default defineConfig({
     cssColorMixPlugin(),
     offlineWorkspacePlugin(),
     fortuneSheetNoEvalPlugin(),
+    compactTranslationsPlugin(),
     initialChunkAuditPlugin(),
     bundleBudgetPlugin(),
     react(),
@@ -145,7 +148,10 @@ export default defineConfig({
           groups: [
             { name: "react-vendor", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 100 },
             { name: "query-vendor", test: /node_modules[\\/]@tanstack[\\/]/, priority: 90 },
-            { name: "routing-vendor", test: /node_modules[\\/](wouter|date-fns)[\\/]/, priority: 80 },
+            { name: "routing-vendor", test: /node_modules[\\/]wouter[\\/]/, priority: 80 },
+            // date-fns is split by the chunks that use it, so a shell does not load the date
+            // functions of every page in the app.
+            { name: "date-vendor", test: /node_modules[\\/]date-fns[\\/]/, priority: 80, entriesAware: true, entriesAwareMergeThreshold: 16_000 },
             // zod is split by the chunks that use it (entriesAware), so the
             // login page gets only the validators it needs and the full
             // library is not merged into the Drizzle schema chunk.

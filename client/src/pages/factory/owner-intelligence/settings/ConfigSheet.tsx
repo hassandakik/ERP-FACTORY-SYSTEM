@@ -18,9 +18,9 @@ import {
 
 const SECTIONS: Record<IntelligenceFeatureKey, ComponentType<SectionProps>[]> = {
   "owner-dashboard": [OwnerSection, TargetSection],
-  "live-profit": [PricingSection, RawCostSection, ExpenseSection, LaborSection],
+  "live-profit": [PricingSection, RawCostSection],
   "expected-actual": [TargetSection, ScheduleSection],
-  "price-simulator": [PricingSection],
+  "price-simulator": [PricingSection, RawCostSection, ExpenseSection, LaborSection],
   "stock-aging": [AgingSection],
   "dead-stock": [DeadStockSection],
   "production-planning": [PlanningSection],

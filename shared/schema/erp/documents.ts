@@ -155,6 +155,8 @@ export const supplierContainerLoadedItems = pgTable("supplier_container_loaded_i
   qty: integer("qty").notNull().default(0),
   weightPerBale: decimal("weight_per_bale", { precision: 15, scale: 3 }).default("0"),
   pricePerBale: decimal("price_per_bale", { precision: 15, scale: 2 }).default("0"),
+  /** Added by a person, so a refresh from the container's own lines keeps it. */
+  addedByHand: boolean("added_by_hand").notNull().default(false),
 });
 
 export const insertSupplierContainerLoadedItemSchema = createInsertSchema(supplierContainerLoadedItems)

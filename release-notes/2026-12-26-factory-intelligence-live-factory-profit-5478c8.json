@@ -1,0 +1,12 @@
+{
+  "bump": "minor",
+  "created": "2026-12-26T08:15:41.779Z",
+  "changes": [
+    "Factory Intelligence: Live Factory Profit is simpler. Six cards show bales, KG, value, material, profit and profit per KG, and the item, category and destination tables show profit as value less material. Their totals follow the filters, the destination table counts finalized containers, and the charts and reconciliation tables are gone.",
+    "Factory Intelligence: Expected vs Actual Production shows item, category and workers in one table, has a shorter toolbar and a full-width daily trend, and refreshes every minute.",
+    "Factory Intelligence: the separate Break-even Calculator and Labor Cost per KG reports, and their parts of the Owner Control Dashboard, were removed.",
+    "Properties: suppliers can be found and chosen again in payment, receipt and journal vouchers.",
+    "Stock transfers: Normal View opens for a transfer that has unsaved charges, after a warning that unsaved changes may be lost.",
+    "Stock transfers: a revision of an optional transfer with draft charges can be approved. The transfer stays a draft and keeps its charges."
+  ]
+}

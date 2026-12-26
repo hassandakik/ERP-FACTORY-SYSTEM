@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T08:24:33.980Z",
+  "changes": [
+    "Every section opens with a smaller first download, and there is more room to add to the Properties section without holding up an update."
+  ]
+}

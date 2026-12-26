@@ -1,6 +1,6 @@
 import { factoryLabelDesignColors as colors } from "@shared/schema";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
-import { db } from "../../db";
+import { db, type DatabaseOrTransaction } from "../../db";
 
 const defaults = [
   ["purple", "Purple (#1)", "#5B21B6"],
@@ -28,8 +28,8 @@ export async function ensureDefaultLabelColor(companyId: number, slug: string) {
     .onConflictDoNothing({ target: [colors.companyId, colors.slug] });
 }
 
-export async function listCompanyLabelColors(companyId: number) {
-  const stored = await db
+export async function listCompanyLabelColors(companyId: number, executor: DatabaseOrTransaction = db) {
+  const stored = await executor
     .select({
       id: colors.id,
       slug: colors.slug,

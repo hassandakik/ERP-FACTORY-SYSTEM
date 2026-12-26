@@ -264,6 +264,15 @@ async function encodeFullRaster(canvas: HTMLCanvasElement): Promise<Uint8Array> 
   }
 }
 
+/** Adjacent duplicate sticker pages have already been fully prepared (fonts,
+ * barcode and images). Reuse only an identical DOM and physical page size. */
+function isIdenticalStickerCopy(page: HTMLElement, previous: HTMLElement | undefined): boolean {
+  if (!previous || !page.classList.contains("sticker-page") || !page.isEqualNode(previous)) return false;
+  const currentSize = page.getBoundingClientRect();
+  const previousSize = previous.getBoundingClientRect();
+  return currentSize.width === previousSize.width && currentSize.height === previousSize.height;
+}
+
 async function encodeFullRasterPages(
   pages: HTMLElement[],
   width: number,
@@ -271,12 +280,20 @@ async function encodeFullRasterPages(
   assertCurrent: () => void
 ): Promise<Uint8Array[]> {
   const pngs: Uint8Array[] = [];
+  let previous: HTMLElement | undefined;
   for (const page of pages) {
     assertCurrent();
+    const last = pngs.at(-1);
+    if (last && isIdenticalStickerCopy(page, previous)) {
+      pngs.push(last);
+      previous = page;
+      continue;
+    }
     const canvas = await rasterizeBaleLabelPage(page, width, height);
     try {
       assertCurrent();
       pngs.push(await encodeFullRaster(canvas));
+      previous = page;
     } finally {
       canvas.width = 0;
       canvas.height = 0;
@@ -401,9 +418,16 @@ export async function buildNativeStickerZpl(html: string, assertCurrent: () => v
     return await withPreparedPages(html, "sticker", assertCurrent, async (pages, width, height) => {
       if (pages.length > MAX_NATIVE_STICKER_PAGES) return null;
       const commands: string[] = [];
+      let previous: HTMLElement | undefined;
       for (const page of pages) {
         assertCurrent();
         if (!page.classList.contains("sticker-page")) return null;
+        const last = commands.at(-1);
+        if (last && isIdenticalStickerCopy(page, previous)) {
+          commands.push(last);
+          previous = page;
+          continue;
+        }
         const canvas = await rasterizeBaleLabelPage(page, width, height, NATIVE_STICKER_DOTS);
         try {
           const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -420,6 +444,7 @@ export async function buildNativeStickerZpl(html: string, assertCurrent: () => v
           )
             return null;
           commands.push(encodeNativeStickerPage(data, canvas.width, canvas.height));
+          previous = page;
         } finally {
           canvas.width = 0;
           canvas.height = 0;

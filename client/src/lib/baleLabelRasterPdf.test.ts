@@ -53,8 +53,38 @@ describe("lossless fast label PDF", () => {
     const start = Number(startxref?.[1]);
     expect(text.slice(start, start + 4)).toBe("xref");
     const offsets = [...text.slice(start).matchAll(/^(\d{10}) 00000 n /gm)];
-    expect(offsets).toHaveLength(8);
+    expect(offsets).toHaveLength(7);
+    expect(text.match(/\/Subtype \/Image/g)).toHaveLength(1);
+    expect(text.match(/\/Im0 5 0 R/g)).toHaveLength(2);
     offsets.forEach((match, i) => expect(text.slice(Number(match[1])).startsWith(i + 1 + " 0 obj")).toBe(true));
+  });
+  it("preserves independent image objects for distinct raster buffers in a mixed batch", () => {
+    const first = png().bytes;
+    const second = png().bytes;
+    const encoded = buildOpaquePngLabelPdf([first, first, second], w, h);
+    if (encoded === null) throw new Error("expected a mixed PDF");
+    const text = Buffer.from(encoded, "base64").toString("latin1");
+    expect(text).toContain("/Count 3");
+    expect(text.match(/\/Subtype \/Image/g)).toHaveLength(2);
+    expect(text.match(/\/Im0 5 0 R/g)).toHaveLength(2);
+    expect(text.match(/\/Im0 10 0 R/g)).toHaveLength(1);
+    const start = Number(/startxref\n(\d+)/.exec(text)?.[1]);
+    const offsets = [...text.slice(start).matchAll(/^(\d{10}) 00000 n /gm)];
+    expect(offsets).toHaveLength(10);
+    offsets.forEach((match, i) => expect(text.slice(Number(match[1])).startsWith(i + 1 + " 0 obj")).toBe(true));
+  });
+  it("keeps the extra physical page without duplicating the image payload", () => {
+    const { bytes } = png();
+    const shared = buildOpaquePngLabelPdf([bytes, bytes], w, h);
+    const separate = buildOpaquePngLabelPdf([bytes, Uint8Array.from(bytes)], w, h);
+    if (!shared || !separate) throw new Error("expected both PDFs");
+    const sharedPdf = Buffer.from(shared, "base64");
+    const separatePdf = Buffer.from(separate, "base64");
+    expect(sharedPdf.length).toBeLessThan(separatePdf.length);
+    for (const pdf of [sharedPdf, separatePdf]) {
+      expect(pdf.toString("latin1")).toContain("/Count 2");
+      expect(pdf.toString("latin1").match(/\/Type \/Page \/Parent/g)).toHaveLength(2);
+    }
   });
   it("leaves RGBA, mismatched dimensions, truncated and malformed images to the existing encoder", () => {
     const { bytes } = png();

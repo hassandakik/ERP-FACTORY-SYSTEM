@@ -227,19 +227,8 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         const paymentAccountId_num = parseInt(paymentAccountId);
         const allAccounts = await storage.getAllLedgerAccounts(companyId);
         let paymentLedgerAccount: LedgerAccount | undefined;
-        const hasLedgerAccountBankFound = () => paymentAccountType === "bank" && !fxRate;
-        if (hasLedgerAccountBankFound()) {
-          // For bank accounts, find the corresponding ledger account
-          // Ledger rows carry no bankAccountId column, so this predicate never matches and the
-          // bank branch answers 404. Preserved as-is; wiring the bank-to-ledger link is a
-          // behaviour change for a separate fix.
-          paymentLedgerAccount = allAccounts.find(
-            (a: LedgerAccount & { bankAccountId?: unknown }) => a.bankAccountId === paymentAccountId_num
-          );
-          if (!paymentLedgerAccount) {
-            return res.status(404).json({ message: "Ledger account for bank account not found" });
-          }
-        } else if (paymentAccountType !== "bank") {
+        // A bank account is credited itself, as single withdrawals and worker payments do.
+        if (paymentAccountType !== "bank") {
           // For cash accounts (ledger accounts), find directly
           paymentLedgerAccount = allAccounts.find((a) => a.id === paymentAccountId_num);
           if (!paymentLedgerAccount) {
@@ -260,7 +249,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
             lines: payrollPaymentLines(
               [
                 {
-                  ...(fxRate && paymentAccountType === "bank"
+                  ...(paymentAccountType === "bank"
                     ? { bankAccountId: paymentAccountId_num }
                     : { ledgerAccountId: defined(paymentLedgerAccount, "payment ledger account").id }),
                   credit: sumMoney(validWithdrawals.map((w) => w.amount)),

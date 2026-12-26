@@ -33,10 +33,27 @@ describe("selling a container", () => {
       containerId: 42,
       customerId: 3,
       saleDate: "2026-08-05",
-      containerCost: "130",
+      containerCost: "130.00",
       commission: "12.50",
-      totalAmount: "142.5",
+      totalAmount: "142.50",
     });
+  });
+
+  it("records the cost shown on the page when the container's saved total is out of date", async () => {
+    const page = await openContainer((api) => {
+      api.get(CONTAINER, container({ grandTotal: "99" }));
+      api.post("/api/container-sales", respond(201, { id: 1 }));
+    });
+    await pick(page, "Actions", "Sell Container");
+    const dialog = within(await screen.findByRole("dialog", { name: "Sell Container" }));
+    expect(dialog.getByText("Container Cost").parentElement).toHaveTextContent("130");
+    await choose(page, dialog.getByRole("combobox", { name: "Customer" }), "Kasama Traders");
+    await page.user.click(dialog.getByRole("button", { name: "Record Sale" }));
+    await waitFor(() =>
+      expect(page.sent("POST", "/api/container-sales")).toEqual([
+        expect.objectContaining({ containerCost: "130.00", totalAmount: "130.00" }),
+      ])
+    );
   });
 
   it("sells a linked container for its received cost with local charges, naming the receipt", async () => {

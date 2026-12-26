@@ -1,15 +1,19 @@
 // Extracted from ./spOffloadRoutes.ts
-import { eq, and, isNull } from "drizzle-orm";
-import { ledgerAccounts, spContainers, spOffloads, spOffloadCharges, spStockMovements } from "@shared/schema";
+import { and, eq } from "drizzle-orm";
+import { spContainers, spOffloads, spOffloadCharges, spStockMovements } from "@shared/schema";
 import { adjustSpInventoryAtomic } from "../../../services/sp/spInventoryIntegrity";
 import { SP_RELEASE_CURRENCY, SP_RELEASE_EXCHANGE_RATE } from "../../../services/sp/spReleasePolicy";
 import { sumMoney, toMoney } from "../../../lib/money";
-import { postFactoryVoucherTx, type FactoryVoucherLine } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryVoucherTx,
+  type FactoryVoucherLine,
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import type { DbTransaction } from "../../../db";
 import type { readSpOffloadRequest } from "./readSpOffloadRequest";
 import type { lockSpOffloadContainer } from "./lockSpOffloadContainer";
 import type { postSpOffloadJournals } from "./postSpOffloadJournals";
 import { SpOffloadRouteError } from "./lockSpOffloadContainer";
+import { spParentIntercompanyAccount } from "../../../services/sp/spParentCompany";
 
 const CONTAINER_ALREADY_OFFLOADED_MESSAGE = "Container is already offloaded";
 
@@ -109,18 +113,7 @@ export async function recordSpOffload(
 
   const agentCharges = postedCharges.filter((c) => c.chargeType === "parent_agent" && c.parentAgentAccountId);
   if (agentCharges.length > 0) {
-    const [hadiSpInterco] = await tx
-      .select()
-      .from(ledgerAccounts)
-      .where(
-        and(
-          eq(ledgerAccounts.companyId, 1),
-          eq(ledgerAccounts.subType, "hadi_sp_intercompany"),
-          isNull(ledgerAccounts.deletedAt)
-        )
-      );
-    if (!hadiSpInterco)
-      throw new Error("HADI L'SHI intercompany account not found (SP-IC). Run startup migrations or contact admin.");
+    const hadiSpInterco = await spParentIntercompanyAccount(companyId, tx);
     const agentLines: FactoryVoucherLine[] = agentCharges.map((ac) => ({
       ledgerAccountId: parseInt(ac.parentAgentAccountId ?? ""),
       debit: chargeAmount(ac).toDecimalPlaces(2),
@@ -128,7 +121,7 @@ export async function recordSpOffload(
     }));
     const totalAgentAmt = sumMoney(agentLines.map((line) => line.debit ?? 0));
     await postFactoryVoucherTx(tx, {
-      companyId: 1,
+      companyId: hadiSpInterco.companyId,
       voucherNumber: (generation) => `SP-AGENT-${container.id}-${generation}`,
       voucherDate: offloadDate,
       description: `Agent charges for SP offload — ${container.supplierName} inv ${container.invoiceNumber}`,

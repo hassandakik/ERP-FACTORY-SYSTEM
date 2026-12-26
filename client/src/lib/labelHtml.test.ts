@@ -55,6 +55,29 @@ describe("shared production label documents", () => {
     expect(doc.querySelector(".branded-label > .brand-panel")).not.toBeNull();
   });
 
+  it("repeats only qualifying sticker pages, preserving batch order, barcode and priority design", () => {
+    const labels = [
+      label({ stickerCopies: 2, designColor: "purple", priorityColor: PRIORITY_SCAN_COLORS[0] }),
+      label({ referenceNumber: "REF-002", stickerCopies: 1 }),
+      label({ referenceNumber: "REF-003" }),
+      label({ referenceNumber: "REF-004", stickerCopies: 2 }),
+    ];
+    const stickerDoc = parse(generateStickerLabelsHtml(labels));
+    const stickers = Array.from(stickerDoc.querySelectorAll(".sticker-page"));
+    expect(stickers.map((page) => page.querySelector(".reference-number")?.textContent)).toEqual([
+      "REF-001", "REF-001", "REF-002", "REF-003", "REF-004", "REF-004",
+    ]);
+    expect(stickers[0].isEqualNode(stickers[1])).toBe(true);
+    expect(stickers[4].isEqualNode(stickers[5])).toBe(true);
+    expect(stickerDoc.querySelectorAll("[data-print-barcode]")).toHaveLength(6);
+    const a4 = parse(generateCombinedLabelsHtml(labels));
+    const a5 = parse(generateA5LabelsHtml(labels));
+    expect(a4.querySelectorAll(".a4-page")).toHaveLength(4);
+    expect(a5.querySelectorAll(".a5-page")).toHaveLength(8);
+    expect(a4.querySelectorAll("[data-print-barcode]")).toHaveLength(4);
+    expect(a5.querySelectorAll("[data-print-barcode]")).toHaveLength(4);
+  });
+
   it("retains name-only paper sections, the A5 preprinted gap, and uncut logo artwork", () => {
     const a4 = generateCombinedLabelsHtml([label({ designColor: "purple" })]);
     const a5 = generateA5LabelsHtml([label({ designColor: "purple" })]);

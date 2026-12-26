@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T08:37:15.212Z",
+  "changes": [
+    "Strengthened coding-agent architecture checks and added a read-only missing-release-note audit."
+  ]
+}

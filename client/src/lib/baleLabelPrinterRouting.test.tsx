@@ -77,6 +77,20 @@ describe("dual workstation printer routing", () => {
     expect(result.sent).toEqual([jobs[0]]);
     expect(result.pending).toEqual([jobs[1]]);
     expect(result.uncertain).toBe(true);
+    expect(result.uncertainJobs).toEqual([jobs[1]]);
+  });
+  it("distinguishes known-unsent paper from uncertain sticker when both failed", async () => {
+    const { deps, send } = harness();
+    send.mockImplementationOnce(async () => { throw new Error("before submit"); });
+    send.mockImplementationOnce(async request => {
+      request.beforeSend?.();
+      throw new Error("no acknowledgement");
+    });
+    const result = await executeDirectLabelJobs(jobs, deps);
+    expect(result.pending).toEqual(jobs);
+    expect(result.sent).toEqual([]);
+    expect(result.uncertainJobs).toEqual([jobs[1]]);
+    expect(deps.submitAll).toHaveBeenCalledOnce();
   });
   it("overlaps validation and both builds, then waits for both submissions to settle", async () => {
     const { deps, send } = harness();

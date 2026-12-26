@@ -4,6 +4,7 @@ export interface ZplLabelData {
   pieces: number | string;
   approxWeightKg: number | string;
   productName: string;
+  stickerCopies?: 1 | 2;
 }
 
 function formatNum(val: string | number): string {
@@ -90,7 +91,9 @@ export function buildZplTestLabel(): string {
 export function buildZplBatch(labels: ZplLabelData[], dualLabel: boolean): string {
   const zplParts: string[] = [];
   for (const label of labels) {
-    zplParts.push(buildZplLabel(label));
+    const sticker = buildZplLabel(label);
+    zplParts.push(sticker);
+    if (label.stickerCopies === 2) zplParts.push(sticker);
     if (dualLabel) {
       zplParts.push(buildZplNameOnlyLabel(label.productName));
     }

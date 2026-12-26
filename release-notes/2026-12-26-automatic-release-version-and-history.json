@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T08:39:23.129Z",
+  "changes": [
+    "Every change merged into main now receives a release version and description, even when CI is skipped or a pull request has no release note.",
+    "Release history follows actual merge order rather than the time notes were written, so the newest version shows the correct changes.",
+    "The release dialog now uses notes from the same build as its version number and rejects outdated responses."
+  ]
+}

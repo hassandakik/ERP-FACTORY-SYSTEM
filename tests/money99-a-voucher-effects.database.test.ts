@@ -103,10 +103,16 @@ describe("bulk delete", () => {
         status: "PAID",
         paid_at: "2026-06-30",
       });
-      const worker = await insert("factory_workers", { company_id: w.companyId, full_name: "Worker" });
+      const employee = await insert("employees", {
+        company_id: w.companyId,
+        code: `${w.tag}E`,
+        first_name: "Erp",
+        last_name: "Employee",
+        join_date: "2026-01-01",
+      });
       await insert("factory_worker_deductions", {
         company_id: w.companyId,
-        worker_id: worker,
+        employee_id: employee,
         amount: "5",
         deduction_date: "2026-06-20",
         applied: true,
@@ -122,7 +128,9 @@ describe("bulk delete", () => {
         { status: "DRAFT", paid_at: null },
       ]);
       expect(
-        await w.q("SELECT applied, erp_payroll_run_id FROM factory_worker_deductions WHERE worker_id = $1", [worker])
+        await w.q("SELECT applied, erp_payroll_run_id FROM factory_worker_deductions WHERE employee_id = $1", [
+          employee,
+        ])
       ).toEqual([{ applied: false, erp_payroll_run_id: null }]);
     });
   });

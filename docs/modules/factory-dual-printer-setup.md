@@ -8,6 +8,29 @@
 5. For stock entry, reprints, repacking, location inventory, and paper printing in wipers, the shared router prepares both existing label documents as exact-size 300 DPI raster PDF pages (same company-scoped artwork, barcode and Priority Scan letter/color), then submits each to its assigned queue. The relabeling page retains its explicitly selected formats; sticker-only jobs stay sticker-only. QZ resolves on job submission, not confirmation of physical printing.
 
 ## Failure / browser fallback
-Browser mode remains available. In automatic mode if the bridge, certificate, configured printer or rendering fails before submission, the existing popup print flow is used. If a later job fails, only unsent jobs are offered. If submission status is uncertain, the remaining browser documents open with manual print controls so the user can check the spooler before repeating a possible duplicate. If the browser blocks a delayed popup, use the **Open print fallback** toast action. No stock, reference, print audit or priority assignment is recreated by that fallback. Company switching cancels queued old-company print work.
+Browser mode remains available. In automatic mode if the bridge, certificate, configured printer or rendering fails before submission, the existing popup print flow is used. If a later job fails, only unsent jobs are offered. If submission status is uncertain, only the uncertain sheet requires manual review; a definitely unsent sheet can still print automatically. Switching sheets in the review window never automatically prints a possible duplicate. Check the spooler and the printed labels before choosing the missing page range. If the browser blocks a delayed popup, use the **Open print fallback** toast action. No stock, reference, print audit or priority assignment is recreated by that fallback. Company switching cancels queued old-company print work.
 
 Silent printing requires QZ trust; this change does not install QZ, provision a private signing key on a real PC, or change printer drivers. In particular, a monochrome thermal printer cannot reproduce colored art. Verify physical printing on each workstation.
+
+## Double Sticker Printing — acceptance and workstation verification
+
+In **Factory Settings → Manage Non-Bale Priority Items → Double Sticker Printing**, an Admin or Developer can select specific bale products and assigned label colors. The rules are ORed: choosing both for the same product produces two stickers, not four. A newly added or recolored product qualifies when its assigned label color matches. The rule uses the saved product design color, not the customer-order Priority Scan color or a temporary logo override. Clear both lists to return to the ordinary single sticker.
+
+The following checks must use a disposable test company or a controlled test workstation with known test stock; do not create fictitious production or accounting records in a live company to qualify printing.
+
+| Check | Expected result |
+| --- | --- |
+| Mixed Stock Entry: item-only, color-only, both, neither | Four bales and four unique references; seven physical stickers and the usual four A4 sheets (or eight A5 pages). |
+| Product created after color selection | Two stickers when assigned the selected color, one when assigned an unselected color unless explicitly selected. |
+| Both sticker copies | Same reference, barcode, article, weight, artwork and Priority Scan letter; scan both copies to the same existing bale. |
+| Save and reopen settings; switch company | Rules persist only in the chosen company. Existing priority exclusions and historical bales are unchanged. |
+| QZ disconnected before submission | Normal browser fallback retains the mixed count. No second Stock Entry. |
+| Paper accepted, sticker definitely unsent | Only the sticker fallback opens, with the original mixed quantity. |
+| Sticker acknowledgement lost after send | Review the printer queue and physical output; the uncertain sticker preview does not automatically print. Select only missing pages manually. |
+| Block delayed popups | The fallback toast opens the remaining jobs without repeating acknowledged printer submissions. |
+| Stock and accounting | Quantity, weight, cost, stock movement and daybook entries depend on four bales, not seven stickers. |
+| Speed and quality | Use the same qualified printer, driver, stock, artwork and print mode. Compare first-sheet and last-sheet time for identical single- and mixed-copy batches; expect one QZ job per assigned printer, no extra rasterization for identical adjacent stickers, and additional physical time for the extra stickers. Verify both stickers with the scanner. |
+
+Software regression coverage includes rules, persisted settings, mixed page order, exact reference/barcode markup, raster image sharing, native graphic limits, and the partial/uncertain submission cases. The PostgreSQL stock-entry test checks physical bale quantities, factory cost, ERP mirror, canonical receipt journal and daybook independently from sticker copies. The above physical qualification is still required on the intended real printer: QZ acknowledges acceptance, not actual printed pages or scan quality. Record printer names, mode, test references, scanned results, timings and any fallback observations before release; do not mark qualification passed based solely on software tests.
+
+Branch verification: the dependency-free local smoke run exercised the actual rule, branded HTML, legacy ZPL, native graphic validator, raster PDF and direct-job result code. All six groups passed; the sample shared-image two-page PDF was 1,113 bytes versus 1,405 bytes with separate image objects (synthetic fixture, not a physical throughput measurement). The full Vitest/browser and PostgreSQL suites, repository preflight and hardware qualification were not run in this environment. No CI or production write was performed.

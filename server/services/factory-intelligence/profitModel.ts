@@ -8,7 +8,7 @@ import {
   calculateProductionProfit,
   calculateProductionWeightCost,
 } from "../../routes/factory/bale-exports/production-value-math";
-import { type Amount, dec, known, minus, percentOf, ratio, times, ZERO } from "./decimal";
+import { type Amount, dec, known, minus, percentOf, times, ZERO } from "./decimal";
 import {
   type CostPart,
   type ExpenseLine,
@@ -126,8 +126,8 @@ export function laborCost(context: ReportContext, facts: LaborFacts | null, kg: 
   return { direct: total.direct, indirect: total.indirect, source: source === "payroll" ? "recorded" : "estimated" };
 }
 
-function noteCosts(context: ReportContext, model: ProfitModel) {
-  const { totals, material, expenseLines, facts } = model;
+/** What labor and expenses leave out. Only reports that count them say so; Live Factory Profit does not. */
+export function noteExpenses(context: ReportContext, { totals, expenseLines }: ProfitModel) {
   const missing = totals.parts
     .filter((part) => part.source === "missing")
     .map((part) => EXPENSE_KIND_LABELS[part.kind]);
@@ -139,6 +139,16 @@ function noteCosts(context: ReportContext, model: ProfitModel) {
       "missing_costs",
       `Not in the cost because no account or assumption is configured: ${missing.join(", ")}. Profit is overstated by them.`
     );
+  const payrollAccounts = expenseLines.filter((line) => /salar|wage|payroll|bonus/i.test(line.account));
+  if (payrollAccounts.length > 0 && totals.labor.source !== "missing")
+    warn(
+      context,
+      "labor_twice",
+      `Labor is already counted from attendance or payroll. Check that these accounts are not the same cost: ${payrollAccounts.map((line) => line.account).join(", ")}.`
+    );
+}
+
+function noteMaterial(context: ReportContext, { totals, material, facts }: ProfitModel) {
   if (totals.kg.gt(0) && material.ratePerKg === null)
     warn(
       context,
@@ -151,13 +161,6 @@ function noteCosts(context: ReportContext, model: ProfitModel) {
   const uncosted = totalFact(facts).uncostedBales;
   if (context.config.rawCost.basis === "bale_cost" && uncosted > 0)
     warn(context, "bales_without_cost", `${uncosted} bales have no recorded cost, so material cost is understated.`);
-  const payrollAccounts = expenseLines.filter((line) => /salar|wage|payroll|bonus/i.test(line.account));
-  if (payrollAccounts.length > 0 && totals.labor.source !== "missing")
-    warn(
-      context,
-      "labor_twice",
-      `Labor is already counted from attendance or payroll. Check that these accounts are not the same cost: ${payrollAccounts.map((line) => line.account).join(", ")}.`
-    );
 }
 
 export async function loadProfitModel(context: ReportContext): Promise<ProfitModel> {
@@ -178,23 +181,8 @@ export async function loadProfitModel(context: ReportContext): Promise<ProfitMod
   const labor = laborCost(context, laborFacts, total.kg);
   const totals = computeTotals({ total, material, labor, parts, config: context.config });
   const model = { facts, material, laborFacts, expenseLines, workdays, totals };
-  noteCosts(context, model);
+  noteMaterial(context, model);
   return model;
-}
-
-/** Cost and profit of one breakdown row: its own value and material, and a KG share of everything else. */
-export function allocateRow(model: ProfitModel, context: ReportContext, fact: ProductionFact, laborOverride?: Amount) {
-  const { totals, material } = model;
-  const share = ratio(fact.kg, totals.kg) ?? ZERO;
-  const raw = materialCost({ total: fact, material, config: context.config });
-  const labor = orZero(totals.labor.direct).plus(orZero(totals.labor.indirect));
-  const shared = totals.parts
-    .reduce((sum, part) => sum.plus(orZero(part.amount)), orZero(totals.wasteCost))
-    .times(share);
-  const cost = raw === null ? null : raw.plus(shared).plus(laborOverride ?? labor.times(share));
-  const value = fact.bales === 0 ? ZERO : fact.value;
-  const profit = minus(value, cost);
-  return { value, raw, cost, profit, margin: percentOf(profit, value), profitPerKg: ratio(profit, fact.kg) };
 }
 
 export interface OverviewProfit {

@@ -11,7 +11,7 @@ import { db } from "../../db";
 import { parseId } from "../../lib/parseId";
 import { buildAliasMap, resolveBarcode } from "../helpers/proformaBarcodeHelpers";
 import { supplierContainerLoadedItems } from "@shared/schema";
-import { readContainerPoItems } from "../../services/containers/containerItemsSource";
+import { readContainerPoItems, replaceSavedPoItems } from "../../services/containers/containerItemsSource";
 
 import { verifyContainerOwnership } from "./_helpers";
 import { z } from "zod";
@@ -133,31 +133,18 @@ export function registerContainerLoadedItemImportRoutes(app: Express, requireAut
           });
         }
 
-        const allItems = replaceExisting
-          ? await db.transaction(async (tx) => {
-              await tx
-                .delete(supplierContainerLoadedItems)
-                .where(eq(supplierContainerLoadedItems.containerId, containerId));
-              await tx.insert(supplierContainerLoadedItems).values(values);
-              return tx
-                .select()
-                .from(supplierContainerLoadedItems)
-                .where(eq(supplierContainerLoadedItems.containerId, containerId));
-            })
-          : await (async () => {
-              await db.insert(supplierContainerLoadedItems).values(values);
-              return db
-                .select()
-                .from(supplierContainerLoadedItems)
-                .where(eq(supplierContainerLoadedItems.containerId, containerId));
-            })();
-
-        res.json({
-          imported: values.length,
-          skipped: skippedCount,
-          replaced: replaceExisting ? existingItems.length : 0,
-          items: allItems,
-        });
+        if (replaceExisting)
+          return res.json({
+            imported: values.length,
+            skipped: skippedCount,
+            ...(await replaceSavedPoItems(containerId, values)),
+          });
+        await db.insert(supplierContainerLoadedItems).values(values);
+        const items = await db
+          .select()
+          .from(supplierContainerLoadedItems)
+          .where(eq(supplierContainerLoadedItems.containerId, containerId));
+        res.json({ imported: values.length, skipped: skippedCount, replaced: 0, items });
       } catch (error: unknown) {
         sendHttpError(res, error);
       }

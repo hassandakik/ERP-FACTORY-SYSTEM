@@ -74,7 +74,7 @@ async function pendingDeductionIdsByEmployee(tx: DbTransaction, companyId: numbe
       .where(
         and(
           eq(factoryWorkerDeductions.companyId, companyId),
-          eq(factoryWorkerDeductions.workerId, item.employeeId),
+          eq(factoryWorkerDeductions.employeeId, item.employeeId),
           eq(factoryWorkerDeductions.applied, false)
         )
       )

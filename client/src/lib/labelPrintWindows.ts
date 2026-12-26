@@ -17,11 +17,12 @@ export function printLabelSheets(
   options: Parameters<typeof routeBaleLabelJobs>[1]
 ) {
   if (labels.length) warmLabelPrintIntent(labels);
+  const snapshot = labels.map((label) => ({ ...label }));
   const format = getPaperFormat();
   const paperHtml = format === "A5" ? generateA5LabelsHtml : generateCombinedLabelsHtml;
   const sheets = [
-    { format, render: () => paperHtml(labels, designColor) },
-    { format: "sticker" as const, render: () => generateStickerLabelsHtml(labels, designColor) },
+    { format, render: () => paperHtml(snapshot, designColor) },
+    { format: "sticker" as const, render: () => generateStickerLabelsHtml(snapshot, designColor) },
   ];
   return routeBaleLabelJobs(labels.length ? sheets : [], options);
 }

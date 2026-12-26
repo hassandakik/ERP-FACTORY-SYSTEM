@@ -6,7 +6,7 @@ import { resultRows } from "../../lib/queryResult";
 import { baleCte } from "./baleSql";
 import { spreadContext } from "./breakEvenModel";
 import { dec, known, out, ZERO } from "./decimal";
-import { loadProfitModel } from "./profitModel";
+import { loadProfitModel, noteExpenses } from "./profitModel";
 import { report } from "./reportBuilder";
 import { type ReportContext, warn } from "./reportContext";
 
@@ -25,6 +25,7 @@ type Row = {
 export async function simulatorReport(request: ReportContext): Promise<SimulatorReport> {
   const context = spreadContext(request);
   const model = await loadProfitModel(context);
+  noteExpenses(context, model);
   const [rowsResult, destinationsResult] = await Promise.all([
     db.execute(sql`
       WITH ${baleCte(context)}

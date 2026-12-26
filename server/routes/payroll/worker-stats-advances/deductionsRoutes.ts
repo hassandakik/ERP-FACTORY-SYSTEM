@@ -17,6 +17,12 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { eq, and, desc, count } from "drizzle-orm";
 import { factoryWorkerDeductions, workerMasters } from "@shared/schema";
 import {
+  createErpDeduction,
+  createFactoryDeduction,
+  erpDeductionsOf,
+  factoryDeductionsOf,
+} from "../../../services/payroll/deductionPeople";
+import {
   erpEmployeeMasterOfDeduction,
   factoryWorkerMasterOfDeduction,
 } from "../../../services/parties/workerMasterJoins";
@@ -66,23 +72,19 @@ export function registerWorkerDeductionsRoutes(app: Express) {
       try {
         const companyId = getErpCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
-        const workerId = validatedInput(req, createDeductionInput).params.id;
+        const employeeId = validatedInput(req, createDeductionInput).params.id;
         const { amount, reason, deductionDate } = req.body;
         const exactAmount = parseMoneyInput(amount);
         if (!amount || !exactAmount || exactAmount.lte(0))
           return res.status(400).json({ message: "Amount must be a positive number" });
         if (!deductionDate) return res.status(400).json({ message: "Deduction date is required" });
-        const [deduction] = await db
-          .insert(factoryWorkerDeductions)
-          .values({
-            companyId,
-            workerId,
-            amount: moneyString(exactAmount),
-            reason: reason || null,
-            deductionDate,
-            applied: false,
-          })
-          .returning();
+        const deduction = await createErpDeduction(employeeId, {
+          companyId,
+          amount: moneyString(exactAmount),
+          reason: reason || null,
+          deductionDate,
+        });
+        if (!deduction) return res.status(404).json({ message: "Employee not found" });
         res.json(deduction);
       } catch (error: unknown) {
         sendHttpError(res, error);
@@ -103,7 +105,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
         const [existing] = await db
           .select()
           .from(factoryWorkerDeductions)
-          .where(and(eq(factoryWorkerDeductions.id, deductionId), eq(factoryWorkerDeductions.companyId, companyId)));
+          .where(and(eq(factoryWorkerDeductions.id, deductionId), erpDeductionsOf(companyId)));
         if (!existing) return res.status(404).json({ message: "Deduction not found" });
         if (existing.applied) return res.status(400).json({ message: "Cannot delete an already-applied deduction" });
         await db.delete(factoryWorkerDeductions).where(eq(factoryWorkerDeductions.id, deductionId));
@@ -126,7 +128,7 @@ function registerFactoryDeductions(app: Express) {
       if (!companyId) return sendNoCompanySelected(res);
       if (req.query.companyId !== undefined && req.query.companyId !== String(companyId))
         return res.status(403).json({ message: "Company scope mismatch" });
-      const scope = eq(factoryWorkerDeductions.companyId, companyId);
+      const scope = factoryDeductionsOf(companyId);
       const pageOfDeductions = (limit: number, offset: number) =>
         db
           .select({
@@ -204,17 +206,13 @@ function registerFactoryDeductions(app: Express) {
           return res.status(400).json({ message: "Amount must be a positive number" });
         }
         if (!deductionDate) return res.status(400).json({ message: "Deduction date is required" });
-        const [deduction] = await db
-          .insert(factoryWorkerDeductions)
-          .values({
-            companyId,
-            workerId,
-            amount: moneyString(exactAmount),
-            reason: reason || null,
-            deductionDate,
-            applied: false,
-          })
-          .returning();
+        const deduction = await createFactoryDeduction(workerId, {
+          companyId,
+          amount: moneyString(exactAmount),
+          reason: reason || null,
+          deductionDate,
+        });
+        if (!deduction) return res.status(404).json({ message: "Worker not found" });
         res.json(deduction);
       } catch (error: unknown) {
         sendHttpError(res, error);
@@ -235,7 +233,7 @@ function registerFactoryDeductions(app: Express) {
         const [existing] = await db
           .select()
           .from(factoryWorkerDeductions)
-          .where(and(eq(factoryWorkerDeductions.id, deductionId), eq(factoryWorkerDeductions.companyId, companyId)));
+          .where(and(eq(factoryWorkerDeductions.id, deductionId), factoryDeductionsOf(companyId)));
         if (!existing) return res.status(404).json({ message: "Deduction not found" });
         if (existing.applied) return res.status(400).json({ message: "Cannot delete an already-applied deduction" });
         await db.delete(factoryWorkerDeductions).where(eq(factoryWorkerDeductions.id, deductionId));
@@ -254,7 +252,7 @@ async function loadRows(companyId: number) {
     .select({
       id: factoryWorkerDeductions.id,
       companyId: factoryWorkerDeductions.companyId,
-      workerId: factoryWorkerDeductions.workerId,
+      workerId: factoryWorkerDeductions.employeeId,
       employeeName: workerMasters.displayName,
       amount: factoryWorkerDeductions.amount,
       reason: factoryWorkerDeductions.reason,
@@ -265,7 +263,7 @@ async function loadRows(companyId: number) {
     })
     .from(factoryWorkerDeductions)
     .leftJoin(workerMasters, erpEmployeeMasterOfDeduction(companyId))
-    .where(eq(factoryWorkerDeductions.companyId, companyId))
+    .where(erpDeductionsOf(companyId))
     .orderBy(desc(factoryWorkerDeductions.createdAt));
 }
 function registerPayrollRead(app: Express) {

@@ -8,6 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { LEDGER_ANCHOR, readReleaseLedger, releaseGit } from "./releaseLedger.mjs";
 
 export const HISTORY_FILE = "client/src/lib/releaseHistory.json";
 export const NOTES_DIR = "release-notes";
@@ -47,11 +48,11 @@ export function parseNote(file, text) {
  * When each note reached this branch: 0 for the first. Empty without Git. In a
  * shallow clone the oldest commit appears to add every older note, so they tie.
  */
-function mergeOrder(root) {
+function mergeOrder(root, ref = "HEAD") {
   let log;
   try {
     const args = ["log", "--first-parent", "-m", "--no-renames", "--diff-filter=A", "--format=tformat:commit", "--name-only"];
-    log = execFileSync("git", [...args, "--", NOTES_DIR], {
+    log = execFileSync("git", [...args, ref, "--", NOTES_DIR], {
       cwd: root,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
@@ -76,7 +77,10 @@ export function readNotes(root) {
   const notes = readdirSync(directory)
     .filter((name) => name.endsWith(".json"))
     .map((name) => parseNote(`${NOTES_DIR}/${name}`, readFileSync(path.join(directory, name), "utf8")));
-  const order = notes.length > 0 ? mergeOrder(root) : new Map();
+  return sortNotes(notes, mergeOrder(root));
+}
+
+function sortNotes(notes, order) {
   // A note that is not committed yet comes last.
   const position = ({ file }) => order.get(file) ?? (order.size > 0 ? 1 : 0);
   return notes.sort(
@@ -94,6 +98,24 @@ export function numberNotes(history, notes) {
 }
 
 /** The full release history of this checkout, newest first. The first entry is the ERP version. */
-export function readReleaseHistory(root) {
+function readBaseline(root, ref) {
+  const files = releaseGit(root, "ls-tree", "-r", "--name-only", ref, "--", NOTES_DIR)
+    .split("\n")
+    .filter((file) => /^release-notes\/[^/]+\.json$/.test(file));
+  const notes = sortNotes(
+    files.map((file) => parseNote(file, releaseGit(root, "show", `${ref}:${file}`))),
+    mergeOrder(root, ref)
+  );
+  const history = JSON.parse(releaseGit(root, "show", `${ref}:${HISTORY_FILE}`));
+  return { history: numberNotes(history, notes), notes };
+}
+
+export function readReleaseHistory(root, ref) {
+  const anchorFile = path.join(root, LEDGER_ANCHOR);
+  if (existsSync(anchorFile)) {
+    const [anchor, floor = anchor] = readFileSync(anchorFile, "utf8").trim().split(/\s+/);
+    return readReleaseLedger(root, anchor, floor, { HISTORY_FILE, parseNote, numberNotes, readBaseline }, ref);
+  }
+  if (ref) return readBaseline(root, ref).history;
   return numberNotes(JSON.parse(readFileSync(path.join(root, HISTORY_FILE), "utf8")), readNotes(root));
 }

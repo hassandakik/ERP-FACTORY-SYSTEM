@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { addItemByHand } from "../../services/containers/containerItemsSource";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { eq } from "drizzle-orm";
@@ -90,17 +91,14 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
         // items entered with supplier/alias codes match the proforma correctly.
         const { map: aliasMap, names } = await buildAliasMap(companyId);
         const resolvedBarcode = resolveBarcode(String(barcode ?? "").trim(), aliasMap);
-        const [item] = await db
-          .insert(supplierContainerLoadedItems)
-          .values({
-            containerId,
-            barcode: resolvedBarcode,
-            itemName: nameOrStockName(itemName, resolvedBarcode, names),
-            qty: parseInt(qty) || 0,
-            weightPerBale: weightPerBale || null,
-            pricePerBale: pricePerBale || null,
-          })
-          .returning();
+        const item = await addItemByHand({
+          containerId,
+          barcode: resolvedBarcode,
+          itemName: nameOrStockName(itemName, resolvedBarcode, names),
+          qty: parseInt(qty) || 0,
+          weightPerBale: weightPerBale || null,
+          pricePerBale: pricePerBale || null,
+        });
         res.json(item);
       } catch (error: unknown) {
         sendHttpError(res, error);

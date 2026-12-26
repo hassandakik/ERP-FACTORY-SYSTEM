@@ -338,6 +338,22 @@ describe("container loaded-item auto-populate", () => {
     expect(synced.body.imported).toBe(1);
     expect((await loadedItems(containerId))[0]?.qty).toBe(7);
 
+    // An item added by hand stays when the list is refreshed, and is compared with the container's lines.
+    await agent.post(`/api/containers/${containerId}/loaded-items`).send({ barcode: "BY-HAND", qty: 3 }).expect(200);
+    const again = await agent.post(`/api/containers/${containerId}/auto-populate-loaded-items?replace=true`);
+    expect(again.body).toMatchObject({ imported: 1, replaced: 1 });
+    expect((await loadedItems(containerId)).map((item) => [item.barcode, item.qty]).sort()).toEqual(
+      [
+        [barcode, 7],
+        ["BY-HAND", 3],
+      ].sort()
+    );
+    const compared = await agent
+      .get(`/api/suppliers/${supplierId}/containers/${containerId}/verification-summary`)
+      .query({ proformaId });
+    expect(rowFor(compared.body.comparison as ComparisonRow[], "BY-HAND").loadedQty).toBe(3);
+    expect(rowFor(compared.body.comparison as ComparisonRow[], barcode).loadedQty).toBe(7);
+
     await clearLoadedItems(containerId);
     await pool.query(`DELETE FROM supplier_proforma_lines WHERE proforma_id = $1`, [proformaId]);
     await pool.query(`DELETE FROM po_line_items WHERE po_id = ANY($1::int[])`, [poIds]);

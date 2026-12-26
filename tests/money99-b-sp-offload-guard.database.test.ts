@@ -155,34 +155,30 @@ describe("a container offload request", () => {
 describe("a charge paid by the parent company's agent", () => {
   it("adds to the landed cost and is owed to the agent in the parent company's books", () =>
     withFactoryWorld(async (w) => {
-      await w.q("INSERT INTO companies(id,code,name) VALUES(1,$1,'Parent') ON CONFLICT (id) DO NOTHING", [
+      const parent = await w.one("INSERT INTO companies(code,name) VALUES($1::varchar,$1::text) RETURNING id", [
         `${w.tag}P`.slice(0, 20),
       ]);
-      await w.q(
-        "UPDATE ledger_accounts SET deleted_at=now() WHERE company_id=1 AND sub_type='hadi_sp_intercompany'",
-        []
-      );
-      await w.q("UPDATE companies SET parent_company_id=1 WHERE id=$1", [w.companyId]);
+      await w.q("UPDATE companies SET parent_company_id=$1 WHERE id=$2", [parent, w.companyId]);
       const id = await openContainer(w);
-      const agent = await account(w, 1, "AGENT", "Liability");
+      const agent = await account(w, parent, "AGENT", "Liability");
       const line = { chargeType: "parent_agent", amountUsd: 40, parentAgentAccountId: agent, description: "Clearing" };
 
       const unset = await offload(w, id, { chargeLines: [line] });
       expect(unset.status).toBeGreaterThanOrEqual(400);
       expect(await offloads(w)).toBe(0);
 
-      const intercompany = await account(w, 1, "SPIC", "Intercompany", "hadi_sp_intercompany");
-      await w.q("INSERT INTO user_company_roles(user_id,company_id,role) VALUES($1,1,'Admin')", [w.userId]);
+      const intercompany = await account(w, parent, "SPIC", "Intercompany", "hadi_sp_intercompany");
+      await w.q("INSERT INTO user_company_roles(user_id,company_id,role) VALUES($1,$2,'Admin')", [w.userId, parent]);
       const reply = await w.agent
-        .post("/api/sp/offload?targetCompanyId=1")
+        .post(`/api/sp/offload?targetCompanyId=${parent}`)
         .send({ containerId: id, offloadDate: DAY, locationId: w.locationId, chargeLines: [line] });
       expect(reply.status, reply.text).toBe(200);
       expect(Number(reply.body.totalFinalCostUsd)).toBe(1040);
       const posted = await w.q(
         `SELECT e.ledger_account_id AS account, e.debit_amount::float AS debit, e.credit_amount::float AS credit
            FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id
-          WHERE v.company_id=1 AND v.voucher_number LIKE $1 ORDER BY e.debit_amount DESC`,
-        [`SP-AGENT-${id}-%`]
+          WHERE v.company_id=$2 AND v.voucher_number LIKE $1 ORDER BY e.debit_amount DESC`,
+        [`SP-AGENT-${id}-%`, parent]
       );
       expect(posted).toEqual([
         { account: agent, debit: 40, credit: 0 },

@@ -46,11 +46,15 @@ let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let workerId: number;
 let worker2Id: number;
+let employeeId: number;
+const personId = (family: (typeof FAMILIES)[number]) =>
+  Number(family.person().employee_id ?? family.person().worker_id);
 
 interface DeductionRow {
   id: number;
   company_id: number;
-  worker_id: number;
+  worker_id: number | null;
+  employee_id: number | null;
   amount: string;
   reason: string | null;
   applied: boolean | null;
@@ -58,21 +62,25 @@ interface DeductionRow {
 
 async function deductionRow(id: number): Promise<DeductionRow | null> {
   const result = await pool.query<DeductionRow>(
-    `SELECT id, company_id, worker_id, amount, reason, applied FROM factory_worker_deductions WHERE id = $1`,
+    `SELECT id, company_id, worker_id, employee_id, amount, reason, applied FROM factory_worker_deductions WHERE id = $1`,
     [id]
   );
   return result.rows[0] ?? null;
 }
 
-/** The two route families are the same handler twice; every case runs on both. */
+/** ERP deductions name an employee, Factory ones a worker; every other rule is the same on both. */
 const FAMILIES = [
   {
     label: "POST /api/payroll/workers/:id/deductions, DELETE /api/payroll/workers/:workerId/deductions/:id",
+    person: () => ({ employee_id: employeeId, worker_id: null }),
+    other: () => workerId,
     create: (id: number | string) => `/api/payroll/workers/${id}/deductions`,
     remove: (workerIdArg: number, id: number) => `/api/payroll/workers/${workerIdArg}/deductions/${id}`,
   },
   {
     label: "POST /api/factory/workers/:id/deductions, DELETE /api/factory/workers/:workerId/deductions/:id",
+    person: () => ({ employee_id: null, worker_id: workerId }),
+    other: () => employeeId,
     create: (id: number | string) => `/api/factory/workers/${id}/deductions`,
     remove: (workerIdArg: number, id: number) => `/api/factory/workers/${workerIdArg}/deductions/${id}`,
   },
@@ -80,7 +88,7 @@ const FAMILIES = [
 
 async function createDeduction(family: (typeof FAMILIES)[number], amount: string, reason?: string) {
   const response = await agent
-    .post(family.create(workerId))
+    .post(family.create(personId(family)))
     .send({ amount, reason: reason ?? `${TEST_PREFIX} reason`, deductionDate: "2026-05-04" });
   if (response.status !== 200) throw new Error(`Seed deduction failed: ${response.status} ${response.text}`);
   return response.body as { id: number };
@@ -129,10 +137,18 @@ beforeAll(async () => {
   );
   workerId = workers.rows[0].id;
   worker2Id = workers.rows[1].id;
+  // A number no Factory worker has: ERP deductions used to be refused for it.
+  const employees = await pool.query<{ id: number }>(
+    `INSERT INTO employees (id, company_id, code, first_name, last_name, join_date)
+     VALUES ((SELECT max(id) + 100000 FROM factory_workers), $1, $2, 'Erp', 'Employee', '2026-01-01') RETURNING id`,
+    [ctx.companyId, `${TEST_PREFIX}E`]
+  );
+  employeeId = employees.rows[0].id;
 }, 120000);
 
 afterAll(async () => {
   await pool.query(`DELETE FROM factory_worker_deductions WHERE company_id = $1`, [ctx.companyId]);
+  await pool.query(`DELETE FROM employees WHERE id = $1`, [employeeId]);
   await pool.query(`DELETE FROM factory_worker_advances WHERE company_id = $1`, [ctx.companyId]);
   await pool.query(`DELETE FROM factory_workers WHERE company_id = $1`, [ctx.companyId]);
   await cleanupTestData(TEST_PREFIX);
@@ -146,7 +162,7 @@ describe.each(FAMILIES)("worker deductions — $label", (family) => {
 
       const row = await deductionRow(created.id);
       expect(row?.company_id).toBe(ctx.companyId);
-      expect(row?.worker_id).toBe(workerId);
+      expect(row).toMatchObject(family.person());
       expect(Number(row?.amount)).toBeCloseTo(75.5, 2);
       expect(row?.reason).toBe(`${TEST_PREFIX} tools`);
       // Payroll is what applies a deduction. Created already-applied, the
@@ -162,14 +178,21 @@ describe.each(FAMILIES)("worker deductions — $label", (family) => {
         { amount: "not-a-number", deductionDate: "2026-05-04" },
       ];
       for (const body of bodies) {
-        const response = await agent.post(family.create(workerId)).send(body);
+        const response = await agent.post(family.create(personId(family))).send(body);
         expect(response.status).toBe(400);
       }
     });
 
     it("requires a deduction date", async () => {
-      const response = await agent.post(family.create(workerId)).send({ amount: "10" });
+      const response = await agent.post(family.create(personId(family))).send({ amount: "10" });
       expect(response.status).toBe(400);
+    });
+
+    it("refuses a person of the other kind", async () => {
+      const response = await agent
+        .post(family.create(family.other()))
+        .send({ amount: "10", deductionDate: "2026-05-04" });
+      expect(response.status).toBe(404);
     });
 
     it("rejects a non-numeric worker id", async () => {
@@ -182,7 +205,7 @@ describe.each(FAMILIES)("worker deductions — $label", (family) => {
     it("removes an unapplied deduction", async () => {
       const created = await createDeduction(family, "20.00");
 
-      const response = await agent.delete(family.remove(workerId, created.id));
+      const response = await agent.delete(family.remove(personId(family), created.id));
       expect(response.status).toBe(200);
       expect(await deductionRow(created.id)).toBeNull();
     });
@@ -191,7 +214,7 @@ describe.each(FAMILIES)("worker deductions — $label", (family) => {
       const created = await createDeduction(family, "30.00");
       await pool.query(`UPDATE factory_worker_deductions SET applied = true WHERE id = $1`, [created.id]);
 
-      const response = await agent.delete(family.remove(workerId, created.id));
+      const response = await agent.delete(family.remove(personId(family), created.id));
 
       // The amount has already come off a payroll run. Removing it leaves the
       // run short against a deduction the worker can no longer see.
@@ -201,10 +224,30 @@ describe.each(FAMILIES)("worker deductions — $label", (family) => {
     });
 
     it("returns 404 for an unknown deduction and 400 for a bad id", async () => {
-      expect((await agent.delete(family.remove(workerId, 99999999))).status).toBe(404);
-      expect((await agent.delete(family.remove(workerId, 0))).status).toBe(400);
+      expect((await agent.delete(family.remove(personId(family), 99999999))).status).toBe(404);
+      expect((await agent.delete(family.remove(personId(family), 0))).status).toBe(400);
     });
   });
+});
+
+it("each payroll lists and deletes only its own deductions", async () => {
+  const [erp, factory] = FAMILIES;
+  const [ofEmployee, ofWorker] = [await createDeduction(erp, "11.00"), await createDeduction(factory, "12.00")];
+  const ids = async (path: string) => {
+    const response = await agent.get(path).query({ companyId: ctx.companyId });
+    expect(response.status).toBe(200);
+    return (response.body as { id: number; workerId: number }[]).map((row) => [row.id, row.workerId]);
+  };
+  const [erpList, factoryList] = [
+    await ids("/api/payroll/worker-deductions"),
+    await ids("/api/factory/worker-deductions"),
+  ];
+  expect(erpList).toContainEqual([ofEmployee.id, employeeId]);
+  expect(erpList).not.toContainEqual([ofWorker.id, workerId]);
+  expect(factoryList).toContainEqual([ofWorker.id, workerId]);
+  expect(factoryList.map(([id]) => id)).not.toContain(ofEmployee.id);
+  expect((await agent.delete(erp.remove(employeeId, ofWorker.id))).status).toBe(404);
+  expect((await agent.delete(factory.remove(workerId, ofEmployee.id))).status).toBe(404);
 });
 
 describe("POST /api/factory/advances/bulk", () => {

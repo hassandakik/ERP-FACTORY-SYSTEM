@@ -7,7 +7,7 @@
  *   npm run release:fold
  */
 import { randomBytes } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -31,11 +31,12 @@ function add([bump, ...changes]) {
 
 function fold() {
   const notes = readNotes(root);
-  if (notes.length === 0) return console.log("There are no notes to fold.");
   const history = readReleaseHistory(root);
+  const existing = JSON.parse(readFileSync(path.join(root, HISTORY_FILE), "utf8"));
+  if (JSON.stringify(history) === JSON.stringify(existing)) return console.log("There are no releases to fold.");
   writeFileSync(path.join(root, HISTORY_FILE), `${JSON.stringify(history, null, 2)}\n`);
   for (const { file } of notes) rmSync(path.join(root, file));
-  console.log(`Moved ${notes.length} note(s) into ${HISTORY_FILE}. The version stays ${history[0].version}.`);
+  console.log(`Folded ${history.length - existing.length} release(s) into ${HISTORY_FILE}. The version stays ${history[0].version}.`);
 }
 
 const actions = { add, fold, version: () => console.log(readReleaseHistory(root)[0].version) };

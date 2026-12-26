@@ -13,6 +13,8 @@ import { factorySettings } from "@shared/schema";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { listCompanyLabelColors } from "../../services/factory/companyLabelColors";
+import { readDoubleStickerRules } from "@shared/doubleStickerSelection";
 
 // client/src/pages/factory/factorysettings/AutomaticPriorityPrintingCard.tsx sends { enabled }.
 const automaticPriorityModeInput = {
@@ -20,11 +22,15 @@ const automaticPriorityModeInput = {
   body: z.strictObject({ enabled: z.boolean() }),
 } satisfies RequestSchemas;
 
-// client/src/pages/factory/factorysettings/NonBalePriorityManager.tsx sends { selectedIds }.
-// The handler answers a missing or malformed list with its own message.
+// NonBalePriorityManager sends one of two independent company product lists.
+// Double sticker selection is a human-operated factory print setting, excluded from connector tool activation.
 const nonBalePriorityItemsInput = {
   query: emptyQuery,
-  body: z.strictObject({ selectedIds: z.array(z.number()).optional() }),
+  body: z.strictObject({
+    selectedIds: z.array(z.number()).optional(),
+    doubleStickerIds: z.array(z.number()).optional(),
+    doubleStickerColorSlugs: z.array(z.string().regex(/^[a-z0-9][a-z0-9-]*$/).nullable()).max(20000).optional(),
+  }),
 } satisfies RequestSchemas;
 
 export const INITIAL_FACTORY_FEATURES = {
@@ -55,13 +61,22 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
         .from(factorySettings)
         .where(eq(factorySettings.companyId, companyId));
       const flags = (row?.extraSettings ?? {}) as Record<string, unknown>;
+      const rules = readDoubleStickerRules(flags);
+      const labelColors = (await listCompanyLabelColors(companyId, db)).map(({ slug, label, colorHex }) => ({
+        slug,
+        label,
+        colorHex,
+      }));
       const productsResult = await db.execute(
-        sql`SELECT id, code, article_code AS "articleCode", name, weight_per_bale_kg AS "weightKg" FROM factory_bale_products WHERE company_id=${companyId} AND deleted_at IS NULL ORDER BY name,id`
+        sql`SELECT id, code, article_code AS "articleCode", name, weight_per_bale_kg AS "weightKg", label_design_color AS "labelDesignColor" FROM factory_bale_products WHERE company_id=${companyId} AND deleted_at IS NULL ORDER BY name,id`
       );
       const products = Array.isArray(productsResult) ? productsResult : (productsResult as { rows: unknown[] }).rows;
       res.set("Cache-Control", "private, no-store");
       return res.json({
         selectedIds: Array.isArray(flags.nonBalePriorityProductIds) ? flags.nonBalePriorityProductIds : [],
+        doubleStickerIds: rules.productIds,
+        doubleStickerColorSlugs: rules.colorSlugs,
+        labelColors,
         products,
         canEdit: ["Admin", "Developer"].includes(req.user?.role ?? ""),
       });
@@ -78,14 +93,31 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
       try {
         const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
-        const ids = req.body?.selectedIds;
+        const {
+          selectedIds: priorityIds,
+          doubleStickerIds,
+          doubleStickerColorSlugs,
+        } = validatedInput(req, nonBalePriorityItemsInput).body;
+        // The two preferences are saved separately so a stale editor cannot overwrite the other list.
+        if (
+          (priorityIds === undefined) === (doubleStickerIds === undefined) ||
+          (doubleStickerColorSlugs !== undefined && doubleStickerIds === undefined)
+        ) {
+          return res.status(400).json({ message: "Provide exactly one product selection" });
+        }
+        const settingKey = doubleStickerIds === undefined ? "nonBalePriorityProductIds" : "doubleStickerProductIds";
+        if (doubleStickerIds !== undefined && !["Admin", "Developer"].includes(req.user?.role ?? "")) {
+          return res.status(403).json({ message: "Only Admin or Developer can change double sticker items" });
+        }
+        const ids = doubleStickerIds ?? priorityIds;
         if (
           !Array.isArray(ids) ||
           ids.length > 20000 ||
-          ids.some((id: unknown) => !Number.isSafeInteger(id) || (id as number) <= 0)
+          ids.some((id) => !Number.isSafeInteger(id) || id <= 0 || id > 2147483647)
         )
           return res.status(400).json({ message: "Invalid product IDs" });
-        const selectedIds = [...new Set(ids as number[])].sort((a, b) => a - b);
+        const selectedIds = [...new Set(ids)].sort((a, b) => a - b);
+        const colorSlugs = doubleStickerColorSlugs === undefined ? undefined : [...new Set(doubleStickerColorSlugs)];
         const result = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE},${companyId})`);
           const valid = await tx.execute(
@@ -96,19 +128,56 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
           );
           const found = Array.isArray(valid) ? valid : (valid as { rows: unknown[] }).rows;
           if (found.length !== selectedIds.length) return false;
-          await tx
+          if (colorSlugs !== undefined) {
+            const available = new Set((await listCompanyLabelColors(companyId, tx)).map((color) => color.slug));
+            if (colorSlugs.some((slug) => slug !== null && !available.has(slug))) return "invalid-color" as const;
+          }
+          const patch = {
+            [settingKey]: selectedIds,
+            ...(colorSlugs === undefined ? {} : { doubleStickerColorSlugs: colorSlugs }),
+          };
+          const [saved] = await tx
             .insert(factorySettings)
-            .values({ companyId, extraSettings: { nonBalePriorityProductIds: selectedIds } })
+            .values({ companyId, ...INITIAL_FACTORY_FEATURES, updatedAt: new Date(), extraSettings: patch })
             .onConflictDoUpdate({
               target: factorySettings.companyId,
               set: {
-                extraSettings: sql`COALESCE(${factorySettings.extraSettings},'{}'::jsonb)||jsonb_build_object('nonBalePriorityProductIds',${JSON.stringify(selectedIds)}::jsonb)`,
+                extraSettings: sql`COALESCE(${factorySettings.extraSettings}, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb`,
+                updatedAt: new Date(),
               },
-            });
+            })
+            .returning({ id: factorySettings.id });
+          if (doubleStickerIds !== undefined) {
+            await writeAuditEvent(
+              {
+                userId: String(req.session.userId),
+                username: String(req.session.username || req.session.userId),
+                companyId,
+                action: "settings_change",
+                tableName: "factory_settings",
+                recordId: saved.id,
+                recordIdentifier: settingKey,
+                changes: {
+                  [settingKey]: { new: selectedIds },
+                  ...(colorSlugs === undefined ? {} : { doubleStickerColorSlugs: { new: colorSlugs } }),
+                },
+              },
+              tx
+            );
+          }
           return true;
         });
+        if (result === "invalid-color") {
+          return res.status(400).json({ message: "A selected label color was not found for this company" });
+        }
         if (!result) return res.status(400).json({ message: "A selected product was not found for this company" });
-        return res.json({ selectedIds });
+        cache.del(`factory_settings:${companyId}`);
+        res.set("Cache-Control", "private, no-store");
+        return res.json(
+          doubleStickerIds === undefined
+            ? { selectedIds }
+            : { doubleStickerIds: selectedIds, ...(colorSlugs === undefined ? {} : { doubleStickerColorSlugs: colorSlugs }) }
+        );
       } catch (error) {
         return sendHttpError(res, error);
       }

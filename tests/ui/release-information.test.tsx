@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReleaseInformation } from "@/components/sidebar/ReleaseInformation";
 import { readReleaseHistory } from "../../scripts/lib/releaseNotes.mjs";
-import { readReleaseBuild, releaseHistoryUrl } from "@/lib/releaseBuild";
+import { fetchReleaseHistory, readReleaseBuild, releaseHistoryUrl } from "@/lib/releaseBuild";
 import { resetInterfaceLanguage, setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 
 function renderWithQueryClient() {
@@ -42,11 +42,28 @@ describe("ERP release information", () => {
     fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog", { name: `Dakzo Systems · v${current.version}` });
     expect(await within(dialog).findByText(current.changes[0])).toBeVisible();
-    expect(fetchMock).toHaveBeenCalledWith(releaseHistoryUrl(), expect.objectContaining({ credentials: "omit" }));
+    expect(fetchMock).toHaveBeenCalledWith(releaseHistoryUrl(), expect.objectContaining({ credentials: "omit", cache: "no-store" }));
     expect(within(dialog).getByText("Git commit")).toBeVisible();
     expect(within(dialog).getByText("Build time (UTC)")).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Close dialog" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("rejects old notes even if a cached response claims the new version", async () => {
+    const meta = document.createElement("meta");
+    meta.name = "dakzo-release";
+    meta.content = JSON.stringify({ version: "9.9.9", commit: "new-build-1234567890", builtAt: "2026-12-26T00:00:00Z" });
+    document.head.appendChild(meta);
+    try {
+      const response = (buildCommit: string) =>
+        new Response(JSON.stringify([{ version: "9.9.9", date: "2026-12-26", changes: ["Exact notes"], buildCommit }]));
+      fetchMock.mockResolvedValueOnce(response("old-build-1234567890"));
+      await expect(fetchReleaseHistory()).rejects.toThrow("release-history-build-mismatch");
+      fetchMock.mockResolvedValueOnce(response("new-build-1234567890"));
+      await expect(fetchReleaseHistory()).resolves.toMatchObject([{ version: "9.9.9", changes: ["Exact notes"] }]);
+    } finally {
+      meta.remove();
+    }
   });
 
   it("reads the build identity from the index.html meta tag", () => {

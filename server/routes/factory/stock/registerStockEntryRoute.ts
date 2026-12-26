@@ -12,6 +12,8 @@ import { insertStockEntryBalesTx } from "./insertStockEntryBalesTx";
 import { postStockEntryInventoryTx } from "./postStockEntryInventoryTx";
 import { validateRequest } from "../../../lib/validateRequest";
 import { stockEntryInput } from "./stockEntryRoutesSchemas";
+import { loadDoubleStickerSelectionTx } from "../../../services/factory/doubleStickerSelection";
+import { stickerCopiesForProduct } from "@shared/doubleStickerSelection";
 
 export function registerStockEntryRoute(app: Express) {
   app.post(
@@ -92,7 +94,14 @@ export function registerStockEntryRoute(app: Express) {
           );
           const { bales, autoPriorityAllocations } = stockEntryInventory;
 
-          return { bales, totalWeight, autoPriorityAllocations, automaticPriorityModeEnabled: automaticMode };
+          // Read the saved company rules under the existing stock-entry lock.
+          // This is print intent only: no physical labels or inventory rows are duplicated.
+          const selection = await loadDoubleStickerSelectionTx(tx, companyId);
+          const printBales = bales.map((bale) => ({
+            ...bale,
+            stickerCopies: bale._product ? stickerCopiesForProduct(selection, bale._product) : (1 as const),
+          }));
+          return { bales: printBales, totalWeight, autoPriorityAllocations, automaticPriorityModeEnabled: automaticMode };
         });
 
         res.json({

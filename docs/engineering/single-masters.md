@@ -180,8 +180,8 @@ maintenance scope because `stock_items` forces row security on its owner.
 - `server/routes/payroll/worker-stats-advances/deductionsRoutes.ts`: the worker name of
   `/api/factory/worker-deductions` (was a join to `factory_workers`) and `/api/payroll/worker-deductions`
   (was a join to `employees`), through `server/services/parties/workerMasterJoins.ts`.
-  `factory_worker_deductions.worker_id` means either fork and the two ids can be equal, so each reader
-  joins its own link column.
+  A deduction names an ERP employee (`employee_id`) or a Factory worker (`worker_id`), never both
+  (migration 0116), so each reader joins its own link column.
 
 These read both forks and were left:
 

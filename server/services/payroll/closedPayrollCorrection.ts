@@ -111,7 +111,7 @@ async function reviewWorkerDeductionChangeTx(ctx: ItemCorrectionContext, i: Item
     .where(
       and(
         eq(factoryWorkerDeductions.companyId, ctx.companyId),
-        eq(factoryWorkerDeductions.workerId, i.employeeId),
+        eq(factoryWorkerDeductions.employeeId, i.employeeId),
         eq(factoryWorkerDeductions.erpPayrollRunId, ctx.runId),
         eq(factoryWorkerDeductions.applied, true)
       )

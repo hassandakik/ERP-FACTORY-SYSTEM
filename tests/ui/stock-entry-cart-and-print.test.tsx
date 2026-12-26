@@ -49,7 +49,7 @@ afterEach(() => {
   company.name = "Beirut Factory";
 });
 
-async function mount(articleCode = "H&M10014") {
+async function mount(articleCode = "H&M10014", stickerCopies: 1 | 2 = 1) {
   const fetchMock = stubFetchRoutes({
     "/api/factory/bale-products": products,
     "/api/factory/label-design-colors": [
@@ -81,6 +81,7 @@ async function mount(articleCode = "H&M10014") {
           articleCode,
           productName: "PRODUCT 1",
           weightKg: "25",
+          stickerCopies,
         },
       ],
     },
@@ -131,7 +132,8 @@ describe("Factory stock entry", () => {
       company.name = name;
       localStorage.setItem("label_paper_format", paper);
       const articleCode = paper === "A4" ? "H&M11014" : "H&M10014";
-      const fetchMock = await mount(articleCode);
+      const stickerCopies = paper === "A4" ? 2 : 1;
+      const fetchMock = await mount(articleCode, stickerCopies);
       const output: string[] = [];
       const ignore = (): void => undefined;
       const open = vi.spyOn(window, "open").mockImplementation(
@@ -175,6 +177,9 @@ describe("Factory stock entry", () => {
       await waitFor(() => expect(output).toHaveLength(2));
       expect(output[0]).toContain(paper === "A5" ? "A5 Bale Labels" : "A4 Bale Labels");
       expect(output[1]).toContain("Sticker Labels");
+      const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
+      expect(parse(output[0]).querySelectorAll("[data-print-barcode]")).toHaveLength(1);
+      expect(parse(output[1]).querySelectorAll(".sticker-page")).toHaveLength(stickerCopies);
       for (const html of output) {
         const doc = new DOMParser().parseFromString(html, "text/html");
         const slug = paper === "A5" ? "white" : "purple";

@@ -12,16 +12,21 @@ const releaseCatalog = defineModuleCatalog("release", english, {
 // and, through the import graph, the hashes of hundreds of unrelated chunks.
 export default function ReleaseHistoryList() {
   const { t } = useModuleTranslation(releaseCatalog);
-  const { version } = readReleaseBuild();
+  const { version, commit } = readReleaseBuild();
   const history = useQuery({
-    queryKey: ["release-history", version],
+    queryKey: ["release-history", version, commit],
     queryFn: ({ signal }) => fetchReleaseHistory(signal),
     staleTime: Infinity,
     gcTime: Infinity,
     retry: 1,
   });
   if (history.isPending) return <p role="status">{t("release.loading")}</p>;
-  if (history.isError) return <p role="alert">{t("release.unavailable")}</p>;
+  if (history.isError)
+    return (
+      <p role="alert">
+        {t(history.error.message === "release-history-build-mismatch" ? "release.historyMismatch" : "release.unavailable")}
+      </p>
+    );
   return (
     <div className="space-y-3">
       {history.data.map((release) => (

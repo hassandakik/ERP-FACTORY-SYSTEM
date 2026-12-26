@@ -291,12 +291,13 @@ export function registerPayrollPreviewRoutes(app: Express) {
 
 function accumulatePendingDeduction(
   pendingDeductionByWorker: Record<number, Decimal>,
-  ded: { workerId: number; amount: string; id: number; reason: string | null; deductionDate: string },
+  ded: { workerId: number | null; amount: string; id: number; reason: string | null; deductionDate: string },
   pendingDeductionRecordsByWorker: Record<
     number,
     { id: number; amount: string; reason: string | null; deductionDate: string }[]
   >
 ) {
+  if (ded.workerId === null) return;
   pendingDeductionByWorker[ded.workerId] = (pendingDeductionByWorker[ded.workerId] ?? new MoneyDecimal(0)).plus(
     toMoney(ded.amount)
   );

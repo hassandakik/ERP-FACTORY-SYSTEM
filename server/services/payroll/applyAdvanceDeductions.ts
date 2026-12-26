@@ -129,7 +129,7 @@ export async function markWorkerDeductionsApplied(
       .where(
         and(
           eq(factoryWorkerDeductions.companyId, companyId),
-          eq(factoryWorkerDeductions.workerId, employeeId),
+          eq(factoryWorkerDeductions.employeeId, employeeId),
           eq(factoryWorkerDeductions.applied, false),
           inArray(factoryWorkerDeductions.id, deductionIds)
         )
