@@ -224,7 +224,7 @@ describe("Shipping container helpers", () => {
     expect(formatTrackingDay("")).toBe("—");
     expect(formatTrackingDay("2026/12/03")).toBe("—");
     expect(statusLabel("PENDING_VERIFICATION")).toBe("Verified");
-    expect(statusLabel("IN_TRANSIT")).toBe("in transit");
+    expect(statusLabel("IN_TRANSIT")).toBe("In Transit");
     expect(shippingStatusKind("PENDING_VERIFICATION")).toBe("VERIFIED");
     expect(shippingStatusKind("LOADING")).toBe("LOADING");
   });

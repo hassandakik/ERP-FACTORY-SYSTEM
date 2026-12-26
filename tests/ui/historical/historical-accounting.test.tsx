@@ -105,10 +105,12 @@ const report: Workpaper = {
     truncated: true,
   },
   reconciliationEvidence: {
-    items: [{ source: "bank_matches", total: 9, recordedAfterAsOf: 3, voidedCurrently: 2, voidedAfterAsOf: 1 }],
+    items: [
+      { source: "cash_bank_statement_imports", total: 9, recordedAfterAsOf: 3, voidedCurrently: 2, voidedAfterAsOf: 1 },
+    ],
     isPostingLedger: false,
   },
-  sourceAvailability: { factory_costs: "not_available" },
+  sourceAvailability: { rentalContracts: "current_terms_not_historical_versions" },
   reliability: {
     financialTotals: "x",
     historicalKnowledgeAtDate: "x",
@@ -205,7 +207,9 @@ describe("the ledger for an earlier date", () => {
       api: (api) => api.get(REPORT, { ...report, historicalFx: { ...report.historicalFx, ...fx } }),
     });
     await open(page, "Reconciliation evidence");
-    expect(screen.getByRole("row", { name: /^Bank Matches/ })).toHaveTextContent("Bank Matches9321");
+    expect(screen.getByRole("row", { name: /^Imported cash and bank statements/ })).toHaveTextContent(
+      "Imported cash and bank statements9321"
+    );
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
@@ -250,7 +254,9 @@ describe("the ledger for an earlier date", () => {
     const page = await openHistory({ route });
     await open(page, "Historical data limitations");
     expect(screen.getByText("Names are the current ones")).toBeInTheDocument();
-    expect(screen.getByText("Factory Costs").parentElement).toHaveTextContent("Not Available");
+    expect(screen.getByText("Rental contracts").parentElement).toHaveTextContent(
+      "Current terms only, not past versions"
+    );
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(hrefs);
   });
 

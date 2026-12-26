@@ -139,7 +139,7 @@ describe("Produced bales for one worker", () => {
     expect(await screen.findByTestId("bales-detailed-table")).toBeInTheDocument();
     expect(tableRows("[data-testid=bales-detailed-table] tbody tr")).toEqual([
       ["REF-0101", "BL-101", "2026-10-03", "Summer Mix ASUM-A", "90.25", "1", "Summer · A", "Main Store", "In Stock"],
-      ["REF-0102", "BL-102", "2026-10-04", "Summer Mix ASUM-A", "90.25", "1", "Summer", "—", "Sold out"],
+      ["REF-0102", "BL-102", "2026-10-04", "Summer Mix ASUM-A", "90.25", "1", "Summer", "—", "SOLD OUT"],
     ]);
     expect(page.api.callsTo("GET", "/api/factory/monthly-production-matrix/bales")[1].query.get("view")).toBe(
       "detailed"

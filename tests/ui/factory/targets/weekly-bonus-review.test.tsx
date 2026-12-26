@@ -121,7 +121,7 @@ describe("Weekly flat bonus review", () => {
     expect(cells("Ali").slice(1)).toEqual(["60", "72", "12", "25.00", "Exceeds target · proposalRejectApprove"]);
     expect(cells("Bea")[5]).toMatch(/^Approved · see PaymentsOwner · /);
     expect(cells("Cid")[5]).toBe("Target not exceeded");
-    expect(cells("Dan")[5]).toBe("Blockedunfinalized day");
+    expect(cells("Dan")[5]).toBe("Blockeda day is not finalized");
     expect(screen.getByText(/1 immutable weekly review\(s\) recorded for this week/)).toBeInTheDocument();
   });
 
@@ -165,7 +165,7 @@ describe("Weekly flat bonus review", () => {
       role: "View Only",
       api: (api) => api.get(PREVIEW, { ...preview, globalIssues: ["WEEK_NOT_FINISHED"], method: "per_extra_bale" }),
     });
-    expect(await screen.findByRole("alert")).toHaveTextContent("Weekly amounts are blocked: week not finished.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Weekly amounts are blocked: the week is not finished.");
     expect(screen.getByText(/Selected method: Per extra bale \(existing\)/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
     expect(page.writes()).toEqual([]);

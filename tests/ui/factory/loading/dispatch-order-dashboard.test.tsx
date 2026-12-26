@@ -114,7 +114,7 @@ describe("Dispatch order dashboard", () => {
       })
     );
     await openTab(board, "history");
-    expect(await within(board).findByText("Scan Removed")).toBeInTheDocument();
+    expect(await within(board).findByText("Bale scan removed")).toBeInTheDocument();
     expect(within(board).getByText("Trip ID #7 · loader · Reason: Wrong truck")).toBeInTheDocument();
     expect(within(board).getByText("Load all older events before using column filters.")).toBeInTheDocument();
     await page.user.click(within(board).getByRole("button", { name: "Load older events" }));
