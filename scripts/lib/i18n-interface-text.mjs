@@ -159,8 +159,9 @@ export function findInterfaceText(source, filename) {
       // A printed or sent document: the words between its HTML tags.
       const html = path.node.quasis.map((quasi) => quasi.value.cooked ?? "").join("{}");
       if (!/<\/?[a-z][^>]*>/i.test(html)) return;
-      const words = html.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, "").matchAll(/>([^<>]+)(?=<)/g);
-      for (const [, text] of words) if (readsAsInterfaceText(text)) add(path.node.loc.start.line, text.trim(), "text in HTML");
+      // A style or script block is matched whole, so its code is not read as words.
+      const words = html.matchAll(/<(style|script)\b[\s\S]*?<\/\1(?=\s*>)|>([^<>]+)(?=<)/gi);
+      for (const [, , text] of words) if (text && readsAsInterfaceText(text)) add(path.node.loc.start.line, text.trim(), "text in HTML");
     },
     ReturnStatement(path) {
       for (const text of possibleTexts(path.node.argument)) {
