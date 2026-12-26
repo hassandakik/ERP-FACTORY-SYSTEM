@@ -1,0 +1,10 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T08:49:36.813Z",
+  "changes": [
+    "Product photos on the shop and catalogue screens load much faster.",
+    "Shop till users can no longer open stored files or supplier profit checks.",
+    "Changing a product's Arabic name now updates every open loading, even when another loading is already locked.",
+    "Agent balances in the container tracking report no longer count deleted vouchers."
+  ]
+}

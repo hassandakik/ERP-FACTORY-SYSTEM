@@ -1,7 +1,0 @@
-{
-  "bump": "patch",
-  "created": "2026-12-26T08:46:38.580Z",
-  "changes": [
-    "Product photos on the shop and catalogue screens load much faster: each small photo is made once instead of every time someone looks at it."
-  ]
-}
