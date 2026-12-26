@@ -212,6 +212,55 @@ test("main ledger automatically numbers missing notes, preserves actual merge or
   }
 });
 
+test("a detached one-commit Render checkout can recover exact release notes with no origin", () => {
+  const repo = mkdtempSync(path.join(os.tmpdir(), "release-checkpoint-"));
+  const shallow = mkdtempSync(path.join(os.tmpdir(), "release-checkpoint-shallow-"));
+  const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], {
+    cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+  const put = (file, value) => {
+    mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+    writeFileSync(path.join(repo, file), typeof value === "string" ? value : JSON.stringify(value));
+  };
+  const commit = (message) => {
+    git(repo, "add", "-A");
+    git(repo, "commit", "-qm", message);
+    return git(repo, "rev-parse", "HEAD");
+  };
+  try {
+    git(repo, "init", "-q", "-b", "main");
+    const initial = [{ version: "3.0.0", date: "2026-12-14", changes: ["Initial"] }];
+    put(HISTORY_FILE, initial);
+    const floor = commit("Start");
+    const oldFile = "release-notes/earlier.json";
+    put(oldFile, { bump: "minor", created: "2026-12-26T11:00:00.000Z", changes: ["Earlier merge"] });
+    const anchor = commit("Earlier merge");
+    const expected = readReleaseHistory(repo);
+    put("release-notes/ledger-anchor.txt", anchor + "\n" + floor + "\n");
+    put("release-notes/ledger-checkpoint.data", {
+      anchor, history: expected,
+      numberedHistoryBlob: git(repo, "rev-parse", `HEAD:${HISTORY_FILE}`),
+      pending: { [oldFile]: git(repo, "rev-parse", `HEAD:${oldFile}`) },
+    });
+    put("release-notes/recovery.json", {
+      bump: "patch", created: "2026-12-25T00:00:00.000Z", changes: ["Latest merge"],
+    });
+    commit("Latest merge (#20)");
+    git(repo, "clone", "-q", "--depth=1", `file://${repo}`, shallow);
+    git(shallow, "checkout", "-q", "--detach", "HEAD");
+    git(shallow, "remote", "remove", "origin");
+    assert.equal(git(shallow, "rev-parse", "--is-shallow-repository"), "true");
+    const history = readReleaseHistory(shallow);
+    assert.equal(history[0].version, "3.1.1");
+    assert.deepEqual(history[0].changes, ["Latest merge"]);
+    assert.deepEqual(history.slice(1), expected);
+    assert.deepEqual(history, readReleaseHistory(repo));
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+    rmSync(shallow, { recursive: true, force: true });
+  }
+});
+
 test("the guard accepts one note or a clean fold, and nothing else", () => {
   const before = [{ version: "3.0.0", date: "2026-12-14", changes: ["Initial release"] }];
   const numbered = { version: "3.0.1", date: "2026-12-14", changes: ["Fix a bug"] };
