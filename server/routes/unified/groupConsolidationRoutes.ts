@@ -8,6 +8,7 @@ import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { consolidatedAccountingReport } from "../../services/accounting/group-consolidation/groupConsolidationService";
 import { intercompanyTransferEvidence } from "../../services/accounting/groupTransferEvidence";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const querySchema = z.object({
@@ -53,10 +54,7 @@ function sendError(res: Response, error: unknown) {
         ? 400
         : 500);
   if (status === 500) {
-    return sendHttpError(res, error, {
-      code: "CONSOLIDATION_FAILED",
-      message: "Could not calculate the intercompany report",
-    });
+    return sendHttpError(res, error, apiError("CONSOLIDATION_FAILED"));
   }
   const code =
     status === 403

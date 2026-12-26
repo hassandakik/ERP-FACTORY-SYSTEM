@@ -46,7 +46,7 @@ function errorResponse(res: Response, error: unknown): Response {
     return res.status(error.status).json({ message: error.message });
   }
   logger.error("Production Targets weekly review failed", { error });
-  sendHttpError(res, error, { message: "Could not process weekly Production Targets review" });
+  sendHttpError(res, error, apiError("TARGET_BONUS_WEEKLY_REVIEW_FAILED"));
   return res;
 }
 type StoredReview = {

@@ -4,6 +4,7 @@
  * session company, the optional-draft stock check, and the forward to
  * /api/stock-transfers (stubbed at the fetch boundary) with its audit row.
  */
+import { apiError } from "@shared/i18n/serverMessages";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -164,7 +165,7 @@ describe("POST /api/chatbot/confirm-stock-transfer", () => {
       fetchSpy.mockRejectedValue(new Error("ECONNREFUSED"));
       const failed = await world.agent.post(ROUTE).send(body);
       expect(failed.status).toBe(500);
-      expect(failed.body).toEqual({ message: "An unexpected error occurred. Please try again." });
+      expect(failed.body).toEqual(apiError("UNEXPECTED_FAILURE"));
       const logs = await world.q(`SELECT 1 FROM ai_action_log WHERE user_id = $1`, [world.userId]);
       expect(logs).toHaveLength(0);
     });

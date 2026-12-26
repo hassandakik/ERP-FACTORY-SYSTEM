@@ -47,7 +47,7 @@ function sendError(res: Response, error: unknown): Response {
   if (error instanceof Error && "status" in error && typeof error.status === "number" && error.status !== 500) {
     return res.status(error.status).json({ message: error.message });
   }
-  sendHttpError(res, error, { message: "Could not complete production bonus request" });
+  sendHttpError(res, error, apiError("TARGET_BONUS_REQUEST_FAILED"));
   return res;
 }
 function decisionKey(date: string, workerId: number): string {

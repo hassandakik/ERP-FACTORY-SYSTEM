@@ -20,6 +20,7 @@ import {
 } from "../../../services/factory-intelligence/settingsStore";
 import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export interface FeatureAccess {
   companyId: number;
@@ -97,5 +98,5 @@ export function sendFailure(res: Response, error: unknown) {
     return;
   }
   if (errorStatus(error) >= 500) logger.error("Factory intelligence request failed", { error });
-  sendHttpError(res, error, { message: "The report could not be calculated. Try again." });
+  sendHttpError(res, error, apiError("REPORT_CALCULATION_FAILED"));
 }

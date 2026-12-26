@@ -5,6 +5,7 @@
  * HttpError, getAuthenticatedUserId, database translation, and sendHttpError.
  */
 import { isExplainedText } from "../server/lib/explainedError";
+import { shouldReleaseAccountingRequestIdentity } from "../client/src/lib/accountingRequestIdentity";
 import { classifyOfflineResponse } from "../client/src/lib/offline/operationContract";
 import { PostingValidationError } from "../server/services/accounting/postingValidationError";
 import {
@@ -219,8 +220,14 @@ describe("sendHttpError with the route's own message and code", () => {
       status: 409,
       body: { code: "BALE_LOADED", message: "Bale B-1 is already loaded" },
     });
-    expect(sent(new HttpError(404, "Not found")).body).toEqual({ code: "LEDGER_FAILED", message: "Not found" });
     expect(sent(new PostingValidationError("UNBALANCED", "The voucher does not balance")).status).toBe(400);
+  });
+
+  it("never adds the route's code to a refusal, so the browser keeps its request id for an unclear 409", () => {
+    const unclear = sent(new HttpError(409, "The first attempt may have been saved"));
+    expect(unclear).toEqual({ status: 409, body: { message: "The first attempt may have been saved" } });
+    expect(shouldReleaseAccountingRequestIdentity(409, undefined)).toBe(false);
+    expect(sent(Object.assign(new Error("dup"), { code: "23505" })).body).not.toHaveProperty("code", reply.code);
   });
 
   it("explains a database refusal, and lets a temporary one be retried", () => {

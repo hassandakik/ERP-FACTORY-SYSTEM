@@ -2,6 +2,7 @@ import type { Request } from "express";
 import { centralizedSupplierErrorResponse } from "./centralizedSupplierError";
 import { closedPeriodErrorResponse } from "./closedPeriodError";
 import type { ErrorFact } from "@shared/errorFacts";
+import { apiError } from "@shared/i18n/serverMessages";
 import { duplicateRefusal, linkRefusal, requiredColumnRefusal, type DatabaseRefusal } from "./databaseRefusal";
 import { explainedMessage, writtenForUser } from "./explainedError";
 import { HttpError } from "./httpError";
@@ -197,16 +198,16 @@ export interface HttpErrorResponse {
   status(code: number): { json(body: unknown): unknown };
 }
 
-/** What a route adds to a failure it did not expect. Write both by hand: never pass on an error's own text. */
+/** What a route says about a failure it did not expect. Write both by hand: never pass on an error's own text. */
 export interface FailureReply {
   /** Shown instead of the error's own text, for example "Unable to load the ledger. Please try again." */
   message?: string;
-  /** Sent when the error has no code of its own. */
+  /** Never added to a refusal: the browser reads a 409 without a code as "may have been saved" and keeps its request id. */
   code?: string;
 }
 
 /** For a route with nothing better to say: the same text the live server shows for any hidden failure. */
-export const UNEXPECTED_FAILURE: FailureReply = { message: "An unexpected error occurred. Please try again." };
+export const UNEXPECTED_FAILURE: FailureReply = apiError("UNEXPECTED_FAILURE");
 
 /**
  * Answers a failed request: the status and code an HttpError carries, 409 with
@@ -216,15 +217,16 @@ export const UNEXPECTED_FAILURE: FailureReply = { message: "An unexpected error 
  * the offline queue retries 5xx by itself but holds a 409 for a person.
  */
 export function sendHttpError(response: HttpErrorResponse, error: unknown, reply: FailureReply = {}): void {
-  const code = reply.code ? { code: reply.code } : {};
   const known = error instanceof HttpError || error instanceof PostingValidationError || databaseGuardResponse(error);
   const translated = known ? null : translateDatabaseError(error);
-  if (translated) {
+  if (known) {
+    response.status(errorStatus(error)).json(errorBody(error));
+  } else if (translated) {
     const status = isTemporaryDatabaseError(error) ? 503 : translated.statusCode;
-    response.status(status).json({ ...code, ...httpErrorBody(translated) });
-    return;
+    response.status(status).json(httpErrorBody(translated));
+  } else {
+    // With its own message the route keeps the error to itself, so it is not logged here either.
+    const body = reply.message ? { message: writtenForUser(reply.message) } : errorBody(error);
+    response.status(500).json(reply.code ? { code: reply.code, ...body } : body);
   }
-  // With its own message the route keeps the error to itself, so it is not logged here either.
-  const body = known || !reply.message ? errorBody(error) : { message: writtenForUser(reply.message) };
-  response.status(errorStatus(error)).json({ ...code, ...body });
 }
