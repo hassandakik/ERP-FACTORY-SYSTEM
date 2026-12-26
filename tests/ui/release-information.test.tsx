@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReleaseInformation } from "@/components/sidebar/ReleaseInformation";
-import { readReleaseHistory } from "../../scripts/lib/releaseNotes.mjs";
+import { readTestReleaseHistory } from "../../scripts/lib/testReleaseHistory.mjs";
 import { fetchReleaseHistory, readReleaseBuild, releaseHistoryUrl } from "@/lib/releaseBuild";
 import { resetInterfaceLanguage, setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 
@@ -15,7 +15,7 @@ function renderWithQueryClient() {
   );
 }
 
-const releaseHistory = readReleaseHistory(process.cwd());
+const releaseHistory = readTestReleaseHistory(process.cwd());
 
 describe("ERP release information", () => {
   const fetchMock = vi.fn();

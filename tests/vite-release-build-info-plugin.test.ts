@@ -34,7 +34,7 @@ describe("release build info plugin", () => {
     });
     expect(snapshot.info).toMatchObject({ version: "3.28.0", commit: info.commit, syncing: true, historyCommit: checkpoint.commit });
     expect(JSON.parse(snapshot.history)[0]).toMatchObject({ buildCommit: checkpoint.commit, installedCommit: info.commit, syncing: true });
-    expect(JSON.parse(snapshot.runtime!)).toEqual({ installedCommit: info.commit, syncing: true, snapshot: checkpoint });
+    expect(JSON.parse(snapshot.runtime ?? "null")).toEqual({ installedCommit: info.commit, syncing: true, snapshot: checkpoint });
   });
 
   it("flags hashed assets that embed the commit or build time", () => {

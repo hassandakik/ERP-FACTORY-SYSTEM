@@ -99,7 +99,7 @@ test("concurrent retry calls share one background recovery", async () => {
   let resolve;
   const blocked = new Promise((r) => { resolve = r; });
   const controller = createReleaseSyncController({ installedCommit: sha(3), snapshot: base, syncing: true }, {
-    load: async () => null, save: async () => {}, advance: async () => { calls++; await blocked; return base; },
+    load: async () => null, save: () => Promise.resolve(), advance: async () => { calls++; await blocked; return base; },
   });
   const first = controller.tick();
   await controller.tick();

@@ -15,6 +15,7 @@ import {
   readNotes,
   readReleaseHistory,
 } from "../scripts/lib/releaseNotes.mjs";
+import { readTestReleaseHistory } from "../scripts/lib/testReleaseHistory.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -61,7 +62,7 @@ function validateChange({ before, after, added, edited, removed }) {
   assert.equal(added.length, 1, `A pull request needs exactly one new file in ${NOTES_DIR}/. ${HOW}`);
 }
 
-test("release history and notes are valid and ordered", () => validate(readReleaseHistory(root)));
+test("release history and notes are valid and ordered", () => validate(readTestReleaseHistory(root)));
 
 test("notes get the next number in order", () => {
   const history = [{ version: "3.4.5", date: "2026-12-01", changes: ["Old"] }];
