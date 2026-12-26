@@ -189,12 +189,12 @@ export default function RawStockRecalculate() {
         ))}
       </TabsList>
 
-      {includeCompletedBatches && (
+      {rawStock.includeCompletedBatches && (
         <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
           {mt("factory-raw.thisWillRewriteThe")}
         </div>
       )}
-      {includeHistoricalContainers && (
+      {rawStock.includeHistoricalContainers && (
         <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
           {mt("factory-raw.closedCompletedContainersWill")}
         </div>
