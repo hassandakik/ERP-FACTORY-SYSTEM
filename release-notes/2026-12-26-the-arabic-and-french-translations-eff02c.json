@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T07:44:00.358Z",
+  "changes": [
+    "The Arabic and French translations download smaller, and there is room to translate new screens without holding up an update."
+  ]
+}

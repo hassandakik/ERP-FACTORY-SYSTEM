@@ -8,6 +8,14 @@
 
 Read and follow [.github/copilot-instructions.md](.github/copilot-instructions.md) and [.github/RELEASE_GOVERNANCE.md](.github/RELEASE_GOVERNANCE.md) before making changes.
 
+## Mandatory fast architecture and release guard
+
+- Applies to every human and all AI coding agents, even for “no CI checks” or a small fix. Run `npm run guard:agent` on the committed branch before pushing or publishing through GitHub's API; normal `npm run preflight` runs this first. A skipped hosted CI job is not permission to skip this local check.
+- Every new application source file must stay at or below 300 physical lines. An existing file over 300 may remain the same size or shrink, never grow. This strengthens changed-file review without resetting the existing 500-line hard cap or any legacy baseline.
+- Keep cohesive responsibilities, descriptive names and readable formatting. Do not increase function debt beyond the repository's existing complexity, nesting, parameter and length targets; do not hide debt by compression, duplicated code or numbered fragments.
+- The fast guard uses the existing source and function ratchet against the actual merge-base. The full preflight still checks runtime dependency cycles, cross-layer edges, exact clone debt, security, tests and other repository policies. Never replace it with the fast guard or weaken its rules.
+- Git hooks are not server-side enforcement. Website/API edits must use the same guard on their exact candidate, and owner merges that omit hosted checks remain unverified by those checks. The hourly read-only Repository Maintenance release audit reports missed or invalid notes for reconciliation by PR number; it cannot edit the version or merge code.
+
 ## Mandatory release versioning for every PR to main
 
 These instructions apply to every human or AI contributor, including ChatGPT, Codex, Claude and GitHub Copilot.
@@ -18,6 +26,7 @@ These instructions apply to every human or AI contributor, including ChatGPT, Co
 - Never edit or delete a note that is already on `main`. The only exception is a PR that contains nothing but `npm run release:fold`.
 - Another PR merging first does not change your note. Update your branch from `main` only for a real conflict or when your change depends on it.
 - `npm run preflight` runs the same guard as the PR checks: `RELEASE_BASE_SHA=$(git merge-base origin/main HEAD) node --test tests/ci-release-version.node.test.mjs`. Leave version numbers out of PR titles and branch names.
+- Independently of CI, the release build replays main's first-parent history after the ledger anchor. A merge without a note gets a patch using its real merge title. Prefer squash or normal PR merges (a rebase without PR boundaries is counted per landed commit). Explicit release notes remain required by preflight; don't backfill a change already represented by the automatic ledger. The release build deepens a shallow clone as needed and refuses unknown history rather than publish an incorrect version or text.
 - The sidebar displays the version worked out for the checked-out build (`npm run release:version`). The release entry date and build time are not proof of a successful deployment. Keep build/cache-recovery identifiers independent.
 
 ## Mandatory shared helpers

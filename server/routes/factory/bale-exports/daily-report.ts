@@ -1,5 +1,5 @@
+import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
 import { sendWorkbook } from "../../../excelHelper";
-import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { buildUniversalExcelWorkbook, type UniversalExcelColumn } from "@shared/universal-excel/engine";
 /**
@@ -22,8 +22,6 @@ import { requireAuth } from "../../../auth";
 import { getUserHideAllCosts } from "../helpers/_helpers";
 import { factoryMixBatches, factoryDailyUsages, factorySettings } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryDailyReportRoutes(app: Express) {
@@ -153,11 +151,9 @@ export function registerFactoryDailyReportRoutes(app: Express) {
       if (format === "pdf") {
         const PDFDocument = (await import("pdfkit")).default;
         const doc = new PDFDocument({ margin: 40, size: "A4", layout: "landscape" });
-        res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", contentDisposition(`raw-production-report-${filenameDate}.pdf`));
-        doc.pipe(res);
+        streamPdf(res, doc, `raw-production-report-${filenameDate}.pdf`);
 
-        addCompanyLogo(doc, allTime, dateParam);
+        addReportTitle(doc, allTime, dateParam);
         doc.moveDown();
 
         const columnX = [40, 120, 230, 380, 470, 545, 620];
@@ -209,16 +205,8 @@ export function registerFactoryDailyReportRoutes(app: Express) {
   });
 }
 
-function addCompanyLogo(doc: PDFKit.PDFDocument, allTime: boolean, dateParam: string | undefined) {
-  const logoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-  if (fs.existsSync(logoPath)) {
-    try {
-      doc.image(logoPath, (doc.page.width - 220) / 2, doc.y, { width: 220 });
-      doc.moveDown(0.4);
-    } catch {
-      // Failure here is non-fatal and the surrounding flow continues deliberately.
-    }
-  }
+function addReportTitle(doc: PDFKit.PDFDocument, allTime: boolean, dateParam: string | undefined) {
+  if (drawCompanyLogo(doc)) doc.moveDown(0.4);
   doc
     .fontSize(16)
     .font("Helvetica-Bold")

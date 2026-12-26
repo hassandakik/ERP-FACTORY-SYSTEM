@@ -14,6 +14,7 @@ import {
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { ledgerAccounts } from "../accounting";
+import { employees } from "../erp/parties";
 import { isPositiveNumeric } from "../../numericString";
 export {
   factoryPayrolls,
@@ -261,14 +262,14 @@ export type InsertFactoryAdvanceRepayment = z.infer<typeof insertFactoryAdvanceR
 export type FactoryAdvanceRepayment = typeof factoryAdvanceRepayments.$inferSelect;
 
 // ─── Factory Worker Deductions ────────────────────────────────────────────────
+/** One-time pay deductions. Each names one person: a Factory worker or an ERP employee, never both. */
 export const factoryWorkerDeductions = pgTable(
   "factory_worker_deductions",
   {
     id: serial("id").primaryKey(),
     companyId: integer("company_id").notNull(),
-    workerId: integer("worker_id")
-      .notNull()
-      .references(() => factoryWorkers.id),
+    workerId: integer("worker_id").references(() => factoryWorkers.id),
+    employeeId: integer("employee_id").references(() => employees.id),
     amount: decimal("amount", { precision: 20, scale: 2 }).notNull(),
     reason: text("reason"),
     deductionDate: date("deduction_date").notNull(),
@@ -280,6 +281,7 @@ export const factoryWorkerDeductions = pgTable(
   (t) => ({
     companyIdx: index("factory_worker_deductions_company_idx").on(t.companyId),
     workerIdx: index("factory_worker_deductions_worker_idx").on(t.workerId),
+    employeeIdx: index("factory_worker_deductions_employee_idx").on(t.employeeId),
   })
 );
 

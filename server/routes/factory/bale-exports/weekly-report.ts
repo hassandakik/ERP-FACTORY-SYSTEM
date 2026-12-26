@@ -4,13 +4,11 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import { contentDisposition } from "../../../lib/contentDisposition";
+import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
-import path from "path";
-import fs from "fs";
 import { exportWeeklyReportExcel } from "./exportWeeklyReportExcel";
 import { defined } from "@shared/defined";
 import { weekDaysFrom } from "./weeklyReportWeeks";
@@ -43,17 +41,14 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
       if (format === "pdf") {
         const PDFDocument = (await import("pdfkit")).default;
         const doc = new PDFDocument({ margin: 30, size: "A4", layout: "landscape" });
-        res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", contentDisposition("weekly-production-report.pdf"));
-        doc.pipe(res);
+        streamPdf(res, doc, "weekly-production-report.pdf");
 
         const pageW = doc.page.width - 60;
         const rowH = 14;
-        const wpLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
 
         // Show "no data" page when the selected period has no weeks
         if (displayWeekKeys.length === 0) {
-          addReportLogo(wpLogoPath, doc);
+          addReportLogo(doc);
           doc
             .fontSize(13)
             .font("Helvetica-Bold")
@@ -65,21 +60,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
         for (let wi = 0; wi < displayWeekKeys.length; wi++) {
           const wk = displayWeekKeys[wi];
           if (wi > 0) doc.addPage({ layout: "landscape" });
-          // On the first page, place logo at top then continue below it.
-          // On subsequent pages start from the top margin.
-          let startY = 30; // default top margin
-          const applyWiFsExistsSync = () => {
-            if (wi === 0 && fs.existsSync(wpLogoPath)) {
-              try {
-                doc.image(wpLogoPath, (doc.page.width - 220) / 2, 10, { width: 220 });
-                // Ensure we start below the logo — use whichever is lower: doc.y or a minimum clearance
-                startY = Math.max(doc.y + 8, 130);
-              } catch {
-                startY = 30;
-              }
-            }
-          };
-          applyWiFsExistsSync();
+          const startY = weekTop(doc, wi === 0);
 
           const dates = defined(weekMap.get(wk), "week dates");
           const monDate = mondayOfWeek(dates[0]);
@@ -215,15 +196,13 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
   });
 }
 
-function addReportLogo(wpLogoPath: string, doc: PDFKit.PDFDocument) {
-  const hasLogo = fs.existsSync(wpLogoPath);
-  if (hasLogo) {
-    try {
-      doc.image(wpLogoPath, (doc.page.width - 220) / 2, 10, { width: 220 });
-    } catch {
-      // Failure here is non-fatal and the surrounding flow continues deliberately.
-    }
-    if (doc.y < 130) doc.y = 130;
-    doc.moveDown(0.5);
-  }
+function addReportLogo(doc: PDFKit.PDFDocument) {
+  if (!drawCompanyLogo(doc, { y: 10 })) return;
+  if (doc.y < 130) doc.y = 130;
+  doc.moveDown(0.5);
+}
+
+/** Where a week starts: at the top margin, or below the logo on the first page. */
+function weekTop(doc: PDFKit.PDFDocument, firstPage: boolean): number {
+  return firstPage && drawCompanyLogo(doc, { y: 10 }) ? Math.max(doc.y + 8, 130) : 30;
 }

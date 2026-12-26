@@ -1,3 +1,4 @@
+import { solidFill } from "../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./generateMonthEnds.ts
 import ExcelJS from "exceljs";
@@ -35,7 +36,7 @@ export const signedFmt = '+"$"#,##0.00;-"$"#,##0.00;"-"';
 
 export function styleHeader(cell: ExcelJS.Cell, bgArgb = C.DARK_BLUE) {
   cell.font = { bold: true, color: { argb: C.WHITE }, size: 11 };
-  cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgArgb } };
+  cell.fill = solidFill(bgArgb);
   cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
   cell.border = { bottom: { style: "thin", color: { argb: "FFAAAAAA" } } };
 }

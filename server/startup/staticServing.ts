@@ -12,6 +12,7 @@ import express from "express";
 import type { Express } from "express";
 import path from "path";
 import fs from "fs";
+import { mountReleaseHistoryRuntime } from "./releaseHistoryRuntime";
 
 export function registerMissingApiJsonHandler(app: Express): void {
   app.use("/api", (_req, res) => {
@@ -37,6 +38,7 @@ function noStore(res: express.Response): void {
 }
 
 export function serveProductionStaticAssets(app: Express, distPath: string = builtClientPath()): void {
+  mountReleaseHistoryRuntime(app, distPath);
   // Serve static assets with cache control
   const staticAssets = express.static(distPath, {
     setHeaders: (res, filePath) => {

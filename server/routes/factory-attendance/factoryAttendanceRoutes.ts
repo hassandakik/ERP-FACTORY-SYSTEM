@@ -1,6 +1,4 @@
-import { contentDisposition } from "../../lib/contentDisposition";
-import fs from "node:fs";
-import path from "node:path";
+import { drawCompanyLogo, streamPdf } from "../../lib/pdfDocument";
 import { registerMachineAttendanceRoutes } from "./machineAttendanceRoutes";
 import { registerAttendanceDeviceManagement } from "./attendanceDeviceManagementRoutes";
 import type { Database } from "../../db";
@@ -152,20 +150,10 @@ export function registerFactoryAttendanceRoutes(app: Express, requireAuth: Reque
       const unmarked = rows.filter((r: { status: string }) => r.status === "—").length;
 
       const doc = new PDFDocument({ margin: 40, size: "A4" });
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", contentDisposition(`attendance-${date}.pdf`));
-      doc.pipe(res);
+      streamPdf(res, doc, `attendance-${date}.pdf`);
 
       // Title
-      const attLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-      if (fs.existsSync(attLogoPath)) {
-        try {
-          doc.image(attLogoPath, (doc.page.width - 220) / 2, doc.y, { width: 220 });
-          doc.moveDown(0.4);
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
-      }
+      if (drawCompanyLogo(doc)) doc.moveDown(0.4);
       doc.fontSize(18).font("Helvetica-Bold").text("Attendance Report", { align: "center" });
       doc.moveDown(0.3);
       const resolveShiftShift = () => `Date: ${date}${shift ? `   Shift: ${shift}` : ""}`;

@@ -1,3 +1,4 @@
+import { solidFill } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./accountStatementRoutes.ts
@@ -169,7 +170,7 @@ export async function sendAccountStatementExcel(
     formatCurrencyDetail(detail, projected.transactionCurrency, numFmt);
     if (projected.status === "UNRESOLVED_LEGACY") {
       detail.eachCell((cell) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF3CD" } };
+        cell.fill = solidFill("FFFFF3CD");
       });
     }
   }

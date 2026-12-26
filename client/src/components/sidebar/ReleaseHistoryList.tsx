@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { defineModuleCatalog, useModuleTranslation } from "@/i18n/moduleCatalog";
 import english from "@/i18n/catalog/release.en.json";
-import { fetchReleaseHistory, readReleaseBuild } from "@/lib/releaseBuild";
+import { useReleaseHistory } from "@/lib/useReleaseHistory";
 
 const releaseCatalog = defineModuleCatalog("release", english, {
   ar: () => import("@/i18n/catalog/release.ar.json"),
@@ -12,16 +11,14 @@ const releaseCatalog = defineModuleCatalog("release", english, {
 // and, through the import graph, the hashes of hundreds of unrelated chunks.
 export default function ReleaseHistoryList() {
   const { t } = useModuleTranslation(releaseCatalog);
-  const { version } = readReleaseBuild();
-  const history = useQuery({
-    queryKey: ["release-history", version],
-    queryFn: ({ signal }) => fetchReleaseHistory(signal),
-    staleTime: Infinity,
-    gcTime: Infinity,
-    retry: 1,
-  });
+  const history = useReleaseHistory();
   if (history.isPending) return <p role="status">{t("release.loading")}</p>;
-  if (history.isError) return <p role="alert">{t("release.unavailable")}</p>;
+  if (history.isError)
+    return (
+      <p role="alert">
+        {t(history.error.message === "release-history-build-mismatch" ? "release.historyMismatch" : "release.unavailable")}
+      </p>
+    );
   return (
     <div className="space-y-3">
       {history.data.map((release) => (

@@ -36,8 +36,8 @@ export const OVERSIZE_CHUNK_BUDGETS_KB: Readonly<Record<string, number>> = {
   // Spreadsheet editor; loaded only by the spreadsheet surfaces. ~2710 kB.
   "fortune-sheet-vendor": 2800,
   // Non-English DOM translator and its Arabic/French catalogs; loaded only
-  // when a non-English language is selected. ~2281 kB after the 2026-12-02
-  // catalog parts that brought main back under the release i18n caps.
+  // when a non-English language is selected. ~2010 kB on 2026-12-26, once
+  // the build stopped repeating the language labels (viteCompactTranslationsPlugin.ts).
   ApplicationInterfaceTranslator: 2350,
   // Excel export writer; loaded on export. ~930 kB.
   "exceljs-vendor": 975,

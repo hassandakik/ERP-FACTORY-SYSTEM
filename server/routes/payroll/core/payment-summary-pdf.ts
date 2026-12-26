@@ -1,9 +1,14 @@
 /**
  * payrollCoreRoutes: PayrollPaymentSummaryPdf endpoints.
  */
+import {
+  containsArabic,
+  createArabicLayout,
+  drawCompanyLogo,
+  pdfBytes,
+  registerArabicFont,
+} from "../../../lib/pdfDocument";
 import { contentDisposition } from "../../../lib/contentDisposition";
-import arabicReshaper from "arabic-reshaper";
-import bidiFactory from "bidi-js";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -11,8 +16,6 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { payrollPaymentSummaryPdfInput } from "./payrollCoreSchemas";
 import { eq, and, inArray } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
 import { factoryWorkers, factoryPayrolls, companies } from "@shared/schema";
 import { getFactoryCompanyId } from "./_helpers";
 import { minusMoney, plusMoney, toMoney } from "../../../lib/money";
@@ -53,45 +56,11 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
           .where(eq(companies.id, companyId));
 
         const PDFDocument = (await import("pdfkit")).default;
-        const pathMod = await import("path");
-        const fontDir = pathMod.join(process.cwd(), "server", "fonts");
-        const arabicFontPath = pathMod.join(fontDir, "Amiri-Regular.ttf");
-        const hasArabicFont = fs.existsSync(arabicFontPath);
         const doc = new PDFDocument({ margin: 40, size: "A4" });
-        if (hasArabicFont) doc.registerFont("Arabic", arabicFontPath);
+        const hasArabicFont = registerArabicFont(doc);
+        const bytes = pdfBytes(doc);
+        const arabicLayout = createArabicLayout(doc);
 
-        const chunks: Buffer[] = [];
-        doc.on("data", (chunk: Buffer) => chunks.push(chunk));
-        doc.on("end", () => {
-          const pdf = Buffer.concat(chunks);
-          res.setHeader("Content-Type", "application/pdf");
-          res.setHeader("Content-Disposition", contentDisposition("payment-summary.pdf", "inline"));
-          res.send(pdf);
-        });
-
-        let convertArabic: ((text: string) => string) | null = null;
-        let bidi: ReturnType<typeof bidiFactory> | null = null;
-        try {
-          convertArabic = arabicReshaper.convertArabic;
-          bidi = bidiFactory();
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
-
-        const containsArabic = (text: string) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text);
-        const shapeText = (text: string): string => {
-          if (!text || !convertArabic) return text;
-          try {
-            const reshaped = convertArabic(text);
-            if (bidi) {
-              const levels = bidi.getEmbeddingLevels(reshaped, "rtl");
-              return bidi.getReorderedString(reshaped, levels);
-            }
-            return reshaped;
-          } catch {
-            return text;
-          }
-        };
         const renderText = (
           text: string,
           x: number,
@@ -100,22 +69,12 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
           align: "left" | "right" | "center",
           size = 8
         ) => {
-          const arabic = hasArabicFont && containsArabic(text);
-          doc
-            .font(arabic ? "Arabic" : "Helvetica")
-            .fontSize(size)
-            .text(arabic ? shapeText(text) : text, x, y, { width, align: arabic ? "right" : align });
+          doc.fontSize(size);
+          if (hasArabicFont && containsArabic(text)) arabicLayout(text, width, "right", { x, y });
+          else doc.font("Helvetica").text(text, x, y, { width, align });
         };
 
-        const logoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-        if (fs.existsSync(logoPath)) {
-          try {
-            doc.image(logoPath, (doc.page.width - 220) / 2, doc.y, { width: 220 });
-            doc.moveDown(0.5);
-          } catch {
-            // Failure here is non-fatal and the surrounding flow continues deliberately.
-          }
-        }
+        if (drawCompanyLogo(doc)) doc.moveDown(0.5);
         doc
           .fontSize(11)
           .font("Helvetica")
@@ -196,6 +155,10 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
         doc.text(toMoney(totalOther).toFixed(2), COL.other, y + 7, { width: COL_W.other, align: "right" });
         doc.text(toMoney(totalNet).toFixed(2), COL.amount, y + 7, { width: COL_W.amount, align: "right" });
         doc.end();
+        const pdf = await bytes;
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", contentDisposition("payment-summary.pdf", "inline"));
+        res.send(pdf);
       } catch (error: unknown) {
         sendHttpError(res, error);
       }

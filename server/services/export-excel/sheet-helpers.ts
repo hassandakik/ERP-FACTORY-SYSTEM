@@ -1,10 +1,11 @@
+import { solidFill } from "../../lib/excelSheet";
 import ExcelJS from "exceljs";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { exactExcelDecimal, isKnownExportDecimal } from "./numericExportValues";
 
-export const HDR_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A5F" } };
+export const HDR_FILL: ExcelJS.Fill = solidFill("FF1E3A5F");
 export const HDR_FONT: Partial<ExcelJS.Font> = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
-export const ALT_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF0F4FA" } };
+export const ALT_FILL: ExcelJS.Fill = solidFill("FFF0F4FA");
 const MAX_ROWS = 30000;
 
 // Convert snake_case db column name to a readable Title Case header

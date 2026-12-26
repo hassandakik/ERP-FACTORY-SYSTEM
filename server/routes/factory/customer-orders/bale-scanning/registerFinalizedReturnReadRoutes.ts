@@ -1,4 +1,5 @@
 // Extracted from ./finalized-returns.ts
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { replyToPermissionContextError } from "../../../../lib/permissionContextReply";
 import type { Express, Request, Response } from "express";
 import { registerFinalizedReturnImportPreview } from "./finalized-return-import-preview";
@@ -24,7 +25,7 @@ import {
 /** Finalized customer loading returns, NOT Factory POS. Only Admin/Developer. */
 export const gate = [requireAuth, requireRole("Admin", "Developer")] as const;
 
-export const company = (req: Request) => req.session.factoryCompanyId || req.session.currentCompanyId;
+export const company = (req: Request) => resolveActiveCompanyId(req);
 
 export const id = (v: unknown) => (Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
 

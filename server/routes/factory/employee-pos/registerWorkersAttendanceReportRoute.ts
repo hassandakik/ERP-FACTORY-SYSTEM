@@ -1,4 +1,5 @@
 // Extracted from ./employeeAttendanceRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -22,7 +23,7 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
   // Returns active workers plus inactive workers with payroll records for the selected period.
   app.get("/api/factory/workers/attendance-report", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
       const DAY_ABBR = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];

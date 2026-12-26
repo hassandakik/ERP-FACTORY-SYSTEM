@@ -1,25 +1,13 @@
 // Extracted from ./buildCanonicalInvoicePdf.ts
-import fs from "fs";
-import path from "path";
+import { drawCompanyLogo, pdfBytes } from "../../lib/pdfDocument";
 import { applyFactoryPdfLanguage, FACTORY_DOCUMENT_LABELS } from "../factoryDocumentLanguage";
 import type { CanonicalInvoiceDocument, InvoiceRenderOptions } from "./factoryInvoiceDocumentModel";
-import { concatBuffers, currencySymbol, unitPriceLabel } from "./buildCanonicalInvoiceExcel";
+import { currencySymbol, unitPriceLabel } from "./buildCanonicalInvoiceExcel";
 
 /** Draws the logo when the file is there and returns where the title starts. */
 function drawInvoiceLogo(firstPage: boolean, doc: PDFKit.PDFDocument) {
-  let y = 26;
-  if (firstPage) {
-    const logo = path.join(process.cwd(), "server", "hmd-logo.png");
-    if (fs.existsSync(logo)) {
-      try {
-        doc.image(logo, (doc.page.width - 150) / 2, 18, { width: 150 });
-        y = 82;
-      } catch {
-        y = 28;
-      }
-    }
-  }
-  return y;
+  if (!firstPage) return 26;
+  return drawCompanyLogo(doc, { width: 150, y: 18 }) ? 82 : 26;
 }
 
 export async function createCanonicalInvoicePdfLayout(
@@ -34,12 +22,7 @@ export async function createCanonicalInvoicePdfLayout(
   const doc = new PDFDocument({ margin: 32, size: "A4", layout: "landscape", bufferPages: false });
   applyFactoryPdfLanguage(doc, language);
 
-  const chunks: Buffer[] = [];
-  const completed = new Promise<Buffer>((resolve, reject) => {
-    doc.on("data", (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
-    doc.on("end", () => resolve(concatBuffers(chunks)));
-    doc.on("error", reject);
-  });
+  const completed = pdfBytes(doc);
 
   const pageLeft = 32;
   const pageRight = doc.page.width - 32;

@@ -8,7 +8,7 @@ import { resultRows } from "../../lib/queryResult";
 import { sqlArray } from "../../lib/sqlArray";
 import { type Amount, dec, minus, ratio, sumKnown, ZERO } from "./decimal";
 import { EMPTY_FACT, type ProductionFact } from "./productionFacts";
-import { allocateRow, type OverviewProfit, type ProfitModel } from "./profitModel";
+import { materialCost, type OverviewProfit, type ProfitModel } from "./profitModel";
 import { cell, col } from "./reportBuilder";
 import { type ReportContext } from "./reportContext";
 
@@ -105,13 +105,12 @@ export function breakdownTable(
   model: ProfitModel,
   spec: { id: string; title: string; first: string; facts: ProductionFact[]; detail?: string; note?: string }
 ): ReportTable {
-  const materialOnly = spec.id === "category" || spec.id === "item" || spec.id === "destination";
   return {
     id: spec.id,
     title: spec.title,
-    note: materialOnly
-      ? "Profit equals Value minus Material. Labor, waste and expenses are excluded."
-      : spec.note ?? "Labor, waste and expenses are shared by KG (estimated).",
+    note: ["Profit equals Value minus Material. Labor, waste and expenses are excluded.", spec.note]
+      .filter(Boolean)
+      .join(" "),
     columns: [
       col("label", spec.first),
       ...(spec.id === "item" ? [col("key", "Article code"), col("category", "Category")] : []),
@@ -119,33 +118,24 @@ export function breakdownTable(
       col("kg", "KG", "kg"),
       col("value", "Value", "money"),
       col("material", "Material", "money"),
-      ...(materialOnly ? [] : [col("cost", "Total cost", "money")]),
       col("profit", "Profit", "money"),
-      ...(materialOnly ? [] : [col("margin", "Margin %", "percent")]),
       col("profit_kg", "Profit / KG", "rate"),
       col("unpriced", "Bales without price", "bales", { optional: true }),
     ],
     rows: spec.facts.map((fact) => {
-      const labor =
-        spec.id === "day" ? (model.laborFacts?.day.find((day) => day.key === fact.key)?.total ?? null) : null;
-      const row = allocateRow(model, context, fact, labor);
-      const costColumns: ReportRow = {};
-      if (!materialOnly) {
-        costColumns.cost = cell(row.cost, "money");
-        costColumns.margin = cell(row.margin, "percent");
-      }
-      const profit = materialOnly ? minus(row.value, row.raw) : row.profit;
+      const value = fact.bales === 0 ? ZERO : fact.value;
+      const material = materialCost({ total: fact, material: model.material, config: context.config });
+      const profit = minus(value, material);
       return {
         key: fact.key,
         label: fact.label,
         category: fact.category,
         bales: cell(fact.bales, "bales"),
         kg: cell(fact.kg, "kg"),
-        value: cell(row.value, "money"),
-        material: cell(row.raw, "money"),
-        ...costColumns,
+        value: cell(value, "money"),
+        material: cell(material, "money"),
         profit: cell(profit, "money"),
-        profit_kg: cell(materialOnly ? ratio(profit, fact.kg) : row.profitPerKg, "rate"),
+        profit_kg: cell(ratio(profit, fact.kg), "rate"),
         unpriced: fact.unpricedBales,
       };
     }),

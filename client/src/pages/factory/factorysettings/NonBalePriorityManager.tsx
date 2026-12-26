@@ -15,24 +15,48 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
+import { DoubleStickerColorSelection, type LabelColorOption } from "./DoubleStickerColorSelection";
+import { doubleStickerSelection, stickerCopiesForProduct, type DoubleStickerColor } from "@shared/doubleStickerSelection";
 
-type Product = { id: number; code: string; articleCode: string | null; name: string; weightKg: string | null };
-type Selection = { selectedIds: number[]; products: Product[]; canEdit: boolean };
+type Product = {
+  id: number;
+  code: string;
+  articleCode: string | null;
+  name: string;
+  weightKg: string | null;
+  labelDesignColor?: string | null;
+};
+type Selection = {
+  selectedIds: number[];
+  doubleStickerIds?: number[];
+  doubleStickerColorSlugs?: DoubleStickerColor[];
+  labelColors?: LabelColorOption[];
+  products: Product[];
+  canEdit: boolean;
+};
+type SelectionMode = "priority" | "doubleSticker";
 const URL = "/api/factory/non-bale-priority-items";
 
 export function NonBalePriorityManager() {
-  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const companyId = selectedCompany?.id ?? null;
+  return <CompanySelectionManager key={companyId ?? "none"} companyId={companyId} />;
+}
+
+function CompanySelectionManager({ companyId }: { companyId: number | null }) {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
+  const { toast } = useToast();
+  const [mode, setMode] = useState<SelectionMode>("priority");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [minKg, setMinKg] = useState("");
   const [maxKg, setMaxKg] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
+  const [selectedColors, setSelectedColors] = useState<DoubleStickerColor[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const { data, isPending, isError, refetch } = useQuery<Selection>({
@@ -44,15 +68,31 @@ export function NonBalePriorityManager() {
     enabled: open && companyId !== null,
     refetchOnWindowFocus: false,
   });
+  const isDouble = mode === "doubleSticker";
   useEffect(() => {
-    if (data && !dirty) setSelected(data.selectedIds);
-  }, [data, dirty]);
-  useEffect(() => {
-    setOpen(false);
-    setSelected([]);
-    setDirty(false);
-  }, [companyId]);
+    if (!data || dirty) return;
+    const ids = isDouble ? (data.doubleStickerIds ?? []) : data.selectedIds;
+    const available = new Set(data.products.map((product) => product.id));
+    setSelected(isDouble ? ids.filter((id) => available.has(id)) : ids);
+    const colors = new Set(data.labelColors?.map((color) => color.slug) ?? []);
+    setSelectedColors(
+      isDouble ? (data.doubleStickerColorSlugs ?? []).filter((slug) => slug === null || colors.has(slug)) : []
+    );
+  }, [data, dirty, isDouble]);
   const products = useMemo(() => data?.products ?? [], [data]);
+  const colorCounts = useMemo(() => {
+    const counts = new Map<DoubleStickerColor, number>();
+    for (const item of products) {
+      const slug = item.labelDesignColor || null;
+      counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    }
+    return counts;
+  }, [products]);
+  const rules = useMemo(() => doubleStickerSelection(selected, selectedColors), [selected, selectedColors]);
+  const qualifyingCount = useMemo(
+    () => products.filter((item) => stickerCopiesForProduct(rules, item) === 2).length,
+    [products, rules]
+  );
   const filtered = useMemo(
     () =>
       products.filter((item) => {
@@ -71,12 +111,63 @@ export function NonBalePriorityManager() {
     setDirty(true);
   };
 
+  const canEdit = Boolean(data?.canEdit && !isError && !isPending && !saving);
+  const onOpenChange = (nextOpen: boolean) => {
+    if (saving) return;
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setDirty(false);
+      setMode("priority");
+      setSearch("");
+      setMinKg("");
+      setMaxKg("");
+    }
+  };
+
   return (
     <>
       <ManageNonBalePriorityButton setOpen={setOpen} />
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <PriorityDialogHeader />
+          <PriorityDialogHeader isDouble={isDouble} />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant={isDouble ? "outline" : "default"}
+              aria-pressed={!isDouble}
+              disabled={dirty || saving}
+              onClick={() => setMode("priority")}
+            >
+              {t("factory-setup.nonBalePriorityItems")}
+            </Button>
+            <Button
+              type="button"
+              variant={isDouble ? "default" : "outline"}
+              aria-pressed={isDouble}
+              disabled={dirty || saving}
+              onClick={() => setMode("doubleSticker")}
+            >
+              {t("factory-setup.doubleStickerPrinting")}
+            </Button>
+          </div>
+          {isDouble && data && !isError && (
+            <>
+              <DoubleStickerColorSelection
+                colors={data.labelColors ?? []}
+                selected={selectedColors}
+                counts={colorCounts}
+                canEdit={canEdit}
+                onChange={(colors) => {
+                  setSelectedColors(colors);
+                  setDirty(true);
+                }}
+              />
+              <p className="text-sm font-medium">
+                {tNode("factory-setup.doubleStickerEligibleCount", { count: qualifyingCount })}
+              </p>
+              <h3 className="text-sm font-medium">{t("factory-setup.doubleStickerByItem")}</h3>
+            </>
+          )}
           <div className="grid gap-2 sm:grid-cols-3">
             <Input
               aria-label={t("factory-setup.searchNameOrCode")}
@@ -91,7 +182,7 @@ export function NonBalePriorityManager() {
             <Button
               size="sm"
               variant="outline"
-              disabled={!data?.canEdit}
+              disabled={!canEdit}
               onClick={() => change(products.map((i) => i.id))}
             >
               {t("factory-setup.selectAll")}
@@ -99,7 +190,7 @@ export function NonBalePriorityManager() {
             <Button
               size="sm"
               variant="outline"
-              disabled={!data?.canEdit}
+              disabled={!canEdit}
               onClick={() => change([...selected, ...filtered.map((i) => i.id)])}
             >
               {tNode("factory-setup.selectAllFiltered", { count: filtered.length })}
@@ -107,11 +198,16 @@ export function NonBalePriorityManager() {
             <Button
               size="sm"
               variant="outline"
-              disabled={!data?.canEdit}
+              disabled={!canEdit}
               onClick={() => change(selected.filter((id) => !filtered.some((i) => i.id === id)))}
             >
               {t("factory-setup.deselectFiltered")}
             </Button>
+            {isDouble && (
+              <Button size="sm" variant="outline" disabled={!canEdit} onClick={() => change([])}>
+                {t("factory-setup.deselectAllDoubleSticker")}
+              </Button>
+            )}
             <span className="text-sm text-muted-foreground">
               {tNode("factory-setup.selected", { count: selected.length })}
             </span>
@@ -126,7 +222,7 @@ export function NonBalePriorityManager() {
                 <label key={item.id} className="flex items-center gap-3 p-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    disabled={!data?.canEdit}
+                    disabled={!canEdit}
                     checked={selected.includes(item.id)}
                     onChange={(e) =>
                       change(e.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id))
@@ -134,6 +230,14 @@ export function NonBalePriorityManager() {
                   />
                   <span className="flex-1 text-sm">
                     {item.name} <span className="text-muted-foreground">({item.articleCode || item.code})</span>
+                    {isDouble && item.labelDesignColor && (
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {data?.labelColors?.find((color) => color.slug === item.labelDesignColor)?.label ?? item.labelDesignColor}
+                      </span>
+                    )}
+                    {isDouble && stickerCopiesForProduct(rules, item) === 2 && (
+                      <span className="ml-2 text-xs text-muted-foreground">{t("factory-setup.doubleStickerTwoCopies")}</span>
+                    )}
                   </span>
                   <span className="text-sm">{item.weightKg ?? "—"} KG</span>
                 </label>
@@ -142,20 +246,26 @@ export function NonBalePriorityManager() {
           )}
           <DialogFooter>
             <Button
-              disabled={!dirty || saving || !data?.canEdit}
+              disabled={!dirty || !canEdit}
               onClick={voidAsync(async () => {
                 setSaving(true);
                 try {
-                  await factoryApiRequest("PUT", URL, { selectedIds: selected });
-                  setDirty(false);
-                  toast({ title: t("factory-setup.nonBaleItemsSaved") });
+                  await factoryApiRequest(
+                    "PUT",
+                    URL,
+                    isDouble
+                      ? { doubleStickerIds: selected, doubleStickerColorSlugs: selectedColors }
+                      : { selectedIds: selected }
+                  );
                   await refetch();
-                } catch (error) {
+                  setDirty(false);
                   toast({
-                    title: t("factory-setup.unableToSaveNon"),
-                    description: String(error),
-                    variant: "destructive",
+                    title: t(isDouble ? "factory-setup.doubleStickerItemsSaved" : "factory-setup.nonBaleItemsSaved"),
                   });
+                } catch (error) {
+                  saveErrorToast(toast, {
+                    title: t(isDouble ? "factory-setup.unableToSaveDoubleSticker" : "factory-setup.unableToSaveNon"),
+                  })(error instanceof Error ? error : new Error(String(error)));
                 } finally {
                   setSaving(false);
                 }
@@ -170,12 +280,16 @@ export function NonBalePriorityManager() {
   );
 }
 
-function PriorityDialogHeader() {
+function PriorityDialogHeader({ isDouble }: { isDouble: boolean }) {
   const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <DialogHeader>
-      <DialogTitle>{t("factory-setup.nonBalePriorityItems")}</DialogTitle>
-      <DialogDescription>{t("factory-setup.permanentSavedExclusionsFrom")}</DialogDescription>
+      <DialogTitle>
+        {t(isDouble ? "factory-setup.doubleStickerPrinting" : "factory-setup.nonBalePriorityItems")}
+      </DialogTitle>
+      <DialogDescription>
+        {t(isDouble ? "factory-setup.doubleStickerSelectionDescription" : "factory-setup.permanentSavedExclusionsFrom")}
+      </DialogDescription>
     </DialogHeader>
   );
 }

@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T06:34:43.493Z",
+  "changes": [
+    "ERP containers: documents and freight can be added and deleted in the selected ERP company even after a Factory company was opened."
+  ]
+}

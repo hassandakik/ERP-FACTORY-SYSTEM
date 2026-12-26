@@ -116,6 +116,32 @@ describe("actual branded-label print window", () => {
     expect(doc.body.textContent).not.toContain("Paper job");
   });
 
+  it("never auto-prints an uncertain alternate sheet when switching review previews", async () => {
+    const { doc, print, target } = printTarget();
+    vi.spyOn(doc, "write").mockImplementation((...html) => {
+      doc.body.innerHTML = new DOMParser().parseFromString(html.join(""), "text/html").body.innerHTML;
+    });
+    doc.open = vi.fn();
+    vi.spyOn(doc, "close").mockImplementation(() => undefined);
+    const paper = { label: "View paper labels", render: () => "<html><body>Paper job</body></html>" };
+    const sticker = { label: "View sticker labels", render: () => "<html><body>Sticker job</body></html>", confirmationRequired: true };
+    writeBaleLabelWindow(target, paper.render, undefined, {
+      current: paper, alternate: sticker, reviewMode: true, autoPrint: true,
+    });
+    await vi.waitFor(() => expect(print).toHaveBeenCalledOnce());
+    const button = (label: string) => Array.from(doc.querySelectorAll("button")).find(item => item.textContent === label);
+    button(sticker.label)?.click();
+    await vi.waitFor(() => expect(doc.querySelector("[role=alert]")?.textContent).toContain("only missing pages"));
+    expect(print).toHaveBeenCalledOnce();
+    button(paper.label)?.click();
+    await vi.waitFor(() => expect(button(sticker.label)).toBeDefined());
+    expect(print).toHaveBeenCalledOnce();
+    button(sticker.label)?.click();
+    await vi.waitFor(() => expect(doc.querySelector("[role=alert]")).not.toBeNull());
+    button("Print this label")?.click();
+    expect(print).toHaveBeenCalledTimes(2);
+  });
+
   it("does not print when a popup closes after loading a document", async () => {
     const { doc, print, target, close } = printTarget();
     const { logo, barcode } = renderWithImages(doc);

@@ -1,3 +1,4 @@
+import { solidFill } from "../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 /**
  * Supplier Profit Check Excel exports.
@@ -106,7 +107,7 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
         const title = sheet.getCell("A1");
         title.value = "SUPPLIER PROFORMA";
         title.font = { bold: true, size: 16, color: { argb: WHITE } };
-        title.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
+        title.fill = solidFill(NAVY);
         title.alignment = { horizontal: "center", vertical: "middle" };
         sheet.getRow(1).height = 30;
 
@@ -121,7 +122,7 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
         sheet.getCell("D3").value = proforma.notes || "";
         for (const address of ["A2", "D2", "A3", "D3"]) {
           const cell = sheet.getCell(address);
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: LIGHT_GOLD } };
+          cell.fill = solidFill(LIGHT_GOLD);
           cell.font = { color: { argb: NAVY }, bold: address === "A2" || address === "D2" };
         }
 
@@ -139,7 +140,7 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
           const row = sheet.addRow([line.barcode, line.item_name, qty, unitPrice, total]);
           if (index % 2 === 0) {
             row.eachCell((cell) => {
-              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "F4F6FA" } };
+              cell.fill = solidFill("F4F6FA");
             });
           }
           row.getCell(3).numFmt = "#,##0";
@@ -150,7 +151,7 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
         const totalRow = sheet.addRow(["", "GRAND TOTAL", totalQty, "", grandTotal]);
         totalRow.eachCell((cell) => {
           cell.font = { bold: true, color: { argb: WHITE } };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
+          cell.fill = solidFill(NAVY);
         });
         totalRow.getCell(3).numFmt = "#,##0";
         totalRow.getCell(5).numFmt = excelNumberFormat("money", { currencyCode: "USD" });

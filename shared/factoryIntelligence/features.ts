@@ -56,8 +56,7 @@ const FEATURE_BY_KEY: Record<IntelligenceFeatureKey, IntelligenceFeature> = {
     label: "Live Factory Profit",
     flag: "liveFactoryProfitEnabled",
     needsCosts: true,
-    description:
-      "Estimated operating profit of production after material, labor, energy, packaging and indirect costs.",
+    description: "Profit of production: the value of finished bales minus the material inside them.",
   }),
   "expected-actual": feature("expected-actual", {
     label: "Expected vs Actual Production",

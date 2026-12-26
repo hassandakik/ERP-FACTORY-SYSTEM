@@ -1,3 +1,4 @@
+import { pdfBytes } from "../../../lib/pdfDocument";
 import PDFDocument from "pdfkit";
 
 import { sumMoney, toMoney } from "../../../lib/money";
@@ -13,21 +14,17 @@ function dateTime(value?: Date | string | null, fallback = "—"): string {
   return value ? new Date(value).toLocaleString() : fallback;
 }
 
-function renderPdf(title: string, write: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 36, info: { Title: title } });
-    const chunks: Buffer[] = [];
-    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+async function renderPdf(title: string, write: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
+  const doc = new PDFDocument({ size: "A4", margin: 36, info: { Title: title } });
+  const bytes = pdfBytes(doc);
 
-    registerLoadingReportFonts(doc);
-    doc.fillColor(navy).font("DejaVuSans-Bold").fontSize(18).text(title);
-    doc.fillColor("#475569").font("DejaVuSans").fontSize(9).text(`Generated ${new Date().toLocaleString()}`);
-    doc.moveDown();
-    write(doc);
-    doc.end();
-  });
+  registerLoadingReportFonts(doc);
+  doc.fillColor(navy).font("DejaVuSans-Bold").fontSize(18).text(title);
+  doc.fillColor("#475569").font("DejaVuSans").fontSize(9).text(`Generated ${new Date().toLocaleString()}`);
+  doc.moveDown();
+  write(doc);
+  doc.end();
+  return bytes;
 }
 
 function baleRow(bale: Bale, index: number): ReportRow {

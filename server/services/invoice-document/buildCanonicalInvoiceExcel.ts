@@ -1,3 +1,4 @@
+import { solidFill } from "../../lib/excelSheet";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { normalizeBuffer, writeDetails } from "./invoiceExcelLayout";
 import type { InvoiceRenderGroup } from "./factoryInvoiceRenderGroups";
@@ -16,7 +17,6 @@ export {
   freezeCanonicalInvoiceDocument,
   buildCanonicalInvoiceFilename,
   unitPriceLabel,
-  concatBuffers,
 } from "./buildCanonicalInvoiceExcelHelpers";
 
 const weightFmt = excelNumberFormat("weight");
@@ -97,7 +97,7 @@ export async function buildCanonicalInvoiceExcel(
   headerRow.height = 24;
   headerRow.eachCell((cell) => {
     cell.font = { bold: true, color: { argb: WHITE }, size: 10 };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: DARK_BLUE } };
+    cell.fill = solidFill(DARK_BLUE);
     cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     cell.border = {
       top: { style: "thin", color: { argb: WHITE } },
@@ -144,7 +144,7 @@ export async function buildCanonicalInvoiceExcel(
         });
         if (stripeIndex % 2 === 1) {
           row.eachCell((cell) => {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: LIGHT_GRAY } };
+            cell.fill = solidFill(LIGHT_GRAY);
           });
         }
         stripeIndex += 1;
@@ -176,7 +176,7 @@ export async function buildCanonicalInvoiceExcel(
   totalRow.height = 22;
   totalRow.eachCell((cell) => {
     cell.font = { bold: true, size: 10, color: { argb: WHITE } };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: DARK_BLUE } };
+    cell.fill = solidFill(DARK_BLUE);
     cell.alignment = { horizontal: "right", vertical: "middle" };
   });
   totalRow.getCell(3).alignment = { horizontal: "center", vertical: "middle" };
@@ -205,7 +205,7 @@ export async function buildCanonicalInvoiceExcel(
       const summaryHeader = sheet.addRow(summaryHeaderValues);
       for (const col of [summaryLabelCol, summaryValueCol]) {
         summaryHeader.getCell(col).font = { bold: true, color: { argb: WHITE }, size: 10 };
-        summaryHeader.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: DARK_BLUE } };
+        summaryHeader.getCell(col).fill = solidFill(DARK_BLUE);
         summaryHeader.getCell(col).alignment = { horizontal: "center" };
       }
 
@@ -217,11 +217,7 @@ export async function buildCanonicalInvoiceExcel(
         const isGrand = index === summaryRows.length - 1;
         for (const col of [summaryLabelCol, summaryValueCol]) {
           row.getCell(col).font = { bold: isGrand, size: 10, color: { argb: isGrand ? WHITE : "FF000000" } };
-          row.getCell(col).fill = {
-            type: "pattern",
-            pattern: "solid",
-            fgColor: { argb: isGrand ? DARK_BLUE : index % 2 === 0 ? WHITE : LIGHT_GRAY },
-          };
+          row.getCell(col).fill = solidFill(isGrand ? DARK_BLUE : index % 2 === 0 ? WHITE : LIGHT_GRAY);
           row.getCell(col).border = {
             top: { style: "thin", color: { argb: "FFDDDDDD" } },
             bottom: { style: "thin", color: { argb: "FFDDDDDD" } },
@@ -278,7 +274,7 @@ function buildSubtotalValues(
   for (let column = 1; column <= COL; column += 1) {
     const cell = subtotalRow.getCell(column);
     cell.font = { bold: true, size: 10, color: { argb: WHITE } };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: SUBTOTAL_BLUE } };
+    cell.fill = solidFill(SUBTOTAL_BLUE);
     cell.alignment = { vertical: "middle", wrapText: true };
     cell.border = {
       top: { style: "thin", color: { argb: WHITE } },

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
@@ -27,7 +28,7 @@ export function registerSupplierBulkFxPrefetchRoutes(app: Express) {
   // client can run the greedy allocation algorithm offline.
   app.get("/api/factory/suppliers/:brokerId/bulk-fx-prefetch", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
       const brokerId = parseId(req.params.brokerId);
       if (brokerId === null) return res.status(400).json({ message: "Invalid id" });

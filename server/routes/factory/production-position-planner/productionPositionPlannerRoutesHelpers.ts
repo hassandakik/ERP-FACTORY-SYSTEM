@@ -1,4 +1,5 @@
 // Extracted from ./productionPositionPlannerRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sql } from "drizzle-orm";
 import { db, type RawQueryRow } from "../../../db";
 import { type ProductionBonusMemberSnapshot } from "../../../services/factory/productionBonusPreview";
@@ -52,7 +53,7 @@ export interface PositionNameRow {
 }
 
 export function companyIdFor(req: import("express").Request): number | null {
-  return req.session?.factoryCompanyId || req.session?.currentCompanyId || null;
+  return resolveActiveCompanyId(req);
 }
 
 function parseMembers(value: unknown): ProductionBonusMemberSnapshot[] {

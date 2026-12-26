@@ -1,4 +1,5 @@
 // Extracted from ./statement-excel.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Request, Response } from "express";
 import { db } from "../../../db";
@@ -7,7 +8,7 @@ import { eq, and, inArray } from "drizzle-orm";
 import { buildFactoryCustomerStatement } from "./statementRows";
 
 export async function loadCustomerStatementExcelRows(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const customerId = parseInt(req.params.id);
   if (isNaN(customerId))

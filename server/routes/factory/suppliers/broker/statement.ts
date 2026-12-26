@@ -1,3 +1,4 @@
+import { solidFill } from "../../../../lib/excelSheet";
 import { sendWorkbook } from "../../../../excelHelper";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -79,7 +80,7 @@ function addCurrencySummaryTable(
     "Net Balance",
   ]);
   sumHdr.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  sumHdr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+  sumHdr.fill = solidFill("FF1F3864");
   for (const section of data.currencyLedgers) {
     const dr = sumWs.addRow([
       section.currencyCode,
@@ -211,7 +212,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
             "Running Balance",
           ]);
           hdrRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
-          hdrRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+          hdrRow.fill = solidFill("FF1F3864");
           hdrRow.alignment = { horizontal: "left" };
           ["D", "E", "G"].forEach((col) => {
             const cell = hdrRow.getCell(col);
@@ -243,7 +244,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
             dr.getCell("E").alignment = { horizontal: "right" };
             dr.getCell("G").alignment = { horizontal: "right" };
             const fillArgb = rowTypeFill[row.type] || "FFFFFFFF";
-            dr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fillArgb } };
+            dr.fill = solidFill(fillArgb);
           }
 
           // Spacer
@@ -266,7 +267,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
           ["D", "E", "G"].forEach((col) => {
             totalsData.getCell(col).alignment = { horizontal: "right" };
           });
-          totalsData.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFCFD8DC" } };
+          totalsData.fill = solidFill("FFCFD8DC");
         }
       }
     } catch (err: unknown) {

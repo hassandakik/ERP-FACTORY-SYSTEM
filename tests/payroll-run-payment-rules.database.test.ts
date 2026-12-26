@@ -92,11 +92,19 @@ describe("paying a payroll run", () => {
       const spent = await advance(5, "2026-08-01", 0);
       const first = await advance(10, "2026-09-01");
       const second = await advance(30, "2026-09-02");
-      await p.insert("factory_workers", { id: amal, company_id: p.companyId, full_name: "Amal K" });
+      // A Factory worker of the same company with the employee's number is someone else.
+      await p.insert("factory_workers", { id: amal, company_id: p.companyId, full_name: "Someone else" });
+      await p.insert("factory_worker_deductions", {
+        company_id: p.companyId,
+        worker_id: amal,
+        amount: 3,
+        deduction_date: "2026-10-01",
+        applied: false,
+      });
       const deduction = (amount: number) =>
         p.insert("factory_worker_deductions", {
           company_id: p.companyId,
-          worker_id: amal,
+          employee_id: amal,
           amount,
           deduction_date: "2026-10-05",
           applied: false,
@@ -126,7 +134,7 @@ describe("paying a payroll run", () => {
       ]);
       expect(
         await w.q(
-          "SELECT id, applied, erp_payroll_run_id AS run FROM factory_worker_deductions WHERE worker_id = $1 ORDER BY id",
+          "SELECT id, applied, erp_payroll_run_id AS run FROM factory_worker_deductions WHERE employee_id = $1 ORDER BY id",
           [amal]
         )
       ).toEqual([

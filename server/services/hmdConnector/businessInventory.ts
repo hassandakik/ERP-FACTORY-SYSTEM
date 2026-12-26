@@ -166,7 +166,7 @@ export async function loadedPlan(db: PoolClient, userId: string, companyId: numb
   async function apply() {
     const [item] = await tx
       .insert(supplierContainerLoadedItems)
-      .values({ containerId, barcode: primary, itemName, qty, weightPerBale, pricePerBale })
+      .values({ containerId, barcode: primary, itemName, qty, weightPerBale, pricePerBale, addedByHand: true })
       .returning();
     if (item.qty !== qty || item.barcode !== primary) reject();
     await writeAuditEvent(

@@ -36,17 +36,15 @@ export async function erpPayrollWorld(w: FactoryWorld) {
       monthly_salary: "1000",
       employee_type: "Worker",
     });
-  /** A one-time deduction waiting for the next run (deductions name their worker by the employee's number). */
-  const pendingDeduction = async (employeeId: number, amount: string) => {
-    await insert("factory_workers", { id: employeeId, company_id: w.companyId, full_name: "Worker", active: true });
-    return insert("factory_worker_deductions", {
+  /** A one-time deduction waiting for the next run. */
+  const pendingDeduction = (employeeId: number, amount: string) =>
+    insert("factory_worker_deductions", {
       company_id: w.companyId,
-      worker_id: employeeId,
+      employee_id: employeeId,
       amount,
       deduction_date: "2026-01-15",
       applied: false,
     });
-  };
   const run = async (date: string, items: RunItem[], status = "DRAFT") => {
     const id = await insert("erp_payroll_runs", {
       company_id: w.companyId,
