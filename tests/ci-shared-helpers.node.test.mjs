@@ -55,6 +55,10 @@ const EXAMPLES = {
     'res.setHeader("Content-Disposition", contentDisposition(fileName));',
   ],
   "excel-bytes": ["const bytes = await workbook.xlsx.writeBuffer();", "await sendWorkbook(res, workbook, fileName);"],
+  "excel-fill": [
+    'cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };',
+    'cell.fill = solidFill("FF1F3864");',
+  ],
   "print-document": ["popup.print();", "printDocument(html);"],
   "old-alias": ['import { KPICard } from "@/components/KPICard";', 'import { StatCard } from "@/components/StatCard";'],
 };

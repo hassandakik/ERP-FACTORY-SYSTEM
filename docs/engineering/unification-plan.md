@@ -30,6 +30,7 @@ The check, the guide, and a module map that is tested against the real folders.
 | Done | "Save failed" messages in the browser | 453 in 243 files | `onError: saveErrorToast(toast, { title })`. 274 of them replaced "saved, waiting to send" with a red failure when offline. 23 are left in 14 files: they do something else on a failure too, or were being changed in another PR. |
 | Done | Names of downloaded files | all but 2, in 49 files | `contentDisposition(fileName)`. An employee document with an Arabic name could not be downloaded at all. The two left are the ticket export, whose reviewed SQL is tied to its text, and the protected file download, which has its own rules. |
 | Done | Writing and sending Excel files | all but 2 | `sendWorkbook(res, workbook, fileName)`. Files are written off the main thread, so a large report no longer holds up other requests. 2 are left: the sales form and the HMD connector. |
+| Done | Excel cell colours, logo and column widths | all but 7, in 48 files | `solidFill`, `companyLogoImage` and `fitColumns` in `server/lib/excelSheet.ts`. The files look the same. 4 of those left are in 2 files pinned by the HMD connector audit, and 3 are in `buildLocationInventoryExcelWorkbook.ts`, where formatting would lengthen a long function. |
 | 4 | Dates, and numbers that show blanks or signs their own way | 61 in 53 files | Low to medium. Dates: some screens ignore the user's date format on purpose. Numbers: many hide zeros. Then retire `lib/formatNumber`. |
 | 5 | Error replies | 372 in 230 files | Medium. The identical replies are done. Those left add their own text or code, which some screens read (`knownErrorReply` can send these), or sit in files that must be split first. |
 | 6 | Server dates | 9 in 8 files | Low. The rest are done. Two of these files are pinned by the HMD connector audit and stay; the others must be split first. Still open for the owner: some automatic vouchers are dated by the UTC day. |
@@ -47,7 +48,7 @@ These have no agreed shared version yet. Each gets one, then a rule.
 | Search, filter and page state | 112 files hold their own search state | Extend `usePaginatedFilterState` (11 files use it) |
 | Database locks | 279 mentions in 226 files | One lock helper with named keys. High risk: old and new keys must match. |
 | PDF documents | 22 files start their own PDF | One base with header, footer, fonts and table |
-| Server Excel files | 47 files build their own workbook | Writing and sending is done (`sendWorkbook`). Next: one styled workbook builder |
+| Server Excel files | 47 files build their own workbook | Writing, sending, colours, logo and widths are done. Plain tables already have a builder, `sendUniversalExcelWorkbook`: use it for new reports. Moving an existing report to it changes how the file looks, so the owner decides report by report |
 | Container tracking | Separate ERP and Factory versions | Finish joining the two; status and saving are already shared |
 
 ## Phase 4: easier navigation

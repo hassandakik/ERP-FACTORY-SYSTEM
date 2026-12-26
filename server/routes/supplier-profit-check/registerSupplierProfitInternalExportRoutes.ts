@@ -1,4 +1,5 @@
 // Extracted from ./export.ts
+import { solidFill } from "../../lib/excelSheet";
 import type { Express, Request, Response, RequestHandler } from "express";
 import ExcelJS from "exceljs";
 import { z } from "zod";
@@ -90,7 +91,7 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
           const title = sheet.getCell("A1");
           title.value = `INTERNAL PROFIT ANALYSIS — ${String(supplierName ?? "")}`;
           title.font = { bold: true, size: 14, color: { argb: WHITE } };
-          title.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
+          title.fill = solidFill(NAVY);
           title.alignment = { horizontal: "center", vertical: "middle" };
           sheet.getRow(1).height = 28;
 
@@ -100,7 +101,7 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
           return subtitle;
         };
         const subtitle = reportSubtitle();
-        subtitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: LIGHT_GOLD } };
+        subtitle.fill = solidFill(LIGHT_GOLD);
         subtitle.font = { color: { argb: NAVY } };
         subtitle.alignment = { horizontal: "center" };
 
@@ -175,7 +176,7 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
           const styleReportRow = () => {
             if (fill) {
               row.eachCell((cell) => {
-                cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
+                cell.fill = solidFill(fill);
               });
             }
             const statusCell = row.getCell(10);
@@ -214,7 +215,7 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
         ]);
         summary.eachCell((cell) => {
           cell.font = { bold: true, color: { argb: WHITE } };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
+          cell.fill = solidFill(NAVY);
           cell.border = { top: { style: "double", color: { argb: GOLD } } };
         });
         summary.getCell(11).numFmt = "#,##0";

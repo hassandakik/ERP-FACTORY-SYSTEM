@@ -194,6 +194,13 @@ export const SHARED_HELPER_RULES = [
     use: "sendWorkbook(res, workbook, fileName) from server/excelHelper.ts, or writeWorkbookBuffer(workbook) from server/lib/exportWorker/workbookWorker.ts",
   },
   {
+    id: "excel-fill",
+    roots: ["server"],
+    homes: ["server/lib/excelSheet.ts"],
+    pattern: /\bpattern:\s*["']solid["']/g,
+    use: "solidFill(argb) from server/lib/excelSheet.ts, which also has companyLogoImage and fitColumns",
+  },
+  {
     id: "print-document",
     roots: ["client/src"],
     homes: ["client/src/lib/printDocument.ts"],

@@ -1,7 +1,7 @@
+import { companyLogoImage, solidFill } from "../../../lib/excelSheet";
 import { sendWorkbook } from "../../../excelHelper";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
-import { toArrayBuffer } from "../../../lib/bufferCompatibility";
 /**
  * factoryCustomerProformaRoutes: FactoryCustomerProformaExport endpoints.
  *
@@ -18,8 +18,6 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, customerProformas, customerProformaLines, customers, companies } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
 import { toMoney } from "../../../lib/money";
 import { registerProformaPdfExportRoute } from "./registerProformaPdfExportRoute";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -109,17 +107,10 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       const baseCols = proformaColumns(hideSellingExcel);
       sheet.columns = baseCols;
 
-      try {
-        const pxLogo = path.join(process.cwd(), "server", "hmd-logo.png");
-        if (fs.existsSync(pxLogo)) {
-          const pxBuf = fs.readFileSync(pxLogo);
-          const pxId = workbook.addImage({ buffer: toArrayBuffer(pxBuf), extension: "jpeg" });
-          const pxLogoRow = sheet.addRow([]);
-          pxLogoRow.height = 90;
-          sheet.addImage(pxId, { tl: { col: 2.5, row: 0 }, ext: { width: 300, height: 90 } });
-        }
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
+      const logoId = companyLogoImage(workbook);
+      if (logoId !== null) {
+        sheet.addRow([]).height = 90;
+        sheet.addImage(logoId, { tl: { col: 2.5, row: 0 }, ext: { width: 300, height: 90 } });
       }
       const r1 = sheet.addRow(["DAKZO SYSTEMS"]);
       r1.getCell(1).font = { bold: true, size: 16, color: { argb: "FF1F3864" } };
@@ -148,7 +139,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       const hdrRow = sheet.addRow(hdrCells);
       hdrRow.eachCell((cell) => {
         cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+        cell.fill = solidFill("FF1F3864");
         cell.alignment = { horizontal: "center" };
       });
 
@@ -185,7 +176,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
         }
         if (idx % 2 === 1) {
           dr.eachCell((cell) => {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF5F5F5" } };
+            cell.fill = solidFill("FFF5F5F5");
           });
         }
       });

@@ -1,4 +1,5 @@
 // Extracted from ./registerContainerVerificationExportRoutes.ts
+import { solidFill } from "../../lib/excelSheet";
 import ExcelJS from "exceljs";
 import type { loadVerificationExportData } from "./loadVerificationExportData";
 
@@ -55,7 +56,7 @@ export function createVerificationExportWorkbook({
 
     const titleRow = sheet.addRow([`${sectionTitle}`]);
     titleRow.font = { bold: true, size: 14, color: { argb: colors.titleFont } };
-    titleRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: colors.titleBg } };
+    titleRow.fill = solidFill(colors.titleBg);
     titleRow.height = 30;
     titleRow.alignment = { vertical: "middle", horizontal: "left" };
     sheet.mergeCells(1, 1, 1, columns.length);
@@ -79,7 +80,7 @@ export function createVerificationExportWorkbook({
     headerRow.height = 24;
     headerRow.eachCell((cell) => {
       cell.font = { bold: true, size: 10, color: { argb: colors.headerFont } };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: sectionColor } };
+      cell.fill = solidFill(sectionColor);
       cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
       cell.border = thinBorder;
     });
@@ -104,7 +105,7 @@ export function createVerificationExportWorkbook({
           cell.border = thinBorder;
           cell.alignment = { vertical: "middle" };
           if (rowBg) {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowBg } };
+            cell.fill = solidFill(rowBg);
           }
         });
       }
@@ -123,7 +124,7 @@ export function createVerificationExportWorkbook({
       ]);
       totalRow.font = { bold: true, size: 10 };
       totalRow.eachCell((cell) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: colors.summaryBg } };
+        cell.fill = solidFill(colors.summaryBg);
         cell.border = {
           top: { style: "double", color: { argb: "424242" } },
           bottom: { style: "double", color: { argb: "424242" } },

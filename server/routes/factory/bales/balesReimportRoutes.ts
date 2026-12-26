@@ -1,3 +1,4 @@
+import { solidFill } from "../../../lib/excelSheet";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
@@ -168,9 +169,9 @@ async function streamBaleNamesWorkbook(
   const headerRow = sheet.getRow(1);
   headerRow.eachCell((cell) => {
     cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF374151" } };
+    cell.fill = solidFill("FF374151");
   });
-  headerRow.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF6B7280" } };
+  headerRow.getCell(1).fill = solidFill("FF6B7280");
   headerRow.commit();
 
   let bales = firstBatch;
@@ -185,7 +186,7 @@ async function streamBaleNamesWorkbook(
         productName: bale.productName ?? "",
       });
       const idCell = row.getCell("id");
-      idCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F4F6" } };
+      idCell.fill = solidFill("FFF3F4F6");
       idCell.font = { color: { argb: "FF6B7280" } };
       row.commit();
     }
