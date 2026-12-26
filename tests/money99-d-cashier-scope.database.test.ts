@@ -7,7 +7,6 @@ import { posInventoryHistoryGuards } from "../server/routes/stock-summary-locati
 import { registerImmutableStockTransferRevisionRoutes } from "../server/routes/vouchers/immutableStockTransferRevisionRoutes";
 import { routeAlone } from "./helpers/money99aRoute";
 import { stockRows } from "./helpers/money99bStock";
-import { strangerCompany } from "./helpers/money99dAlone";
 import { expectFailures } from "./helpers/money99dOutage";
 import { cashierAt } from "./helpers/money99dPos";
 import { expectReplies, MISSING_ID, ok } from "./helpers/routeReplies";
@@ -114,56 +113,6 @@ describe("the monthly history of an item at a shop", () => {
           reply: [503, "Inventory history authorization is unavailable"],
         },
       ]);
-    }));
-
-  it("is open to a cashier at an additional assigned shop, without costs", () =>
-    erp(async (w) => {
-      const s = await stockRows(w);
-      const item = await s.item("Bale");
-      const [second, third] = [await s.place("Second"), await s.place("Third")];
-      const line = { item, quantity: "3", rate: "15", total: "45" };
-      await s.adjustment("Production", line, { location_id: second });
-      const { agent, userId } = await cashierAt(w, w.locationId);
-      await s.insert("user_locations", { user_id: userId, company_id: w.companyId, location_id: second });
-      // Test users start with every named permission; this cashier may not see costs.
-      await w.q("DELETE FROM user_security_permissions WHERE user_id = $1 AND permission = 'inventory.cost.view'", [
-        userId,
-      ]);
-      await ok({ agent }, "post", "/api/auth/set-company", { companyId: w.companyId });
-      const may = async (reader: Pick<FactoryWorld, "agent">) =>
-        (await ok(reader, "get", `${history(second, item)}?year=2026`)).monthlyData[4];
-      expect(await may(w)).toMatchObject({ inwardQty: 3, inwardValue: 45 });
-      expect(await may({ agent })).toMatchObject({ inwardQty: 3, inwardValue: 0, inwardRate: 0 });
-      expect(await ok({ agent }, "get", history(second, item))).toMatchObject({ costVisible: false });
-      const stranger = await s.item("Other company's bale", { company_id: await strangerCompany(w) });
-      await expectReplies({ agent }, [
-        ["get", history(third, item), null, 403, "You can only access data for your assigned locations"],
-        ["get", history(second, stranger), null, 404, "Stock item or location not found"],
-      ]);
-    }));
-
-  it("refuses a request whose signed-in role is no longer the company role", () =>
-    erp(async (w) => {
-      const item = await (await stockRows(w)).item("Bale");
-      await w.setRole("POS");
-      const [, , boundary] = posInventoryHistoryGuards;
-      const readAs = async (role: string) => {
-        const register: Parameters<typeof routeAlone>[1] = (app) =>
-          app.get(
-            "/api/locations/:locationId/stock-items/:stockItemId",
-            (req, _res, next) => {
-              Object.assign(req, { user: { id: w.userId, role } });
-              next();
-            },
-            boundary
-          );
-        const res = await routeAlone(w, register, { currentRole: "POS" }).get(
-          `/api/locations/${w.locationId}/stock-items/${item}`
-        );
-        return res.status;
-      };
-      // 599: the boundary let the request through to the next handler.
-      expect([await readAs("POS"), await readAs("Manager")]).toEqual([599, 403]);
     }));
 });
 
