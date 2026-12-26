@@ -11,6 +11,7 @@ import { IntelligencePage } from "./IntelligencePage";
 import { PlanningPage } from "./PlanningPage";
 import { type BasisChoice, basisParams, PriceBasisSelect, SETTINGS_BASIS } from "./PriceBasisSelect";
 import { SimulatorPage } from "./SimulatorPage";
+import { TargetsPanel } from "./TargetsPanel";
 import { useSuiteCompany } from "./useReport";
 import { useSharedWrite } from "./useSharedWrite";
 
@@ -19,6 +20,15 @@ function LiveProfitPage() {
   return (
     <IntelligencePage feature="live-profit" params={basisParams(basis)} onResetFilters={() => setBasis(SETTINGS_BASIS)}>
       {() => ({ controls: <PriceBasisSelect value={basis} onChange={setBasis} /> })}
+    </IntelligencePage>
+  );
+}
+
+/** Saved targets change this report, so they are listed and edited here. */
+function ExpectedActualPage() {
+  return (
+    <IntelligencePage feature="expected-actual">
+      {({ report, onReload }) => ({ forms: <TargetsPanel today={report.period.to} onSaved={onReload} /> })}
     </IntelligencePage>
   );
 }
@@ -119,7 +129,7 @@ const plain = (feature: IntelligenceFeatureKey) => () => <IntelligencePage featu
 const PAGES: Record<IntelligenceFeatureKey, ComponentType> = {
   "owner-dashboard": plain("owner-dashboard"),
   "live-profit": LiveProfitPage,
-  "expected-actual": plain("expected-actual"),
+  "expected-actual": ExpectedActualPage,
   "price-simulator": SimulatorPage,
   "stock-aging": plain("stock-aging"),
   "dead-stock": DeadStockPage,
