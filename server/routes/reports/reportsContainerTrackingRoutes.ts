@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -127,7 +127,8 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
               and(
                 eq(voucherEntries.ledgerAccountId, agentAccount.id),
                 eq(vouchers.companyId, companyId),
-                eq(vouchers.optional, false)
+                eq(vouchers.optional, false),
+                isNull(vouchers.deletedAt)
               )
             );
 
@@ -135,8 +136,7 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
           const balance = signedOpeningBalance(agentAccount.openingBalance, resolveAgentAccountOpeningBalance()).plus(
             debitMinusCredit(entries)
           );
-          const resolvePlusMoneyAgentBalances = () => plusMoney(agentBalances[agent] || 0, balance);
-          agentBalances[agent] = resolvePlusMoneyAgentBalances();
+          agentBalances[agent] = plusMoney(agentBalances[agent] || 0, balance);
         }
       }
       const byRoute: Record<string, TrackedContainer[]> = {};
