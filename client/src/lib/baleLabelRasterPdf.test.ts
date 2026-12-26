@@ -73,6 +73,19 @@ describe("lossless fast label PDF", () => {
     expect(offsets).toHaveLength(10);
     offsets.forEach((match, i) => expect(text.slice(Number(match[1])).startsWith(i + 1 + " 0 obj")).toBe(true));
   });
+  it("keeps the extra physical page without duplicating the image payload", () => {
+    const { bytes } = png();
+    const shared = buildOpaquePngLabelPdf([bytes, bytes], w, h);
+    const separate = buildOpaquePngLabelPdf([bytes, Uint8Array.from(bytes)], w, h);
+    if (!shared || !separate) throw new Error("expected both PDFs");
+    const sharedPdf = Buffer.from(shared, "base64");
+    const separatePdf = Buffer.from(separate, "base64");
+    expect(sharedPdf.length).toBeLessThan(separatePdf.length);
+    for (const pdf of [sharedPdf, separatePdf]) {
+      expect(pdf.toString("latin1")).toContain("/Count 2");
+      expect(pdf.toString("latin1").match(/\/Type \/Page \/Parent/g)).toHaveLength(2);
+    }
+  });
   it("leaves RGBA, mismatched dimensions, truncated and malformed images to the existing encoder", () => {
     const { bytes } = png();
     expect(buildOpaquePngLabelPdf([png(6).bytes], w, h)).toBeNull();

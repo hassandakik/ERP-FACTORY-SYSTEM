@@ -137,7 +137,7 @@ describe("Double sticker item selection", () => {
     expect((await agent.get(URL)).body.doubleStickerIds).toEqual([productId]);
   });
 
-  it("persists color rules and detects the number of stickers for newly created bales", async () => {
+  it("persists color rules and keeps mixed-count stock, references and accounting independent of stickers", async () => {
     expect((await agent.get(URL)).body.labelColors).toEqual(
       expect.arrayContaining([expect.objectContaining({ slug: "no-bale", label: "No Bale" })])
     );
@@ -161,9 +161,105 @@ describe("Double sticker item selection", () => {
     });
     expect(result.status).toBe(200);
     expect(result.body.bales).toHaveLength(4);
-    expect(result.body.bales.map((bale: { productId: number; stickerCopies: number }) =>
-      [bale.productId, bale.stickerCopies]
-    )).toEqual([[productId, 2], [colorProductId, 2], [plainProductId, 1], [futureId, 2]]);
+    const bales = result.body.bales as {
+      id: number;
+      productId: number;
+      stickerCopies: number;
+      referenceNumber: string;
+    }[];
+    expect(bales.map((bale) => [bale.productId, bale.stickerCopies])).toEqual([
+      [productId, 2],
+      [colorProductId, 2],
+      [plainProductId, 1],
+      [futureId, 2],
+    ]);
+    expect(bales.reduce((count, bale) => count + bale.stickerCopies, 0)).toBe(7);
+    expect(result.body.totalWeight).toBe(100);
+    expect(new Set(bales.map((bale) => bale.id)).size).toBe(4);
+    expect(new Set(bales.map((bale) => bale.referenceNumber)).size).toBe(4);
+    expect(bales.every((bale) => /^REF\d+$/.test(bale.referenceNumber))).toBe(true);
+
+    const stored = await pool.query(
+      `SELECT id, reference_number, weight_kg, total_cost
+       FROM factory_bales WHERE company_id = $1 ORDER BY id`,
+      [ctx.companyId]
+    );
+    expect(
+      stored.rows.map((row) => [row.id, row.reference_number, Number(row.weight_kg), Number(row.total_cost)])
+    ).toEqual(bales.map((bale) => [bale.id, bale.referenceNumber, 25, 4]));
+    const mirror = await pool.query(
+      `SELECT s.code, i.quantity, i.total_value
+       FROM inventory i JOIN stock_items s ON s.id = i.stock_item_id
+       WHERE i.company_id = $1 AND i.location_id = $2 AND s.code LIKE 'DBL-%'
+       ORDER BY s.code`,
+      [ctx.companyId, ctx.locationId]
+    );
+    expect(mirror.rows.map((row) => [row.code, Number(row.quantity), Number(row.total_value)])).toEqual([
+      ["DBL-A", 1, 0],
+      ["DBL-COLOR", 1, 0],
+      ["DBL-FUTURE", 1, 0],
+      ["DBL-PLAIN", 1, 0],
+    ]);
+    const journal = await pool.query(
+      `SELECT quantity_delta, unit_cost, source_id FROM canonical_stock_movements
+       WHERE company_id = $1 AND source_type = 'factory-stock-entry' ORDER BY id`,
+      [ctx.companyId]
+    );
+    expect(journal.rows).toHaveLength(4);
+    expect(journal.rows.every((row) => Number(row.quantity_delta) === 1 && Number(row.unit_cost) === 0)).toBe(true);
+    expect(new Set(journal.rows.map((row) => row.source_id))).toEqual(
+      new Set([String(Math.min(...bales.map((bale) => bale.id)))])
+    );
+    const daybook = await pool.query(
+      `SELECT amount_usd, amount_currency, meta_json FROM factory_daybook_entries
+       WHERE company_id = $1 AND tx_type = 'BALE_STOCK_ENTRY'`,
+      [ctx.companyId]
+    );
+    expect(daybook.rows).toHaveLength(1);
+    expect(Number(daybook.rows[0].amount_usd)).toBe(16);
+    expect(Number(daybook.rows[0].amount_currency)).toBe(16);
+    expect(
+      JSON.parse(daybook.rows[0].meta_json).bales.map((bale: { id: number; ref: string }) => [bale.id, bale.ref])
+    ).toEqual(bales.map((bale) => [bale.id, bale.referenceNumber]));
+
+    // Changing the selection must not mutate existing production/stock/financial evidence.
+    expect((await agent.put(URL).send({ doubleStickerIds: [], doubleStickerColorSlugs: [] })).status).toBe(200);
+    const unchanged = await pool.query(
+      `SELECT id, reference_number, weight_kg, total_cost
+       FROM factory_bales WHERE company_id = $1 ORDER BY id`,
+      [ctx.companyId]
+    );
+    expect(unchanged.rows).toEqual(stored.rows);
+    const unchangedDaybook = await pool.query(
+      "SELECT count(*)::int AS count FROM factory_daybook_entries WHERE company_id = $1 AND tx_type = 'BALE_STOCK_ENTRY'",
+      [ctx.companyId]
+    );
+    expect(unchangedDaybook.rows[0].count).toBe(1);
+    const unchangedJournal = await pool.query(
+      "SELECT count(*)::int AS count FROM canonical_stock_movements WHERE company_id = $1 AND source_type = 'factory-stock-entry'",
+      [ctx.companyId]
+    );
+    expect(unchangedJournal.rows[0].count).toBe(4);
+    const single = await agent.post("/api/factory/stock-entry").send({
+      erpLocationId: ctx.locationId,
+      items: [{ productId: colorProductId, qty: 1, weightPerBaleKg: 25 }],
+    });
+    expect(single.status).toBe(200);
+    expect(single.body.bales).toHaveLength(1);
+    expect(single.body.bales[0].stickerCopies).toBe(1);
+    expect(bales.map((bale) => bale.referenceNumber)).not.toContain(single.body.bales[0].referenceNumber);
+    expect(single.body.totalWeight).toBe(25);
+    const nextMirror = await pool.query(
+      `SELECT i.quantity, i.total_value FROM inventory i JOIN stock_items s ON s.id = i.stock_item_id
+       WHERE i.company_id = $1 AND i.location_id = $2 AND s.code = 'DBL-COLOR'`,
+      [ctx.companyId, ctx.locationId]
+    );
+    expect(Number(nextMirror.rows[0].quantity)).toBe(2);
+    expect(Number(nextMirror.rows[0].total_value)).toBe(0);
+    expect(
+      (await agent.put(URL).send({ doubleStickerIds: [productId, colorProductId], doubleStickerColorSlugs: ["no-bale"] }))
+        .status
+    ).toBe(200);
     expect((await agent.post("/api/auth/set-company").send({ companyId: otherCompanyId })).status).toBe(200);
     try {
       expect((await agent.get(URL)).body.doubleStickerColorSlugs).toEqual([]);

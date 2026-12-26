@@ -18,6 +18,16 @@ describe("double sticker rules", () => {
     expect(stickerCopiesForProduct(doubleStickerSelection([], []), { id: 1 })).toBe(1);
   });
 
+  it("re-evaluates new and recolored products without changing the original rule set", () => {
+    const rules = doubleStickerSelection([1], ["no-bale"]);
+    const product = { id: 9, labelDesignColor: "red" };
+    expect(stickerCopiesForProduct(rules, product)).toBe(1);
+    expect(stickerCopiesForProduct(rules, { ...product, labelDesignColor: "no-bale" })).toBe(2);
+    expect(stickerCopiesForProduct(rules, product)).toBe(1);
+    expect(stickerCopiesForProduct(rules, { ...product, id: 1 })).toBe(2);
+    expect(stickerCopiesForProduct(doubleStickerSelection([], []), { ...product, labelDesignColor: "no-bale" })).toBe(1);
+  });
+
   it("defaults empty and discards invalid settings values", () => {
     expect(readDoubleStickerRules({})).toEqual({ productIds: [], colorSlugs: [] });
     expect(readDoubleStickerRules({
