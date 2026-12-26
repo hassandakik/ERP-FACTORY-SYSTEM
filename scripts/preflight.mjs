@@ -123,7 +123,7 @@ async function main() {
   try {
     git("fetch", "--quiet", "origin", "main");
   } catch {
-    console.warn("preflight: could not fetch origin/main, so comparing with the last known copy.");
+    stop("could not fetch origin/main; the mandatory agent guard needs the current base.");
   }
   const head = git("rev-parse", "HEAD");
   // Compare with where this branch left main, so other people's changes are not blamed on it.
@@ -135,15 +135,20 @@ async function main() {
   const behind = Number(git("rev-list", "--count", `${head}..origin/main`));
   if (behind > 0) console.log(`preflight: note that this branch is ${behind} commit(s) behind main.`);
 
+  // Always protect the exact commit, even when a previous full preflight was cached.
+  if (git("status", "--porcelain", "--untracked-files=no")) stop("commit or stash your changes first.");
+  const guard = await runCheck({ name: "Mandatory agent guard", args: ["scripts/agent-guard.mjs", "--compare-ref", base] });
+  if (!guard.ok) {
+    console.error(guard.output);
+    stop("mandatory agent guard failed; fix source size, architecture and release note violations.");
+  }
+
   const passedFile = path.resolve(projectRoot, git("rev-parse", "--git-path", "preflight-passed"));
   const passKey = `${head} ${base}`;
   if (existsSync(passedFile) && readFileSync(passedFile, "utf8").trim() === passKey) {
     console.log(`preflight: ${head.slice(0, 9)} already passed.`);
     return;
   }
-
-  // The checks read the working tree, so it has to match the commit being pushed.
-  if (git("status", "--porcelain", "--untracked-files=no")) stop("commit or stash your changes first.");
 
   const changed = git("diff", "--name-only", "--diff-filter=ACMR", base, head).split("\n").filter(Boolean);
   const results = await runAll(selectChecks(changed, base));

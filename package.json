@@ -91,6 +91,7 @@
     "release:note": "node scripts/release-notes.mjs add",
     "release:version": "node scripts/release-notes.mjs version",
     "release:fold": "node scripts/release-notes.mjs fold",
+    "guard:agent": "node scripts/agent-guard.mjs",
     "preflight": "node scripts/preflight.mjs",
     "ci:local": "bash scripts/run-local-pr-checks.sh",
     "test:a11y": "node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts tests/ui/axe-accessibility-scan.test.tsx tests/ui/axe-login-page-scan.test.tsx",
