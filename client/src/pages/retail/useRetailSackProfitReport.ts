@@ -5,11 +5,16 @@ import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/com
 import { getJson, type Location } from "./retailInventoryTypes";
 import { profitHref, profitQuery, readProfitFilters, type ProfitFilters } from "./retailSackProfitabilityFilters";
 import { API } from "@/lib/api/endpoints";
+import { retailText } from "@/i18n/catalog/retail";
 
 export const profitEndpoint = "/api/retail/sack-profitability";
 export const profitPageSize = 40;
 export const profitGroups = ["Sacks", "Suppliers", "Bale types"] as const;
 export type ProfitGroup = (typeof profitGroups)[number];
+export function profitGroupLabel(group: ProfitGroup): string {
+  if (group === "Suppliers") return retailText("retail.suppliers");
+  return group === "Sacks" ? retailText("retail.sacks") : retailText("retail.baleTypes");
+}
 export type ProfitReportScope = {
   companyId: number;
   assignedLocationId?: number | null;
@@ -48,7 +53,7 @@ function useSackSelection(queryKey: string) {
   function toggle(id: number) {
     const ids = selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id];
     if (ids.length > 200) {
-      setError("Choose up to 200 sacks to compare.");
+      setError(retailText("retail.chooseUpTo200"));
       return;
     }
     setSelection({ key: queryKey, ids });

@@ -10,6 +10,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
 import { type CellFormat, isNumericKind, useCellFormat } from "./useCellFormat";
 import { useSuiteCompany } from "./useReport";
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "destructive" | "muted"> = {
   "On target": "success",
@@ -224,7 +225,13 @@ function RowsButton({ table, all, onToggle }: { table: ReportTable; all: boolean
 const leadsSomewhere = (table: ReportTable) =>
   !!table.detail || table.rows.some((row) => typeof row.table === "string");
 
-function profitTotals(rows: readonly ReportRow[], visible: readonly ReportColumn[], format: CellFormat, short: boolean, period?: ReportRow) {
+function profitTotals(
+  rows: readonly ReportRow[],
+  visible: readonly ReportColumn[],
+  format: CellFormat,
+  short: boolean,
+  period?: ReportRow
+) {
   const sum = (key: string, scale = 1) => {
     let total = 0;
     for (const row of rows) {
@@ -239,7 +246,7 @@ function profitTotals(rows: readonly ReportRow[], visible: readonly ReportColumn
   const kg = sum("kg", 1000);
   const profit = value === null || material === null ? null : (value - material) / 100;
   const total: ReportRow = {
-    label: "Total",
+    label: factorySetupText("factory-setup.total"),
     containers: sum("containers"),
     bales: sum("bales"),
     kg: kg === null ? null : kg / 1000,
@@ -249,7 +256,7 @@ function profitTotals(rows: readonly ReportRow[], visible: readonly ReportColumn
     profit_kg: profit !== null && kg ? (profit * 1000) / kg : null,
     unpriced: sum("unpriced"),
     ...period,
-    ...(short ? { label: `Total (all ${rows.length})` } : {}),
+    ...(short ? { label: factorySetupText("factory-setup.totalAll", { count: String(rows.length) }) } : {}),
   };
   return Object.fromEntries(visible.map(({ id, kind }) => [id, id in total ? format.cell(total[id], kind) : ""]));
 }
@@ -296,12 +303,18 @@ export function ReportTableView({ table, scope, visible, onRow, action }: Props)
     <div className="space-y-2">
       <ExcelDataTable
         columns={columns}
-        filteredFooters={showProfitTotal
-          ? (rows) => profitTotals(
-              short ? table.rows : rows, visible, format, short,
-              short || rows.length === table.rows.length ? table.total : undefined
-            )
-          : undefined}
+        filteredFooters={
+          showProfitTotal
+            ? (rows) =>
+                profitTotals(
+                  short ? table.rows : rows,
+                  visible,
+                  format,
+                  short,
+                  short || rows.length === table.rows.length ? table.total : undefined
+                )
+            : undefined
+        }
         rows={short ? table.rows.slice(0, SHORT_ROWS) : table.rows}
         maxHeight={all ? "70vh" : undefined}
         rowKey={(row, index) => String(row.key ?? row.id ?? index)}

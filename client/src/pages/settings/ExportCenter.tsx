@@ -32,6 +32,8 @@ import { AgentDutyWhatsAppSection } from "./AgentDutyWhatsAppSection";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
 import { useSendViaWhatsApp } from "./useSendViaWhatsApp";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog } from "@/i18n/catalog/settings-exports";
 
 const EXPORT_CENTER_TABS = ["daily", "stock-containers", "wa-groups"] as const;
 type ExportCenterTab = (typeof EXPORT_CENTER_TABS)[number];
@@ -44,7 +46,26 @@ function runMatchesHistoryFilter(status: string, historyFilter: string): boolean
   return true;
 }
 
+/** Sections of the export centre. */
+function ExportCenterTabs() {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
+  return (
+    <TabsList aria-label={t("settings-exports.exportSections")}>
+      <TabsTrigger value="daily">
+        <Download className="h-4 w-4" /> {t("settings-exports.dailyExport")}
+      </TabsTrigger>
+      <TabsTrigger value="stock-containers">
+        <Building2 className="h-4 w-4" /> {t("settings-exports.stockContainers")}
+      </TabsTrigger>
+      <TabsTrigger value="wa-groups">
+        <MessageCircle className="h-4 w-4" /> {t("settings-exports.posWa")}
+      </TabsTrigger>
+    </TabsList>
+  );
+}
+
 export function ExportCenter() {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const { toast } = useToast();
   const qc = useQueryClient();
   const { data: currentUser } = useQuery(authenticatedUserQueryOptions());
@@ -133,9 +154,13 @@ export function ExportCenter() {
       void qc.invalidateQueries({ queryKey: ["/api/export/settings"] });
       setGmailUser("");
       setGmailPassword("");
-      toast({ title: "Settings saved" });
+      toast({ title: t("settings-exports.settingsSaved") });
     } catch (e) {
-      toast({ variant: "destructive", title: "Save failed", description: getErrorDetails(e).message });
+      toast({
+        variant: "destructive",
+        title: t("settings-exports.saveFailed"),
+        description: getErrorDetails(e).message,
+      });
     } finally {
       setSavingGmail(false);
     }
@@ -145,35 +170,25 @@ export function ExportCenter() {
     <div className="p-4 sm:p-6 space-y-6 w-full min-w-0 max-w-full pb-20">
       <div className="flex flex-col gap-1">
         <SectionHeading>
-          <Zap className="h-6 w-6 text-blue-500" /> Export Center
+          <Zap className="h-6 w-6 text-blue-500" /> {t("settings-exports.exportCenter")}
         </SectionHeading>
-        <p className="text-muted-foreground">Manage automatic backups, scheduled reports, and WhatsApp delivery.</p>
+        <p className="text-muted-foreground">{t("settings-exports.manageAutomaticBackupsSchedule")}</p>
       </div>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as ExportCenterTab)} className="w-full">
-        <TabsList aria-label="Export sections">
-          <TabsTrigger value="daily">
-            <Download className="h-4 w-4" /> Daily Export
-          </TabsTrigger>
-          <TabsTrigger value="stock-containers">
-            <Building2 className="h-4 w-4" /> Stock &amp; Containers
-          </TabsTrigger>
-          <TabsTrigger value="wa-groups">
-            <MessageCircle className="h-4 w-4" /> POS / WA
-          </TabsTrigger>
-        </TabsList>
+        <ExportCenterTabs />
 
         <TabsContent value="daily">
           {exportSettingsQuery.isError ? (
             <div className="space-y-3 rounded-lg border p-5" role="alert">
-              <p className="font-medium">Daily Export unavailable</p>
+              <p className="font-medium">{t("settings-exports.dailyExportUnavailable")}</p>
               <p className="text-sm text-muted-foreground">{getErrorDetails(exportSettingsQuery.error).message}</p>
               <Button variant="outline" size="sm" onClick={() => void exportSettingsQuery.refetch()}>
-                Retry
+                {t("settings-exports.retry")}
               </Button>
             </div>
           ) : !dailyReady ? (
-            <p className="py-6 text-sm text-muted-foreground">Loading export settings…</p>
+            <p className="py-6 text-sm text-muted-foreground">{t("settings-exports.loadingExportSettings")}</p>
           ) : (
             <>
               <DailyExportTab
@@ -203,11 +218,11 @@ export function ExportCenter() {
               <section className="mt-8 border-t pt-6" aria-labelledby="recipients-settings-heading">
                 <div className="mb-1 flex items-center gap-2">
                   <h3 id="recipients-settings-heading" className="text-base font-semibold">
-                    Recipients &amp; delivery settings
+                    {t("settings-exports.recipientsDeliverySettings")}
                   </h3>
                 </div>
                 <p className="mb-4 text-sm text-muted-foreground">
-                  Manage email recipients, WhatsApp groups, Gmail, and advanced delivery options.
+                  {t("settings-exports.manageEmailRecipientsWhatsapp")}
                 </p>
                 <RecipientsTab
                   emailRecipients={emailRecipients}

@@ -8,6 +8,7 @@ import { loadBiometricCredentials, loadNativePreferences } from "@/lib/biometric
 import { markChristmasLoginEntrancePending } from "@/lib/christmasLoginEntrance";
 import { OPT_IN_KEY, passkeySnoozeKey, passkeyStorageKey } from "./LoginIsPasskeySnoozed";
 import { useLoginFormState } from "./useLoginFormState";
+import { loginText } from "@/i18n/catalog/login";
 
 /** Whether the page is in its dark theme, followed while the sign-in page is open. */
 function useIsDarkTheme() {
@@ -72,14 +73,14 @@ export function useLoginState() {
         const { BiometricAuth } = await import("@aparajita/capacitor-biometric-auth");
         await BiometricAuth.authenticate({
           reason: "Sign in to HMD ERP",
-          cancelTitle: "Use Password",
+          cancelTitle: loginText("login.usePassword"),
           allowDeviceCredential: false,
         });
         const savedCreds = creds ?? (await loadBiometricCredentials());
         if (!savedCreds) {
           toast({
-            title: "No saved credentials",
-            description: "Please sign in with your password first.",
+            title: loginText("login.noSavedCredentials"),
+            description: loginText("login.pleaseSignInWith"),
             variant: "destructive",
           });
           return;
@@ -92,8 +93,8 @@ export function useLoginState() {
           getErrorDetails(err).code !== "appCancel"
         ) {
           toast({
-            title: "Biometric failed",
-            description: "Please sign in with your password.",
+            title: loginText("login.biometricFailed"),
+            description: loginText("login.pleaseSignInWith2"),
             variant: "destructive",
           });
         }
@@ -155,7 +156,7 @@ export function useLoginState() {
         ...regResponse,
         deviceName: navigator.platform || "Browser",
       });
-      if (!verifyRes.ok) throw new Error("Passkey registration failed");
+      if (!verifyRes.ok) throw new Error(loginText("login.passkeyRegistrationFailed"));
       localStorage.setItem(passkeyStorageKey(pendingPasskeyUser.current), "1");
       setHasSavedPasskey(true);
     } catch (err) {
@@ -163,8 +164,8 @@ export function useLoginState() {
         // user cancelled
       } else {
         toast({
-          title: "Passkey setup failed",
-          description: getErrorDetails(err).message || "Could not save passkey",
+          title: loginText("login.passkeySetupFailed"),
+          description: getErrorDetails(err).message || loginText("login.couldNotSavePasskey"),
           variant: "destructive",
         });
       }
@@ -204,8 +205,8 @@ export function useLoginState() {
     } catch (err) {
       if (getErrorDetails(err).name === "NotAllowedError") return;
       toast({
-        title: "Passkey failed",
-        description: getErrorDetails(err).message || "Could not sign in with passkey",
+        title: loginText("login.passkeyFailed"),
+        description: getErrorDetails(err).message || loginText("login.couldNotSignIn"),
         variant: "destructive",
       });
     } finally {
@@ -216,24 +217,10 @@ export function useLoginState() {
   const showBiometricButton = isNative && biometryAvailable && hasSavedCreds;
   const BiometricIcon = biometricUsesFaceIcon ? ScanFace : Fingerprint;
 
-  const cardStyle: React.CSSProperties = isDark
-    ? {
-        background: "rgba(13,13,13,0.92)",
-        border: "1px solid rgba(212,175,55,0.22)",
-        boxShadow: "0 0 0 1px rgba(212,175,55,0.06), 0 8px 60px rgba(0,0,0,0.6), 0 0 80px rgba(212,175,55,0.05)",
-        backdropFilter: "blur(16px)",
-      }
-    : {
-        background: "rgba(255,255,255,0.94)",
-        border: "1px solid rgba(212,175,55,0.18)",
-        boxShadow: "0 4px 6px rgba(0,0,0,0.04), 0 12px 40px rgba(0,0,0,0.08), 0 0 0 1px rgba(212,175,55,0.06)",
-        backdropFilter: "blur(8px)",
-      };
   return {
     BiometricIcon,
     biometricLabel,
     biometryPending,
-    cardStyle,
     handleDeclineBiometrics,
     handleEnableBiometrics,
     handleLogin,
@@ -268,14 +255,14 @@ function setBiometryLabel(
   setBiometricUsesFaceIcon: React.Dispatch<React.SetStateAction<boolean>>
 ) {
   if (primaryType === BiometryType.faceId) {
-    setBiometricLabel("Face ID");
+    setBiometricLabel(loginText("login.faceId"));
     setBiometricUsesFaceIcon(true);
   } else if (primaryType === BiometryType.touchId) {
-    setBiometricLabel("Touch ID");
+    setBiometricLabel(loginText("login.touchId"));
   } else if (primaryType === BiometryType.faceAuthentication) {
-    setBiometricLabel("Face Unlock");
+    setBiometricLabel(loginText("login.faceUnlock"));
     setBiometricUsesFaceIcon(true);
   } else if (primaryType === BiometryType.fingerprintAuthentication) {
-    setBiometricLabel("Fingerprint");
+    setBiometricLabel(loginText("login.fingerprint"));
   }
 }

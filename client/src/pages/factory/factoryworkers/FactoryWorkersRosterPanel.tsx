@@ -21,6 +21,8 @@ import {
 import { FactoryWorkersRosterPanelSection } from "./FactoryWorkersRosterPanelSection";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 type RosterActionsMenuProps = Pick<
   ReturnType<typeof useFactoryWorkersRosterPanelState>,
@@ -28,6 +30,7 @@ type RosterActionsMenuProps = Pick<
 >;
 
 export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const {
     activeFilterCount,
     advanceFilter,
@@ -90,7 +93,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
         <PeopleKpiCards cards={kpiCards} loading={isLoading} data-testid="worker-kpi-cards" />
 
         <PeopleRosterToolbar
-          searchPlaceholder="Search by name, code, position, nationality..."
+          searchPlaceholder={t("factory-staff.searchByNameCode")}
           search={searchQuery}
           onSearchChange={setSearchQuery}
           status={statusFilter}
@@ -98,7 +101,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
           exportOptions={[
             {
               id: "excel",
-              label: "Excel",
+              label: t("factory-staff.excel"),
               kind: "excel",
               onSelect: handleExportSalaries,
               disabled: !filteredWorkers.length,
@@ -114,7 +117,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
             },
           ]}
           exportBusy={pdfBusy}
-          addLabel="Add Worker"
+          addLabel={factoryStaffText("factory-staff.addWorker")}
           onAdd={
             canCreate("POST", API.factory.workers.path)
               ? () => {
@@ -170,18 +173,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
         <PeopleFilterChips chips={filterChips} resultCount={filteredWorkers.length} />
 
         {(isPhone || columnMenus.active) && (
-          <div className="flex flex-wrap items-center gap-1" aria-label="Worker column filters">
-            {isPhone &&
-              workerRosterFields.map((field) => <span key={field}>{columnMenus.render(field, "mobile")}</span>)}
-            {columnMenus.active && (
-              <>
-                <span className="text-xs text-muted-foreground">{filteredWorkers.length} matching workers</span>
-                <Button variant="ghost" size="sm" onClick={columnMenus.clear}>
-                  Clear column filters
-                </Button>
-              </>
-            )}
-          </div>
+          <WorkerColumnFiltersSection isPhone={isPhone} columnMenus={columnMenus} filteredWorkers={filteredWorkers} />
         )}
 
         {/* Table */}
@@ -215,6 +207,33 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
   );
 }
 
+function WorkerColumnFiltersSection({
+  isPhone,
+  columnMenus,
+  filteredWorkers,
+}: {
+  isPhone: ReturnType<typeof useErpPhoneLayout>;
+  columnMenus: ReturnType<typeof useFactoryWorkersRosterPanelState>["columnMenus"];
+  filteredWorkers: ReturnType<typeof useFactoryWorkersRosterPanelState>["filteredWorkers"];
+}) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <div className="flex flex-wrap items-center gap-1" aria-label={t("factory-staff.workerColumnFilters")}>
+      {isPhone && workerRosterFields.map((field) => <span key={field}>{columnMenus.render(field, "mobile")}</span>)}
+      {columnMenus.active && (
+        <>
+          <span className="text-xs text-muted-foreground">
+            {tNode("factory-staff.matchingWorkers", { count: filteredWorkers.length })}
+          </span>
+          <Button variant="ghost" size="sm" onClick={columnMenus.clear}>
+            {t("factory-staff.clearColumnFilters")}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function WorkerRosterActionsMenu({
   showCategories,
   onOpenCategories,
@@ -223,18 +242,19 @@ function WorkerRosterActionsMenu({
   fileInputRef,
   importLoading,
 }: RosterActionsMenuProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" className="h-10" data-testid="button-actions-menu">
-          Actions <ChevronDown className="ms-2 h-4 w-4" />
+          {t("factory-staff.actions")} <ChevronDown className="ms-2 h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         {showCategories && onOpenCategories && (
           <DropdownMenuItem onClick={onOpenCategories} data-testid="button-open-worker-categories">
             <Layers className="h-4 w-4" />
-            Categories
+            {t("factory-staff.categories")}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
@@ -243,8 +263,8 @@ function WorkerRosterActionsMenu({
               await downloadFromUrl("/api/factory/workers/template.xlsx", { fileName: "workers-template.xlsx" });
             } catch (error) {
               toast({
-                title: "Export failed",
-                description: error instanceof Error ? error.message : "Please try again.",
+                title: t("factory-staff.exportFailed"),
+                description: error instanceof Error ? error.message : t("factory-staff.pleaseTryAgain"),
                 variant: "destructive",
               });
             }
@@ -252,7 +272,7 @@ function WorkerRosterActionsMenu({
           data-testid="button-download-template"
         >
           <Download className="h-4 w-4" />
-          Template
+          {t("factory-staff.template")}
         </DropdownMenuItem>
         {canChangeExistingRecords && (
           <DropdownMenuItem
@@ -261,7 +281,7 @@ function WorkerRosterActionsMenu({
             data-testid="button-import-workers"
           >
             <Upload className="h-4 w-4" />
-            {importLoading ? "Importing..." : "Import Excel"}
+            {importLoading ? t("factory-staff.importing") : t("factory-staff.importExcel")}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

@@ -65,7 +65,7 @@ export function ProductionBonusCheckoutPanelDialogSection({
           <DialogTitle>{t("confirmTitle")}</DialogTitle>
           <DialogDescription>{t("confirmHint")}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="space-y-1.5 text-sm">
             {t("payFrom")}
             <UnifiedAccountPicker

@@ -12,7 +12,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { readJson } from "@/pages/pos/retailPosTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailText, retailCatalog } from "@/i18n/catalog/retail";
 import { retailLedgerApi } from "@/lib/api/retailLedger";
 import {
   InventoryBalanceSummary,
@@ -34,7 +34,12 @@ interface OpeningPlan {
   planHash: string;
 }
 
-const DATE_INPUT = { type: "date", "aria-label": "Opening Date" } as const;
+const DATE_INPUT = {
+  type: "date",
+  get "aria-label"() {
+    return retailText("retail.openingDate");
+  },
+} as const;
 export function InventoryLedgerAccess({ companyKey }: { companyKey: number }) {
   const { selectedCompany, isCheckingCompanySession } = useCompany();
   const role = selectedCompany?.role;
@@ -150,8 +155,8 @@ function useInventoryOpening(companyKey: number, role: string, canApply: boolean
 
   const apply = useMutation({
     mutationFn: async () => {
-      if (!canApply) throw new Error("Opening voucher permission is required.");
-      if (!plan) throw new Error("Preview the opening first");
+      if (!canApply) throw new Error(t("retail.openingVoucherPermissionIs"));
+      if (!plan) throw new Error(t("retail.previewTheOpeningFirst"));
       return (
         await apiRequest("POST", retailLedgerApi.applyOpening, {
           openingDate: plan.openingDate,

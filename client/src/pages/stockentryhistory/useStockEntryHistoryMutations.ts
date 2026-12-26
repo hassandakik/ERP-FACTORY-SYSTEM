@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
+import { stockItemsText } from "@/i18n/catalog/stock-items";
 
 interface StockEntryHistoryMutationsInput {
   setEditingDateKey: (key: string | null) => void;
@@ -21,7 +22,10 @@ export function useStockEntryHistoryMutations({ setEditingDateKey }: StockEntryH
       return response.json();
     },
     onSuccess: (_, variables) => {
-      toast({ title: "Date updated", description: `Updated date for ${variables.ids.length} bale(s).` });
+      toast({
+        title: stockItemsText("stock-items.dateUpdated"),
+        description: stockItemsText("stock-items.updatedDateForBale", { count: String(variables.ids.length) }),
+      });
       setEditingDateKey(null);
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history/group"] });
@@ -32,7 +36,11 @@ export function useStockEntryHistoryMutations({ setEditingDateKey }: StockEntryH
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Update failed", description: errorMessage(error, "Update failed"), variant: "destructive" });
+      toast({
+        title: stockItemsText("stock-items.updateFailed2"),
+        description: errorMessage(error, stockItemsText("stock-items.updateFailed2")),
+        variant: "destructive",
+      });
     },
   });
 
@@ -42,7 +50,10 @@ export function useStockEntryHistoryMutations({ setEditingDateKey }: StockEntryH
       return response.json();
     },
     onSuccess: (_, variables) => {
-      toast({ title: "Worker assigned", description: `Worker updated for ${variables.baleIds.length} bale(s).` });
+      toast({
+        title: stockItemsText("stock-items.workerAssigned"),
+        description: stockItemsText("stock-items.workerUpdatedForBale", { count: String(variables.baleIds.length) }),
+      });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history/group"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-value-report"] });
@@ -50,8 +61,8 @@ export function useStockEntryHistoryMutations({ setEditingDateKey }: StockEntryH
     },
     onError: (error: unknown) => {
       toast({
-        title: "Assignment failed",
-        description: errorMessage(error, "Assignment failed"),
+        title: stockItemsText("stock-items.assignmentFailed"),
+        description: errorMessage(error, stockItemsText("stock-items.assignmentFailed")),
         variant: "destructive",
       });
     },

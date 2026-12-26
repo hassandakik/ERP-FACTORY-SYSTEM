@@ -2,6 +2,9 @@
 import { ArrowDownToLine, ArrowUpFromLine, Package, DollarSign, ArrowRight } from "lucide-react";
 import type { AuthMe } from "@shared/apiTypes";
 import type { useLocationMonthlySummaryState } from "./useLocationMonthlySummaryState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { monthlySummaryCatalog } from "@/i18n/catalog/monthly-summary";
+import { type LocationMonthlySummaryData } from "@/pages/location-monthly-summary/LocationMonthlySummaryData";
 
 export function LocationMonthlySummaryTotals({
   fmtQty,
@@ -18,12 +21,13 @@ export function LocationMonthlySummaryTotals({
   fmtVal: (value: unknown) => string;
   fmtRate: (value: unknown) => string;
 }) {
+  const { t, tNode } = useModuleTranslation(monthlySummaryCatalog);
   return (
     <div className="flex flex-wrap gap-3 items-stretch">
       <div className="flex-1 min-w-[140px] rounded-xl border bg-card p-4 flex flex-col gap-1">
         <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium uppercase tracking-wide">
           <ArrowDownToLine className="h-3.5 w-3.5 text-success-soft-foreground" />
-          Total Stock In
+          {t("monthly-summary.totalStockIn")}
         </div>
         <div className="text-xl font-bold font-mono text-success-soft-foreground">
           {fmtQty(data.grandTotal.inwardQty)} <span className="text-sm font-normal text-muted-foreground">{uom}</span>
@@ -40,7 +44,7 @@ export function LocationMonthlySummaryTotals({
       <div className="flex-1 min-w-[140px] rounded-xl border bg-card p-4 flex flex-col gap-1">
         <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium uppercase tracking-wide">
           <ArrowUpFromLine className="h-3.5 w-3.5 text-destructive-soft-foreground" />
-          Total Stock Out
+          {t("monthly-summary.totalStockOut")}
         </div>
         <div className="text-xl font-bold font-mono text-destructive-soft-foreground">
           {fmtQty(data.grandTotal.outwardQty)} <span className="text-sm font-normal text-muted-foreground">{uom}</span>
@@ -57,13 +61,9 @@ export function LocationMonthlySummaryTotals({
       <div className="flex-1 min-w-[140px] rounded-xl border bg-card p-4 flex flex-col gap-1">
         <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium uppercase tracking-wide">
           <Package className="h-3.5 w-3.5 text-primary" />
-          Closing Stock
+          {t("monthly-summary.closingStock")}
         </div>
-        <div
-          className={`text-xl font-bold font-mono ${data.grandTotal.closingQty < 0 ? "text-destructive-soft-foreground" : "text-foreground"}`}
-        >
-          {fmtQty(data.grandTotal.closingQty)} <span className="text-sm font-normal text-muted-foreground">{uom}</span>
-        </div>
+        <ClosingQuantity data={data} fmtQty={fmtQty} uom={uom} />
         {!posUser && (
           <div className="text-xs font-mono text-muted-foreground">{fmtVal(data.grandTotal.closingValue)}</div>
         )}
@@ -77,15 +77,33 @@ export function LocationMonthlySummaryTotals({
           <div className="flex-1 min-w-[140px] rounded-xl border bg-primary/5 p-4 flex flex-col gap-1">
             <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium uppercase tracking-wide">
               <DollarSign className="h-3.5 w-3.5 text-primary" />
-              Closing Value
+              {t("monthly-summary.closingValue")}
             </div>
             <div className="text-xl font-bold font-mono text-primary">{fmtVal(data.grandTotal.closingValue)}</div>
             <div className="text-xs font-mono text-muted-foreground">
-              avg {fmtRate(data.grandTotal.closingRate)} / {uom}
+              {tNode("monthly-summary.avg", { fmtRate: fmtRate(data.grandTotal.closingRate), uom })}
             </div>
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function ClosingQuantity({
+  data,
+  fmtQty,
+  uom,
+}: {
+  data: LocationMonthlySummaryData;
+  fmtQty: (value: unknown) => string;
+  uom: string;
+}) {
+  return (
+    <div
+      className={`text-xl font-bold font-mono ${data.grandTotal.closingQty < 0 ? "text-destructive-soft-foreground" : "text-foreground"}`}
+    >
+      {fmtQty(data.grandTotal.closingQty)} <span className="text-sm font-normal text-muted-foreground">{uom}</span>
     </div>
   );
 }

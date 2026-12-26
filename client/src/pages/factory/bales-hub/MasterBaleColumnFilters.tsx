@@ -15,6 +15,8 @@ import {
   masterBaleHeaderLabels,
 } from "@shared/factoryBaleListHeaders";
 import type { MasterBalePage } from "@shared/factoryMasterBaleContracts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 type ListFilters = {
   companyId: number;
@@ -64,10 +66,11 @@ export function useMasterBaleListQuery(
 }
 
 export function MasterBaleColumnFilters({ rules: state, page }: { rules: ServerHeaderState; page: MasterBalePage }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { matchingRows: matching, totalRows: total } = page;
   return (
     <div>
-      <ColumnFilterToolbar testId="master-bales-column-filters" label="Master bale column filters">
+      <ColumnFilterToolbar testId="master-bales-column-filters" label={t("factory-stock.masterBaleColumnFilters")}>
         {masterBaleHeaderFields.map((field) => (
           <ServerHeaderFilterMenu
             key={field}
@@ -78,7 +81,7 @@ export function MasterBaleColumnFilters({ rules: state, page }: { rules: ServerH
             state={state}
             testId={`master-bales-filter-${field}`}
             facetKey="master-bales-header-facet"
-            fallbackError="Could not load column values"
+            fallbackError={t("factory-stock.couldNotLoadColumn")}
           />
         ))}
       </ColumnFilterToolbar>
@@ -89,10 +92,10 @@ export function MasterBaleColumnFilters({ rules: state, page }: { rules: ServerH
           data-testid="master-bales-filtered"
         >
           {matching !== undefined && total !== undefined && (
-            <span>{`Showing ${matching} of ${total} master bales.`}</span>
+            <span>{t("factory-stock.showingOfMasterBales", { matching: String(matching), total: String(total) })}</span>
           )}
           <Button type="button" size="sm" variant="ghost" className="h-6 px-2" onClick={() => state.setQuery("")}>
-            Clear column filters
+            {t("factory-stock.clearColumnFilters")}
           </Button>
         </div>
       )}

@@ -6,28 +6,33 @@ import { parseNum, groupBySupplier } from "./helpers";
 import type { EnrichedContainerApi } from "./types";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { WorkbookDataRow } from "./WorkbookDataRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog, gitMockupText } from "@/i18n/catalog/git-mockup";
 
 export function WorkbookLegend() {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card/70 px-3 py-2 text-[11px] text-muted-foreground shadow-sm">
-      <span className="me-1 font-semibold text-foreground/80">Row status</span>
+      <span className="me-1 font-semibold text-foreground/80">{t("git-mockup.rowStatus")}</span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-warning bg-yellow-300" /> Upcoming ETA,
-        docs pending
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-warning bg-yellow-300" />{" "}
+        {t("git-mockup.upcomingEtaDocsPending")}
       </span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-destructive bg-rose-400" /> At port, docs
-        missing
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-destructive bg-rose-400" />{" "}
+        {t("git-mockup.atPortDocsMissing")}
       </span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-warning bg-amber-300" /> Docs ready, not
-        sent to truck
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-warning bg-amber-300" />{" "}
+        {t("git-mockup.docsReadyNotSent")}
       </span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-destructive bg-red-400" /> Offload overdue
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-destructive bg-red-400" />{" "}
+        {t("git-mockup.offloadOverdue")}
       </span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-warning bg-orange-400" /> Delayed
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-warning bg-orange-400" />{" "}
+        {t("git-mockup.delayed")}
       </span>
     </div>
   );
@@ -92,6 +97,29 @@ function SupplierGroupedRows({ rows }: { rows: EnrichedContainerApi[] }) {
   );
 }
 
+/** Column headings of the workbook. */
+function WorkbookHeadings() {
+  const { t } = useModuleTranslation(gitMockupCatalog);
+  return (
+    <tr className="border-b border-border/70 bg-muted/75 text-muted-foreground">
+      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.ctr")}</th>
+      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.supplier2")}</th>
+      <th className="py-1 px-2 font-semibold text-center">AMOUNT</th>
+      <th className="py-1 px-2 font-semibold text-center">ETA</th>
+      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.truck")}</th>
+      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.location")}</th>
+      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.borderDt")}</th>
+      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.maxOffload")}</th>
+      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.docsRcvd")}</th>
+      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.transporter2")}</th>
+      <th className="py-1 px-2 font-semibold text-center">FEE</th>
+      <th className="py-1 px-2 font-semibold text-center">AGENT</th>
+      <th className="py-1 px-2 font-semibold text-center">DUTY</th>
+      <th className="py-1 px-2 font-semibold text-center">NOTES</th>
+    </tr>
+  );
+}
+
 export function RealWorkbookBlock({
   companyName,
   rows,
@@ -103,6 +131,7 @@ export function RealWorkbookBlock({
   headerBg: string;
   headerText: string;
 }) {
+  const { t, tNode } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   const total = {
     amount: rows.reduce((s, r) => s + parseNum(r.grandTotal), 0),
@@ -112,7 +141,7 @@ export function RealWorkbookBlock({
 
   const shopGroups: Array<{ name: string; rows: EnrichedContainerApi[] }> = [];
   for (const r of rows) {
-    const key = r.shopName?.trim() || "Unassigned location";
+    const key = r.shopName?.trim() || gitMockupText("git-mockup.unassignedLocation");
     const existing = shopGroups.find((g) => g.name === key);
     if (existing) existing.rows.push(r);
     else shopGroups.push({ name: key, rows: [r] });
@@ -120,24 +149,7 @@ export function RealWorkbookBlock({
   shopGroups.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
   const hasShops = shopGroups.length > 0;
 
-  const columnHeaders = (
-    <tr className="border-b border-border/70 bg-muted/75 text-muted-foreground">
-      <th className="py-1 px-2 font-semibold text-center">CTR #</th>
-      <th className="py-1 px-2 font-semibold text-center">SUPPLIER</th>
-      <th className="py-1 px-2 font-semibold text-center">AMOUNT</th>
-      <th className="py-1 px-2 font-semibold text-center">ETA</th>
-      <th className="py-1 px-2 font-semibold text-center">TRUCK #</th>
-      <th className="py-1 px-2 font-semibold text-center">LOCATION</th>
-      <th className="py-1 px-2 font-semibold text-center">BORDER DT.</th>
-      <th className="py-1 px-2 font-semibold text-center">MAX OFFLOAD</th>
-      <th className="py-1 px-2 font-semibold text-center">DOCS RCVD</th>
-      <th className="py-1 px-2 font-semibold text-center">TRANSPORTER</th>
-      <th className="py-1 px-2 font-semibold text-center">FEE</th>
-      <th className="py-1 px-2 font-semibold text-center">AGENT</th>
-      <th className="py-1 px-2 font-semibold text-center">DUTY</th>
-      <th className="py-1 px-2 font-semibold text-center">NOTES</th>
-    </tr>
-  );
+  const columnHeaders = <WorkbookHeadings />;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border/70 bg-card/90 shadow-sm dark:shadow-black/20">
@@ -153,7 +165,7 @@ export function RealWorkbookBlock({
           <span className="text-sm font-bold tracking-wide">{companyName}</span>
         </div>
         <span className="rounded-full bg-black/10 px-3 py-1 text-xs font-bold tabular-nums dark:bg-white/10 lg:col-start-3 lg:justify-self-end">
-          {rows.length} OTW container{rows.length !== 1 ? "s" : ""} — {formatUsd(total.amount, 2)}
+          {tNode("git-mockup.otwContainers", { count: rows.length, amount: formatUsd(total.amount, 2) })}
         </span>
       </div>
 
@@ -173,7 +185,7 @@ export function RealWorkbookBlock({
                     {name}
                   </span>
                   <span className="rounded-full border border-violet-200/70 bg-background/60 px-2.5 py-1 text-xs font-semibold tabular-nums text-violet-800 dark:border-violet-400/20 dark:text-violet-200 lg:col-start-3 lg:justify-self-end">
-                    {shopRows.length} container{shopRows.length !== 1 ? "s" : ""} — {formatUsd(st.amount, 2)}
+                    {tNode("git-mockup.containers4", { count: shopRows.length, amount: formatUsd(st.amount, 2) })}
                   </span>
                 </div>
                 <div className="overflow-x-auto">
@@ -195,11 +207,11 @@ export function RealWorkbookBlock({
               headerText
             )}
           >
-            <span>TOTAL — {rows.length} CTR</span>
+            <span>{tNode("git-mockup.totalCtr", { count: rows.length })}</span>
             <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
               <span>{formatUsd(total.amount, 2)}</span>
-              {total.fee > 0 && <span>TRANSPORT: {formatUsd(total.fee, 0)}</span>}
-              {total.duty > 0 && <span>DUTY: {formatUsd(total.duty, 0)}</span>}
+              {total.fee > 0 && <span>{tNode("git-mockup.transport2", { fee: formatUsd(total.fee, 0) })}</span>}
+              {total.duty > 0 && <span>{tNode("git-mockup.duty4", { duty: formatUsd(total.duty, 0) })}</span>}
             </div>
           </div>
         </div>
@@ -211,7 +223,7 @@ export function RealWorkbookBlock({
               {rows.length === 0 ? (
                 <tr>
                   <td colSpan={WORKBOOK_COLS} className="py-3 text-center text-muted-foreground italic text-xs">
-                    No containers
+                    {t("git-mockup.noContainers")}
                   </td>
                 </tr>
               ) : (
@@ -220,7 +232,7 @@ export function RealWorkbookBlock({
               {rows.length > 0 && (
                 <tr className={cn("border-t-2 text-xs font-bold", headerBg, headerText)}>
                   <td colSpan={2} className="py-1 px-2">
-                    TOTAL — {rows.length} CTR
+                    {tNode("git-mockup.totalCtr", { count: rows.length })}
                   </td>
                   <td className="py-1 px-2">{formatUsd(total.amount, 2)}</td>
                   <td colSpan={7} />
@@ -245,11 +257,12 @@ function WorkbookShopTotals({
   count: number;
   totals: { amount: number; fee: number; duty: number };
 }) {
+  const { tNode } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <tr className="border-t border-violet-200 bg-violet-50/70 text-xs font-semibold text-violet-900 dark:border-violet-500/25 dark:bg-violet-500/10 dark:text-violet-200">
       <td colSpan={2} className="py-1 px-2">
-        SUB-TOTAL — {count} CTR
+        {tNode("git-mockup.subTotalCtr", { count })}
       </td>
       <td className="py-1 px-2">{formatUsd(st.amount, 2)}</td>
       <td colSpan={7} />

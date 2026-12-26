@@ -116,7 +116,7 @@ export const OFFLINE_API = {
   factory: {
     containers: API.factory.containers.path,
     suppliers: API.factory.suppliers.path,
-    suppliersWithBalances: "/api/factory/suppliers/with-balances",
+    suppliersWithBalances: API.factory.suppliersWithBalances.path,
     baleProducts: API.factory.baleProducts.path,
     categories: API.factory.categories.path,
     rawStock: API.factory.rawStock.path,

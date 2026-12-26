@@ -17,6 +17,8 @@ import {
 import { kg, qty, tripNumber } from "./useFactoryLoadingDispatchReportState";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 function FactoryDispatchReportSummaryTable<Row, Field extends string>({
   title,
@@ -39,6 +41,7 @@ function FactoryDispatchReportSummaryTable<Row, Field extends string>({
   rowKey: (row: Row, index: number) => string;
   showCount?: boolean;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const headers = useLoadedTableColumnMenus(rows, columns, scope, `dispatch-report-${section}`);
   const render = (items: readonly Row[]) =>
     items.map((row, index) => (
@@ -76,7 +79,7 @@ function FactoryDispatchReportSummaryTable<Row, Field extends string>({
             {!headers.filteredRows.length && (
               <tr>
                 <td colSpan={columns.fields.length} className="p-4 text-center text-muted-foreground">
-                  No rows match the column filters
+                  {t("factory-loading.noRowsMatchThe")}
                 </td>
               </tr>
             )}
@@ -119,7 +122,7 @@ export function FactoryDispatchReportDiscrepancies({ report, routeScope }: { rep
     return rows.length ? (
       <FactoryDispatchReportSummaryTable
         key={JSON.stringify([scope, name])}
-        title={title}
+        title={factoryLoadingText(title)}
         scope={scope}
         section={name}
         rows={rows}
@@ -134,11 +137,12 @@ export function FactoryDispatchReportDiscrepancies({ report, routeScope }: { rep
 }
 
 export function FactoryDispatchReportTripOverview({ report, routeScope }: { report: Report; routeScope: string }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const scope = dispatchReportScope(report, routeScope);
   return !report.trip && report.comparison.trips.length ? (
     <FactoryDispatchReportSummaryTable
       key={scope}
-      title="Truck trip overview"
+      title={t("factory-loading.truckTripOverview")}
       scope={scope}
       section="trips"
       rows={report.comparison.trips}

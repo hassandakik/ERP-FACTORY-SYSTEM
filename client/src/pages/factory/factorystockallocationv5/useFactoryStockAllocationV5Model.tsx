@@ -1,9 +1,12 @@
+import type { Workbook } from "exceljs";
 import { defined } from "@shared/defined";
 import { useState, useEffect, useRef } from "react";
 import { searchAny } from "@shared/searchNormalization";
 import { fetchAllV5AllocationData } from "@/lib/v5AllocationPaginationClient";
 import type { V5Row } from "./types";
 import { useFactoryStockAllocationV5Rows, isGarbageOrWipers } from "./useFactoryStockAllocationV5Rows";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type AllocationFilterState = ReturnType<typeof useFactoryStockAllocationV5Rows>["hs"];
 
@@ -29,6 +32,7 @@ function exportableRows(complete: V5Row[], hs: AllocationFilterState): V5Row[] {
 }
 
 export function useFactoryStockAllocationV5Model() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const factoryStockAllocationV5Rows = useFactoryStockAllocationV5Rows();
   const {
     hs,
@@ -57,8 +61,8 @@ export function useFactoryStockAllocationV5Model() {
       exportRows = complete.rows as V5Row[];
     } catch (error) {
       hs.toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "The complete filtered allocation could not be loaded.",
+        title: t("factory-sales.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-sales.theCompleteFilteredAllocation"),
         variant: "destructive",
       });
       return;
@@ -74,8 +78,8 @@ export function useFactoryStockAllocationV5Model() {
       freeToPromise: r.freeToPromise,
     }));
     const totals = {
-      articleCode: "TOTALS",
-      productName: filtered.length + " products",
+      articleCode: t("factory-sales.totalsRow"),
+      productName: t("factory-sales.productCount", { count: filtered.length }),
       stockAvailable: filtered.reduce((s, r) => s + r.stockAvailable, 0),
       expectedToLoad: filtered.reduce((s, r) => s + r.expectedToLoad, 0),
       totalLoaded: filtered.reduce((s, r) => s + r.totalLoaded, 0),
@@ -90,53 +94,42 @@ export function useFactoryStockAllocationV5Model() {
       const { workbook } = buildUniversalExcelWorkbook({
         schemaVersion: 1,
         mode: "report",
-        title: "Factory Stock Allocation",
+        title: t("factory-sales.factoryStockAllocation"),
         filters: [
-          { label: "Search", value: hs.searchQuery.trim() || "All" },
-          { label: "Include positive", value: String(hs.exportIncludePositive) },
-          { label: "Include negative", value: String(hs.exportIncludeNegative) },
-          { label: "Include zero", value: String(hs.exportIncludeZero) },
-          { label: "Include garbage/wipers", value: String(hs.showGarbageWipers) },
-          { label: "Categories", value: hs.categoryFilter.length ? hs.categoryFilter.join(", ") : "All" },
-          { label: "Negative only", value: String(hs.showNegativeOnly) },
+          { label: t("factory-sales.search"), value: hs.searchQuery.trim() || t("factory-sales.all2") },
+          { label: t("factory-sales.includePositive"), value: String(hs.exportIncludePositive) },
+          { label: t("factory-sales.includeNegative"), value: String(hs.exportIncludeNegative) },
+          { label: t("factory-sales.includeZero"), value: String(hs.exportIncludeZero) },
+          { label: t("factory-sales.includeGarbageWipers"), value: String(hs.showGarbageWipers) },
+          {
+            label: t("factory-sales.categories"),
+            value: hs.categoryFilter.length ? hs.categoryFilter.join(", ") : t("factory-sales.all2"),
+          },
+          { label: t("factory-sales.negativeOnly3"), value: String(hs.showNegativeOnly) },
         ],
         sheets: [
           {
             kind: "table",
             name: "Stock Allocation",
             columns: [
-              { key: "articleCode", header: "Article Code", width: 16 },
-              { key: "productName", header: "Product Name", width: 36 },
-              { key: "stockAvailable", header: "Stock Available", type: "decimal", width: 16 },
-              { key: "expectedToLoad", header: "Expected to Load", type: "decimal", width: 18 },
-              { key: "totalLoaded", header: "Total Loaded", type: "decimal", width: 14 },
-              { key: "freeToPromise", header: "Available Balance", type: "decimal", width: 18 },
+              { key: "articleCode", header: t("factory-sales.articleCode"), width: 16 },
+              { key: "productName", header: t("factory-sales.productName"), width: 36 },
+              { key: "stockAvailable", header: t("factory-sales.stockAvailable"), type: "decimal", width: 16 },
+              { key: "expectedToLoad", header: t("factory-sales.expectedToLoad"), type: "decimal", width: 18 },
+              { key: "totalLoaded", header: t("factory-sales.totalLoaded"), type: "decimal", width: 14 },
+              { key: "freeToPromise", header: t("factory-sales.availableBalance"), type: "decimal", width: 18 },
             ],
             rows,
             footer: totals,
           },
         ],
       });
-      // Retain the legacy red/green meaning for available balance. Header,
-      // filters and export design come from the universal workbook builder.
-      const worksheet = defined(workbook.getWorksheet("Stock Allocation"), "Stock Allocation worksheet");
-      rows.forEach((row, i) => {
-        const cell = worksheet.getRow(i + 6).getCell(6);
-        cell.fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: row.freeToPromise > 0 ? "FFDCFCE7" : row.freeToPromise < 0 ? "FFFEE2E2" : "FFF1F5F9" },
-        };
-        cell.font = {
-          name: "Aptos",
-          color: { argb: row.freeToPromise > 0 ? "FF15803D" : row.freeToPromise < 0 ? "FFDC2626" : "FF64748B" },
-        };
-      });
+      tintAvailableBalance(workbook, rows);
       await writeFile(workbook, "stock_allocation_" + stamp + ".xlsx");
     } catch (error: unknown) {
       hs.toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Could not export stock allocation",
+        title: t("factory-sales.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-sales.couldNotExportStock"),
         variant: "destructive",
       });
       return;
@@ -159,10 +152,10 @@ export function useFactoryStockAllocationV5Model() {
   }
   const catLabel =
     hs.categoryFilter.length === 0
-      ? "All Categories"
+      ? t("factory-sales.allCategories")
       : hs.categoryFilter.length === 1
         ? hs.categoryFilter[0]
-        : `${hs.categoryFilter.length} categories`;
+        : t("factory-sales.categories2", { count: String(hs.categoryFilter.length) });
 
   return {
     focusProformaId: hs.focusProformaId,
@@ -235,4 +228,21 @@ export function useFactoryStockAllocationV5Model() {
     toggleCategory,
     catLabel,
   } as const;
+}
+
+/** Keeps the red/green meaning of the available balance; the rest of the design comes from the workbook builder. */
+function tintAvailableBalance(workbook: Workbook, rows: { freeToPromise: number }[]) {
+  const worksheet = defined(workbook.getWorksheet("Stock Allocation"), "Stock Allocation worksheet");
+  rows.forEach((row, i) => {
+    const cell = worksheet.getRow(i + 6).getCell(6);
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: row.freeToPromise > 0 ? "FFDCFCE7" : row.freeToPromise < 0 ? "FFFEE2E2" : "FFF1F5F9" },
+    };
+    cell.font = {
+      name: "Aptos",
+      color: { argb: row.freeToPromise > 0 ? "FF15803D" : row.freeToPromise < 0 ? "FFDC2626" : "FF64748B" },
+    };
+  });
 }

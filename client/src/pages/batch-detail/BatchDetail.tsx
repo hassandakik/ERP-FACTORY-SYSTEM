@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 import { ArrowLeft, Package, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyState } from "@/components/ui/page-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
@@ -15,6 +15,10 @@ import { BatchDetailInfoCard } from "./BatchDetailInfoCard";
 import { BatchDetailEditDialog } from "./BatchDetailEditDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { batchDetailCatalog } from "@/i18n/catalog/batch-detail";
+import { type ClientErrorLike } from "@/lib/clientError";
+
+import { type UseMutationResult } from "@tanstack/react-query";
+import { type Dispatch, type SetStateAction } from "react";
 
 export default function BatchDetail(props: BatchDetailProps) {
   const { t, tNode } = useModuleTranslation(batchDetailCatalog);
@@ -137,56 +141,68 @@ export default function BatchDetail(props: BatchDetailProps) {
           ) : (
             <>
               <div className="border rounded-md overflow-auto">
-                <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow>
-                      <TableHead>{t("batch-detail.baleCode")}</TableHead>
-                      <TableHead>{t("batch-detail.productName")}</TableHead>
-                      <TableHead>{t("batch-detail.articleCode")}</TableHead>
-                      <TableHead className="text-end">{t("batch-detail.weightKg")}</TableHead>
-                      <TableHead className="text-end">Cost/kg</TableHead>
-                      <TableHead>{t("batch-detail.status")}</TableHead>
-                      <TableHead>{t("batch-detail.location")}</TableHead>
-                      <TableHead>{t("batch-detail.date")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {bales.map((row) => {
-                      const bale = row.bale;
-                      const product = row.product;
-                      const location = row.location;
-                      return (
-                        <TableRow key={bale.id} data-testid={`row-bale-${bale.id}`}>
-                          <TableCell className="font-mono text-xs">{bale.baleCode}</TableCell>
-                          <TableCell>{product?.name || "-"}</TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
-                            {product?.articleCode || bale.category || "-"}
-                          </TableCell>
-                          <TableCell className="text-end font-mono">
-                            {formatNumber(parseFloat(bale.weightKg || "0"))}
-                          </TableCell>
-                          <TableCell className="text-end font-mono text-muted-foreground">
-                            <ViewUsd value={parseFloat(bale.costPerKg || "0")} precision={4} />
-                          </TableCell>
-                          <TableCell>
-                            <StatusBadge
-                              status={bale.status}
-                              label={bale.status.replace(/_/g, " ")}
-                              showIcon={false}
-                              data-testid={`badge-status-${bale.id}`}
-                            />
-                          </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
-                            {location?.name || bale.warehouseLocation || "-"}
-                          </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
-                            {bale.createdAt ? formatDisplayDate(bale.createdAt) : "-"}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+                <DataTable
+                  rows={bales}
+                  rowKey={(row) => row.bale.id}
+                  rowProps={(row) => ({ "data-testid": `row-bale-${row.bale.id}` })}
+                  columns={[
+                    {
+                      id: "baleCode",
+                      header: t("batch-detail.baleCode"),
+                      className: "font-mono text-xs",
+                      cell: (row) => row.bale.baleCode,
+                    },
+                    {
+                      id: "productName",
+                      header: t("batch-detail.productName"),
+                      cell: (row) => row.product?.name || "-",
+                    },
+                    {
+                      id: "articleCode",
+                      header: t("batch-detail.articleCode"),
+                      className: "text-xs text-muted-foreground",
+                      cell: (row) => row.product?.articleCode || row.bale.category || "-",
+                    },
+                    {
+                      id: "weightKg",
+                      header: t("batch-detail.weightKg"),
+                      align: "end",
+                      className: "font-mono",
+                      cell: (row) => formatNumber(parseFloat(row.bale.weightKg || "0")),
+                    },
+                    {
+                      id: "costPerKg",
+                      header: t("batch-detail.costPerKg"),
+                      align: "end",
+                      className: "font-mono text-muted-foreground",
+                      cell: (row) => <ViewUsd value={parseFloat(row.bale.costPerKg || "0")} precision={4} />,
+                    },
+                    {
+                      id: "status",
+                      header: t("batch-detail.status"),
+                      cell: (row) => (
+                        <StatusBadge
+                          status={row.bale.status}
+                          label={row.bale.status.replace(/_/g, " ")}
+                          showIcon={false}
+                          data-testid={`badge-status-${row.bale.id}`}
+                        />
+                      ),
+                    },
+                    {
+                      id: "location",
+                      header: t("batch-detail.location"),
+                      className: "text-xs text-muted-foreground",
+                      cell: (row) => row.location?.name || row.bale.warehouseLocation || "-",
+                    },
+                    {
+                      id: "date",
+                      header: t("batch-detail.date"),
+                      className: "text-xs text-muted-foreground",
+                      cell: (row) => (row.bale.createdAt ? formatDisplayDate(row.bale.createdAt) : "-"),
+                    },
+                  ]}
+                />
               </div>
 
               <BatchBalesSummary {...{ totalBalesCount, totalBalesWeight, avgCost }} />
@@ -226,21 +242,34 @@ export default function BatchDetail(props: BatchDetailProps) {
               <span className="font-mono">{tNode("batch-detail.kg", { totalWeight: formatNumber(totalWeight) })}</span>
             </p>
           </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setDeleteOpen(false)} data-testid="button-cancel-delete">
-              {t("batch-detail.cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => deleteMutation.mutate()}
-              disabled={deleteMutation.isPending}
-              data-testid="button-confirm-delete"
-            >
-              {deleteMutation.isPending ? t("batch-detail.deleting") : t("batch-detail.deleteBatch")}
-            </Button>
-          </div>
+          <DeleteBatchActions setDeleteOpen={setDeleteOpen} deleteMutation={deleteMutation} />
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function DeleteBatchActions({
+  setDeleteOpen,
+  deleteMutation,
+}: {
+  setDeleteOpen: Dispatch<SetStateAction<boolean>>;
+  deleteMutation: UseMutationResult<unknown, ClientErrorLike, void, unknown>;
+}) {
+  const { t } = useModuleTranslation(batchDetailCatalog);
+  return (
+    <div className="flex justify-end gap-2">
+      <Button variant="outline" onClick={() => setDeleteOpen(false)} data-testid="button-cancel-delete">
+        {t("batch-detail.cancel")}
+      </Button>
+      <Button
+        variant="destructive"
+        onClick={() => deleteMutation.mutate()}
+        disabled={deleteMutation.isPending}
+        data-testid="button-confirm-delete"
+      >
+        {deleteMutation.isPending ? t("batch-detail.deleting") : t("batch-detail.deleteBatch")}
+      </Button>
     </div>
   );
 }

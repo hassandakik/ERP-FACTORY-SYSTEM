@@ -1,0 +1,17 @@
+{
+  "form-dialog.cancel": "Cancel",
+  "form-dialog.checkTheHighlightedFields": "Check the highlighted fields.",
+  "form-dialog.couldNotSave": "Could not save.",
+  "form-dialog.discard": "Discard",
+  "form-dialog.discardUnsavedChanges": "Discard unsaved changes?",
+  "form-dialog.enterADifferentValue": "Enter a different value.",
+  "form-dialog.enterANumber": "Enter a number.",
+  "form-dialog.enterANumberGreater": "Enter a number greater than zero.",
+  "form-dialog.enterAWholeNumber": "Enter a whole number.",
+  "form-dialog.enterZeroOrA": "Enter zero or a positive number.",
+  "form-dialog.keepEditing": "Keep editing",
+  "form-dialog.save": "Save",
+  "form-dialog.selectAnOption": "Select an option.",
+  "form-dialog.theChangesYouMade": "The changes you made in this form will be lost.",
+  "form-dialog.thisFieldIsRequired": "This field is required."
+}

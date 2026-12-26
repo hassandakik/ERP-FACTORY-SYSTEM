@@ -1,5 +1,6 @@
 import { paymentDayKey } from "./rentalReportingPresentation";
 import type { RentalModule } from "./rentalModulePolicy";
+import { propertiesText } from "@/i18n/catalog/properties";
 
 /** Render the recorded calendar date without interpreting it in the browser's timezone. */
 export function rentalPaymentDateLabel(rawDate: string): string {
@@ -17,7 +18,7 @@ export function rentalPaymentDateLabel(rawDate: string): string {
 export function mayOfferRentalPaymentDelete(
   sourceModule: string | undefined,
   readOnly: boolean | undefined,
-  pageModule: "PROPERTIES" | "ERP" | "FACTORY",
+  pageModule: "PROPERTIES" | "ERP" | "FACTORY"
 ): boolean {
   return !readOnly && (pageModule !== "PROPERTIES" || sourceModule === "PROPERTIES");
 }
@@ -25,7 +26,7 @@ export function mayOfferRentalPaymentDelete(
 /** Explicitly describe server-side retirement without assuming a transfer exists. */
 export function rentalPaymentDeletionImpact(module: RentalModule): string {
   if (module === "PROPERTIES") {
-    return "Its associated accounting entries will be retired. Properties receipts do not automatically transfer money to another company; any previously linked transfer, if present, will also be retired. This cannot be undone.";
+    return propertiesText("properties.itsAssociatedAccountingEntries");
   }
-  return "Its associated accounting entries will be retired. Any linked inter-company transfer, if present, will also be retired in the relevant companies. This cannot be undone.";
+  return propertiesText("properties.itsAssociatedAccountingEntries2");
 }

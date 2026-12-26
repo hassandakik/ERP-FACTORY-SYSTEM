@@ -1,10 +1,9 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import type { UseFormReturn } from "react-hook-form";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { refreshSettingsUsers } from "./useSettingsUsers";
-import { useMutation } from "@tanstack/react-query";
 import { UserPlus } from "lucide-react";
 import { z } from "zod";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { useToast } from "@/hooks/use-toast";
 import { usePasswordConfirmedAction } from "@/hooks/use-password-confirmed-action";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
@@ -12,6 +11,8 @@ import { optionalText, requiredText } from "@/components/form-dialog/formSchemas
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { Switch } from "@/components/ui/switch";
 import { PASSWORD_TOO_SHORT_MESSAGE, isPasswordTooShort } from "@shared/passwordPolicy";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
 
 interface AddUserDialogProps {
   open: boolean;
@@ -29,26 +30,74 @@ type UserValues = z.infer<typeof userSchema>;
 const EMPTY: UserValues = { username: "", password: "", displayName: "", hasErpAccess: true, hasFactoryAccess: true };
 
 const ACCESS = [
-  { name: "hasErpAccess", title: "ERP", hint: "Accounting & sales", testId: "switch-add-erp-access" },
-  { name: "hasFactoryAccess", title: "Factory", hint: "Production & bales", testId: "switch-add-factory-access" },
+  {
+    name: "hasErpAccess",
+    title: "ERP",
+    get hint() {
+      return settingsUsersText("settings-users.accountingSales");
+    },
+    testId: "switch-add-erp-access",
+  },
+  {
+    name: "hasFactoryAccess",
+    get title() {
+      return settingsUsersText("settings-users.factory");
+    },
+    get hint() {
+      return settingsUsersText("settings-users.productionBales");
+    },
+    testId: "switch-add-factory-access",
+  },
 ] as const;
 
+/** User name and password of the new user. */
+function NewUserLoginFields({ form }: { form: UseFormReturn<UserValues> }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <FormTextField
+        control={form.control}
+        name="username"
+        label={t("settings-users.username")}
+        required
+        testId="input-add-username"
+        inputProps={{ placeholder: t("settings-users.eGJohnDoe") }}
+      />
+      <FormTextField
+        control={form.control}
+        name="password"
+        label={t("settings-users.password")}
+        required
+        testId="input-add-password"
+        inputProps={{
+          type: "password",
+          placeholder: t("settings-users.min4Characters"),
+          autoComplete: "new-password",
+        }}
+      />
+    </div>
+  );
+}
+
 export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const { requestPasswordConfirmation, PasswordConfirmationDialog } = usePasswordConfirmedAction();
   const form = useFormDialogForm(userSchema, EMPTY);
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (data: UserValues) => {
       const res = await factoryApiRequest("POST", "/api/factory/users", data);
       return res.json();
     },
-    onSuccess: (_result, data) => {
+    success: (_result, data) => ({
+      title: t("settings-users.userCreated"),
+      description: t("settings-users.hasBeenAdded", { username: String(data.username) }),
+    }),
+    onSaved: () => {
       refreshSettingsUsers();
-      toast({ title: "User created", description: `${data.username} has been added` });
       onOpenChange(false);
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("settings-users.saveFailed"),
   });
 
   return (
@@ -60,46 +109,31 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
         title={
           <span className="flex items-center gap-2">
             <UserPlus className="h-5 w-5" />
-            Add New User
+            {t("settings-users.addNewUser")}
           </span>
         }
-        description="Create a login account. You can configure permissions after creation."
+        description={t("settings-users.createALoginAccount")}
         resetValues={EMPTY}
         onSubmit={(values) => requestPasswordConfirmation(() => createMutation.mutate(values), "Create User")}
         pending={createMutation.isPending}
-        pendingLabel="Creating…"
-        submitLabel="Create User"
+        pendingLabel={t("settings-users.creating")}
+        submitLabel={t("settings-users.createUser")}
         otherErrors="caller"
         contentClassName="max-w-md"
         submitTestId="button-create-user-submit"
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <FormTextField
-            control={form.control}
-            name="username"
-            label="Username"
-            required
-            testId="input-add-username"
-            inputProps={{ placeholder: "e.g. john.doe" }}
-          />
-          <FormTextField
-            control={form.control}
-            name="password"
-            label="Password"
-            required
-            testId="input-add-password"
-            inputProps={{ type: "password", placeholder: "Min 4 characters", autoComplete: "new-password" }}
-          />
-        </div>
+        <NewUserLoginFields form={form} />
         <FormTextField
           control={form.control}
           name="displayName"
-          label="Display Name"
+          label={t("settings-users.displayName")}
           testId="input-add-display-name"
-          inputProps={{ placeholder: "Name shown in the system (e.g. Warehouse Manager)" }}
+          inputProps={{ placeholder: t("settings-users.nameShownInThe") }}
         />
         <div className="space-y-2 pt-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">App Access</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t("settings-users.appAccess")}
+          </p>
           <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
             {ACCESS.map((access) => (
               <div key={access.name} className="flex items-center justify-between rounded-md border p-3">

@@ -1,3 +1,4 @@
+import type { OffloadContainer } from "@/pages/factory/production-raw-stock/offloadDialogTypes";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -14,9 +15,20 @@ import { buildOffloadPayload, materialRateMissing, offloadRateMissing } from "./
 import { useOffloadFormState } from "./useOffloadFormState";
 import { OffloadChargeFields } from "./OffloadChargeFields";
 import type { OffloadDialogProps, OffloadFormFields } from "./offloadDialogTypes";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
-const CONTAINER_COMBO = { role: "combobox", "aria-label": "Select Container" } as const;
-const OFFLOAD_DATE = { type: "date", "aria-label": "Offload Date" } as const;
+const CONTAINER_COMBO = {
+  role: "combobox",
+  get "aria-label"() {
+    return factoryRawText("factory-raw.selectContainer");
+  },
+} as const;
+const OFFLOAD_DATE = {
+  type: "date",
+  get "aria-label"() {
+    return factoryRawText("factory-raw.offloadDate");
+  },
+} as const;
 
 /** Says when the goods themselves cannot be converted to USD. */
 function MaterialRateWarning({ fields }: { fields: OffloadFormFields }) {
@@ -31,6 +43,7 @@ function MaterialRateWarning({ fields }: { fields: OffloadFormFields }) {
 
 /** Says when the commission's currency has no rate; the server looks it up again on save. */
 function CommissionRateWarning({ fields }: { fields: OffloadFormFields }) {
+  const { tNode: mtNode } = useModuleTranslation(factoryRawCatalog);
   const unpriced =
     fields.commissionFromContainer &&
     fields.containerCommissionCcy !== "USD" &&
@@ -40,8 +53,7 @@ function CommissionRateWarning({ fields }: { fields: OffloadFormFields }) {
   if (!unpriced) return null;
   return (
     <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
-      Could not fetch the {fields.containerCommissionCcy}/USD exchange rate automatically. The offload will be validated
-      by the server — if it fails, check that an exchange rate is configured for {fields.containerCommissionCcy}.
+      {mtNode("factory-raw.couldNotFetchThe", { containerCommissionCcy: fields.containerCommissionCcy })}
     </div>
   );
 }
@@ -64,6 +76,7 @@ export function OffloadDialog({
   offloadMutation,
   wrapAdminAction,
 }: OffloadDialogProps) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factoryRawCatalog);
   const {
     idempotencyKeyRef,
     fields,
@@ -75,20 +88,8 @@ export function OffloadDialog({
     setOffloadDate,
     setActualReceivedKg,
     setCostPerKg,
-    setFreight,
-    setFreightAccountId,
-    setOtherCharges,
-    setOtherChargesAccountId,
-    setFreightCurrencyCode,
-    setFreightFxRate,
-    setOtherChargesCurrencyCode,
-    setOtherChargesFxRate,
-    setDutyAmount,
-    setDutyPending,
+    chargeActions,
     handleContainerSelect,
-    handleAddAdditionalCharge,
-    handleRemoveAdditionalCharge,
-    handleUpdateAdditionalCharge,
   } = useOffloadFormState(open, availableContainers, factorySuppliers);
 
   const [containerComboOpen, setContainerComboOpen] = useState(false);
@@ -107,7 +108,7 @@ export function OffloadDialog({
 
   const renderButton = () => (
     <Button
-      onClick={() => wrapAdminAction(handleSubmit, "Offload Container")}
+      onClick={() => wrapAdminAction(handleSubmit, mt("factory-raw.offloadContainer"))}
       disabled={
         offloadMutation.isPending ||
         !fields.selectedContainerId ||
@@ -123,25 +124,17 @@ export function OffloadDialog({
           fields.commissionFxRateLoading)
       }
     >
-      {offloadMutation.isPending ? "Offloading..." : "Confirm Offload"}
+      {offloadMutation.isPending ? mt("factory-raw.offloading") : mt("factory-raw.confirmOffload")}
     </Button>
   );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Plus className="h-5 w-5 text-success-soft-foreground" />
-            Offload Container
-          </DialogTitle>
-          <DialogDescription>
-            Register received weight and link container costs to production raw stock.
-          </DialogDescription>
-        </DialogHeader>
+        <OffloadContainerDialogHeader />
         <div className="space-y-6 py-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Select Container</Label>
+              <Label>{mt("factory-raw.selectContainer")}</Label>
               <Popover open={containerComboOpen} onOpenChange={setContainerComboOpen}>
                 <PopoverTrigger asChild>
                   <Button
@@ -155,8 +148,15 @@ export function OffloadDialog({
                         ? (() => {
                             const c = availableContainers.find((x) => x.id.toString() === fields.selectedContainerId);
                             return c
-                              ? `${c.containerNumber} (${c.totalKg} kg — ${c.supplierName})${c.status === "PARTIALLY_RECEIVED" ? " [Partial]" : ""}`
-                              : "Select container...";
+                              ? mt("factory-raw.kg9", {
+                                  containerNumber: String(c.containerNumber),
+                                  totalKg: String(c.totalKg),
+                                  supplierName: String(c.supplierName),
+                                  value: String(
+                                    c.status === "PARTIALLY_RECEIVED" ? ` ${mt("factory-raw.partial")}` : ""
+                                  ),
+                                })
+                              : mt("factory-raw.selectContainer2");
                           })()
                         : "Select container..."}
                     </span>
@@ -165,9 +165,9 @@ export function OffloadDialog({
                 </PopoverTrigger>
                 <PopoverContent className="p-0" style={{ width: "var(--radix-popover-trigger-width)" }} align="start">
                   <Command>
-                    <CommandInput placeholder="Search container number or supplier..." />
+                    <CommandInput placeholder={mt("factory-raw.searchContainerNumberOr")} />
                     <CommandList>
-                      <CommandEmpty>No container found.</CommandEmpty>
+                      <CommandEmpty>{mt("factory-raw.noContainerFound")}</CommandEmpty>
                       <CommandGroup>
                         {availableContainers.map((c) => (
                           <CommandItem
@@ -181,10 +181,7 @@ export function OffloadDialog({
                             <Check
                               className={`me-2 h-4 w-4 shrink-0 ${fields.selectedContainerId === c.id.toString() ? "opacity-100" : "opacity-0"}`}
                             />
-                            <span className="truncate">
-                              {c.containerNumber} ({c.totalKg} kg — {c.supplierName})
-                              {c.status === "PARTIALLY_RECEIVED" ? " [Partial]" : ""}
-                            </span>
+                            <KgSection c={c} />
                           </CommandItem>
                         ))}
                       </CommandGroup>
@@ -194,7 +191,7 @@ export function OffloadDialog({
               </Popover>
             </div>
             <div className="space-y-2">
-              <Label>Offload Date</Label>
+              <Label>{mt("factory-raw.offloadDate")}</Label>
               <Input {...OFFLOAD_DATE} value={fields.offloadDate} onChange={(e) => setOffloadDate(e.target.value)} />
             </div>
           </div>
@@ -204,38 +201,61 @@ export function OffloadDialog({
             <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 space-y-2">
               <div className="flex items-center gap-2 text-blue-700 font-semibold text-sm">
                 <Info className="h-4 w-4" />
-                Subsequent Receipt — Partial Container
+                {mt("factory-raw.subsequentReceiptPartialContai")}
               </div>
               <div className="grid grid-cols-1 gap-2 text-sm text-blue-800 min-[480px]:grid-cols-3">
                 <span>
-                  Declared: <strong>{formatNumber(partialReceiptInfo.declared)} kg</strong>
+                  {mtNode("factory-raw.declared", {
+                    strong: (
+                      <strong>
+                        {mtNode("factory-raw.kg10", { declared: formatNumber(partialReceiptInfo.declared) })}
+                      </strong>
+                    ),
+                  })}
                 </span>
                 <span>
-                  Already received: <strong>{formatNumber(partialReceiptInfo.alreadyReceived)} kg</strong>
+                  {mtNode("factory-raw.alreadyReceived", {
+                    strong: (
+                      <strong>
+                        {mtNode("factory-raw.kg11", {
+                          alreadyReceived: formatNumber(partialReceiptInfo.alreadyReceived),
+                        })}
+                      </strong>
+                    ),
+                  })}
                 </span>
                 <span>
-                  Remaining: <strong>{formatNumber(partialReceiptInfo.remaining)} kg</strong>
+                  {mtNode("factory-raw.remaining2", {
+                    strong: (
+                      <strong>
+                        {mtNode("factory-raw.kg8", { remaining: formatNumber(partialReceiptInfo.remaining) })}
+                      </strong>
+                    ),
+                  })}
                 </span>
               </div>
               <div className="grid grid-cols-1 gap-2 text-sm text-blue-800 min-[480px]:grid-cols-2">
                 <span>
-                  Fixed Landed Cost/KG (USD):{" "}
-                  <strong>
-                    {selectedContainer?.fixedCostPerKgUsd
-                      ? formatNumber(parseFloat(selectedContainer.fixedCostPerKgUsd), 6)
-                      : "—"}{" "}
-                    USD/kg
-                  </strong>
+                  {mtNode("factory-raw.fixedLandedCostKg", {
+                    value: (
+                      <strong>
+                        {selectedContainer?.fixedCostPerKgUsd
+                          ? formatNumber(parseFloat(selectedContainer.fixedCostPerKgUsd), 6)
+                          : "—"}{" "}
+                        USD/kg
+                      </strong>
+                    ),
+                  })}
                 </span>
                 <span>
-                  Value of This Receipt:{" "}
-                  <strong>{receiptValue != null ? `${formatNumber(receiptValue, 2)} USD` : "—"}</strong>
+                  {mtNode("factory-raw.valueOfThisReceipt", {
+                    value: <strong>{receiptValue != null ? `${formatNumber(receiptValue, 2)} USD` : "—"}</strong>,
+                  })}
                 </span>
               </div>
               <p className="text-xs text-blue-600 flex items-center gap-1">
                 <Lock className="h-3 w-3" />
-                Freight, charges, and commission are locked — they were posted on the first receipt. Only the received
-                weight applies here.
+                {mt("factory-raw.freightChargesAndCommission")}
               </p>
             </div>
           )}
@@ -243,10 +263,12 @@ export function OffloadDialog({
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                Received Weight (KG)
-                {isSubsequentReceipt && partialReceiptInfo
-                  ? ` (max ${formatNumber(partialReceiptInfo.remaining)} kg remaining)`
-                  : ""}
+                {mtNode("factory-raw.receivedWeightKg", {
+                  value:
+                    isSubsequentReceipt && partialReceiptInfo
+                      ? ` ${mt("factory-raw.maxKgRemaining", { remaining: String(formatNumber(partialReceiptInfo.remaining)) })}`
+                      : "",
+                })}
               </Label>
               <NumericInput
                 step="0.001"
@@ -256,7 +278,7 @@ export function OffloadDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label>Base Cost per KG ({fields.currencyCode})</Label>
+              <Label>{mtNode("factory-raw.baseCostPerKg", { currencyCode: fields.currencyCode })}</Label>
               <NumericInput
                 step="0.0001"
                 value={fields.costPerKg}
@@ -265,7 +287,7 @@ export function OffloadDialog({
                 disabled={isSubsequentReceipt}
               />
               {isSubsequentReceipt && (
-                <p className="text-xs text-muted-foreground">Rate established at first offload — not editable here.</p>
+                <p className="text-xs text-muted-foreground">{mt("factory-raw.rateEstablishedAtFirst")}</p>
               )}
             </div>
           </div>
@@ -273,26 +295,12 @@ export function OffloadDialog({
           {isSubsequentReceipt ? (
             <div className="rounded-lg border border-muted bg-muted/30 p-4 text-sm text-muted-foreground flex items-center gap-2">
               <Lock className="h-4 w-4 shrink-0" />
-              Freight, other charges, commission, duty, and additional charges were recorded on the first receipt and
-              are not re-posted here. The fixed landed cost/kg ({selectedContainer?.currencyCode}) already covers the
-              full container.
+              {mtNode("factory-raw.freightOtherChargesCommission", { currencyCode: selectedContainer?.currencyCode })}
             </div>
           ) : (
             <OffloadChargeFields
               fields={fields}
-              setFreight={setFreight}
-              setFreightAccountId={setFreightAccountId}
-              setFreightCurrencyCode={setFreightCurrencyCode}
-              setFreightFxRate={setFreightFxRate}
-              setOtherCharges={setOtherCharges}
-              setOtherChargesAccountId={setOtherChargesAccountId}
-              setOtherChargesCurrencyCode={setOtherChargesCurrencyCode}
-              setOtherChargesFxRate={setOtherChargesFxRate}
-              setDutyAmount={setDutyAmount}
-              setDutyPending={setDutyPending}
-              handleAddAdditionalCharge={handleAddAdditionalCharge}
-              handleRemoveAdditionalCharge={handleRemoveAdditionalCharge}
-              handleUpdateAdditionalCharge={handleUpdateAdditionalCharge}
+              actions={chargeActions}
               ledgerAccounts={ledgerAccounts}
               factorySuppliers={factorySuppliers}
             />
@@ -304,7 +312,9 @@ export function OffloadDialog({
 
           {estimatedAvgCostKg !== null && estimatedAvgCostKg > 0 && (
             <div className="rounded-md border border-success-soft-border bg-success-soft px-4 py-3 flex items-center justify-between">
-              <span className="text-sm font-medium text-success-soft-foreground">Estimated Avg Cost / kg</span>
+              <span className="text-sm font-medium text-success-soft-foreground">
+                {mt("factory-raw.estimatedAvgCostKg")}
+              </span>
               <span className="text-base font-bold font-mono text-success-soft-foreground">
                 ${estimatedAvgCostKg.toFixed(4)} <span className="text-xs font-normal">USD</span>
               </span>
@@ -312,12 +322,39 @@ export function OffloadDialog({
           )}
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {mt("factory-raw.cancel")}
             </Button>
             {renderButton()}
           </div>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function KgSection({ c }: { c: OffloadContainer }) {
+  const { tNode: mtNode, t: mt } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <span className="truncate">
+      {mtNode("factory-raw.kg9", {
+        containerNumber: c.containerNumber,
+        totalKg: c.totalKg,
+        supplierName: c.supplierName,
+        value: c.status === "PARTIALLY_RECEIVED" ? ` ${mt("factory-raw.partial")}` : "",
+      })}
+    </span>
+  );
+}
+
+function OffloadContainerDialogHeader() {
+  const { t: mt } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <Plus className="h-5 w-5 text-success-soft-foreground" />
+        {mt("factory-raw.offloadContainer")}
+      </DialogTitle>
+      <DialogDescription>{mt("factory-raw.registerReceivedWeightAnd")}</DialogDescription>
+    </DialogHeader>
   );
 }

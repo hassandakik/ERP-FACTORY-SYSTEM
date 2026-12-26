@@ -2,9 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { AlertTriangle, ArrowRight, KeyRound, MessageCircle, Settings } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useApprovedInterfaceTextTranslator } from "@/hooks/useApprovedInterfaceTextTranslator";
 import { SearchField } from "@/components/ui/search-field";
-import { searchAny } from "@shared/searchNormalization";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import {
@@ -22,6 +20,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { liveCountQueryPolicy } from "@/lib/queryPolicies";
 import { SUPPLIER_PARTNER_SECTIONS } from "@/lib/supplier-partner-navigation";
 import { cn } from "@/lib/utils";
+import { useNavigationSearch } from "@/components/sidebar/useNavigationSearch";
 
 interface NavSheetUser {
   username?: string | null;
@@ -75,8 +74,7 @@ function normalisePath(href: string) {
 export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavSheetProps) {
   const [location] = useLocation();
   const [query, setQuery] = useState("");
-  const { t, language } = useApplicationLanguage();
-  const translateInterfaceText = useApprovedInterfaceTextTranslator(language);
+  const { t } = useApplicationLanguage();
   const { selectedCompany } = useCompany();
   const { conflictCount } = useConnectivity();
   const { isItemVisible, sections: visibleSections } = useErpVisibleSections(user);
@@ -158,9 +156,7 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
     selectedCompany?.companyType,
   ]);
 
-  const needle = query.trim();
-  // Search English and translated labels with the shared case/accent/punctuation normalization.
-  const matches = (text: string) => searchAny(needle, text, translateInterfaceText(text));
+  const { navigationLabel, needle, matches } = useNavigationSearch(query);
   const filtered = needle
     ? groups
         .map((group) => ({
@@ -222,7 +218,7 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
                 style={{ color: group.color }}
               >
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: group.color }} />
-                {group.label}
+                {navigationLabel(group.label)}
               </h2>
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
@@ -241,7 +237,7 @@ export function ErpMobileNavSheet({ user, open, onOpenChange }: ErpMobileNavShee
                         )}
                       >
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                        <span className="min-w-0 flex-1 truncate">{navigationLabel(item.title)}</span>
                         {item.badge != null && item.badge > 0 && (
                           <Badge variant="default" className="min-w-5 justify-center text-xs">
                             {item.badge}

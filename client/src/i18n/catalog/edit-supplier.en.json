@@ -15,7 +15,8 @@
   "edit-supplier.supplierDetails": "Supplier Details",
   "edit-supplier.supplierNotFound": "Supplier Not Found",
   "edit-supplier.supplierUpdated": "Supplier \"{legalName}\" updated successfully",
+  "edit-supplier.updated": "Updated",
   "edit-supplier.updateFailed": "Update failed",
   "edit-supplier.updateSupplier": "Update the supplier information below",
-  "edit-supplier.updated": "Updated"
+  "edit-supplier.updateSupplierInformationAnd": "Update supplier information and opening balance"
 }

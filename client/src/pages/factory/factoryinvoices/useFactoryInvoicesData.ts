@@ -1,4 +1,4 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryInvoices.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
@@ -19,24 +19,97 @@ import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
 import type { EditableShippingField, InvoiceColumnKey } from "./InvoiceOrderRow";
 import { downloadFromUrl } from "@/lib/exportFile";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const useView = scopedHistoryViewState("factory-invoices");
 // All permitted invoice columns are visible unless the user chooses to hide them.
 const INVOICE_OPTIONAL_COLUMNS: { key: InvoiceColumnKey; label: string }[] = [
-  { key: "loading", label: "Loading #" },
-  { key: "proforma", label: "Proforma" },
-  { key: "container", label: "Container" },
-  { key: "bookingInfo", label: "Booking Info" },
-  { key: "agent", label: "Agent" },
-  { key: "destination", label: "Destination" },
-  { key: "notes", label: "Notes" },
-  { key: "date", label: "Date" },
-  { key: "status", label: "Status" },
-  { key: "bales", label: "Bales" },
-  { key: "weight", label: "Weight" },
-  { key: "remaining", label: "Remaining" },
-  { key: "extras", label: "Extras" },
-  { key: "total", label: "Total" },
+  {
+    key: "loading",
+    get label() {
+      return factorySalesText("factory-sales.loading3");
+    },
+  },
+  {
+    key: "proforma",
+    get label() {
+      return factorySalesText("factory-sales.proforma");
+    },
+  },
+  {
+    key: "container",
+    get label() {
+      return factorySalesText("factory-sales.container2");
+    },
+  },
+  {
+    key: "bookingInfo",
+    get label() {
+      return factorySalesText("factory-sales.bookingInfo");
+    },
+  },
+  {
+    key: "agent",
+    get label() {
+      return factorySalesText("factory-sales.agent");
+    },
+  },
+  {
+    key: "destination",
+    get label() {
+      return factorySalesText("factory-sales.destination2");
+    },
+  },
+  {
+    key: "notes",
+    get label() {
+      return factorySalesText("factory-sales.notes");
+    },
+  },
+  {
+    key: "date",
+    get label() {
+      return factorySalesText("factory-sales.date");
+    },
+  },
+  {
+    key: "status",
+    get label() {
+      return factorySalesText("factory-sales.status");
+    },
+  },
+  {
+    key: "bales",
+    get label() {
+      return factorySalesText("factory-sales.bales2");
+    },
+  },
+  {
+    key: "weight",
+    get label() {
+      return factorySalesText("factory-sales.weight");
+    },
+  },
+  {
+    key: "remaining",
+    get label() {
+      return factorySalesText("factory-sales.remaining2");
+    },
+  },
+  {
+    key: "extras",
+    get label() {
+      return factorySalesText("factory-sales.extras");
+    },
+  },
+  {
+    key: "total",
+    get label() {
+      return factorySalesText("factory-sales.total");
+    },
+  },
 ];
 
 function resolveInvoiceColumnAccess(
@@ -57,6 +130,7 @@ function resolveInvoiceColumnAccess(
 }
 
 export function useFactoryInvoicesData() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -99,8 +173,8 @@ export function useFactoryInvoicesData() {
         await downloadFromUrl(url, { fileName: fallbackName });
       } catch (e) {
         toast({
-          title: "Export failed",
-          description: getErrorDetails(e).message || "Please try again.",
+          title: factorySalesText("factory-sales.exportFailed"),
+          description: getErrorDetails(e).message || factorySalesText("factory-sales.pleaseTryAgain"),
           variant: "destructive",
         });
       }
@@ -180,14 +254,14 @@ export function useFactoryInvoicesData() {
       return response.json();
     },
     onSuccess: () => {
-      toast({ title: "Customer changed", description: "Loading and bales preserved. Old customer proforma unlinked." });
+      toast({ title: t("factory-sales.customerChanged"), description: t("factory-sales.loadingAndBalesPreserved") });
       setChangingCustomerOrderId(null);
       setNewCustomerId("");
       setCustomerFilter("all");
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances();
     },
-    onError: saveErrorToast(toast, { title: "Cannot change customer" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.cannotChangeCustomer") }),
   });
 
   // Update the canonical order record, not a display-only copy. All linked
@@ -217,20 +291,18 @@ export function useFactoryInvoicesData() {
       ]) {
         void queryClient.invalidateQueries({ predicate: keyStartsWith(prefix) });
       }
-      toast({ title: "Container details updated", description: "Changes saved to the linked loading." });
+      toast({ title: t("factory-sales.containerDetailsUpdated"), description: t("factory-sales.changesSavedToThe") });
     },
-    onError: saveErrorToast(toast, { title: "Could not save container details" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.couldNotSaveContainer") }),
   });
 
-  const hideMutation = useMutation({
+  const hideMutation = useSaveAction({
     mutationFn: async ({ orderId, isHidden }: { orderId: number; isHidden: boolean }) => {
       const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/hidden`, { isHidden });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    errorTitle: t("factory-sales.updateFailed"),
   });
   return {
     allOrders,

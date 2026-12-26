@@ -1,6 +1,7 @@
 import { pageLanguage } from "@/i18n/pageLanguage";
 import { downloadBlob } from "./downloadBlob";
 import { translateApplicationText } from "@/i18n/applicationTranslations";
+import { shellText } from "@/i18n/catalog/shell";
 
 export type ExportFileExtension = "xlsx" | "csv" | "pdf" | "json" | "zip" | "txt";
 
@@ -95,7 +96,7 @@ async function responseErrorMessage(response: Response): Promise<string> {
   } catch {
     // Use the status below.
   }
-  return `Download failed (${response.status})`;
+  return shellText("shell.downloadFailed", { status: response.status });
 }
 
 export interface DownloadFromUrlOptions {

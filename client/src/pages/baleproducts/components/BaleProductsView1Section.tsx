@@ -12,6 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useBaleProductsView1State } from "./useBaleProductsView1State";
 import { SearchField } from "@/components/ui/search-field";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { baleproductsCatalog, BaleproductsMessage } from "@/i18n/catalog/baleproducts";
+import { type ClientErrorLike } from "@/lib/clientError";
+
+import { type UseMutationResult } from "@tanstack/react-query";
+import { type Dispatch, type SetStateAction } from "react";
 
 export function BaleProductsView1Section({
   bulkToggleActiveMutation,
@@ -69,54 +75,17 @@ export function BaleProductsView1Section({
   | "showNoColor"
   | "showZeroPrice"
 >) {
+  const { t, tNode } = useModuleTranslation(baleproductsCatalog);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 bg-slate-50 px-4 py-4 dark:border-blue-300/15 dark:bg-card  ">
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="flex items-center gap-2.5 text-base font-bold tracking-tight text-foreground dark:text-white">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
-            <Layers3 className="h-5 w-5" />
-          </span>
-          Product List
-        </span>
-        {selectedIds.size > 0 && (
-          <>
-            <span className="text-xs text-muted-foreground border-s ps-2">{selectedIds.size} selected</span>
-            {canChangeExistingRecords && selectedActiveIds.length > 0 && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => bulkToggleActiveMutation.mutate({ ids: selectedActiveIds, active: false })}
-                disabled={bulkToggleActiveMutation.isPending}
-                data-testid="button-bulk-hide"
-              >
-                <EyeOff className="h-3.5 w-3.5 me-1" />
-                Hide ({selectedActiveIds.length})
-              </Button>
-            )}
-            {canChangeExistingRecords && selectedHiddenIds.length > 0 && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => bulkToggleActiveMutation.mutate({ ids: selectedHiddenIds, active: true })}
-                disabled={bulkToggleActiveMutation.isPending}
-                data-testid="button-bulk-unhide"
-              >
-                <Eye className="h-3.5 w-3.5 me-1" />
-                Unhide ({selectedHiddenIds.length})
-              </Button>
-            )}
-            <Button
-              aria-label="Clear"
-              size="icon"
-              variant="ghost"
-              onClick={() => setSelectedIds(new Set())}
-              data-testid="button-clear-selection"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </>
-        )}
-      </div>
+      <ProductListToolbar
+        selectedIds={selectedIds}
+        canChangeExistingRecords={canChangeExistingRecords}
+        selectedActiveIds={selectedActiveIds}
+        bulkToggleActiveMutation={bulkToggleActiveMutation}
+        selectedHiddenIds={selectedHiddenIds}
+        setSelectedIds={setSelectedIds}
+      />
       <div className="flex items-center gap-2 flex-wrap">
         <SearchField
           value={searchQuery}
@@ -124,7 +93,7 @@ export function BaleProductsView1Section({
             setSearchQuery(value);
             setSelectedIds(new Set());
           }}
-          placeholder="Search by name or code..."
+          placeholder={t("baleproducts.searchByNameOr")}
           wrapperClassName="w-56"
           className="h-9 rounded-xl border-border bg-white/90 text-sm shadow-sm focus-visible:ring-blue-500 dark:border-blue-300/20 dark:bg-card"
           data-testid="input-search-products"
@@ -138,9 +107,14 @@ export function BaleProductsView1Section({
               setSelectedIds(new Set());
             }}
           >
-            <FilterTrigger label="Category" name="category" placeholder="All categories" width="w-40" />
+            <FilterTrigger
+              label={t("baleproducts.category")}
+              name="category"
+              placeholder={t("baleproducts.allCategories")}
+              width="w-40"
+            />
             <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
+              <SelectItem value="all">{t("baleproducts.allCategories")}</SelectItem>
               {categories.map((cat) => (
                 <SelectItem key={cat.id} value={String(cat.id)}>
                   {cat.name}
@@ -156,10 +130,15 @@ export function BaleProductsView1Section({
             setSelectedIds(new Set());
           }}
         >
-          <FilterTrigger label="Source" name="source" placeholder="All sources" width="w-40" />
+          <FilterTrigger
+            label={t("baleproducts.source")}
+            name="source"
+            placeholder={t("baleproducts.allSources")}
+            width="w-40"
+          />
           <SelectContent>
-            <SelectItem value="all">All sources</SelectItem>
-            <SelectItem value="source:">Unassigned source</SelectItem>
+            <SelectItem value="all">{t("baleproducts.allSources")}</SelectItem>
+            <SelectItem value="source:">{t("baleproducts.unassignedSource")}</SelectItem>
             {sources.map((source) => (
               <SelectItem key={source.toLowerCase()} value={"source:" + source.toLowerCase()}>
                 {source}
@@ -175,12 +154,17 @@ export function BaleProductsView1Section({
               setSelectedIds(new Set());
             }}
           >
-            <FilterTrigger label="Weight" name="weight" placeholder="All weights" width="w-32" />
+            <FilterTrigger
+              label={t("baleproducts.weight")}
+              name="weight"
+              placeholder={t("baleproducts.allWeights")}
+              width="w-32"
+            />
             <SelectContent>
-              <SelectItem value="all">All weights</SelectItem>
+              <SelectItem value="all">{t("baleproducts.allWeights")}</SelectItem>
               {distinctWeights.map((w) => (
                 <SelectItem key={w} value={w}>
-                  {w} kg
+                  {tNode("baleproducts.kg2", { w })}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -203,7 +187,7 @@ export function BaleProductsView1Section({
                   data-testid="button-filters-dropdown"
                 >
                   <AlertCircle className="h-3.5 w-3.5 me-1.5" />
-                  Filters
+                  {t("baleproducts.filters")}
                   {activeFilterCount > 0 && (
                     <Badge variant="secondary" className="ms-1.5 px-1.5 py-0 text-xs no-default-active-elevate">
                       {activeFilterCount}
@@ -213,7 +197,9 @@ export function BaleProductsView1Section({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuLabel className="text-xs text-muted-foreground">Show in list</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-xs text-muted-foreground">
+                  {t("baleproducts.showInList")}
+                </DropdownMenuLabel>
                 {renderPriceMenu(hideSellingPriceBP, setShowZeroPrice, setSelectedIds, showZeroPrice)}
                 {noColorCount > 0 && (
                   <DropdownMenuItem
@@ -226,9 +212,9 @@ export function BaleProductsView1Section({
                   >
                     <span className="flex items-center gap-2">
                       <Palette className="h-4 w-4 text-muted-foreground" />
-                      No color ({noColorCount})
+                      {tNode("baleproducts.noColor", { noColorCount })}
                     </span>
-                    {showNoColor && <span className="text-xs text-primary font-medium">On</span>}
+                    {showNoColor && <span className="text-xs text-primary font-medium">{t("baleproducts.on")}</span>}
                   </DropdownMenuItem>
                 )}
                 {hiddenProducts && hiddenProducts.length > 0 && (
@@ -242,9 +228,9 @@ export function BaleProductsView1Section({
                   >
                     <span className="flex items-center gap-2">
                       <EyeOff className="h-4 w-4 text-muted-foreground" />
-                      Hidden products ({hiddenProducts.length})
+                      {tNode("baleproducts.hiddenProducts3", { count: hiddenProducts.length })}
                     </span>
-                    {showHidden && <span className="text-xs text-primary font-medium">On</span>}
+                    {showHidden && <span className="text-xs text-primary font-medium">{t("baleproducts.on")}</span>}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -253,6 +239,77 @@ export function BaleProductsView1Section({
           return renderDropdownMenuTrigger();
         })()}
       </div>
+    </div>
+  );
+}
+
+function ProductListToolbar({
+  selectedIds,
+  canChangeExistingRecords,
+  selectedActiveIds,
+  bulkToggleActiveMutation,
+  selectedHiddenIds,
+  setSelectedIds,
+}: {
+  selectedIds: Set<number>;
+  canChangeExistingRecords: boolean;
+  selectedActiveIds: number[];
+  bulkToggleActiveMutation: UseMutationResult<unknown, ClientErrorLike, { ids: number[]; active: boolean }, unknown>;
+  selectedHiddenIds: number[];
+  setSelectedIds: Dispatch<SetStateAction<Set<number>>>;
+}) {
+  const { tNode, t } = useModuleTranslation(baleproductsCatalog);
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      <span className="flex items-center gap-2.5 text-base font-bold tracking-tight text-foreground dark:text-white">
+        {tNode("baleproducts.productList", {
+          span: (
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
+              <Layers3 className="h-5 w-5" />
+            </span>
+          ),
+        })}
+      </span>
+      {selectedIds.size > 0 && (
+        <>
+          <span className="text-xs text-muted-foreground border-s ps-2">
+            {tNode("baleproducts.selected", { size: selectedIds.size })}
+          </span>
+          {canChangeExistingRecords && selectedActiveIds.length > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => bulkToggleActiveMutation.mutate({ ids: selectedActiveIds, active: false })}
+              disabled={bulkToggleActiveMutation.isPending}
+              data-testid="button-bulk-hide"
+            >
+              <EyeOff className="h-3.5 w-3.5 me-1" />
+              {tNode("baleproducts.hide", { count: selectedActiveIds.length })}
+            </Button>
+          )}
+          {canChangeExistingRecords && selectedHiddenIds.length > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => bulkToggleActiveMutation.mutate({ ids: selectedHiddenIds, active: true })}
+              disabled={bulkToggleActiveMutation.isPending}
+              data-testid="button-bulk-unhide"
+            >
+              <Eye className="h-3.5 w-3.5 me-1" />
+              {tNode("baleproducts.unhide2", { count: selectedHiddenIds.length })}
+            </Button>
+          )}
+          <Button
+            aria-label={t("baleproducts.clear")}
+            size="icon"
+            variant="ghost"
+            onClick={() => setSelectedIds(new Set())}
+            data-testid="button-clear-selection"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </>
+      )}
     </div>
   );
 }
@@ -275,9 +332,13 @@ function renderPriceMenu(
       >
         <span className="flex items-center gap-2">
           <AlertCircle className="h-4 w-4 text-muted-foreground" />
-          Unpriced products
+          <BaleproductsMessage k="baleproducts.unpricedProducts" />
         </span>
-        {showZeroPrice && <span className="text-xs text-primary font-medium">On</span>}
+        {showZeroPrice && (
+          <span className="text-xs text-primary font-medium">
+            <BaleproductsMessage k="baleproducts.on" />
+          </span>
+        )}
       </DropdownMenuItem>
     )
   );

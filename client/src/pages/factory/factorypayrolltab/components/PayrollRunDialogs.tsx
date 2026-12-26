@@ -17,8 +17,10 @@ import type { FactoryPayrollState } from "../useFactoryPayroll";
 import { PayrollPreviewDialog } from "./PayrollPreviewDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState }) {
+  const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
   const { t, tNode } = useModuleTranslation(factoryCatalog);
   return (
     <>
@@ -33,12 +35,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <label className="block space-y-1">
                 <span className="text-xs">{t("factory.payrollRunDialogs.periodStart")}</span>
-                <Input
-                  type="date"
-                  value={payroll.runForm.periodStart}
-                  onChange={(e) => payroll.setRunForm((f) => ({ ...f, periodStart: e.target.value }))}
-                  data-testid="input-period-start"
-                />
+                <PeriodStartSection payroll={payroll} />
               </label>
               <label className="block space-y-1">
                 <span className="text-xs">{t("factory.payrollRunDialogs.periodEnd")}</span>
@@ -146,7 +143,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
               data-testid="button-preview-payroll"
             >
               <ChevronDown className="h-4 w-4 me-2" />
-              {payroll.previewMutation.isPending ? "Loading..." : "Preview"}
+              {payroll.previewMutation.isPending ? mt("factory-payroll.loading") : mt("factory-payroll.preview")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -171,5 +168,16 @@ function MachineAttendanceOption({ payroll }: { payroll: FactoryPayrollState }) 
       </label>
       <p className="text-xs text-muted-foreground">{t("factory.payrollRunDialogs.requiresEveryDateInThePeriod")}</p>
     </div>
+  );
+}
+
+function PeriodStartSection({ payroll }: { payroll: FactoryPayrollState }) {
+  return (
+    <Input
+      type="date"
+      value={payroll.runForm.periodStart}
+      onChange={(e) => payroll.setRunForm((f) => ({ ...f, periodStart: e.target.value }))}
+      data-testid="input-period-start"
+    />
   );
 }

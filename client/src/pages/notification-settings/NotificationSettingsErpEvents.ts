@@ -1,165 +1,274 @@
 import { FileText, ArrowLeftRight } from "lucide-react";
+import { notificationSettingsText } from "@/i18n/catalog/notification-settings";
 
 export const ERP_NOTIFICATION_EVENTS = [
   {
     id: "ERP_FX_REVALUATION_POSTED",
-    label: "FX Revaluation Posted",
-    description: "Automatic FX valuation journal is committed.",
+    get label() {
+      return notificationSettingsText("notification-settings.fxRevaluationPosted");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.automaticFxValuationJournal");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_INTERCOMPANY_PAYMENT_POSTED",
-    label: "Intercompany Payment Posted",
-    description: "A mirrored intercompany payment is committed.",
+    get label() {
+      return notificationSettingsText("notification-settings.intercompanyPaymentPosted");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aMirroredIntercompanyPayment");
+    },
     icon: ArrowLeftRight,
-    group: "Intercompany",
+    get group() {
+      return notificationSettingsText("notification-settings.intercompany");
+    },
     color: "text-purple-500",
     bg: "bg-purple-500/10",
   },
   {
     id: "ERP_VOUCHER_UPDATED",
-    label: "Voucher Updated",
-    description: "An ERP journal voucher edit is saved.",
+    get label() {
+      return notificationSettingsText("notification-settings.voucherUpdated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anErpJournalVoucher");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_VOUCHER_DELETED",
-    label: "Voucher Deleted",
-    description: "An ERP journal or payment voucher is deleted.",
+    get label() {
+      return notificationSettingsText("notification-settings.voucherDeleted");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anErpJournalOr");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_PAYMENT_POSTED",
-    label: "Payment Posted",
-    description: "An ERP outgoing payment is posted.",
+    get label() {
+      return notificationSettingsText("notification-settings.paymentPosted");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anErpOutgoingPayment");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_RECEIPT_POSTED",
-    label: "Receipt Posted",
-    description: "An ERP incoming receipt is posted.",
+    get label() {
+      return notificationSettingsText("notification-settings.receiptPosted");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anErpIncomingReceipt");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_INVOICE_OVERDUE",
-    label: "Customer Payment Overdue",
-    description: "A customer's open balance exceeds its payment terms.",
+    get label() {
+      return notificationSettingsText("notification-settings.customerPaymentOverdue");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aCustomerSOpen");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_RECONCILIATION_ISSUE",
-    label: "Reconciliation Issue",
-    description: "A scheduled accounting/inventory reconciliation detects discrepancies.",
+    get label() {
+      return notificationSettingsText("notification-settings.reconciliationIssue");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aScheduledAccountingInventory");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_VOUCHER_CREATED",
-    label: "Voucher Created",
-    description: "A new ERP voucher header is saved.",
+    get label() {
+      return notificationSettingsText("notification-settings.voucherCreated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aNewErpVoucher");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_VOUCHER_POSTED",
-    label: "Voucher Posted",
-    description: "An ERP voucher is posted with entries.",
+    get label() {
+      return notificationSettingsText("notification-settings.voucherPosted");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anErpVoucherIs");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_CREDIT_NOTE_CREATED",
-    label: "Credit/Debit Note Created",
-    description: "A credit or debit note is created.",
+    get label() {
+      return notificationSettingsText("notification-settings.creditDebitNoteCreated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aCreditOrDebit");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_CREDIT_NOTE_UPDATED",
-    label: "Credit/Debit Note Updated",
-    description: "A credit or debit note is edited.",
+    get label() {
+      return notificationSettingsText("notification-settings.creditDebitNoteUpdated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aCreditOrDebit2");
+    },
     icon: FileText,
-    group: "Accounting",
+    get group() {
+      return notificationSettingsText("notification-settings.accounting");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_STOCK_ADJUSTMENT_CREATED",
-    label: "Stock Adjustment Created",
-    description: "An ERP stock adjustment is committed.",
+    get label() {
+      return notificationSettingsText("notification-settings.stockAdjustmentCreated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anErpStockAdjustment");
+    },
     icon: FileText,
-    group: "Inventory",
+    get group() {
+      return notificationSettingsText("notification-settings.inventory");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_STOCK_ADJUSTMENT_UPDATED",
-    label: "Stock Adjustment Updated",
-    description: "An ERP stock adjustment is edited.",
+    get label() {
+      return notificationSettingsText("notification-settings.stockAdjustmentUpdated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anErpStockAdjustment2");
+    },
     icon: FileText,
-    group: "Inventory",
+    get group() {
+      return notificationSettingsText("notification-settings.inventory");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_PURCHASE_ORDER_IMPORTED",
-    label: "Purchase Order Imported",
-    description: "An ERP purchase order import completes successfully.",
+    get label() {
+      return notificationSettingsText("notification-settings.purchaseOrderImported");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anErpPurchaseOrder");
+    },
     icon: FileText,
-    group: "Purchasing",
+    get group() {
+      return notificationSettingsText("notification-settings.purchasing");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_PURCHASE_ORDER_UPDATED",
-    label: "Purchase Order Updated",
-    description: "An ERP purchase order is changed.",
+    get label() {
+      return notificationSettingsText("notification-settings.purchaseOrderUpdated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anErpPurchaseOrder2");
+    },
     icon: FileText,
-    group: "Purchasing",
+    get group() {
+      return notificationSettingsText("notification-settings.purchasing");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "ERP_PURCHASE_ORDER_DELETED",
-    label: "Purchase Order Deleted",
-    description: "An ERP purchase order is deleted.",
+    get label() {
+      return notificationSettingsText("notification-settings.purchaseOrderDeleted");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anErpPurchaseOrder3");
+    },
     icon: FileText,
-    group: "Purchasing",
+    get group() {
+      return notificationSettingsText("notification-settings.purchasing");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "INTERCOMPANY_REQUEST",
-    label: "Intercompany Request",
-    description: "Triggered when a new intercompany payment request is created.",
+    get label() {
+      return notificationSettingsText("notification-settings.intercompanyRequest");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.triggeredWhenANew");
+    },
     icon: ArrowLeftRight,
-    group: "Intercompany",
+    get group() {
+      return notificationSettingsText("notification-settings.intercompany");
+    },
     color: "text-purple-500",
     bg: "bg-purple-500/10",
   },

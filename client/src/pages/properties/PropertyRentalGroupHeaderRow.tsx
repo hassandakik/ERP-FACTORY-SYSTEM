@@ -2,6 +2,8 @@
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Pencil } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 
 export function PropertyRentalGroupHeaderRow({
   group,
@@ -19,6 +21,7 @@ export function PropertyRentalGroupHeaderRow({
   renameTestId: string;
   columnCount?: number;
 }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <TableRow>
       <TableCell colSpan={columnCount} className="bg-muted font-semibold">
@@ -31,8 +34,8 @@ export function PropertyRentalGroupHeaderRow({
               variant="ghost"
               className="h-6 w-6"
               onClick={onRename}
-              title={`Rename ${group}`}
-              aria-label={`Rename location group ${group}`}
+              title={t("property-rental.rename", { group: String(group) })}
+              aria-label={t("property-rental.renameLocationGroup", { group: String(group) })}
               data-testid={renameTestId}
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -40,7 +43,8 @@ export function PropertyRentalGroupHeaderRow({
           )}
           {count !== undefined && (
             <span className="ms-auto font-normal text-muted-foreground tabular-nums">
-              {total === undefined ? count : `${count} of ${total}`} {(total ?? count) === 1 ? "unit" : "units"}
+              {total === undefined ? count : t("property-rental.of", { count: String(count), total: String(total) })}{" "}
+              {(total ?? count) === 1 ? t("property-rental.unit") : t("property-rental.units")}
             </span>
           )}
         </div>

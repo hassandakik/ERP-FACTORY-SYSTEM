@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useStockOTWContentState } from "./useStockOTWContentState";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockotwCatalog } from "@/i18n/catalog/stockotw";
+import { type GroupedStockItem } from "@/lib/stockOtwWirePayload";
 
 type ContentState = ReturnType<typeof useStockOTWContentState>;
 
@@ -26,12 +29,16 @@ function OtwItemSummaryRow({
   costFieldsAllowed: boolean;
   formatAmount: ContentState["formatAmount"];
 }) {
+  const { t, tNode } = useModuleTranslation(stockotwCatalog);
   return (
     <TableRow
       data-testid={`row-item-${index}`}
       className="hover-elevate cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       tabIndex={0}
-      aria-label={`${isExpanded ? "Collapse" : "Expand"} containers for ${item.stockItemName}`}
+      aria-label={t("stockotw.containersFor", {
+        value: isExpanded ? t("stockotw.collapse") : t("stockotw.expand"),
+        stockItemName: item.stockItemName,
+      })}
       onClick={() => onToggle()}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -41,22 +48,7 @@ function OtwItemSummaryRow({
         }
       }}
     >
-      <TableCell className="ps-4">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-expanded={isExpanded}
-          aria-label={`${isExpanded ? "Collapse" : "Expand"} containers for ${item.stockItemName}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggle();
-          }}
-          data-testid={`button-expand-${index}`}
-        >
-          {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
-        </Button>
-      </TableCell>
+      <ExpandCell isExpanded={isExpanded} item={item} onToggle={onToggle} index={index} />
       <TableCell className="font-medium">
         <div>{item.stockItemName}</div>
         <div className="flex flex-wrap gap-1 mt-1">
@@ -72,7 +64,7 @@ function OtwItemSummaryRow({
           )}
         </div>
         <div className="text-xs text-muted-foreground mt-0.5">
-          {item.containerCount} container{item.containerCount !== 1 ? "s" : ""}
+          {tNode("stockotw.containers", { count: Number(item.containerCount), containerCount: item.containerCount })}
         </div>
       </TableCell>
       <TableCell className="text-end font-mono font-semibold">
@@ -81,6 +73,41 @@ function OtwItemSummaryRow({
       {costFieldsAllowed && <TableCell className="text-end font-mono">{formatAmount(item.totalCost)}</TableCell>}
       <TableCell className="text-sm text-muted-foreground">{supplierLabel(item)}</TableCell>
     </TableRow>
+  );
+}
+
+function ExpandCell({
+  isExpanded,
+  item,
+  onToggle,
+  index,
+}: {
+  isExpanded: boolean;
+  item: GroupedStockItem;
+  onToggle: () => void;
+  index: number;
+}) {
+  const { t } = useModuleTranslation(stockotwCatalog);
+  return (
+    <TableCell className="ps-4">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-expanded={isExpanded}
+        aria-label={t("stockotw.containersFor", {
+          value: isExpanded ? t("stockotw.collapse") : t("stockotw.expand"),
+          stockItemName: item.stockItemName,
+        })}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggle();
+        }}
+        data-testid={`button-expand-${index}`}
+      >
+        {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
+      </Button>
+    </TableCell>
   );
 }
 
@@ -108,6 +135,7 @@ export function StockOTWContentContent({
   | "totalQuantity"
   | "uniqueItemCount"
 >) {
+  const { t, tNode } = useModuleTranslation(stockotwCatalog);
   // The desktop table and phone cards are mounted together. Own their expanded
   // container rules once here, scoped to the authorized dataset and cost grants.
   const ruleScope = JSON.stringify([columnFilterScope, columnFiltersReady, columnCostFieldsAllowed]);
@@ -133,12 +161,12 @@ export function StockOTWContentContent({
           <TableHeader className="bg-muted">
             <TableRow>
               <TableHead className="w-10 ps-4">
-                <span className="sr-only">Details</span>
+                <span className="sr-only">{t("stockotw.details")}</span>
               </TableHead>
-              <TableHead>Item Name</TableHead>
-              <TableHead className="text-end">Quantity</TableHead>
-              {columnCostFieldsAllowed && <TableHead className="text-end">Total Cost</TableHead>}
-              <TableHead>Supplier</TableHead>
+              <TableHead>{t("stockotw.itemName")}</TableHead>
+              <TableHead className="text-end">{t("stockotw.quantity")}</TableHead>
+              {columnCostFieldsAllowed && <TableHead className="text-end">{t("stockotw.totalCost")}</TableHead>}
+              <TableHead>{t("stockotw.supplier")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -176,7 +204,7 @@ export function StockOTWContentContent({
           <TableFooter className="bg-muted/40">
             <TableRow className="font-semibold">
               <TableCell className="ps-4"></TableCell>
-              <TableCell>Total ({uniqueItemCount} items)</TableCell>
+              <TableCell>{tNode("stockotw.totalItems3", { uniqueItemCount })}</TableCell>
               <TableCell className="text-end font-mono" data-testid="text-summary-quantity">
                 {Math.round(totalQuantity).toLocaleString()}
               </TableCell>
@@ -208,33 +236,14 @@ export function StockOTWContentContent({
                     ) : (
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
                     )}
-                    <div className="min-w-0">
-                      <div className="font-medium text-sm">{item.stockItemName}</div>
-                      {(item.gradeName || item.categoryName) && (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {item.gradeName && (
-                            <Badge variant="outline" className="text-xs" data-testid={`grade-mobile-${index}`}>
-                              {item.gradeName}
-                            </Badge>
-                          )}
-                          {item.categoryName && (
-                            <Badge variant="secondary" className="text-xs" data-testid={`category-mobile-${index}`}>
-                              {item.categoryName}
-                            </Badge>
-                          )}
-                        </div>
-                      )}
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {item.containerCount} container{item.containerCount !== 1 ? "s" : ""} · {supplierLabel(item)}
-                      </div>
-                    </div>
+                    <MobileItemSummary item={item} index={index} />
                   </div>
                   <div className="text-end shrink-0">
                     {columnCostFieldsAllowed && (
                       <p className="text-sm font-mono font-semibold">{formatAmount(item.totalCost)}</p>
                     )}
                     <p className="text-xs text-muted-foreground font-mono">
-                      {Math.round(item.totalQuantity).toLocaleString()} units
+                      {tNode("stockotw.units2", { round: Math.round(item.totalQuantity).toLocaleString() })}
                     </p>
                   </div>
                 </div>
@@ -257,15 +266,45 @@ export function StockOTWContentContent({
         })}
         {/* Mobile total row */}
         <div className="bg-muted/40 rounded-xl px-4 py-3 flex justify-between items-center">
-          <span className="text-sm font-semibold">Total ({uniqueItemCount} items)</span>
+          <span className="text-sm font-semibold">{tNode("stockotw.totalItems3", { uniqueItemCount })}</span>
           <div className="text-end">
             {columnCostFieldsAllowed && <p className="text-sm font-mono font-semibold">{formatAmount(displayTotal)}</p>}
             <p className="text-xs text-muted-foreground font-mono">
-              {Math.round(totalQuantity).toLocaleString()} units
+              {tNode("stockotw.units2", { round: Math.round(totalQuantity).toLocaleString() })}
             </p>
           </div>
         </div>
       </div>
     </>
+  );
+}
+
+function MobileItemSummary({ item, index }: { item: GroupedStockItem; index: number }) {
+  const { tNode } = useModuleTranslation(stockotwCatalog);
+  return (
+    <div className="min-w-0">
+      <div className="font-medium text-sm">{item.stockItemName}</div>
+      {(item.gradeName || item.categoryName) && (
+        <div className="flex flex-wrap gap-1 mt-1">
+          {item.gradeName && (
+            <Badge variant="outline" className="text-xs" data-testid={`grade-mobile-${index}`}>
+              {item.gradeName}
+            </Badge>
+          )}
+          {item.categoryName && (
+            <Badge variant="secondary" className="text-xs" data-testid={`category-mobile-${index}`}>
+              {item.categoryName}
+            </Badge>
+          )}
+        </div>
+      )}
+      <div className="text-xs text-muted-foreground mt-0.5">
+        {tNode("stockotw.containers2", {
+          count: Number(item.containerCount),
+          containerCount: item.containerCount,
+          supplierLabel: supplierLabel(item),
+        })}
+      </div>
+    </div>
   );
 }

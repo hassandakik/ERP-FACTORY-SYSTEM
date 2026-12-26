@@ -1,6 +1,8 @@
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { X } from "lucide-react";
 import { BTN_BG, BTN_SHADOW, GOLD_LIGHT } from "./LoginIsPasskeySnoozed";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { loginCatalog } from "@/i18n/catalog/login";
 
 /** The offer after sign-in to save a passkey or turn on biometrics: icon, title, explanation, confirm or not now. */
 export function LoginOptInPrompt(props: {
@@ -15,6 +17,7 @@ export function LoginOptInPrompt(props: {
   onConfirm: () => void;
   onDismiss: () => void;
 }) {
+  const { t } = useModuleTranslation(loginCatalog);
   const Icon = props.icon;
   return (
     <div
@@ -32,7 +35,7 @@ export function LoginOptInPrompt(props: {
         <button
           className="absolute top-4 end-4 text-muted-foreground opacity-60 hover:opacity-100 transition-opacity"
           onClick={props.onDismiss}
-          aria-label="Close"
+          aria-label={t("login.close")}
         >
           <X className="h-4 w-4" />
         </button>

@@ -1,4 +1,4 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -18,8 +18,28 @@ import {
   type DraftValue,
 } from "./SupplierTrackingDefaultsTabHelpers";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+/** Explains what filling existing containers changes. */
+function ExistingContainersHeading() {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
+  return (
+    <CardHeader className="pb-3">
+      <div className="flex items-start gap-3">
+        <Truck className="mt-0.5 h-5 w-5 text-muted-foreground" />
+        <div>
+          <CardTitle className="text-base">{t("settings-preferences.existingContainers")}</CardTitle>
+          <CardDescription>{t("settings-preferences.fillOnlyBlankShop")}</CardDescription>
+        </div>
+      </div>
+    </CardHeader>
+  );
+}
 
 export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?: boolean }) {
+  const { t, tNode } = useModuleTranslation(settingsPreferencesCatalog);
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [drafts, setDrafts] = useState<Record<number, DraftValue>>({});
@@ -62,15 +82,15 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["/api/tracking-defaults/suppliers"] });
       toast({
-        title: "Tracking default saved",
-        description: "New containers will use this supplier mapping automatically.",
+        title: t("settings-preferences.trackingDefaultSaved"),
+        description: t("settings-preferences.newContainersWillUse"),
       });
     },
-    onError: saveErrorToast(toast, { title: "Could not save tracking default" }),
+    onError: saveErrorToast(toast, { title: t("settings-preferences.couldNotSaveTracking") }),
     onSettled: () => setSavingSupplierId(null),
   });
 
-  const backfillMutation = useMutation({
+  const backfillMutation = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/tracking-defaults/backfill", {});
       return (await res.json()) as {
@@ -80,15 +100,17 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
         dutiesFilled: number;
       };
     },
-    onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/git/containers"] });
-      toast({
-        title: "Blank tracking fields backfilled",
-        description: `${result.containersUpdated} container(s) updated · ${result.shopsFilled} shop name(s) · ${result.agentsFilled} agent(s) · ${result.dutiesFilled} duty fee(s).`,
-      });
-    },
-    onError: saveErrorToast(toast, { title: "Backfill failed" }),
+    invalidate: [[API.containers.list.path], ["/api/git/containers"]],
+    success: (result) => ({
+      title: t("settings-preferences.blankTrackingFieldsBackfilled"),
+      description: t("settings-preferences.containerSUpdatedShop", {
+        containersUpdated: String(result.containersUpdated),
+        shopsFilled: String(result.shopsFilled),
+        agentsFilled: String(result.agentsFilled),
+        dutiesFilled: String(result.dutiesFilled),
+      }),
+    }),
+    errorTitle: t("settings-preferences.backfillFailed"),
   });
 
   const hasChanged = (row: TrackingDefaultSupplier) => {
@@ -106,27 +128,22 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
       <div>
         <div className="flex items-center gap-2">
           <MapPin className="h-5 w-5 text-primary" />
-          <h2 className="text-lg font-semibold sm:text-xl">Supplier Tracking Defaults</h2>
+          <h2 className="text-lg font-semibold sm:text-xl">{t("settings-preferences.supplierTrackingDefaults")}</h2>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Enter a default Shop Name, clearing agent and Duty Fee for each supplier. New containers get these values in
-          Tracking only when the corresponding field is blank; imported or manually entered values are kept.
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("settings-preferences.enterADefaultShop")}</p>
       </div>
 
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="text-base">Supplier mappings</CardTitle>
-              <CardDescription>
-                Mappings are company-specific and do not rewrite existing container history.
-              </CardDescription>
+              <CardTitle className="text-base">{t("settings-preferences.supplierMappings")}</CardTitle>
+              <CardDescription>{t("settings-preferences.mappingsAreCompanySpecific")}</CardDescription>
             </div>
             <SearchField
               value={search}
               onValueChange={setSearch}
-              placeholder="Search suppliers..."
+              placeholder={t("settings-preferences.searchSuppliers")}
               wrapperClassName="w-full sm:w-72"
               data-testid="input-search-supplier-tracking-defaults"
             />
@@ -134,11 +151,11 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <LoadingState title="Loading supplier mappings…" className="py-8" />
+            <LoadingState title={t("settings-preferences.loadingSupplierMappings")} className="py-8" />
           ) : isError ? (
-            <div className="py-8 text-sm text-destructive">Could not load supplier tracking defaults.</div>
+            <div className="py-8 text-sm text-destructive">{t("settings-preferences.couldNotLoadSupplier")}</div>
           ) : filteredSuppliers.length === 0 ? (
-            <EmptyState title="No matching suppliers found." className="py-8" />
+            <EmptyState title={t("settings-preferences.noMatchingSuppliersFound")} className="py-8" />
           ) : (
             <div className="space-y-3">
               {filteredSuppliers.map((row) => {
@@ -156,11 +173,13 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
                           {row.supplierCode}
                         </Badge>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">Supplier #{row.supplierId}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {tNode("settings-preferences.supplier", { supplierId: row.supplierId })}
+                      </p>
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Default Shop Name</Label>
+                      <Label className="text-xs">{t("settings-preferences.defaultShopName")}</Label>
                       <Input
                         value={draft.shopName}
                         onChange={(event) =>
@@ -169,7 +188,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
                             [row.supplierId]: { ...draft, shopName: event.target.value },
                           }))
                         }
-                        placeholder="Enter shop name"
+                        placeholder={t("settings-preferences.enterShopName")}
                         maxLength={255}
                         disabled={!canManage}
                         data-testid={`input-tracking-shop-${row.supplierId}`}
@@ -177,7 +196,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Default Agent</Label>
+                      <Label className="text-xs">{t("settings-preferences.defaultAgent")}</Label>
                       <Input
                         value={draft.agentName}
                         onChange={(event) =>
@@ -186,7 +205,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
                             [row.supplierId]: { ...draft, agentName: event.target.value },
                           }))
                         }
-                        placeholder="e.g. NAHLI"
+                        placeholder={t("settings-preferences.eGNahli")}
                         list="tracking-agent-options"
                         disabled={!canManage}
                         data-testid={`input-tracking-agent-${row.supplierId}`}
@@ -194,7 +213,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Default Duty Fee</Label>
+                      <Label className="text-xs">{t("settings-preferences.defaultDutyFee")}</Label>
                       <Input
                         value={draft.dutyFee}
                         onChange={(event) =>
@@ -221,7 +240,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
                       ) : (
                         <Save className="me-1.5 h-3.5 w-3.5" />
                       )}
-                      Save
+                      {t("settings-preferences.save")}
                     </Button>
                   </div>
                 );
@@ -238,18 +257,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
       </Card>
 
       <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-start gap-3">
-            <Truck className="mt-0.5 h-5 w-5 text-muted-foreground" />
-            <div>
-              <CardTitle className="text-base">Existing containers</CardTitle>
-              <CardDescription>
-                Fill only blank Shop Name, Agent and Duty Fee fields using the mappings above. Existing values,
-                including a manually entered 0 duty, are never changed.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
+        <ExistingContainersHeading />
         <CardContent>
           <Button
             variant="outline"
@@ -262,10 +270,10 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
             ) : (
               <RefreshCw className="me-2 h-4 w-4" />
             )}
-            Fill blank fields on existing containers
+            {t("settings-preferences.fillBlankFieldsOn")}
           </Button>
           {!canManage && (
-            <p className="mt-2 text-xs text-muted-foreground">Admin, Owner, or Developer access is required.</p>
+            <p className="mt-2 text-xs text-muted-foreground">{t("settings-preferences.adminOwnerOrDeveloper")}</p>
           )}
         </CardContent>
       </Card>

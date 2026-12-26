@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Loader2, Search, Wrench, ShieldAlert } from "lucide-react";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { inventoryRepairCatalog } from "@/i18n/catalog/inventory-repair";
 
 export interface ValueRepairRow {
   id: number;
@@ -40,17 +42,15 @@ export function InventoryRepairValueRepairControls({
   valueRepairRows: ValueRepairRow[];
   finalizeValueRepair: () => Promise<void>;
 }) {
+  const { t, tNode } = useModuleTranslation(inventoryRepairCatalog);
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 flex-wrap">
           <ShieldAlert className="h-5 w-5" />
-          Inventory Value Repair
+          {t("inventory-repair.inventoryValueRepair")}
         </CardTitle>
-        <CardDescription>
-          Detects inventory rows with corrupted valuation (negative rates, value on zero-quantity rows, etc.) and lets
-          you repair them safely.
-        </CardDescription>
+        <CardDescription>{t("inventory-repair.detectsInventoryRowsWith")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-3">
         <Button
@@ -64,7 +64,7 @@ export function InventoryRepairValueRepairControls({
           ) : (
             <Search className="me-2 h-4 w-4" />
           )}
-          Preview Inventory Value Repair
+          {t("inventory-repair.previewInventoryValueRepair")}
         </Button>
 
         <AlertDialog>
@@ -79,21 +79,22 @@ export function InventoryRepairValueRepairControls({
               ) : (
                 <Wrench className="me-2 h-4 w-4" />
               )}
-              Finalize Repair
+              {t("inventory-repair.finalizeRepair")}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Confirm Value Repair</AlertDialogTitle>
+              <AlertDialogTitle>{t("inventory-repair.confirmValueRepair")}</AlertDialogTitle>
               <AlertDialogDescription>
-                This will update {valueRepairRows.length} inventory row(s) to correct their average rate and total
-                value. Quantities will not be changed. This action cannot be automatically undone.
+                {tNode("inventory-repair.thisWillUpdateInventory2", { count: valueRepairRows.length })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel data-testid="button-cancel-value-repair">Cancel</AlertDialogCancel>
+              <AlertDialogCancel data-testid="button-cancel-value-repair">
+                {t("inventory-repair.cancel")}
+              </AlertDialogCancel>
               <AlertDialogAction onClick={voidAsync(finalizeValueRepair)} data-testid="button-confirm-value-repair">
-                Yes, Finalize Repair
+                {t("inventory-repair.yesFinalizeRepair")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

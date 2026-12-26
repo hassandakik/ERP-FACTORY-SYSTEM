@@ -2,6 +2,8 @@
 import { Activity, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { useFactoryDispatchOrderDashboardState } from "./useFactoryDispatchOrderDashboardState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function DispatchDashboardHistoryRows({
   date,
@@ -13,6 +15,7 @@ export function DispatchDashboardHistoryRows({
   ReturnType<typeof useFactoryDispatchOrderDashboardState>,
   "date" | "expanded" | "historyRows" | "label" | "setExpanded"
 >) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div className="space-y-2">
       {historyRows.map((evt) => {
@@ -28,9 +31,11 @@ export function DispatchDashboardHistoryRows({
               <span className="text-muted-foreground">{date(evt.createdAt)}</span>
             </div>
             <div className="mt-1 text-muted-foreground">
-              {evt.dispatchId ? "Trip ID #" + evt.dispatchId + " · " : "Order-wide · "}
+              {evt.dispatchId
+                ? `${t("factory-loading.tripId", { dispatchId: String(evt.dispatchId) })} `
+                : `${t("factory-loading.orderWide")} `}
               {evt.actorUsername}
-              {evt.reason ? " · Reason: " + evt.reason : ""}
+              {evt.reason ? ` ${t("factory-loading.reason", { reason: String(evt.reason) })}` : ""}
             </div>
             <button
               type="button"
@@ -38,7 +43,7 @@ export function DispatchDashboardHistoryRows({
               className="mt-2 inline-flex items-center gap-1 text-blue-700 hover:underline dark:text-blue-300"
               aria-expanded={expanded === key}
             >
-              <ChevronDown className="h-3.5 w-3.5" /> Original event details
+              <ChevronDown className="h-3.5 w-3.5" /> {t("factory-loading.originalEventDetails")}
             </button>
             {expanded === key && (
               <pre className="mt-2 max-h-60 overflow-auto rounded-lg bg-muted/60 p-2 text-[11px] leading-relaxed">

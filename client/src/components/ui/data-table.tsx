@@ -28,6 +28,7 @@ export type {
   DataTableSort,
   DataTableSortDirection,
 } from "./data-table-model";
+import { shellText } from "@/i18n/catalog/shell";
 
 export interface DataTableProps<Row> {
   // Row is inferred from `rows`; columns (and column helpers) are checked against it.
@@ -56,6 +57,10 @@ export interface DataTableProps<Row> {
   headerRows?: React.ReactNode;
   /** Custom footer rows on desktop; column `footer`s are the portable way to show totals. */
   footerRows?: React.ReactNode;
+  /** Keeps the totals in view at the bottom of the scroll area. */
+  stickyFooter?: boolean;
+  /** Shows the column totals even when no row is listed (totals that ignore the filters). */
+  footerWhenEmpty?: boolean;
   /** Renders large row sets in viewport-sized chunks on desktop (see DirectoryChunks). Same as `virtualize`. */
   chunked?: boolean;
   /**
@@ -81,8 +86,8 @@ export interface DataTableProps<Row> {
 }
 
 const DEFAULT_LOADING = "Loading…";
-const DEFAULT_ERROR = "Could not load the data.";
-const DEFAULT_EMPTY = "No records found.";
+const defaultError = () => shellText("shell.couldNotLoadTheData");
+const defaultEmpty = () => shellText("shell.noRecordsFound");
 /** Row count above which a DataTable windows its rows unless the page says `virtualize={false}`. */
 export const VIRTUALIZE_ABOVE_ROWS = 300;
 
@@ -99,7 +104,7 @@ function stateContent(props: {
       props.errorMessage ??
       (typeof props.error === "string" || React.isValidElement(props.error)
         ? (props.error as React.ReactNode)
-        : DEFAULT_ERROR);
+        : defaultError());
     return (
       <span role="alert" className="text-destructive">
         {message}
@@ -114,8 +119,13 @@ function stateContent(props: {
       </span>
     );
   }
-  if (props.rows.length === 0) return props.emptyMessage ?? DEFAULT_EMPTY;
+  if (props.rows.length === 0) return props.emptyMessage ?? defaultEmpty();
   return null;
+}
+
+/** Loaded without an error, and nothing to list. */
+function isEmptyList(props: Pick<DataTableProps<unknown>, "error" | "loading" | "rows">): boolean {
+  return !props.error && !props.loading && props.rows.length === 0;
 }
 
 /** Controlled or uncontrolled sort state; controlled sorting means the page already orders the rows. */
@@ -152,12 +162,13 @@ function isWindowed<Row>(props: DataTableProps<Row>, columns: DataTableColumn<Ro
  * tablet and desktop, and phones get one card per row.
  */
 export function DataTable<Row>(props: DataTableProps<Row>) {
-  const { rowKey, mobileLayout = "cards", renderRowDetail, headerRows, footerRows } = props;
+  const { rowKey, mobileLayout = "cards", renderRowDetail } = props;
   const columns = visibleColumns(props.columns);
   const { sort, onSort, orderedRows } = useDataTableSort(props, columns);
   const handlers = buildRowHandlers(props);
   const state = stateContent(props);
   const isPhone = useErpPhoneLayout();
+  const showTotals = !state || (Boolean(props.footerWhenEmpty) && isEmptyList(props));
 
   if (isPhone && mobileLayout === "cards") {
     return (
@@ -167,6 +178,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
         rowKey={rowKey}
         handlers={handlers}
         state={state}
+        showTotals={showTotals}
         testId={props["data-testid"]}
         ariaLabel={props["aria-label"]}
         className={props.cardsClassName}
@@ -175,6 +187,54 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
     );
   }
 
+  return <DataTableDesktop {...{ props, columns, rows: orderedRows, handlers, state, showTotals, sort, onSort }} />;
+}
+
+/** Grouped headings, then one header cell per column. */
+function DataTableHead<Row>({
+  columns,
+  headerRows,
+  sort,
+  onSort,
+}: {
+  columns: DataTableColumn<Row>[];
+  headerRows: React.ReactNode;
+  sort: DataTableSort | null | undefined;
+  onSort: (columnId: string) => void;
+}) {
+  return (
+    <TableHeader>
+      {headerRows}
+      <TableRow>
+        {columns.map((column) => (
+          <HeaderCell key={column.id} column={column} sort={sort} onSort={onSort} />
+        ))}
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+/** The table shown on tablet and desktop (and on phones that scroll sideways). */
+function DataTableDesktop<Row>({
+  props,
+  columns,
+  rows,
+  handlers,
+  state,
+  showTotals,
+  sort,
+  onSort,
+}: {
+  props: DataTableProps<Row>;
+  columns: DataTableColumn<Row>[];
+  rows: readonly Row[];
+  handlers: ReturnType<typeof buildRowHandlers<Row>>;
+  state: React.ReactNode;
+  showTotals: boolean;
+  sort: DataTableSort | null | undefined;
+  onSort: (columnId: string) => void;
+}) {
+  const { rowKey, renderRowDetail, headerRows, footerRows } = props;
   const renderRow = (row: Row, index: number) => (
     <DataTableDesktopRow
       key={rowKey(row, index)}
@@ -201,28 +261,26 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
       mobileLayout="scroll"
     >
       {props.caption ? <caption className="sr-only">{props.caption}</caption> : null}
-      <TableHeader>
-        {headerRows}
-        <TableRow>
-          {columns.map((column) => (
-            <HeaderCell key={column.id} column={column} sort={sort} onSort={onSort} />
-          ))}
-        </TableRow>
-      </TableHeader>
+      <DataTableHead columns={columns} headerRows={headerRows} sort={sort} onSort={onSort} />
       {state ? (
         <DataTableStateBody colSpan={columns.length} state={state} />
-      ) : isWindowed(props, columns, orderedRows.length) ? (
+      ) : isWindowed(props, columns, rows.length) ? (
         <DirectoryChunks
           table
           columns={columns.length}
-          count={orderedRows.length}
-          render={(start, end) => orderedRows.slice(start, end).map((row, offset) => renderRow(row, start + offset))}
+          count={rows.length}
+          render={(start, end) => rows.slice(start, end).map((row, offset) => renderRow(row, start + offset))}
         />
       ) : (
-        <TableBody>{orderedRows.map(renderRow)}</TableBody>
+        <TableBody>{rows.map(renderRow)}</TableBody>
       )}
       {hasColumnFooter || footerRows ? (
-        <DataTableFooter columns={columns} showColumnFooter={hasColumnFooter && !state} footerRows={footerRows} />
+        <DataTableFooter
+          columns={columns}
+          showColumnFooter={hasColumnFooter && showTotals}
+          footerRows={footerRows}
+          sticky={props.stickyFooter}
+        />
       ) : null}
     </Table>
   );

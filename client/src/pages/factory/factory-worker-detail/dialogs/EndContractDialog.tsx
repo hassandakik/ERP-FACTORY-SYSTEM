@@ -15,6 +15,8 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { fmtNum } from "../../factoryworkerdetail/utils";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function EndContractDialog({
   cashAccounts,
@@ -59,6 +61,7 @@ export function EndContractDialog({
   setEndStep: FactoryWorkerDetailModel["setEndStep"];
   worker: FactoryWorkerDetailModel["worker"];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   if (!worker) return null;
 
   const renderButton = (activeEndResult: NonNullable<typeof endResult>) =>
@@ -70,7 +73,9 @@ export function EndContractDialog({
           disabled={endSubmitting || !endCashAccountId}
           data-testid="button-pay-now"
         >
-          {endSubmitting ? "Processing..." : `Pay Now $${fmtNum(activeEndResult.balance)}`}
+          {endSubmitting
+            ? t("factory-staff.processing")
+            : t("factory-staff.payNow", { fmtNum: String(fmtNum(activeEndResult.balance)) })}
         </Button>
         <Button
           variant="outline"
@@ -79,7 +84,7 @@ export function EndContractDialog({
           disabled={endSubmitting}
           data-testid="button-pay-later"
         >
-          Pay Later — End Contract
+          {t("factory-staff.payLaterEndContract")}
         </Button>
       </>
     ) : (
@@ -89,7 +94,7 @@ export function EndContractDialog({
         disabled={endSubmitting}
         data-testid="button-end-confirm"
       >
-        {endSubmitting ? "Processing..." : "End Contract"}
+        {endSubmitting ? t("factory-staff.processing") : t("factory-staff.endContract2")}
       </Button>
     );
   return (
@@ -101,11 +106,9 @@ export function EndContractDialog({
     >
       <DialogContent data-testid="dialog-end-contract">
         <DialogHeader>
-          <DialogTitle>End Contract — {worker.fullName}</DialogTitle>
+          <DialogTitle>{tNode("factory-staff.endContract", { fullName: worker.fullName })}</DialogTitle>
           <DialogDescription>
-            {endStep === 1
-              ? "Set the settlement period to calculate the final balance."
-              : "Review the settlement and choose payment."}
+            {endStep === 1 ? t("factory-staff.setTheSettlementPeriod") : t("factory-staff.reviewTheSettlementAnd2")}
           </DialogDescription>
         </DialogHeader>
 
@@ -114,7 +117,7 @@ export function EndContractDialog({
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label className="text-xs" htmlFor="end-contract-start">
-                  Period Start
+                  {t("factory-staff.periodStart")}
                 </Label>
                 <Input
                   id="end-contract-start"
@@ -126,7 +129,7 @@ export function EndContractDialog({
               </div>
               <div className="space-y-1">
                 <Label className="text-xs" htmlFor="end-contract-end">
-                  Period End
+                  {t("factory-staff.periodEnd")}
                 </Label>
                 <Input
                   id="end-contract-end"
@@ -144,7 +147,7 @@ export function EndContractDialog({
               data-testid="button-calculate"
             >
               <Calculator className="h-4 w-4 me-2" />
-              {endCalculating ? "Calculating..." : "Calculate Settlement"}
+              {endCalculating ? t("factory-staff.calculating") : t("factory-staff.calculateSettlement")}
             </Button>
             <OrDivider />
             <Button
@@ -155,24 +158,19 @@ export function EndContractDialog({
               data-testid="button-skip-end-contract"
             >
               <UserX className="h-4 w-4 me-2" />
-              {endSubmitting ? "Ending..." : "End Contract Without Payment"}
+              {endSubmitting ? t("factory-staff.ending") : t("factory-staff.endContractWithoutPayment")}
             </Button>
             <p className="text-xs text-muted-foreground text-center">
-              Immediately deactivates the worker. No settlement payroll is created.
+              {t("factory-staff.immediatelyDeactivatesTheWorke")}
             </p>
           </div>
         )}
         {endStep === 2 && endResult && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <EarnedSection endResult={endResult} />
               <div className="rounded-md border p-3 text-center">
-                <p className="text-xs text-muted-foreground mb-1">Earned</p>
-                <p className="font-semibold text-sm" data-testid="text-earned">
-                  ${fmtNum(endResult.earned)}
-                </p>
-              </div>
-              <div className="rounded-md border p-3 text-center">
-                <p className="text-xs text-muted-foreground mb-1">Already Paid</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.alreadyPaid")}</p>
                 <p className="font-semibold text-sm" data-testid="text-paid">
                   ${fmtNum(endResult.paid)}
                 </p>
@@ -180,7 +178,7 @@ export function EndContractDialog({
               <div
                 className={`rounded-md border p-3 text-center ${parseFloat(endResult.advances) > 0 ? "border-warning-soft-border bg-warning-soft" : ""}`}
               >
-                <p className="text-xs text-muted-foreground mb-1">Advances</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.advances")}</p>
                 <p className="font-semibold text-sm" data-testid="text-advances">
                   ${fmtNum(endResult.advances)}
                 </p>
@@ -188,7 +186,7 @@ export function EndContractDialog({
               <div
                 className={`rounded-md border p-3 text-center ${payrollBalance > 0 ? "border-warning-soft-border bg-warning-soft" : "border-success-soft-border bg-success-soft"}`}
               >
-                <p className="text-xs text-muted-foreground mb-1">Balance</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.balance")}</p>
                 <p className="font-semibold text-sm" data-testid="text-balance">
                   ${fmtNum(endResult.balance)}
                 </p>
@@ -196,19 +194,19 @@ export function EndContractDialog({
             </div>
             {payrollBalance > 0 && (
               <div className="space-y-1">
-                <Label className="text-xs">Cash Account (Pay Now)</Label>
+                <Label className="text-xs">{t("factory-staff.cashAccountPayNow")}</Label>
                 <UnifiedAccountPicker
                   options={(cashAccounts ?? []).map((a) => ({ value: String(a.id), name: a.name }))}
                   value={endCashAccountId}
                   onChange={setEndCashAccountId}
-                  placeholder={"Select account..."}
+                  placeholder={t("factory-staff.selectAccount2")}
                   testId={"select-cash-account"}
                 />
               </div>
             )}
             <div className="flex gap-2 flex-wrap">
               <Button
-                aria-label="Back"
+                aria-label={t("factory-staff.back")}
                 variant="outline"
                 size="icon"
                 onClick={() => {
@@ -228,14 +226,27 @@ export function EndContractDialog({
 }
 
 function OrDivider() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="relative">
       <div className="absolute inset-0 flex items-center">
         <span className="w-full border-t" />
       </div>
       <div className="relative flex justify-center text-xs uppercase">
-        <span className="bg-background px-2 text-muted-foreground">or</span>
+        <span className="bg-background px-2 text-muted-foreground">{t("factory-staff.or")}</span>
       </div>
+    </div>
+  );
+}
+
+function EarnedSection({ endResult }: { endResult: NonNullable<FactoryWorkerDetailModel["endResult"]> }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <div className="rounded-md border p-3 text-center">
+      <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.earned")}</p>
+      <p className="font-semibold text-sm" data-testid="text-earned">
+        ${fmtNum(endResult.earned)}
+      </p>
     </div>
   );
 }

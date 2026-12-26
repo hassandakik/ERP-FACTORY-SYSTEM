@@ -173,10 +173,10 @@ export function useBaleProductPriceGrid(...args: Parameters<typeof usePriceState
     return (
       <button
         type="button"
-        aria-label={t("baleproducts.editLabel", { label: String(label) })}
+        aria-label={t("baleproducts.editLabel", { label })}
         title={
           write?.status === "failed"
-            ? t("baleproducts.saveFailedClickRetry", { value: String(write.value) })
+            ? t("baleproducts.saveFailedClickRetry", { value: write.value })
             : t("baleproducts.clickEditEnterSaves")
         }
         aria-busy={write?.status === "saving"}
@@ -212,7 +212,13 @@ function nextPriceCell(rows: FactoryBaleProduct[], fields: PriceField[], id: num
 }
 
 function displayPrice(product: FactoryBaleProduct, field: PriceField, writes: Record<string, PriceWrite>) {
-  const label = `${field === "productionPrice" ? "Production cost" : "Selling price"} for ${product.name}`;
+  const label = baleproductsText("baleproducts.for", {
+    value:
+      field === "productionPrice"
+        ? baleproductsText("baleproducts.productionCost")
+        : baleproductsText("baleproducts.sellingPrice2"),
+    name: product.name,
+  });
   const write = writes[priceKey(product.id, field)];
   const value = write?.status === "saving" ? write.value : product[field];
   const display = value && parseFloat(value) > 0 ? parseFloat(value).toLocaleString() : "—";
@@ -295,7 +301,7 @@ async function persistPrice(
     const response = await modeApiRequest("PATCH", `/api/factory/bale-products/${id}`, { [field]: value });
     if (!response.ok) {
       const details = await response.json().catch(() => ({}));
-      throw new Error(details.message || "Price update failed");
+      throw new Error(details.message || baleproductsText("baleproducts.priceUpdateFailed"));
     }
     const updated = await response.json();
     if (mounted.current) {
@@ -310,15 +316,14 @@ async function persistPrice(
   } catch (error) {
     updateWrite(cell, { value, status: "failed" });
     toast({
-      title: baleproductsText("baleproducts.priceNotSaved", { name: String(current.name) }),
+      title: baleproductsText("baleproducts.priceNotSaved", { name: current.name }),
       description: baleproductsText("baleproducts.clickMarkedPrice", {
-        value: String(
+        value:
           field === "productionPrice"
             ? baleproductsText("baleproducts.productionCost")
-            : baleproductsText("baleproducts.sellingPriceLabel")
-        ),
-        value2: String(value),
-        value3: String(error instanceof Error ? error.message : baleproductsText("baleproducts.pleaseRetry")),
+            : baleproductsText("baleproducts.sellingPriceLabel"),
+        value2: value,
+        value3: error instanceof Error ? error.message : baleproductsText("baleproducts.pleaseRetry"),
       }),
       variant: "destructive",
     });

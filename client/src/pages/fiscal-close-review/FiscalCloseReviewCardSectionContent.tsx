@@ -18,6 +18,8 @@ import {
   type ReviewKind,
   type ReviewPolicy,
 } from "./FiscalCloseReviewTypes";
+import { fiscalCloseReviewText as text } from "@/i18n/catalog/fiscal-close-review";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFiscalCloseReviewState() {
   const { selectedCompany } = useCompany(),
@@ -75,8 +77,7 @@ export function useFiscalCloseReviewState() {
   const data = readiness.data;
   const hasCurrent = useMemo(() => data?.signoffs.filter((x) => x.current) ?? [], [data]);
   const reviewHash = data?.evidenceHash ?? "";
-  const onError = (error: Error) =>
-    toast({ title: "Fiscal review refused", description: error.message, variant: "destructive" });
+  const onError = saveErrorToast(toast, { title: text("fiscal-close-review.fiscalReviewRefused") });
   const refresh = async () => {
     await Promise.all([
       client.invalidateQueries({ queryKey: [root + "/readiness"] }),
@@ -94,7 +95,7 @@ export function useFiscalCloseReviewState() {
       return response.json();
     },
     onSuccess: async () => {
-      toast({ title: "Fiscal review requirement updated and audited" });
+      toast({ title: text("fiscal-close-review.fiscalReviewRequirementUpdated") });
       setPolicyReason("");
       setPolicyConfirm("");
       await refresh();
@@ -114,7 +115,7 @@ export function useFiscalCloseReviewState() {
       return response.json();
     },
     onSuccess: async () => {
-      toast({ title: "Independent review recorded" });
+      toast({ title: text("fiscal-close-review.independentReviewRecorded") });
       setNote("");
       await refresh();
     },
@@ -128,7 +129,7 @@ export function useFiscalCloseReviewState() {
       return response.json();
     },
     onSuccess: async () => {
-      toast({ title: "Review revoked with audit reason" });
+      toast({ title: text("fiscal-close-review.reviewRevokedWithAudit") });
       setArchiveReason("");
       await refresh();
     },
@@ -145,10 +146,10 @@ export function useFiscalCloseReviewState() {
       });
       return response.json();
     },
-    onSuccess: async (result: { closingVoucherId: number }) => {
+    onSuccess: async ({ closingVoucherId }: { closingVoucherId: number }) => {
       toast({
-        title: "Reviewed fiscal close posted",
-        description: "Original fiscal-close engine posted voucher #" + result.closingVoucherId,
+        title: text("fiscal-close-review.reviewedFiscalClosePosted"),
+        description: text("fiscal-close-review.originalFiscalCloseEnginePosted", { closingVoucherId }),
       });
       setConfirmText("");
       setCloseNote("");
@@ -156,7 +157,7 @@ export function useFiscalCloseReviewState() {
     },
     onError,
   });
-  const yes = (x: boolean) => (x ? "Installed" : "Missing / disabled");
+  const yes = (x: boolean) => (x ? text("fiscal-close-review.installed") : text("fiscal-close-review.missingDisabled"));
   return {
     accounts,
     archiveReason,
@@ -224,9 +225,9 @@ export function FiscalCloseReviewCardSectionContent({
   "accounts" | "end" | "retainedId" | "setConfirmText" | "setEnd" | "setRetainedId" | "setStart" | "start"
 >) {
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div>
-        <Label htmlFor="review-period-start">Period begins</Label>
+        <Label htmlFor="review-period-start">{text("fiscal-close-review.periodBegins")}</Label>
         <Input
           id="review-period-start"
           type="date"
@@ -238,7 +239,7 @@ export function FiscalCloseReviewCardSectionContent({
         />
       </div>
       <div>
-        <Label htmlFor="review-period-end">Period ends</Label>
+        <Label htmlFor="review-period-end">{text("fiscal-close-review.periodEnds")}</Label>
         <Input
           id="review-period-end"
           type="date"
@@ -250,7 +251,7 @@ export function FiscalCloseReviewCardSectionContent({
         />
       </div>
       <div>
-        <Label>Existing Retained Earnings / Equity account</Label>
+        <Label>{text("fiscal-close-review.existingRetainedEarningsEquity")}</Label>
         <UnifiedAccountPicker
           value={retainedId || "__none__"}
           onChange={(value) => {
@@ -258,14 +259,16 @@ export function FiscalCloseReviewCardSectionContent({
             setConfirmText("");
           }}
           options={[
-            { value: "__none__", name: "Select an active Equity account" },
+            { value: "__none__", name: text("fiscal-close-review.selectAnActiveEquity") },
             ...(accounts.data?.accounts ?? []).map((a) => ({ value: String(a.id), name: a.name })),
           ]}
-          placeholder="Select an active Equity account"
-          ariaLabel="Existing Retained Earnings / Equity account"
+          placeholder={text("fiscal-close-review.selectAnActiveEquity")}
+          ariaLabel={text("fiscal-close-review.existingRetainedEarningsEquity")}
           className="h-10"
         />
-        {accounts.isError && <p className="text-xs text-destructive">Unable to list existing Equity accounts</p>}
+        {accounts.isError && (
+          <p className="text-xs text-destructive">{text("fiscal-close-review.unableToListExisting")}</p>
+        )}
       </div>
     </div>
   );

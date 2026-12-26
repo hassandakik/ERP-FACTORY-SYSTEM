@@ -9,6 +9,7 @@ import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { printDocument } from "@/lib/printDocument";
 import { escapeHtml } from "@shared/escapeHtml";
+import { factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 export type PeopleExportCellType = "text" | "integer" | "money" | "date";
 
@@ -134,8 +135,10 @@ export async function exportPeopleTableExcel<Row>(spec: PeopleExportSpec<Row>): 
       )
     : undefined;
   const filters = [
-    ...(spec.subtitle ? [{ label: "For", value: spec.subtitle }] : []),
-    ...(periodLine(spec.period) ? [{ label: "Period", value: periodLine(spec.period) }] : []),
+    ...(spec.subtitle ? [{ label: factoryStaffText("factory-staff.for"), value: spec.subtitle }] : []),
+    ...(periodLine(spec.period)
+      ? [{ label: factoryStaffText("factory-staff.period"), value: periodLine(spec.period) }]
+      : []),
   ];
   const { exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
   await exportOperationalWorkbook({

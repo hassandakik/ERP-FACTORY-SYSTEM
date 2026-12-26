@@ -1,4 +1,5 @@
 // Extracted from ./AdvancedRestrictions.tsx to keep that module under the source-size cap.
+import type { FactoryTabDefinition } from "@shared/factoryPermissionCatalog";
 import { PageGroups } from "./RestrictionPageGroups";
 import { CheckboxRow } from "./CheckboxRow";
 import { Check, ChevronDown, ChevronRight, X } from "lucide-react";
@@ -8,7 +9,40 @@ import { Button } from "@/components/ui/button";
 import { ALL_FACTORY_PAGES, FACTORY_PAGE_GROUPS, FACTORY_TAB_GROUPS, FACTORY_TABS } from "./UserManagementConstants";
 import { isFactoryTabVisibleInProfile } from "@shared/factoryPermissionCatalog";
 import { useAdvancedRestrictionsState } from "./useAdvancedRestrictionsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 export { useAdvancedRestrictionsState, type AdvancedRestrictionsProps } from "./useAdvancedRestrictionsState";
+
+/** Shows or hides every factory tab at once. */
+function ShowOrHideAllTabs({
+  setFactoryTabsVisible,
+}: {
+  setFactoryTabsVisible: (tabs: readonly FactoryTabDefinition[], visible: boolean) => void;
+}) {
+  const { t: mt } = useModuleTranslation(settingsUsersCatalog);
+  return (
+    <div className="flex gap-1.5">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setFactoryTabsVisible(FACTORY_TABS, true)}
+        data-testid="button-factory-tabs-show-all"
+      >
+        <Check className="h-3 w-3 me-1" />
+        {mt("settings-users.showAll")}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setFactoryTabsVisible(FACTORY_TABS, false)}
+        data-testid="button-factory-tabs-hide-all"
+      >
+        <X className="h-3 w-3 me-1" />
+        {mt("settings-users.hideAll")}
+      </Button>
+    </div>
+  );
+}
 
 export function AdvancedRestrictionsSection({
   hiddenCostFields,
@@ -19,34 +53,17 @@ export function AdvancedRestrictionsSection({
   ReturnType<typeof useAdvancedRestrictionsState>,
   "hiddenCostFields" | "openTabGroups" | "setFactoryTabsVisible" | "toggleTabGroup"
 >) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(settingsUsersCatalog);
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Factory Tabs</p>
-        <div className="flex gap-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setFactoryTabsVisible(FACTORY_TABS, true)}
-            data-testid="button-factory-tabs-show-all"
-          >
-            <Check className="h-3 w-3 me-1" />
-            Show All
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setFactoryTabsVisible(FACTORY_TABS, false)}
-            data-testid="button-factory-tabs-hide-all"
-          >
-            <X className="h-3 w-3 me-1" />
-            Hide All
-          </Button>
-        </div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {mt("settings-users.factoryTabs")}
+        </p>
+        <ShowOrHideAllTabs setFactoryTabsVisible={setFactoryTabsVisible} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Checked tabs are <strong>shown</strong> to this user. Uncheck a tab to hide it. Customer Loading is off by
-        default and must be checked to grant access.
+        {mtNode("settings-users.checkedTabsAreTo", { strong: <strong>{mt("settings-users.shown")}</strong> })}
       </p>
       <div className="space-y-1">
         {FACTORY_TAB_GROUPS.map((group) => {
@@ -67,7 +84,7 @@ export function AdvancedRestrictionsSection({
                   )}
                   <span className="text-xs font-semibold">{group}</span>
                   <Badge variant="secondary" className="text-xs">
-                    {visibleCount}/{groupTabs.length} shown
+                    {mtNode("settings-users.shown2", { visibleCount, count: groupTabs.length })}
                   </Badge>
                 </CollapsibleTrigger>
                 <div className="flex gap-1">
@@ -78,7 +95,7 @@ export function AdvancedRestrictionsSection({
                     onClick={() => setFactoryTabsVisible(groupTabs, false)}
                     data-testid={`button-tabs-hide-all-${group}`}
                   >
-                    Hide all
+                    {mt("settings-users.hideAll2")}
                   </Button>
                   <Button
                     variant="ghost"
@@ -87,7 +104,7 @@ export function AdvancedRestrictionsSection({
                     onClick={() => setFactoryTabsVisible(groupTabs, true)}
                     data-testid={`button-tabs-show-all-${group}`}
                   >
-                    Show all
+                    {mt("settings-users.showAll2")}
                   </Button>
                 </div>
               </div>
@@ -122,10 +139,13 @@ export function AdvancedRestrictionsSection2({
   ReturnType<typeof useAdvancedRestrictionsState>,
   "pageAccess" | "setPageAccess" | "toggleGroup" | "togglePage"
 >) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(settingsUsersCatalog);
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Factory Pages</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {mt("settings-users.factoryPagesHeading")}
+        </p>
         <div className="flex gap-1.5">
           <Button
             variant="outline"
@@ -134,7 +154,7 @@ export function AdvancedRestrictionsSection2({
             data-testid="button-factory-pages-all"
           >
             <Check className="h-3 w-3 me-1" />
-            Select all
+            {mt("settings-users.selectAll")}
           </Button>
           <Button
             variant="outline"
@@ -149,13 +169,12 @@ export function AdvancedRestrictionsSection2({
             data-testid="button-factory-pages-none"
           >
             <X className="h-3 w-3 me-1" />
-            Clear
+            {mt("settings-users.clear")}
           </Button>
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Checked pages are <strong>available</strong> to this user. If any Factory page is checked, only the checked
-        Factory pages are available. Clear all Factory page checks for unrestricted Factory page access.
+        {mtNode("settings-users.checkedPagesAreTo2", { strong: <strong>{mt("settings-users.available")}</strong> })}
       </p>
       <PageGroups
         pages={ALL_FACTORY_PAGES}

@@ -12,6 +12,7 @@ import {
   type Supplier,
 } from "./propertiesQuickCutoverModel";
 import type { PartnerProposal } from "./propertiesQuickCutoverPreview";
+import { poimportText } from "@/i18n/catalog/poimport";
 
 type BaselineData = Baseline["data"];
 
@@ -118,14 +119,17 @@ export async function fetchCutoverBaseline(props: QuickCutoverProps, asOf: strin
     b.data.asOf !== asOf ||
     b.data.postingAuthorized !== false
   )
-    throw new Error("Unexpected company or audit baseline");
-  if (!b.data.summary.isFormerParent)
-    throw new Error("Choose the current global parent company, not an individual ERP child");
+    throw new Error(poimportText("poimport.unexpectedCompanyOrAudit"));
+  if (!b.data.summary.isFormerParent) throw new Error(poimportText("poimport.chooseTheCurrentGlobal"));
   return b;
 }
 
 export function previewConflictMessage(e: Error & { status?: number; code?: string }) {
-  return e.status === 409 ? (e.code ? e.code + ": " : "Review conflict: ") + e.message : e.message;
+  return e.status === 409
+    ? e.code
+      ? `${e.code}: ${e.message}`
+      : poimportText("poimport.reviewConflict", { message: e.message })
+    : e.message;
 }
 
 export function reviewReadyToVerify({

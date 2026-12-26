@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Pencil, Trash2 } from "lucide-react";
 import type { MixBatchRow } from "@/pages/factory/production-raw-stock/MixBatchListTypes";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function MixBatchRowActions({
   onEdit,
@@ -18,6 +20,7 @@ export function MixBatchRowActions({
   recordChangeReason: string | undefined;
   onDelete: (id: number) => void;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <TableCell onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center gap-1">
@@ -27,7 +30,7 @@ export function MixBatchRowActions({
           onClick={() => onEdit(batch)}
           disabled={!recordChanges.allowed}
           title={recordChangeReason}
-          aria-label={recordChangeReason ?? `Edit ${batch.batchCode}`}
+          aria-label={recordChangeReason ?? t("factory-raw.edit", { batchCode: String(batch.batchCode) })}
           data-testid={`button-edit-mix-batch-${batch.id}`}
         >
           <Pencil className="h-4 w-4" />
@@ -38,7 +41,7 @@ export function MixBatchRowActions({
           onClick={() => onDelete(batch.id)}
           disabled={!recordChanges.allowed}
           title={recordChangeReason}
-          aria-label={recordChangeReason ?? `Delete ${batch.batchCode}`}
+          aria-label={recordChangeReason ?? t("factory-raw.delete", { batchCode: String(batch.batchCode) })}
           data-testid={`button-delete-mix-batch-${batch.id}`}
         >
           <Trash2 className="h-4 w-4 text-destructive" />

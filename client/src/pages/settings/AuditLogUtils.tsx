@@ -12,6 +12,7 @@ import {
 } from "./normalizeAuditChanges";
 import { fmtBusinessValue } from "./auditBusinessValueFormat";
 import { MODULE_LABEL_MAP, ACTION_LABEL_MAP, type BadgeVariant } from "./AuditLogUtilsModel";
+import { settingsEditLogText } from "@/i18n/catalog/settings-edit-log";
 export { ALL_SUPPORTED_ACTIONS } from "./AuditLogUtilsModel";
 export {
   BUSINESS_FIELD_LABELS,
@@ -27,7 +28,7 @@ export { fmtBusinessValue } from "./auditBusinessValueFormat";
 
 /** Returns a human-readable title for a database table name. */
 export function tableShortName(t: string): string {
-  if (!t) return "Unknown";
+  if (!t) return settingsEditLogText("settings-edit-log.unknown");
   if (MODULE_LABEL_MAP[t]) return MODULE_LABEL_MAP[t];
   return t
     .replace(/^(factory_|payroll_|rental_|pos_)/, "")
@@ -43,9 +44,10 @@ export function actionLabel(action: string): string {
   const security = securityParts(action);
   if (security) {
     const outcome = security.outcome.toLowerCase();
-    if (outcome.includes("allow")) return "Security Allowed";
-    if (outcome.includes("deny") || outcome.includes("reject") || outcome.includes("block")) return "Security Denied";
-    return "Security Event";
+    if (outcome.includes("allow")) return settingsEditLogText("settings-edit-log.securityOutcomeAllowed");
+    if (outcome.includes("deny") || outcome.includes("reject") || outcome.includes("block"))
+      return settingsEditLogText("settings-edit-log.securityOutcomeDenied");
+    return settingsEditLogText("settings-edit-log.securityEvent");
   }
   const key = action.toLowerCase();
   if (ACTION_LABEL_MAP[key]) return ACTION_LABEL_MAP[key];
@@ -99,29 +101,32 @@ export function getRecordLabel(log: Record<string, unknown> | null | undefined):
 function fallbackDetails(action: string): string {
   const key = String(action || "").toLowerCase();
   const messages: Record<string, string> = {
-    create: "Record created",
-    update: "Record updated",
-    delete: "Record deleted",
-    restore: "Record restored",
-    reverse: "Transaction reversed",
-    void: "Transaction voided",
-    return: "Sale returned",
-    recalculate: "Values recalculated",
-    repair: "Historical data repaired",
-    import: "Data imported",
-    export: "Data exported",
-    send_whatsapp: "Sent to WhatsApp",
-    send_email: "Sent by email",
-    approve: "Record approved",
-    cancel: "Record cancelled",
-    offload: "Container offloaded",
-    transfer: "Stock transferred",
-    adjust: "Value adjusted",
-    login: "User logged in",
-    permission_change: "User permissions changed",
-    settings_change: "Company settings changed",
+    create: settingsEditLogText("settings-edit-log.recordCreated"),
+    update: settingsEditLogText("settings-edit-log.recordUpdated"),
+    delete: settingsEditLogText("settings-edit-log.recordDeleted"),
+    restore: settingsEditLogText("settings-edit-log.recordRestored"),
+    reverse: settingsEditLogText("settings-edit-log.transactionReversed"),
+    void: settingsEditLogText("settings-edit-log.transactionVoided"),
+    return: settingsEditLogText("settings-edit-log.saleReturned"),
+    recalculate: settingsEditLogText("settings-edit-log.valuesRecalculated"),
+    repair: settingsEditLogText("settings-edit-log.historicalDataRepaired"),
+    import: settingsEditLogText("settings-edit-log.dataImported"),
+    export: settingsEditLogText("settings-edit-log.dataExported"),
+    send_whatsapp: settingsEditLogText("settings-edit-log.sentToWhatsapp"),
+    send_email: settingsEditLogText("settings-edit-log.sentByEmail"),
+    approve: settingsEditLogText("settings-edit-log.recordApproved"),
+    cancel: settingsEditLogText("settings-edit-log.recordCancelled"),
+    offload: settingsEditLogText("settings-edit-log.containerOffloaded"),
+    transfer: settingsEditLogText("settings-edit-log.stockTransferred"),
+    adjust: settingsEditLogText("settings-edit-log.valueAdjusted"),
+    login: settingsEditLogText("settings-edit-log.userLoggedIn"),
+    permission_change: settingsEditLogText("settings-edit-log.userPermissionsChanged"),
+    settings_change: settingsEditLogText("settings-edit-log.companySettingsChanged"),
   };
-  return messages[key] || `${actionLabel(action)} activity recorded`;
+  return (
+    messages[key] ||
+    settingsEditLogText("settings-edit-log.activityRecorded", { actionLabel: String(actionLabel(action)) })
+  );
 }
 
 function securityDetailsSentence(log: Record<string, unknown> | null | undefined): string {
@@ -156,19 +161,36 @@ function scalarChangeParts(changes: Record<string, AuditChangePair>, scalarKeys:
       .map((key) => scalarChangeSummary(changes, key))
       .join("; "),
   ];
-  if (scalarKeys.length > 3) parts.push(`+${scalarKeys.length - 3} more`);
+  if (scalarKeys.length > 3)
+    parts.push(settingsEditLogText("settings-edit-log.more", { value: String(scalarKeys.length - 3) }));
   return parts;
 }
 
 function changeCountParts(itemChangeCount: number, structuredItemCount: number, entryCount: number): string[] {
   const parts: string[] = [];
   if (itemChangeCount > 0) {
-    parts.push(`${itemChangeCount} item change${itemChangeCount !== 1 ? "s" : ""}`);
+    parts.push(
+      settingsEditLogText("settings-edit-log.itemChanges", {
+        count: Number(itemChangeCount),
+        itemChangeCount: String(itemChangeCount),
+      })
+    );
   }
   if (structuredItemCount > 0) {
-    parts.push(`${structuredItemCount} item${structuredItemCount !== 1 ? "s" : ""}`);
+    parts.push(
+      settingsEditLogText("settings-edit-log.items3", {
+        count: Number(structuredItemCount),
+        structuredItemCount: String(structuredItemCount),
+      })
+    );
   }
-  if (entryCount > 0) parts.push(`${entryCount} accounting entr${entryCount === 1 ? "y" : "ies"}`);
+  if (entryCount > 0)
+    parts.push(
+      settingsEditLogText("settings-edit-log.accountingEntries", {
+        count: Number(entryCount),
+        entryCount: String(entryCount),
+      })
+    );
   return parts;
 }
 

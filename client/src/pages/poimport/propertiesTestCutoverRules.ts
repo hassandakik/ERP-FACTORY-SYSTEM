@@ -1,5 +1,6 @@
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
+import { poimportText } from "@/i18n/catalog/poimport";
 
 export type TestOtwReview = {
   baselineDigest: string;
@@ -89,39 +90,39 @@ export function testCutoverBlockers({
   const blockers: TestCutoverBlocker[] = [];
   if (!mappingVerified)
     blockers.push({
-      message: "Verify supplier mapping and balances.",
+      message: poimportText("poimport.verifySupplierMappingAnd"),
       target: "properties-cutover-phase2",
-      label: "Go to Phase 2",
+      label: poimportText("poimport.goToPhase2"),
     });
   if (!phase2Frozen)
     blockers.push({
-      message: "Freeze the reviewed supplier and parent evidence.",
+      message: poimportText("poimport.freezeTheReviewedSupplier"),
       target: "properties-cutover-phase2",
-      label: "Go to Phase 2",
+      label: poimportText("poimport.goToPhase2"),
     });
   if (!otw)
     blockers.push({
-      message: "Preview supplier journals (Phase 3), then preview the complete OTW resale (Phase 4).",
+      message: poimportText("poimport.previewSupplierJournalsPhase"),
       target: "properties-cutover-phase3",
-      label: "Go to Phase 3",
+      label: poimportText("poimport.goToPhase3"),
     });
   else if (!otw.fullGroup || !otw.containerIds.length)
     blockers.push({
-      message: "Select the complete OTW group and run the resale preview.",
+      message: poimportText("poimport.selectTheCompleteOtw"),
       target: "properties-cutover-phase4",
-      label: "Go to Phase 4",
+      label: poimportText("poimport.goToPhase4"),
     });
   if (!parent)
     blockers.push({
-      message: "Complete the parent and dedicated account preview.",
+      message: poimportText("poimport.completeTheParentAnd"),
       target: "properties-cutover-phase5",
-      label: "Go to Phase 5",
+      label: poimportText("poimport.goToPhase5"),
     });
   if (otw && parent && previewScopeMismatch(otw, parent, baselineDigest))
     blockers.push({
-      message: "The two previews do not match the same baseline and full OTW scope.",
+      message: poimportText("poimport.theTwoPreviewsDo"),
       target: "properties-cutover-phase4",
-      label: "Review Phase 4",
+      label: poimportText("poimport.reviewPhase4"),
     });
   return blockers;
 }
@@ -162,7 +163,7 @@ export async function commitTestCutover(body: Record<string, unknown>) {
     result.productionActivationAuthorized !== false ||
     result.payload?.committed !== true
   )
-    throw new Error("Commit not confirmed. Check test transfer status before retrying.");
+    throw new Error(poimportText("poimport.commitNotConfirmedCheck2"));
   return result;
 }
 

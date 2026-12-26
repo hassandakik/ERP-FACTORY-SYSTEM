@@ -8,6 +8,8 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { chargeAmountUsd, TRANSFER_CHARGE_CURRENCIES, type StockTransferCharge } from "./stockTransferCharges";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 export type ChargeAccountOption = { value: string; name: string };
 
@@ -28,6 +30,7 @@ const ACCOUNT_FIELDS = {
 } as const;
 
 function ChargeAccountField({ field, ...props }: ChargeRowProps & { field: keyof typeof ACCOUNT_FIELDS }) {
+  const { t: mt } = useModuleTranslation(stockTransferOrderCatalog);
   const t = useStockTransferChargeText();
   const { charge, update } = props;
   const { labelKey, opposite } = ACCOUNT_FIELDS[field];
@@ -45,13 +48,14 @@ function ChargeAccountField({ field, ...props }: ChargeRowProps & { field: keyof
         placeholder={label}
         allowClear
         disabled={props.disabled || props.accountsUnavailable}
-        selectedFallbackName={charge[field] ? "Account unavailable" : undefined}
+        selectedFallbackName={charge[field] ? mt("stock-transfer-order.accountUnavailable") : undefined}
       />
     </div>
   );
 }
 
 function ChargeAmountFields({ charge, disabled, update }: ChargeRowProps) {
+  const { tNode: mtNode } = useModuleTranslation(stockTransferOrderCatalog);
   const t = useStockTransferChargeText();
   return (
     <div className="grid gap-3 sm:grid-cols-3">
@@ -87,7 +91,9 @@ function ChargeAmountFields({ charge, disabled, update }: ChargeRowProps) {
       </div>
       {charge.currency !== "USD" && (
         <div className="space-y-1">
-          <Label htmlFor={`${charge.id}-fx`}>USD per 1 {charge.currency}</Label>
+          <Label htmlFor={`${charge.id}-fx`}>
+            {mtNode("stock-transfer-order.usdPer1", { currency: charge.currency })}
+          </Label>
           <NumericInput
             id={`${charge.id}-fx`}
             min="0"
@@ -113,13 +119,14 @@ function isChargeComplete({ charge, inventoryOptions, payableOptions }: ChargeRo
 }
 
 export function StockTransferChargeRow(props: ChargeRowProps) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(stockTransferOrderCatalog);
   const t = useStockTransferChargeText();
   const { charge, index, disabled, update, remove } = props;
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-2 rounded-md border p-3">
       <div className="flex items-center gap-2">
         <Input
-          aria-label={`Charge ${index + 1} description`}
+          aria-label={mt("stock-transfer-order.chargeDescription", { value: String(index + 1) })}
           placeholder={t("chargeDescription")}
           value={charge.description}
           onChange={(event) => update(charge.id, { description: event.target.value })}
@@ -128,7 +135,7 @@ export function StockTransferChargeRow(props: ChargeRowProps) {
           type="button"
           variant="ghost"
           size="icon"
-          aria-label={`Remove charge ${index + 1}`}
+          aria-label={mt("stock-transfer-order.removeCharge", { value: String(index + 1) })}
           onClick={() => remove(charge.id)}
         >
           <Trash2 className="h-4 w-4" />
@@ -139,7 +146,9 @@ export function StockTransferChargeRow(props: ChargeRowProps) {
         <ChargeAccountField {...props} field="creditAccountId" />
       </div>
       <ChargeAmountFields {...props} />
-      <p className="text-sm text-muted-foreground">Converted charge: {formatUsd(chargeAmountUsd(charge))}</p>
+      <p className="text-sm text-muted-foreground">
+        {mtNode("stock-transfer-order.convertedCharge", { chargeAmountUsd: formatUsd(chargeAmountUsd(charge)) })}
+      </p>
       {!isChargeComplete(props) && <p className="text-xs text-muted-foreground">{t("completeFields")}</p>}
     </fieldset>
   );

@@ -1,211 +1,196 @@
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+// The supplier payment dialog, with the currency settlement dialog beside it.
+import { z } from "zod";
+import { FormAccountField } from "@/components/form-dialog/FormAccountField";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormSelectField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { numberText, requiredChoice } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { SupplierFxConversionDialog, type SupplierPaymentFxDialogsProps } from "./SupplierFxConversionDialog";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
-export function SupplierPaymentFxDialogs({
+const supplierPaymentSchema = z.object({
+  supplierId: z.string(),
+  date: z.string(),
+  effectiveDate: z.string(),
+  currencyCode: z.string(),
+  amount: numberText(),
+  fxRateToUsd: numberText({ optional: true }),
+  paidFromAccountId: requiredChoice(),
+  notes: z.string(),
+});
+
+const PAYMENT_CURRENCIES = ["USD", "EUR", "GBP"].map((code) => ({ value: code, label: code }));
+
+function RecordPaymentDialog({
   paymentDialogSupplier,
   setPaymentDialogSupplier,
   paymentForm,
-  setPaymentForm,
   allSuppliers,
   ledgerAccounts,
   paymentMutation,
-  fxConversionOpen,
-  setFxConversionOpen,
-  fxConversionForm,
-  setFxConversionForm,
-  fxSourceType,
-  setFxSourceType,
-  fxConversionMutation,
   wrapAdminAction,
-}: SupplierPaymentFxDialogsProps) {
+}: Pick<
+  SupplierPaymentFxDialogsProps,
+  | "paymentDialogSupplier"
+  | "setPaymentDialogSupplier"
+  | "paymentForm"
+  | "allSuppliers"
+  | "ledgerAccounts"
+  | "paymentMutation"
+  | "wrapAdminAction"
+>) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const formatUsd = useDisplayUsdFormatter();
+  const startValues = { ...paymentForm, supplierId: String(paymentForm.supplierId) };
+  const form = useFormDialogForm(supplierPaymentSchema, startValues);
+  const { currencyCode, amount, fxRateToUsd } = form.watch();
+  const children = paymentDialogSupplier
+    ? allSuppliers.filter((supplier) => supplier.parentId === paymentDialogSupplier.id)
+    : [];
+  return (
+    <FormDialog
+      open={!!paymentDialogSupplier}
+      onOpenChange={(open) => {
+        if (!open) setPaymentDialogSupplier(null);
+      }}
+      form={form}
+      title={t("factory-suppliers.recordPayment")}
+      description={
+        paymentDialogSupplier
+          ? t("factory-suppliers.payToBalance", {
+              name: String(paymentDialogSupplier.name),
+              totalValue: String(formatUsd(parseFloat(paymentDialogSupplier.totalValue), 2)),
+            })
+          : ""
+      }
+      resetValues={startValues}
+      onSubmit={(values) =>
+        wrapAdminAction(
+          () => paymentMutation.mutate({ ...values, supplierId: parseInt(values.supplierId, 10) }),
+          t("factory-suppliers.recordPayment")
+        )
+      }
+      pending={paymentMutation.isPending}
+      submitLabel={t("factory-suppliers.recordPayment")}
+      pendingLabel={t("factory-suppliers.recording")}
+      otherErrors="caller"
+      submitTestId="button-submit-payment"
+    >
+      {paymentDialogSupplier && children.length > 0 && (
+        <FormAccountField
+          control={form.control}
+          name="supplierId"
+          label={t("factory-suppliers.payToAccount")}
+          options={[paymentDialogSupplier, ...children].map((supplier) => ({
+            value: String(supplier.id),
+            name: supplier.name,
+          }))}
+          placeholder={t("factory-suppliers.selectAccount")}
+          testId="select-payment-target"
+        />
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <FormTextField
+          control={form.control}
+          name="date"
+          label={t("factory-suppliers.entryDate")}
+          testId="input-payment-date"
+          inputProps={{ type: "date" }}
+        />
+        <FormTextField
+          control={form.control}
+          name="effectiveDate"
+          label={
+            <>
+              {t("factory-suppliers.effectiveDate")}{" "}
+              <span className="text-muted-foreground">{t("factory-suppliers.optional")}</span>
+            </>
+          }
+          inputProps={{ type: "date" }}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <FormSelectField
+          control={form.control}
+          name="currencyCode"
+          label={t("factory-suppliers.currency")}
+          testId="select-payment-currency"
+          options={PAYMENT_CURRENCIES}
+          onValueChange={(code) => {
+            if (code === "USD") form.setValue("fxRateToUsd", "1", { shouldValidate: true });
+          }}
+        />
+        <FormNumberField
+          control={form.control}
+          name="amount"
+          label={t("factory-suppliers.amount3", { currencyCode: String(currencyCode) })}
+          required
+          testId="input-payment-amount"
+          inputProps={{ step: "any" }}
+        />
+      </div>
+      {currencyCode !== "USD" && (
+        <div>
+          <FormNumberField
+            control={form.control}
+            name="fxRateToUsd"
+            label={t("factory-suppliers.fxRateAmountPer")}
+            testId="input-payment-fx-rate"
+            inputProps={{ step: "any" }}
+          />
+          {amount && fxRateToUsd && parseFloat(fxRateToUsd) > 0 && (
+            <p className="text-sm font-medium mt-1.5 text-primary">
+              = $
+              {formatNumber(parseFloat(amount) / parseFloat(fxRateToUsd), {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}{" "}
+              USD
+            </p>
+          )}
+        </div>
+      )}
+      <FormAccountField
+        control={form.control}
+        name="paidFromAccountId"
+        label={t("factory-suppliers.paidFromAccount")}
+        required
+        options={(ledgerAccounts ?? []).map((account) => ({ value: String(account.id), name: account.name }))}
+        placeholder={t("factory-suppliers.selectAccount")}
+        testId="select-payment-account"
+      />
+      <FormTextField
+        control={form.control}
+        name="notes"
+        label={t("factory-suppliers.notes")}
+        testId="input-payment-notes"
+      />
+    </FormDialog>
+  );
+}
+
+export function SupplierPaymentFxDialogs(props: SupplierPaymentFxDialogsProps) {
   return (
     <>
-      <Dialog
-        open={!!paymentDialogSupplier}
-        onOpenChange={(open) => {
-          if (!open) setPaymentDialogSupplier(null);
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Record Payment</DialogTitle>
-            <DialogDescription>
-              {paymentDialogSupplier
-                ? `Pay to: ${paymentDialogSupplier.name} — Balance: ${formatUsd(parseFloat(paymentDialogSupplier.totalValue), 2)}`
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            {paymentDialogSupplier &&
-              (() => {
-                const children = allSuppliers.filter((s) => s.parentId === paymentDialogSupplier.id);
-                if (children.length === 0) return null;
-                return (
-                  <div>
-                    <Label>Pay to (account)</Label>
-                    <UnifiedAccountPicker
-                      options={[
-                        { value: String(paymentDialogSupplier.id), name: paymentDialogSupplier.name },
-                        ...children.map((supplier) => ({
-                          value: String(supplier.id),
-                          name: supplier.name,
-                        })),
-                      ]}
-                      value={String(paymentForm.supplierId)}
-                      onChange={(value) => setPaymentForm((prev) => ({ ...prev, supplierId: parseInt(value, 10) }))}
-                      placeholder="Select account"
-                      testId="select-payment-target"
-                      ariaLabel="Pay to supplier account"
-                    />
-                  </div>
-                );
-              })()}
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="factory-supplier-paymentfxdia-5">Entry Date</Label>
-                <Input
-                  id="factory-supplier-paymentfxdia-5"
-                  type="date"
-                  value={paymentForm.date}
-                  onChange={(e) => setPaymentForm((prev) => ({ ...prev, date: e.target.value }))}
-                  data-testid="input-payment-date"
-                />
-              </div>
-              <div>
-                <Label htmlFor="factory-supplier-paymentfxdia-6">
-                  Effective Date <span className="text-muted-foreground">(optional)</span>
-                </Label>
-                <Input
-                  id="factory-supplier-paymentfxdia-6"
-                  type="date"
-                  value={paymentForm.effectiveDate}
-                  onChange={(e) => setPaymentForm((prev) => ({ ...prev, effectiveDate: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="factory-supplier-paymentfxdia-7">Currency</Label>
-                <Select
-                  value={paymentForm.currencyCode}
-                  onValueChange={(v) =>
-                    setPaymentForm((prev) => ({
-                      ...prev,
-                      currencyCode: v,
-                      fxRateToUsd: v === "USD" ? "1" : prev.fxRateToUsd,
-                    }))
-                  }
-                >
-                  <SelectTrigger id="factory-supplier-paymentfxdia-7" data-testid="select-payment-currency">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="USD">USD</SelectItem>
-                    <SelectItem value="EUR">EUR</SelectItem>
-                    <SelectItem value="GBP">GBP</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="factory-supplier-paymentfxdia-8">Amount ({paymentForm.currencyCode})</Label>
-                <NumericInput
-                  id="factory-supplier-paymentfxdia-8"
-                  step="any"
-                  value={paymentForm.amount}
-                  onChange={(e) => setPaymentForm((prev) => ({ ...prev, amount: e.target.value }))}
-                  data-testid="input-payment-amount"
-                />
-              </div>
-            </div>
-
-            {paymentForm.currencyCode !== "USD" && (
-              <div>
-                <Label htmlFor="factory-supplier-paymentfxdia-9">FX Rate (Amount per 1 USD)</Label>
-                <NumericInput
-                  id="factory-supplier-paymentfxdia-9"
-                  step="any"
-                  value={paymentForm.fxRateToUsd}
-                  onChange={(e) => setPaymentForm((prev) => ({ ...prev, fxRateToUsd: e.target.value }))}
-                  data-testid="input-payment-fx-rate"
-                />
-                {paymentForm.amount && paymentForm.fxRateToUsd && parseFloat(paymentForm.fxRateToUsd) > 0 && (
-                  <p className="text-sm font-medium mt-1.5 text-primary">
-                    = $
-                    {formatNumber(parseFloat(paymentForm.amount) / parseFloat(paymentForm.fxRateToUsd), {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}{" "}
-                    USD
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div>
-              <Label>Paid From Account</Label>
-              <UnifiedAccountPicker
-                options={(ledgerAccounts ?? []).map((account) => ({ value: String(account.id), name: account.name }))}
-                value={paymentForm.paidFromAccountId}
-                onChange={(v) => setPaymentForm((prev) => ({ ...prev, paidFromAccountId: v }))}
-                placeholder="Select account"
-                testId="select-payment-account"
-                ariaLabel="Paid From Account"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="factory-supplier-paymentfxdia-10">Notes</Label>
-              <Input
-                id="factory-supplier-paymentfxdia-10"
-                value={paymentForm.notes}
-                onChange={(e) => setPaymentForm((prev) => ({ ...prev, notes: e.target.value }))}
-                data-testid="input-payment-notes"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPaymentDialogSupplier(null)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => wrapAdminAction(() => paymentMutation.mutate(paymentForm), "Record Payment")}
-              disabled={!paymentForm.amount || !paymentForm.paidFromAccountId || paymentMutation.isPending}
-              data-testid="button-submit-payment"
-            >
-              {paymentMutation.isPending ? "Recording..." : "Record Payment"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
+      <RecordPaymentDialog
+        paymentDialogSupplier={props.paymentDialogSupplier}
+        setPaymentDialogSupplier={props.setPaymentDialogSupplier}
+        paymentForm={props.paymentForm}
+        allSuppliers={props.allSuppliers}
+        ledgerAccounts={props.ledgerAccounts}
+        paymentMutation={props.paymentMutation}
+        wrapAdminAction={props.wrapAdminAction}
+      />
       <SupplierFxConversionDialog
-        fxConversionOpen={fxConversionOpen}
-        setFxConversionOpen={setFxConversionOpen}
-        fxConversionForm={fxConversionForm}
-        fxSourceType={fxSourceType}
-        setFxSourceType={setFxSourceType}
-        setFxConversionForm={setFxConversionForm}
-        wrapAdminAction={wrapAdminAction}
-        fxConversionMutation={fxConversionMutation}
+        fxConversionOpen={props.fxConversionOpen}
+        setFxConversionOpen={props.setFxConversionOpen}
+        fxConversionForm={props.fxConversionForm}
+        fxSourceType={props.fxSourceType}
+        wrapAdminAction={props.wrapAdminAction}
+        fxConversionMutation={props.fxConversionMutation}
       />
     </>
   );

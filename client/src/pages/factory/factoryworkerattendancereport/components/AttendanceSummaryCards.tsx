@@ -8,6 +8,8 @@ import { CalendarCheck2, Coins, HandCoins, UsersRound, Wallet } from "lucide-rea
 import { cn } from "@/lib/utils";
 import type { WorkerReportRow } from "../types";
 import { fmtCurrency } from "../utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, FactoryStaffMessage } from "@/i18n/catalog/factory-staff";
 
 export type AttendanceSalaryKpi = {
   totalExpected: number;
@@ -23,6 +25,7 @@ export function AttendanceSummaryCards({
   overallPct: number | null;
   salaryKpi: AttendanceSalaryKpi | null;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 print:grid-cols-5">
       <Card className="relative min-w-0 overflow-hidden rounded-2xl border shadow-sm dark:shadow-[0_12px_25px_rgba(0,0,0,0.22)] print:rounded-none print:border-border print:bg-white print:bg-none print:shadow-none border-blue-300/70 dark:border-blue-500/60 bg-blue-50 dark:bg-[hsl(var(--factory-hue)_59%_25%)]  ">
@@ -31,14 +34,14 @@ export function AttendanceSummaryCards({
             <UsersRound className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-xs font-medium text-muted-foreground">Workers</p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">{t("factory-staff.workers")}</p>
             <p className="text-2xl font-bold tabular-nums tracking-tight" data-testid="stat-total-workers">
               {filteredWorkers.length}
             </p>
             {filteredWorkers.some((worker) => worker.active === false) && (
               <p className="mt-1 text-[10px] text-muted-foreground" data-testid="stat-worker-status-breakdown">
-                {filteredWorkers.filter((worker) => worker.active !== false).length} active ·{" "}
-                {filteredWorkers.filter((worker) => worker.active === false).length} inactive
+                {filteredWorkers.filter((worker) => worker.active !== false).length} {t("factory-staff.active2")}{" "}
+                {filteredWorkers.filter((worker) => worker.active === false).length} {t("factory-staff.inactive2")}
               </p>
             )}
           </div>
@@ -50,7 +53,7 @@ export function AttendanceSummaryCards({
             <CalendarCheck2 className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-xs font-medium text-muted-foreground">Attendance Rate</p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">{t("factory-staff.attendanceRate")}</p>
             <p
               className={cn(
                 "text-2xl font-bold tabular-nums tracking-tight",
@@ -75,13 +78,8 @@ export function AttendanceSummaryCards({
             <Coins className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-xs font-medium text-muted-foreground">Expected Salary</p>
-            <p
-              className="break-words text-xl font-bold tabular-nums tracking-tight text-foreground"
-              data-testid="stat-expected-salary"
-            >
-              {salaryKpi ? fmtCurrency(salaryKpi.totalExpected) : "—"}
-            </p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">{t("factory-staff.expectedSalary")}</p>
+            <ExpectedSalaryNote salaryKpi={salaryKpi} />
           </div>
         </CardContent>
       </Card>
@@ -91,7 +89,7 @@ export function AttendanceSummaryCards({
             <HandCoins className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-xs font-medium text-muted-foreground">Paid Salary</p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">{t("factory-staff.paidSalary")}</p>
             <p
               className="break-words text-xl font-bold tabular-nums tracking-tight text-success-soft-foreground"
               data-testid="stat-paid-salary"
@@ -113,10 +111,23 @@ export function AttendanceSummaryCards({
   );
 }
 
+function ExpectedSalaryNote({ salaryKpi }: { salaryKpi: AttendanceSalaryKpi | null }) {
+  return (
+    <p
+      className="break-words text-xl font-bold tabular-nums tracking-tight text-foreground"
+      data-testid="stat-expected-salary"
+    >
+      {salaryKpi ? fmtCurrency(salaryKpi.totalExpected) : "—"}
+    </p>
+  );
+}
+
 function renderRemainingSalary(salaryKpi: AttendanceSalaryKpi | null) {
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-xs font-medium text-muted-foreground">Remaining Salary</p>
+      <p className="mb-1 text-xs font-medium text-muted-foreground">
+        <FactoryStaffMessage k="factory-staff.remainingSalary" />
+      </p>
       <p
         className={cn(
           "break-words text-xl font-bold tabular-nums tracking-tight",
@@ -130,14 +141,23 @@ function renderRemainingSalary(salaryKpi: AttendanceSalaryKpi | null) {
         )}
         data-testid="stat-remaining-salary"
       >
-        {salaryKpi
-          ? salaryKpi.totalRemaining < 0
-            ? `Overpaid ${fmtCurrency(Math.abs(salaryKpi.totalRemaining))}`
-            : fmtCurrency(salaryKpi.totalRemaining)
-          : "—"}
+        {salaryKpi ? (
+          salaryKpi.totalRemaining < 0 ? (
+            <FactoryStaffMessage
+              k="factory-staff.overpaid"
+              params={{ fmtCurrency: String(fmtCurrency(Math.abs(salaryKpi.totalRemaining))) }}
+            />
+          ) : (
+            fmtCurrency(salaryKpi.totalRemaining)
+          )
+        ) : (
+          "—"
+        )}
       </p>
       {salaryKpi && salaryKpi.totalRemaining < 0 && (
-        <p className="text-[11px] text-blue-500 dark:text-blue-400 mt-0.5">Overpaid</p>
+        <p className="text-[11px] text-blue-500 dark:text-blue-400 mt-0.5">
+          <FactoryStaffMessage k="factory-staff.overpaid2" />
+        </p>
       )}
     </div>
   );

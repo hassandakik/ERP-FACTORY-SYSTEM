@@ -1,8 +1,9 @@
 // Extracted from ./SpReports.tsx to keep that module under the source-size cap.
+import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
@@ -10,6 +11,8 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { spCatalog, spText } from "@/i18n/catalog/sp";
 
 const REPORT_TABS = ["profit", "sales-form"] as const;
 
@@ -24,7 +27,7 @@ type AccountsResponse = {
   accounts?: CashAccount[];
 };
 
-interface SpProfitReport {
+export interface SpProfitReport {
   saleCount?: number;
   totalRevenue?: number;
   totalCogs?: number;
@@ -81,9 +84,9 @@ function getCurrentMonthRange(now = new Date()) {
 }
 
 export function useSpReportsState() {
+  const { t } = useModuleTranslation(spCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
-  const queryClient = useQueryClient();
   const { selectedCompany } = useCompany();
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string }>({ queryKey: [API.auth.me.path] });
   const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
@@ -133,7 +136,7 @@ export function useSpReportsState() {
     setCorrectedProfit("");
   }, [selectedCompany?.id, selectedMonth, completeMonth, isDeveloper, recordChanges.allowed]);
 
-  const saveProfitCorrection = useMutation({
+  const saveProfitCorrection = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (
@@ -144,7 +147,7 @@ export function useSpReportsState() {
         developerCorrection?.periodMonth !== selectedMonth ||
         developerCorrection.finalized
       )
-        throw new Error("Reopen the current month's profit review before saving.");
+        throw new Error(spText("sp.reopenTheCurrentMonth"));
       const response = await apiRequest("POST", "/api/sp/golden-coast/profit-correction", {
         periodMonth: selectedMonth,
         targetNetProfit: correctedProfit,
@@ -154,24 +157,21 @@ export function useSpReportsState() {
       });
       return response.json();
     },
-    onSuccess: () => {
-      setEditProfitOpen(false);
-      setCorrectionReason("");
-      void queryClient.invalidateQueries({ queryKey: [correctionUrl, selectedCompany?.id] });
-      void queryClient.invalidateQueries({
+    invalidate: [
+      [correctionUrl, selectedCompany?.id],
+      {
         predicate: ({ queryKey }) =>
           typeof queryKey[0] === "string" &&
           (queryKey[0].startsWith("/api/sp/report/profit") ||
             queryKey[0].includes("/phase11/profit-splits/monthly-close/readiness")),
-      });
-      toast({ title: "Profit correction saved", description: "The correction will be included in the split Journal." });
+      },
+    ],
+    success: { title: t("sp.profitCorrectionSaved"), description: t("sp.theCorrectionWillBe") },
+    onSaved: () => {
+      setEditProfitOpen(false);
+      setCorrectionReason("");
     },
-    onError: (error) =>
-      toast({
-        title: "Profit correction failed",
-        description: getErrorDetails(error).message,
-        variant: "destructive",
-      }),
+    errorTitle: t("sp.profitCorrectionFailed"),
   });
 
   const { data: profit, isLoading: profitLoading } = useQuery<SpProfitReport>({ queryKey: [profitUrl] });
@@ -194,7 +194,7 @@ export function useSpReportsState() {
 
   const handleExportSalesForm = async () => {
     if (!exportFrom || !exportTo) {
-      toast({ title: "Please select both From and To dates", variant: "destructive" });
+      toast({ title: t("sp.pleaseSelectBothFrom"), variant: "destructive" });
       return;
     }
     setExporting(true);
@@ -204,9 +204,9 @@ export function useSpReportsState() {
       const filename = await downloadFromUrl(`/api/sp/sales-form/export?${params}`, {
         fileName: exportFileName("sales form", "xlsx", { from: exportFrom, to: exportTo }),
       });
-      toast({ title: "Sales form exported", description: filename });
+      toast({ title: t("sp.salesFormExported"), description: filename });
     } catch (e) {
-      toast({ title: "Export failed", description: getErrorDetails(e).message, variant: "destructive" });
+      toast({ title: t("sp.exportFailed"), description: getErrorDetails(e).message, variant: "destructive" });
     } finally {
       setExporting(false);
     }
@@ -214,7 +214,7 @@ export function useSpReportsState() {
 
   const handleExportSalesFormV2 = async () => {
     if (!exportFrom || !exportTo) {
-      toast({ title: "Please select both From and To dates", variant: "destructive" });
+      toast({ title: t("sp.pleaseSelectBothFrom"), variant: "destructive" });
       return;
     }
     setExportingV2(true);
@@ -225,9 +225,9 @@ export function useSpReportsState() {
       const filename = await downloadFromUrl(`/api/sp/sales-form/export-v2?${params}`, {
         fileName: exportFileName("system sales form", "xlsx", { from: exportFrom, to: exportTo }),
       });
-      toast({ title: "System sales form exported", description: filename });
+      toast({ title: t("sp.systemSalesFormExported"), description: filename });
     } catch (e) {
-      toast({ title: "Export failed", description: getErrorDetails(e).message, variant: "destructive" });
+      toast({ title: t("sp.exportFailed"), description: getErrorDetails(e).message, variant: "destructive" });
     } finally {
       setExportingV2(false);
     }

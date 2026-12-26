@@ -1,11 +1,9 @@
-import { currencyCell } from "../voucherMoney";
 // Extracted from ./useJournalFormModel.tsx to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { format } from "date-fns";
 import { resolveWhatsAppPrompt } from "@/lib/whatsapp-prompt";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
-import { exportFileName } from "@/lib/exportFile";
 import type { JournalFormData } from "./types";
 import { confirmAction } from "@/components/ConfirmHost";
 import { expectedVersionField, isStaleDocumentError } from "@/lib/voucherEditVersion";
@@ -19,6 +17,9 @@ import {
   useJournalFormState,
 } from "./useJournalFormState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { exportJournalVoucher } from "./exportJournalVoucher";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function useJournalFormSubmit({
   appMode,
@@ -54,6 +55,7 @@ export function useJournalFormSubmit({
   | "totalDebit"
   | "voucherIdToEdit"
 >) {
+  const { t: mt } = useModuleTranslation(vouchersCatalog);
   const language = useOptionalApplicationLanguage();
   const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
   const journalMutation = useMutation({
@@ -79,10 +81,10 @@ export function useJournalFormSubmit({
         // template only when the user confirms it (OK); Cancel posts it as entered.
         if ((error as { code?: unknown } | null)?.code !== "GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM") throw error;
         const useTemplate = await confirmAction({
-          title: "Post as owner withdrawal template?",
+          title: mt("vouchers.postAsOwnerWithdrawal"),
           description: errorMessage(error, ""),
-          confirmText: "Use template",
-          cancelText: "Post as entered",
+          confirmText: mt("vouchers.useTemplate"),
+          cancelText: mt("vouchers.postAsEntered"),
         });
         const confirmed = { ...payload, goldenCoastOwnerWithdrawalTemplate: useTemplate };
         return (await modeApiRequest("POST", "/api/vouchers/journal", confirmed)).json();
@@ -90,7 +92,10 @@ export function useJournalFormSubmit({
     },
     onSuccess: async (data: unknown) => {
       const editing = !!voucherIdToEdit;
-      toast({ title: "Saved", description: `Journal voucher ${editing ? "updated" : "created"} successfully` });
+      toast({
+        title: mt("vouchers.saved"),
+        description: mt(editing ? "vouchers.journalVoucherUpdated" : "vouchers.journalVoucherCreated"),
+      });
       const prompt = resolveWhatsAppPrompt(data);
       if (prompt) setWaPendingPrompt(prompt);
       void discardJournalDraft();
@@ -119,10 +124,10 @@ export function useJournalFormSubmit({
       }
       if (isGloballyHandled(error)) return;
       toast({
-        title: "Save failed",
+        title: mt("vouchers.saveFailed"),
         description: isStaleDocumentError(error)
           ? staleEditText
-          : errorMessage(error, `Failed to ${voucherIdToEdit ? "update" : "create"} journal voucher`),
+          : errorMessage(error, mt(voucherIdToEdit ? "vouchers.updateJournalFailed" : "vouchers.createJournalFailed")),
         variant: "destructive",
       });
     },
@@ -140,111 +145,60 @@ export function useJournalFormSubmit({
           : `/api/accounts/${accountId}/send-statement-whatsapp`;
       const response = await modeApiRequest("POST", url, { month, ...(accountType ? { accountType } : {}) });
       const json = (await response.json()) as { message?: string };
-      if (!response.ok) throw new Error(json.message || "Failed to send WhatsApp");
+      if (!response.ok) throw new Error(json.message || mt("vouchers.failedToSendWhatsapp"));
       return json;
     },
     onSuccess: () => {
-      toast({ title: "Statement sent to WhatsApp" });
+      toast({ title: mt("vouchers.statementSentToWhatsapp") });
       setWaPendingPrompt(null);
     },
     onError: (error: unknown) => {
       if (isGloballyHandled(error)) return;
       toast({
-        title: "WhatsApp send failed",
-        description: errorMessage(error, "Failed to send WhatsApp"),
+        title: mt("vouchers.whatsappSendFailed"),
+        description: errorMessage(error, mt("vouchers.failedToSendWhatsapp")),
         variant: "destructive",
       });
       setWaPendingPrompt(null);
     },
   });
 
-  const handleExportJournalVoucher = async (detailed: boolean) => {
-    const { utils, writeFile } = await import("@/lib/excelHelper");
-    const formData = journalForm.getValues();
-    const voucherDate = formData.voucherDate
-      ? format(formData.voucherDate, "yyyy-MM-dd")
-      : format(new Date(), "yyyy-MM-dd");
-    const validEntries = formData.entries.filter((entry) => entry.accountId > 0 && parseFloat(entry.amount) > 0);
-    if (!validEntries.length) {
-      toast({
-        title: "No data to export",
-        description: "Add at least one entry before exporting.",
-        variant: "destructive",
-      });
-      return;
-    }
-    if (detailed) {
-      const worksheet = utils.json_to_sheet(
-        validEntries.map((entry) => ({
-          "Voucher Type": "Journal",
-          Date: voucherDate,
-          "DR/CR": entry.type,
-          Account: entry.accountName || "",
-          "Account Type": entry.accountType || "",
-          Amount: parseFloat(entry.amount).toFixed(2),
-          ...currencyCell(money.currency),
-          Notes: formData.notes || "",
-          Optional: formData.optional ? "Yes" : "No",
-        }))
-      );
-      const workbook = utils.book_new();
-      utils.book_append_sheet(workbook, worksheet, "Journal Detailed");
-      const fileName = exportFileName("journal voucher detailed", "xlsx", { date: voucherDate });
-      await writeFile(workbook, fileName);
-      toast({ title: "Export successful", description: `Downloaded ${fileName} with ${validEntries.length} entries.` });
-      return;
-    }
-    const totalDr = validEntries
-      .filter((entry) => entry.type === "DR")
-      .reduce((sum, entry) => sum + (parseFloat(entry.amount) || 0), 0);
-    const totalCr = validEntries
-      .filter((entry) => entry.type === "CR")
-      .reduce((sum, entry) => sum + (parseFloat(entry.amount) || 0), 0);
-    const worksheet = utils.json_to_sheet([
-      {
-        "Voucher Type": "Journal",
-        Date: voucherDate,
-        "Total Debit": totalDr.toFixed(2),
-        "Total Credit": totalCr.toFixed(2),
-        ...currencyCell(money.currency),
-        "Number of Entries": validEntries.length,
-        Notes: formData.notes || "",
-        Optional: formData.optional ? "Yes" : "No",
-      },
-    ]);
-    const workbook = utils.book_new();
-    utils.book_append_sheet(workbook, worksheet, "Journal Summary");
-    const fileName = exportFileName("journal voucher summary", "xlsx", { date: voucherDate });
-    await writeFile(workbook, fileName);
-    toast({ title: "Export successful", description: `Downloaded ${fileName}.` });
-  };
+  const handleExportJournalVoucher = (detailed: boolean) =>
+    exportJournalVoucher({ detailed, formData: journalForm.getValues(), currency: money.currency, toast });
 
   const onJournalSubmit = async (data: JournalFormData) => {
     const validEntries = data.entries.filter((entry) => entry.accountId > 0 && parseFloat(entry.amount) > 0);
     if (!validEntries.length) {
-      toast({ title: "Validation Error", description: "Please add at least one valid entry", variant: "destructive" });
+      toast({
+        title: mt("vouchers.validationError"),
+        description: mt("vouchers.pleaseAddAtLeast"),
+        variant: "destructive",
+      });
       return;
     }
     if (!validEntries.some((entry) => entry.type === "DR") || !validEntries.some((entry) => entry.type === "CR")) {
       toast({
-        title: "Validation Error",
-        description: "Journal must have both DR (debit) and CR (credit) entries",
+        title: mt("vouchers.validationError"),
+        description: mt("vouchers.journalMustHaveBoth"),
         variant: "destructive",
       });
       return;
     }
     if (Math.abs(totalDebit - totalCredit) > 0.01) {
       toast({
-        title: "Validation Error",
-        description: `Debits (${money.format(totalDebit)}) must equal Credits (${money.format(totalCredit)})`,
+        title: mt("vouchers.validationError"),
+        description: mt("vouchers.debitsMustEqualCredits", {
+          totalDebit: money.format(totalDebit),
+          totalCredit: money.format(totalCredit),
+        }),
         variant: "destructive",
       });
       return;
     }
     if (money.currency === "ZMW" && (!postingRate || !Number.isFinite(postingRate) || postingRate <= 0)) {
       toast({
-        title: "Approved historical USD/ZMW rate required",
-        description: "Select a voucher date with an approved exchange rate before posting or editing.",
+        title: mt("vouchers.approvedHistoricalUsdZmw"),
+        description: mt("vouchers.selectAVoucherDate"),
         variant: "destructive",
       });
       return;

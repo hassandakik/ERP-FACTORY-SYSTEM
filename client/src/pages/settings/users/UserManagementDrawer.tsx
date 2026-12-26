@@ -1,3 +1,4 @@
+import type { SettingsUserRow } from "@/pages/settings/settingsTypes";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import {
   AlertDialog,
@@ -14,8 +15,23 @@ import { Badge } from "@/components/ui/badge";
 import { Shield, Save } from "lucide-react";
 import { UserManagementForm } from "./UserManagementForm";
 import { useUserManagementDrawerState, type UserManagementDrawerProps } from "./useUserManagementDrawerState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
+
+/** User whose settings are open. */
+function DrawerUserName({ user }: { user: SettingsUserRow }) {
+  return (
+    <div className="flex-1 min-w-0">
+      <SheetTitle className="break-words text-lg leading-tight">{user.displayName || user.username}</SheetTitle>
+      {user.displayName && (
+        <SheetDescription className="mt-0 break-all font-mono text-xs">{user.username}</SheetDescription>
+      )}
+    </div>
+  );
+}
 
 export function UserManagementDrawer({ user, open, onClose, companies, onUserDeleted }: UserManagementDrawerProps) {
+  const { t, tNode } = useModuleTranslation(settingsUsersCatalog);
   const {
     requestPasswordConfirmation,
     PasswordConfirmationDialog,
@@ -67,14 +83,7 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted font-bold text-base uppercase text-muted-foreground">
                 {(user.displayName || user.username).charAt(0)}
               </div>
-              <div className="flex-1 min-w-0">
-                <SheetTitle className="break-words text-lg leading-tight">
-                  {user.displayName || user.username}
-                </SheetTitle>
-                {user.displayName && (
-                  <SheetDescription className="mt-0 break-all font-mono text-xs">{user.username}</SheetDescription>
-                )}
-              </div>
+              <DrawerUserName user={user} />
               {isPrivileged && (
                 <Badge variant="default" className="capitalize gap-1 shrink-0">
                   <Shield className="h-3 w-3" />
@@ -83,7 +92,7 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
               )}
               {isViewOnly && (
                 <Badge variant="info" className="gap-1 shrink-0">
-                  View Only
+                  {t("settings-users.viewOnly")}
                 </Badge>
               )}
             </div>
@@ -121,7 +130,7 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
           {isDirty && (
             <div className="z-50 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-background px-3 py-3 sm:px-6">
               <p className="text-xs text-muted-foreground">
-                {newPassword ? "Unsaved changes · includes new password" : "Unsaved changes"}
+                {newPassword ? t("settings-users.unsavedChangesIncludesNew") : t("settings-users.unsavedChanges2")}
               </p>
               <div className="flex flex-wrap gap-2 [&_button]:min-h-11">
                 <Button
@@ -131,7 +140,7 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
                   disabled={updateMutation.isPending || saveErpRestrictionsMutation.isPending}
                   data-testid="button-discard-changes"
                 >
-                  Discard
+                  {t("settings-users.discard")}
                 </Button>
                 <Button
                   size="sm"
@@ -141,7 +150,9 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
                   data-testid="button-save-all-changes"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {updateMutation.isPending || saveErpRestrictionsMutation.isPending ? "Saving…" : "Save changes"}
+                  {updateMutation.isPending || saveErpRestrictionsMutation.isPending
+                    ? t("settings-users.saving")
+                    : t("settings-users.saveChanges2")}
                 </Button>
               </div>
             </div>
@@ -152,13 +163,11 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {user.username}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will deactivate their account. This action cannot be undone.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tNode("settings-users.remove", { username: user.username })}</AlertDialogTitle>
+            <AlertDialogDescription>{t("settings-users.thisWillDeactivateTheir")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>{t("settings-users.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setConfirmDelete(false);
@@ -168,7 +177,7 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
               className="bg-destructive text-destructive-foreground"
               data-testid="button-confirm-delete-user"
             >
-              {deleteMutation.isPending ? "Removing..." : "Remove User"}
+              {deleteMutation.isPending ? t("settings-users.removing") : t("settings-users.removeUser")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -180,10 +189,10 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
 
 function getAccessLabel(isPrivileged: boolean, hasErpAccess: boolean, hasFactoryAccess: boolean) {
   return (isPrivileged || hasErpAccess) && (isPrivileged || hasFactoryAccess)
-    ? "ERP + Factory"
+    ? settingsUsersText("settings-users.erpFactory")
     : isPrivileged || hasErpAccess
-      ? "ERP only"
+      ? settingsUsersText("settings-users.erpOnly")
       : isPrivileged || hasFactoryAccess
-        ? "Factory only"
-        : "No access";
+        ? settingsUsersText("settings-users.factoryOnly")
+        : settingsUsersText("settings-users.noAccess");
 }

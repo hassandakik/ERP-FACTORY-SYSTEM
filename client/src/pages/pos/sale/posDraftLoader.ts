@@ -50,7 +50,7 @@ export function createPosDraftLoader({
     try {
       const draft = await fetchPosDraft<PosDraftSummary>(draftId);
       const view = viewRef.current;
-      if (requestedLocation !== view.locationId) throw new Error("The location changed while loading this draft.");
+      if (requestedLocation !== view.locationId) throw new Error(posText("pos.theLocationChangedWhile"));
       const source = resolveDraftSource(draft, legacyCurrency, view.legacyCurrencyChoices);
       const rows = draftRows(draft, inventory, source, view.draftCurrency);
       applyDraft(draft, settlement, cart, rows);
@@ -64,7 +64,7 @@ export function createPosDraftLoader({
     } catch (error) {
       toast({
         title: posText("pos.usePosCheckout.loadFailed"),
-        description: getErrorDetails(error).message || "Failed to load draft",
+        description: getErrorDetails(error).message || posText("pos.failedToLoadDraft"),
         variant: "destructive",
       });
     } finally {
@@ -76,7 +76,7 @@ export function createPosDraftLoader({
 function resolveDraftSource(draft: PosDraftSummary, legacyCurrency: string | undefined, choices: string[]): string {
   const source = draft.currencyCode ?? legacyCurrency ?? (choices.length === 1 ? "USD" : null);
   if (!source || !choices.some((code) => code === source)) {
-    throw new Error("Select the original currency of this draft before opening it.");
+    throw new Error(posText("pos.selectTheOriginalCurrency"));
   }
   return source;
 }
@@ -103,7 +103,7 @@ function draftRows(draft: PosDraftSummary, inventory: InventoryItem[], source: s
   const rows = (Array.isArray(draft.items) ? draft.items : []).map((item: PosDraftItem, index: number) => {
     const { rate, rateUSD } = projectDraftPrice(item.rate ?? 0, source, view.activeCurrency, view.exchangeRate);
     const quantity = Number(item.quantity ?? 0);
-    if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("Invalid draft quantity.");
+    if (!Number.isFinite(quantity) || quantity <= 0) throw new Error(posText("pos.invalidDraftQuantity"));
     const inventoryItem = inventory.find((i) => i.stockItemId === item.stockItemId);
     return {
       id: String(index + 1),

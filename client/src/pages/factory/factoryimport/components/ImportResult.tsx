@@ -3,10 +3,12 @@
  *
  * Extracted from FactoryImport.tsx during the Phase 4 god-file split.
  */
-import {AlertCircle, CheckCircle2} from "lucide-react";
-import {Button} from "@/components/ui/button";
-import {Card, CardContent} from "@/components/ui/card";
-import {Badge} from "@/components/ui/badge";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 export function ImportResult({
   result,
@@ -15,6 +17,7 @@ export function ImportResult({
   result: { imported?: number; updated?: number; errors: string[] };
   onReset: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const hasErrors = result.errors && result.errors.length > 0;
   const total = (result.imported || 0) + (result.updated || 0);
 
@@ -33,21 +36,21 @@ export function ImportResult({
           )}
 
           <div className="text-center">
-            <h3 className="text-lg font-semibold">Import Complete</h3>
+            <h3 className="text-lg font-semibold">{t("factory-containers.importComplete2")}</h3>
             <div className="flex items-center gap-3 mt-2 justify-center flex-wrap">
               {result.imported !== undefined && result.imported > 0 && (
                 <Badge variant="secondary" data-testid="badge-imported">
-                  {result.imported} created
+                  {tNode("factory-containers.created", { imported: result.imported })}
                 </Badge>
               )}
               {result.updated !== undefined && result.updated > 0 && (
                 <Badge variant="secondary" data-testid="badge-updated">
-                  {result.updated} updated
+                  {tNode("factory-containers.updated", { updated: result.updated })}
                 </Badge>
               )}
               {hasErrors && (
                 <Badge variant="destructive" data-testid="badge-errors">
-                  {result.errors.length} errors
+                  {tNode("factory-containers.errors", { count: result.errors.length })}
                 </Badge>
               )}
             </div>
@@ -55,7 +58,7 @@ export function ImportResult({
 
           {hasErrors && (
             <div className="w-full max-w-lg border rounded-md p-3 bg-destructive/5 max-h-48 overflow-auto">
-              <p className="text-sm font-medium text-destructive mb-2">Errors:</p>
+              <p className="text-sm font-medium text-destructive mb-2">{t("factory-containers.errors2")}</p>
               <ul className="text-sm space-y-1">
                 {result.errors.map((err, i) => (
                   <li key={i} className="text-muted-foreground flex items-start gap-2">
@@ -68,7 +71,7 @@ export function ImportResult({
           )}
 
           <Button onClick={onReset} data-testid="button-import-again">
-            Import More Data
+            {t("factory-containers.importMoreData")}
           </Button>
         </div>
       </CardContent>

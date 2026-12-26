@@ -7,13 +7,23 @@ import {
 } from "@shared/retailSalesHistoryHeaderFilters";
 import type { HeaderSelection } from "@shared/columnHeaderFilters";
 import type { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 type State = ReturnType<typeof useRetailSalesHistoryState>;
 const labels: Record<RetailSalesHistoryHeaderField, string> = {
-  receipt: "Receipt",
-  date: "Date",
-  customer: "Customer",
-  status: "Status",
+  get receipt() {
+    return retailText("retail.receipt3");
+  },
+  get date() {
+    return retailText("retail.date");
+  },
+  get customer() {
+    return retailText("retail.customer");
+  },
+  get status() {
+    return retailText("retail.status");
+  },
 };
 
 export function RetailSalesHistoryColumnFilter({
@@ -23,10 +33,11 @@ export function RetailSalesHistoryColumnFilter({
   state: State;
   field: RetailSalesHistoryHeaderField;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const headers =
     retailSalesHistoryHeaderContract.parse(state.headerFilters || undefined) ?? retailSalesHistoryHeaderContract.empty;
   function save(next: typeof headers) {
-    if (!retailSalesHistoryHeaderContract.fits(next)) return "Too many selected values.";
+    if (!retailSalesHistoryHeaderContract.fits(next)) return t("retail.tooManySelectedValues");
     state.setHeaderFilters(retailSalesHistoryHeaderContract.encode(next) ?? "");
   }
   function apply(selection?: HeaderSelection) {

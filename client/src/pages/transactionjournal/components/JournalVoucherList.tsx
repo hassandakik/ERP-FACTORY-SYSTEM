@@ -26,38 +26,18 @@ import {
 } from "./JournalVoucherListParts";
 import { voidAsync } from "@/lib/voidAsync";
 import { JournalColumnFilters } from "./JournalColumnFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transactionJournalCatalog } from "@/i18n/catalog/transaction-journal";
 
 function DesktopTable({ model }: { model: TransactionJournalModel }) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   const { hideAmounts, isLoading, visibleVouchers } = model;
   return (
     <div className="hidden md:block">
       <div className="table-responsive px-3 pb-3 sm:px-4">
         {/* Phone landscape is wider than md; the rows restack as cards there too. */}
         <Table mobileLayout="cards" className="overflow-hidden rounded-xl text-sm">
-          <TableHeader className="bg-slate-100/90 dark:bg-white/[0.055]">
-            <TableRow className="border-b border-border dark:border-white/10">
-              <TableHead className="w-[110px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                Date
-              </TableHead>
-              <TableHead className="w-[150px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                Company
-              </TableHead>
-              <TableHead className="w-[160px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                Type
-              </TableHead>
-              <TableHead className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                Description
-              </TableHead>
-              {!hideAmounts && (
-                <TableHead className="w-[130px] text-end text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                  Amount
-                </TableHead>
-              )}
-              <TableHead className="w-[120px] text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                Actions
-              </TableHead>
-            </TableRow>
-          </TableHeader>
+          <JournalTableHeader hideAmounts={hideAmounts} />
           <TableBody>
             {isLoading ? (
               Array.from({ length: 10 }).map((_, i) => (
@@ -125,15 +105,18 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 flex-wrap">
-                          <VoucherTypeBadge type={v.voucherType} label={v.isImportedPo ? "Import PO" : undefined} />
+                          <VoucherTypeBadge
+                            type={v.voucherType}
+                            label={v.isImportedPo ? t("transaction-journal.importPo") : undefined}
+                          />
                           {v.optional && (
                             <Badge variant="outline" className="text-xs">
-                              Optional
+                              {t("transaction-journal.optional")}
                             </Badge>
                           )}
                           {v.deletedAt && (
                             <Badge variant="destructive" className="text-xs">
-                              Deleted
+                              {t("transaction-journal.deleted")}
                             </Badge>
                           )}
                         </div>
@@ -168,6 +151,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
 }
 
 function ListHeader({ model }: { model: TransactionJournalModel }) {
+  const { t, tNode } = useModuleTranslation(transactionJournalCatalog);
   const { hideAmounts, hiddenRowIds, showHidden } = model;
   return (
     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
@@ -176,10 +160,10 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
           <ListFilter className="h-4 w-4" />
         </span>
         <CardTitle className="text-base font-bold tracking-tight">
-          Transactions
+          {t("transaction-journal.transactions")}
           {!model.isLoading && (
             <span className="ms-2 text-sm font-normal text-muted-foreground">
-              {model.totalVouchers.toLocaleString()} total
+              {tNode("transaction-journal.total", { totalVouchers: model.totalVouchers.toLocaleString() })}
             </span>
           )}
         </CardTitle>
@@ -188,11 +172,11 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
           size="sm"
           className="h-8 gap-1.5 rounded-lg text-xs text-muted-foreground hover:bg-violet-50 hover:text-violet-700 dark:hover:bg-violet-400/10"
           onClick={model.toggleHideAmounts}
-          title={hideAmounts ? "Show amounts" : "Hide amounts"}
+          title={hideAmounts ? t("transaction-journal.showAmounts") : t("transaction-journal.hideAmounts")}
           data-testid="button-toggle-hide-amounts"
         >
           {hideAmounts ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-          {hideAmounts ? "Amounts hidden" : "Hide amounts"}
+          {hideAmounts ? t("transaction-journal.amountsHidden") : t("transaction-journal.hideAmounts")}
         </Button>
         <Button
           variant={showHidden ? "secondary" : "outline"}
@@ -202,15 +186,15 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
           disabled={hiddenRowIds.size === 0}
           title={
             hiddenRowIds.size === 0
-              ? "No hidden rows"
+              ? t("transaction-journal.noHiddenRows")
               : showHidden
-                ? "Hide hidden rows"
-                : `Show ${hiddenRowIds.size} hidden row${hiddenRowIds.size !== 1 ? "s" : ""}`
+                ? t("transaction-journal.hideHiddenRows")
+                : t("transaction-journal.showHiddenRows", { count: hiddenRowIds.size, size: hiddenRowIds.size })
           }
           data-testid="button-toggle-show-hidden"
         >
           {showHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-          {showHidden ? "Showing hidden" : "Show hidden"}
+          {showHidden ? t("transaction-journal.showingHidden") : t("transaction-journal.showHidden")}
           {hiddenRowIds.size > 0 && <Badge className="ms-1 text-xs">{hiddenRowIds.size}</Badge>}
         </Button>
         {hiddenRowIds.size > 0 && (
@@ -220,7 +204,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
             className="h-8 rounded-lg text-xs text-muted-foreground"
             onClick={model.clearHiddenRows}
             data-testid="button-clear-hidden-rows"
-            title="Clear all hidden rows"
+            title={t("transaction-journal.clearAllHiddenRows")}
           >
             <X className="h-3.5 w-3.5" />
           </Button>
@@ -231,6 +215,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
 }
 
 function PaginationFooter({ model }: { model: TransactionJournalModel }) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   return (
     <PaginationBar
       page={model.page}
@@ -238,16 +223,18 @@ function PaginationFooter({ model }: { model: TransactionJournalModel }) {
       total={model.totalVouchers}
       pageSize={model.limit}
       onPageChange={(next) => model.setPage(next)}
-      noun="transactions"
-      ariaLabel="Transactions pages"
+      noun={t("transaction-journal.transactions2")}
+      ariaLabel={t("transaction-journal.transactionsPages")}
       data-testid="journal-pagination"
     />
   );
 }
 
 export function JournalVoucherList({ model }: { model: TransactionJournalModel }) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   if (model.error) {
-    const message = model.error instanceof Error ? model.error.message : "Unable to load transactions.";
+    const message =
+      model.error instanceof Error ? model.error.message : t("transaction-journal.unableToLoadTransactions");
     return (
       <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white/90 shadow-sm dark:border-violet-400/20 dark:bg-slate-900/70">
         <CardContent
@@ -256,12 +243,12 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
         >
           <AlertCircle className="h-8 w-8 text-destructive" />
           <div>
-            <p className="font-medium">Could not load All Daybook</p>
+            <p className="font-medium">{t("transaction-journal.couldNotLoadAll")}</p>
             <p className="mt-1 text-sm text-muted-foreground">{message}</p>
           </div>
           <Button variant="outline" onClick={voidAsync(() => model.refetch())} data-testid="button-journal-retry">
             <RefreshCw className="me-2 h-4 w-4" />
-            Retry
+            {t("transaction-journal.retry")}
           </Button>
         </CardContent>
       </Card>
@@ -278,5 +265,35 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
         <PaginationFooter model={model} />
       </CardContent>
     </Card>
+  );
+}
+
+function JournalTableHeader({ hideAmounts }: { hideAmounts: boolean }) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
+  return (
+    <TableHeader className="bg-slate-100/90 dark:bg-white/[0.055]">
+      <TableRow className="border-b border-border dark:border-white/10">
+        <TableHead className="w-[110px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+          {t("transaction-journal.date")}
+        </TableHead>
+        <TableHead className="w-[150px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+          {t("transaction-journal.company")}
+        </TableHead>
+        <TableHead className="w-[160px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+          {t("transaction-journal.type")}
+        </TableHead>
+        <TableHead className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+          {t("transaction-journal.description")}
+        </TableHead>
+        {!hideAmounts && (
+          <TableHead className="w-[130px] text-end text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            {t("transaction-journal.amount")}
+          </TableHead>
+        )}
+        <TableHead className="w-[120px] text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+          {t("transaction-journal.actions")}
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

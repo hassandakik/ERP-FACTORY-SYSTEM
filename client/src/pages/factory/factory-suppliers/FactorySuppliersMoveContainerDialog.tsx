@@ -5,12 +5,15 @@ import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
 import { requiredChoice } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 
 const moveSchema = z.object({ targetSupplierId: requiredChoice() });
 
 export function FactorySuppliersMoveContainerDialog({ model }: { model: SuppliersModel }) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   const form = useFormDialogForm(moveSchema, { targetSupplierId: "" });
   const close = () => {
     model.setMoveContainerDialog((previous) => ({ ...previous, open: false }));
@@ -20,12 +23,14 @@ export function FactorySuppliersMoveContainerDialog({ model }: { model: Supplier
       open={model.moveContainerDialog.open}
       onOpenChange={(open) => !open && close()}
       form={form}
-      title="Move Container"
+      title={t("factory-suppliers.moveContainer")}
       description={
         <>
-          Moving <span className="font-semibold text-foreground">{model.moveContainerDialog.containerRef}</span> to a
-          new supplier shifts the outstanding balance immediately. Payments already recorded under the current supplier
-          are not moved automatically.
+          {tNode("factory-suppliers.movingToANew", {
+            containerRef: (
+              <span className="font-semibold text-foreground">{model.moveContainerDialog.containerRef}</span>
+            ),
+          })}
         </>
       }
       onSubmit={async (values) => {
@@ -36,16 +41,16 @@ export function FactorySuppliersMoveContainerDialog({ model }: { model: Supplier
         });
       }}
       pending={model.moveContainerMutation.isPending}
-      pendingLabel="Moving…"
-      submitLabel="Move Container"
+      pendingLabel={t("factory-suppliers.moving")}
+      submitLabel={t("factory-suppliers.moveContainer")}
       otherErrors="caller"
       contentClassName="max-w-sm"
     >
       <FormSelectField
         control={form.control}
         name="targetSupplierId"
-        label="Target supplier"
-        placeholder="Select target supplier…"
+        label={t("factory-suppliers.targetSupplier")}
+        placeholder={t("factory-suppliers.selectTargetSupplier")}
         options={model.activeSuppliers
           .filter((supplier) => supplier.id !== model.statementSupplierId)
           .map((supplier) => ({ value: String(supplier.id), label: supplier.name }))}

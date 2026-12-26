@@ -18,6 +18,8 @@ import { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { CombinedStockViewContent } from "./CombinedStockViewContent";
 import { CombinedStockExcelExport } from "./CombinedStockExcelExport";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog, LocationInventoryMessage } from "@/i18n/catalog/location-inventory";
 
 export function CombinedStockView(props: CombinedStockViewProps) {
   const { selectedCompany } = useCompany();
@@ -48,6 +50,7 @@ function CombinedStockViewScoped({
   posUser,
   allStockTableRef,
 }: CombinedStockViewProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const { mobileCards, uniqueLocationNames, dropdownLocations, uniqueCategories, visibleLocations } =
     useCombinedStockViewState({ allInventoryLocations, allLocations, categoriesList, allStockLocationFilter });
 
@@ -61,7 +64,8 @@ function CombinedStockViewScoped({
     JSON.stringify([allStockGroupFilter, allStockLocationFilter, allStockCategoryFilter])
   );
 
-  const renderCombinedStockViewContent = () => allInventoryLoading ? (
+  const renderCombinedStockViewContent = () =>
+    allInventoryLoading ? (
       <div className="p-4 space-y-2">
         {[1, 2, 3, 4, 5].map((i) => (
           <Skeleton key={i} className="h-9 w-full" />
@@ -70,11 +74,13 @@ function CombinedStockViewScoped({
     ) : filteredCombinedRows.length === 0 ? (
       <EmptyState
         icon={Package}
-        title={allInventoryData.length === 0 ? "No stock found" : "No matching items"}
+        title={
+          allInventoryData.length === 0 ? t("location-inventory.noStockFound") : t("location-inventory.noMatchingItems")
+        }
         description={
           allInventoryData.length === 0
-            ? "Stock has not been recorded across any location yet."
-            : "Try adjusting your search to see other items."
+            ? t("location-inventory.stockHasNotBeen")
+            : t("location-inventory.tryAdjustingYourSearch")
         }
       />
     ) : (
@@ -110,7 +116,7 @@ function CombinedStockViewScoped({
         {!allInventoryLoading && (
           <div
             className={`flex flex-wrap items-center gap-2 border-b px-4 py-2 ${filteredCombinedRows.length ? "md:hidden phone-land:flex" : ""}`}
-            aria-label="Inventory column filters"
+            aria-label={t("location-inventory.inventoryColumnFilters")}
           >
             {fields.map((field) => (
               <span key={field}>{menu(field, "mobile")}</span>
@@ -120,7 +126,7 @@ function CombinedStockViewScoped({
         {/* Filters row */}
         <div className="flex flex-col sm:flex-row flex-wrap gap-3 p-4 border-b">
           <SearchField
-            placeholder="Search items by name or code..."
+            placeholder={t("location-inventory.searchItemsByName2")}
             value={allStockSearchTerm}
             onValueChange={setAllStockSearchTerm}
             wrapperClassName="flex-1 min-w-48"
@@ -131,11 +137,15 @@ function CombinedStockViewScoped({
             value={allStockLocationFilter || "__all__"}
             onValueChange={(v) => setAllStockLocationFilter(v === "__all__" ? "" : v)}
           >
-            <SelectTrigger className="w-full sm:w-48" aria-label="Location" data-testid="select-all-stock-location">
-              <SelectValue placeholder="All Locations" />
+            <SelectTrigger
+              className="w-full sm:w-48"
+              aria-label={t("location-inventory.location")}
+              data-testid="select-all-stock-location"
+            >
+              <SelectValue placeholder={t("location-inventory.allLocations")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all__">All Locations</SelectItem>
+              <SelectItem value="__all__">{t("location-inventory.allLocations")}</SelectItem>
               {dropdownLocations.map((loc) => (
                 <SelectItem key={loc.id ?? loc.name} value={loc.name}>
                   {loc.name}
@@ -177,7 +187,7 @@ function CombinedStockViewScoped({
                       className="w-full text-xs"
                       onClick={() => setAllStockCategoryFilter([])}
                     >
-                      Clear
+                      {t("location-inventory.clear")}
                     </Button>
                   </div>
                 )}
@@ -186,18 +196,10 @@ function CombinedStockViewScoped({
           )}
           {filtersActive && (
             <Button type="button" variant="outline" onClick={reset}>
-              Clear column filters
+              {t("location-inventory.clearColumnFilters")}
             </Button>
           )}
-          <Button
-            type="button"
-            variant={showZeroStock ? "default" : "outline"}
-            aria-pressed={showZeroStock}
-            onClick={() => setShowZeroStock(!showZeroStock)}
-            data-testid="button-combined-zero-stock"
-          >
-            {showZeroStock ? "Hide 0 Stock" : "Show 0 Stock"}
-          </Button>
+          <ZeroStockToggle showZeroStock={showZeroStock} setShowZeroStock={setShowZeroStock} />
           <CombinedStockExcelExport
             rows={filteredCombinedRows}
             visibleLocations={visibleLocations}
@@ -218,6 +220,27 @@ function CombinedStockViewScoped({
   );
 }
 
+function ZeroStockToggle({
+  showZeroStock,
+  setShowZeroStock,
+}: {
+  showZeroStock: boolean;
+  setShowZeroStock: (show: boolean) => void;
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <Button
+      type="button"
+      variant={showZeroStock ? "default" : "outline"}
+      aria-pressed={showZeroStock}
+      onClick={() => setShowZeroStock(!showZeroStock)}
+      data-testid="button-combined-zero-stock"
+    >
+      {showZeroStock ? t("location-inventory.hide0Stock") : t("location-inventory.show0Stock")}
+    </Button>
+  );
+}
+
 function renderSelectAllStockCategory(
   allStockCategoryFilter: string[],
   uniqueCategories: ReturnType<typeof useCombinedStockViewState>["uniqueCategories"]
@@ -230,14 +253,21 @@ function renderSelectAllStockCategory(
         data-testid="select-all-stock-category"
       >
         <span className="truncate">
-          {allStockCategoryFilter.length === 0
-            ? "All Categories"
-            : allStockCategoryFilter.length === 1
-              ? allStockCategoryFilter[0] === "none"
-                ? "No Category"
-                : (uniqueCategories.find((c) => String(c.id) === allStockCategoryFilter[0])?.name ??
-                  allStockCategoryFilter[0])
-              : `${allStockCategoryFilter.length} Categories`}
+          {allStockCategoryFilter.length === 0 ? (
+            <LocationInventoryMessage k="location-inventory.allCategories" />
+          ) : allStockCategoryFilter.length === 1 ? (
+            allStockCategoryFilter[0] === "none" ? (
+              <LocationInventoryMessage k="location-inventory.noCategory" />
+            ) : (
+              (uniqueCategories.find((c) => String(c.id) === allStockCategoryFilter[0])?.name ??
+              allStockCategoryFilter[0])
+            )
+          ) : (
+            <LocationInventoryMessage
+              k="location-inventory.categories"
+              params={{ count: String(allStockCategoryFilter.length) }}
+            />
+          )}
         </span>
         <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
       </Button>
@@ -258,24 +288,27 @@ function CombinedStockStatsBar({
   formatAmount: CombinedStockViewProps["formatAmount"];
   filtersActive: boolean;
 }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <div className="flex flex-wrap gap-3 mb-4">
       <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
         <Package className="h-4 w-4 text-muted-foreground" />
         <span className="text-sm font-semibold">{rows.length.toLocaleString()}</span>
-        <span className="text-xs text-muted-foreground">Items</span>
+        <span className="text-xs text-muted-foreground">{t("location-inventory.items")}</span>
       </div>
       <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
         <Warehouse className="h-4 w-4 text-muted-foreground" />
         <span className="text-sm font-semibold">{locationCount.toLocaleString()}</span>
-        <span className="text-xs text-muted-foreground">Locations</span>
+        <span className="text-xs text-muted-foreground">{t("location-inventory.locations")}</span>
       </div>
       {!posUser && (
         <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
           <span className="text-sm font-semibold font-mono text-primary">
             {formatAmount(sumFinancialInventoryRows(rows))}
           </span>
-          <span className="text-xs text-muted-foreground">{filtersActive ? "filtered value" : "total value"}</span>
+          <span className="text-xs text-muted-foreground">
+            {filtersActive ? t("location-inventory.filteredValue") : t("location-inventory.totalValue")}
+          </span>
         </div>
       )}
     </div>

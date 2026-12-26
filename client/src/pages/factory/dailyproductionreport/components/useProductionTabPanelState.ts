@@ -6,8 +6,11 @@ import type { FactoryMixBatch } from "@shared/schema";
 import type { AuthMe } from "@shared/apiTypes";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function useProductionTabPanelState({ report }: { report: DailyProductionReportState }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const {
     preset,
     setPreset,
@@ -25,7 +28,7 @@ export function useProductionTabPanelState({ report }: { report: DailyProduction
     queryKey: [API.factory.mixBatches.path, selectedMixBatchId],
     queryFn: async () => {
       const res = await fetch(`/api/factory/mix-batches/${selectedMixBatchId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Unable to load mix batch details");
+      if (!res.ok) throw new Error(t("factory-production.unableToLoadMix"));
       return res.json();
     },
     enabled: selectedMixBatchId !== null,

@@ -1,7 +1,7 @@
 // Extracted from ./FactoryOpeningBalanceEdit.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type Dispatch, type SetStateAction } from "react";
 import { useLocation, useParams } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -11,6 +11,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 interface OBRecord {
   id: number;
@@ -40,6 +42,7 @@ async function readOpeningBalance(method: "GET" | "DELETE", id: string) {
 }
 
 export function useFactoryOpeningBalanceEditState() {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const { selectedCompany } = useCompany();
   const { id } = useParams<{ id: string }>();
   const [, navigate] = useLocation();
@@ -87,32 +90,20 @@ export function useFactoryOpeningBalanceEditState() {
     }
   }, [record]);
 
-  const updateMutation = useMutation({
-    mutationFn: async () => {
-      const body: Record<string, unknown> = {
-        receivedKg: form.receivedKg,
-        costPerKg: form.costPerKg,
-        currencyCode: form.currencyCode,
-        fxRateToUsd: form.fxRateToUsd,
-        notes: form.notes,
-      };
-      if (form.supplierId) {
-        body.supplierId = parseInt(form.supplierId);
-      } else if (form.supplierName) {
-        body.supplierName = form.supplierName;
-      }
-      const res = await factoryApiRequest("PATCH", `/api/factory/raw-stock/opening-balance/${id}`, body);
-      return res.json();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
-      void queryClient.invalidateQueries({
+  const updateMutation = useSaveAction({
+    mutationFn: async () => saveOpeningBalance(form, id),
+    invalidate: [
+      [API.factory.rawStock.path],
+      ["/api/factory/raw-stock/by-container"],
+      {
         queryKey: companyQueryKey("/api/factory/raw-stock/opening-balance", selectedCompany?.id, id),
-      });
-      toast({ title: "Saved", description: "Opening balance updated successfully." });
+      },
+    ],
+    success: {
+      title: t("factory-containers.saved"),
+      description: t("factory-containers.openingBalanceUpdatedSuccessfu"),
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("factory-containers.saveFailed"),
   });
 
   const deleteMutation = useMutation({
@@ -120,14 +111,13 @@ export function useFactoryOpeningBalanceEditState() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
-      toast({ title: "Deleted", description: "Opening balance removed. Bales remain intact." });
+      toast({
+        title: t("factory-containers.deleted"),
+        description: t("factory-containers.openingBalanceRemovedBales"),
+      });
       navigate("/factory/raw-materials");
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-      setDeleteDialogOpen(false);
-    },
+    onError: createDeleteOnError({ toast, t, setDeleteDialogOpen }),
   });
 
   const handleFieldChange = (field: string, value: string) => {
@@ -151,5 +141,49 @@ export function useFactoryOpeningBalanceEditState() {
     updateMutation,
     deleteMutation,
     handleFieldChange,
+  };
+}
+
+async function saveOpeningBalance(
+  form: {
+    supplierId: string;
+    supplierName: string;
+    receivedKg: string;
+    costPerKg: string;
+    currencyCode: string;
+    fxRateToUsd: string;
+    notes: string;
+  },
+  id: string
+) {
+  const body: Record<string, unknown> = {
+    receivedKg: form.receivedKg,
+    costPerKg: form.costPerKg,
+    currencyCode: form.currencyCode,
+    fxRateToUsd: form.fxRateToUsd,
+    notes: form.notes,
+  };
+  if (form.supplierId) {
+    body.supplierId = parseInt(form.supplierId);
+  } else if (form.supplierName) {
+    body.supplierName = form.supplierName;
+  }
+  const res = await factoryApiRequest("PATCH", `/api/factory/raw-stock/opening-balance/${id}`, body);
+  return res.json();
+}
+
+function createDeleteOnError({
+  toast,
+  t,
+  setDeleteDialogOpen,
+}: {
+  toast: ReturnType<typeof useToast>["toast"];
+  t: typeof factoryContainersText;
+  setDeleteDialogOpen: Dispatch<SetStateAction<boolean>>;
+}) {
+  return (err: Error) => {
+    if (err?._handledGlobally) return;
+    toast({ title: t("factory-containers.deleteFailed2"), description: err.message, variant: "destructive" });
+    setDeleteDialogOpen(false);
   };
 }

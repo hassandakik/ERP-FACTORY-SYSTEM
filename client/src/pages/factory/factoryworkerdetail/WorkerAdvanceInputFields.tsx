@@ -3,6 +3,8 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { useFactoryWorkerAdvancesPanelState } from "./useFactoryWorkerAdvancesPanelState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function WorkerAdvanceInputFields({
   advanceDate,
@@ -15,11 +17,12 @@ export function WorkerAdvanceInputFields({
   ReturnType<typeof useFactoryWorkerAdvancesPanelState>,
   "advanceDate" | "setAdvanceDate" | "advanceAmount" | "setAdvanceAmount" | "advanceNotes" | "setAdvanceNotes"
 >) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="flex items-center gap-3 flex-wrap">
       <div className="space-y-1">
         <Label className="text-xs" htmlFor="new-advance-date">
-          Date
+          {t("factory-staff.date2")}
         </Label>
         <Input
           id="new-advance-date"
@@ -32,7 +35,7 @@ export function WorkerAdvanceInputFields({
       </div>
       <div className="space-y-1">
         <Label className="text-xs" htmlFor="new-advance-amount">
-          Amount ($)
+          {t("factory-staff.amount2")}
         </Label>
         <NumericInput
           id="new-advance-amount"
@@ -47,11 +50,11 @@ export function WorkerAdvanceInputFields({
       </div>
       <div className="space-y-1">
         <Label className="text-xs" htmlFor="new-advance-notes">
-          Notes
+          {t("factory-staff.notes")}
         </Label>
         <Input
           id="new-advance-notes"
-          placeholder="Optional"
+          placeholder={t("factory-staff.optional2")}
           value={advanceNotes}
           onChange={(e) => setAdvanceNotes(e.target.value)}
           className="w-40"

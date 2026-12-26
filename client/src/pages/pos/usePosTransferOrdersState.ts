@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import type { TransferSummary } from "./postransferorders/types";
+import { posText } from "@/i18n/catalog/pos";
 
 async function fetchTransferOrders(dateFilter: string): Promise<TransferSummary[]> {
   const params = new URLSearchParams();
@@ -13,7 +14,7 @@ async function fetchTransferOrders(dateFilter: string): Promise<TransferSummary[
   }
   const response = await fetch(`/api/stock-transfers/list?${params}`, { credentials: "include" });
   // A failed read must surface as an error, not as "No transfer orders found".
-  if (!response.ok) throw new Error(`Transfer orders could not be loaded (${response.status})`);
+  if (!response.ok) throw new Error(posText("pos.transferOrdersCouldNot", { status: response.status }));
   return response.json();
 }
 

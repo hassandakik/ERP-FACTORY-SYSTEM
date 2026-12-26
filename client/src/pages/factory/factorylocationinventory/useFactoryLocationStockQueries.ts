@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryBaleProduct, Location } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 type CatalogBaleProduct = {
   id: number;
@@ -43,9 +45,11 @@ export function useFactoryLocationStockQueries({
   proformaMode: boolean;
   showZeroStock: boolean;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { data: inventoryData = [], isLoading: inventoryLoading } = useQuery<FactoryBaleProduct[]>({
     queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}`, companyId),
-    queryFn: () => fetchLocationInventory(selectedLocation, "", "Failed to fetch factory inventory"),
+    queryFn: () =>
+      fetchLocationInventory(selectedLocation, "", factoryStockText("factory-stock.failedToFetchFactoryInventory")),
     enabled: !!selectedLocation && Boolean(companyId),
   });
 
@@ -56,13 +60,23 @@ export function useFactoryLocationStockQueries({
     refetch: refetchBookInventory,
   } = useQuery<FactoryBaleProduct[]>({
     queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}`, companyId, "book"),
-    queryFn: () => fetchLocationInventory(selectedLocation, "?view=book", "Failed to fetch owned factory inventory"),
+    queryFn: () =>
+      fetchLocationInventory(
+        selectedLocation,
+        "?view=book",
+        factoryStockText("factory-stock.failedToFetchOwnedFactory")
+      ),
     enabled: !!selectedLocation && !proformaMode && Boolean(companyId),
   });
 
   const { data: availableInventoryData = [], isLoading: availableLoading } = useQuery<FactoryBaleProduct[]>({
     queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}/available`, companyId),
-    queryFn: () => fetchLocationInventory(selectedLocation, "/available", "Failed to fetch available inventory"),
+    queryFn: () =>
+      fetchLocationInventory(
+        selectedLocation,
+        "/available",
+        factoryStockText("factory-stock.failedToFetchAvailableInventory")
+      ),
     enabled: !!selectedLocation && proformaMode && Boolean(companyId),
   });
 
@@ -70,7 +84,7 @@ export function useFactoryLocationStockQueries({
     queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
     queryFn: async () => {
       const res = await fetch(API.factory.baleProducts.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch bale products catalog");
+      if (!res.ok) throw new Error(t("factory-stock.failedToFetchBale"));
       return res.json();
     },
     enabled: Boolean(companyId) && (proformaMode || showZeroStock),

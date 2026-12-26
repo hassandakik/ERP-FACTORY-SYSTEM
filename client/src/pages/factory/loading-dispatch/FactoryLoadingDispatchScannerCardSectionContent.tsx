@@ -1,3 +1,5 @@
+import type { DispatchScan } from "@/pages/factory/loading-dispatch/useFactoryLoadingDispatchScannerStateHelpers";
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryLoadingDispatchScannerCardSection.tsx
 import { formatNumber } from "@/lib/format";
 import { ShieldCheck, Trash2 } from "lucide-react";
@@ -5,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useFactoryLoadingDispatchScannerState } from "./useFactoryLoadingDispatchScannerState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function FactoryLoadingDispatchScannerCardSectionContent({
   embedded = false,
@@ -63,6 +67,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
   | "toggleSelection"
   | "visibleScans"
 > & { embedded?: boolean }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div className="overflow-x-auto rounded-xl border border-border">
       <MobileCardsTable
@@ -80,15 +85,15 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
                   checked={allFilteredSelected}
                   disabled={filtered.length === 0 || correcting || bulkBusy}
                   onCheckedChange={(checked) => selectAllFiltered(checked === true)}
-                  aria-label="Select all filtered verified bales"
+                  aria-label={t("factory-loading.selectAllFilteredVerified")}
                 />
               </th>
             )}
-            <th className="px-3 py-2 font-medium">Reference / Article</th>
-            {!embedded && <th className="px-3 py-2 font-medium">Product</th>}
-            <th className="px-3 py-2 text-end font-medium">Kg</th>
-            {!embedded && <th className="px-3 py-2 font-medium">Scanned by / Time</th>}
-            <th className="px-3 py-2 text-end font-medium">Action</th>
+            <th className="px-3 py-2 font-medium">{t("factory-loading.referenceArticle")}</th>
+            {!embedded && <th className="px-3 py-2 font-medium">{t("factory-loading.product")}</th>}
+            <th className="px-3 py-2 text-end font-medium">{t("factory-loading.kg3")}</th>
+            {!embedded && <th className="px-3 py-2 font-medium">{t("factory-loading.scannedByTime")}</th>}
+            <th className="px-3 py-2 text-end font-medium">{t("factory-loading.action")}</th>
           </tr>
         </thead>
         <tbody>
@@ -104,7 +109,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
                     checked={selectedIds.has(String(scan.id))}
                     disabled={correcting || bulkBusy}
                     onCheckedChange={(checked) => toggleSelection(String(scan.id), checked === true)}
-                    aria-label={"Select bale " + scan.baleReference}
+                    aria-label={t("factory-loading.selectBale", { baleReference: String(scan.baleReference) })}
                     data-testid={"checkbox-dispatch-scan-" + scan.id}
                   />
                 </td>
@@ -130,7 +135,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
                 )}
                 {embedded && !scan.stillInLoading && (
                   <span className="text-[11px] font-semibold text-warning-soft-foreground">
-                    Removed from loading since scan
+                    {t("factory-loading.removedFromLoadingSince")}
                   </span>
                 )}
               </td>
@@ -139,7 +144,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
                   <p className="max-w-[280px] truncate">{scan.productName || "—"}</p>
                   {!scan.stillInLoading && (
                     <span className="text-[11px] font-semibold text-warning-soft-foreground">
-                      Removed from main loading since scan
+                      {t("factory-loading.removedFromMainLoading")}
                     </span>
                   )}
                 </td>
@@ -153,19 +158,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
               )}
               <td className="px-3 py-2 text-end">
                 {canCorrect ? (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-8 w-8 text-destructive-soft-foreground hover:text-destructive-soft-foreground"
-                    onClick={() => {
-                      setCorrection(scan);
-                    }}
-                    title="Remove verification (audit history preserved)"
-                    aria-label={"Correct scan " + scan.baleReference}
-                    data-testid={"button-remove-dispatch-scan-" + scan.id}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <RemoveVerificationAuditHistoryButton setCorrection={setCorrection} scan={scan} />
                 ) : (
                   <ShieldCheck className="ms-auto h-4 w-4 text-success-soft-foreground" />
                 )}
@@ -175,5 +168,30 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
         </tbody>
       </MobileCardsTable>
     </div>
+  );
+}
+
+function RemoveVerificationAuditHistoryButton({
+  setCorrection,
+  scan,
+}: {
+  setCorrection: Dispatch<SetStateAction<DispatchScan | null>>;
+  scan: DispatchScan;
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      className="h-8 w-8 text-destructive-soft-foreground hover:text-destructive-soft-foreground"
+      onClick={() => {
+        setCorrection(scan);
+      }}
+      title={t("factory-loading.removeVerificationAuditHistory")}
+      aria-label={t("factory-loading.correctScan", { baleReference: String(scan.baleReference) })}
+      data-testid={"button-remove-dispatch-scan-" + scan.id}
+    >
+      <Trash2 className="h-4 w-4" />
+    </Button>
   );
 }

@@ -8,13 +8,13 @@ import { queryClient } from "@/lib/queryClient";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { productNamesCatalog } from "@/i18n/catalog/product-names";
+import { productNamesCatalog, productNamesText } from "@/i18n/catalog/product-names";
 
 export type FactoryArabicImportMode = "fill-missing" | "replace-existing";
 
 type PreviewStatus = "update" | "unchanged" | "unknown" | "duplicate" | "invalid" | "category-conflict" | "ambiguous";
 
-interface TranslationPreviewRow {
+export interface TranslationPreviewRow {
   rowNumber: number;
   articleCode: string;
   status: PreviewStatus;
@@ -44,17 +44,17 @@ async function permissionProbe(path: string): Promise<boolean> {
     cache: "no-store",
   });
   if (response.status === 401 || response.status === 403) return false;
-  if (!response.ok) throw new Error("Permission check failed");
+  if (!response.ok) throw new Error(productNamesText("product-names.permissionCheckFailed"));
   return true;
 }
 
 async function downloadResponse(response: Response, fallbackName: string): Promise<void> {
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.message || "Download failed");
+    throw new Error(payload.message || productNamesText("product-names.downloadFailed"));
   }
   const blob = await response.blob();
-  if (blob.size === 0) throw new Error("The server returned an empty workbook");
+  if (blob.size === 0) throw new Error(productNamesText("product-names.theServerReturnedAn"));
   const disposition = response.headers.get("content-disposition") || "";
   const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
   const fileName = match ? decodeURIComponent(match[1].replace(/"/g, "")) : fallbackName;
@@ -101,14 +101,14 @@ export function useFactoryArabicTranslationActionsState() {
 
   const previewMutation = useMutation({
     mutationFn: async () => {
-      if (!file) throw new Error("Choose an .xlsx workbook first");
+      if (!file) throw new Error(productNamesText("product-names.chooseAnXlsxWorkbook"));
       const response = await fetch("/api/factory/bale-products/arabic-import/preview", {
         method: "POST",
         credentials: "include",
         body: createFormData(file, mode),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Preview failed");
+      if (!response.ok) throw new Error(payload.message || productNamesText("product-names.previewFailed"));
       return payload as TranslationPreview;
     },
     onSuccess: setPreview,
@@ -119,10 +119,10 @@ export function useFactoryArabicTranslationActionsState() {
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!file || !preview) {
-        throw new Error("Preview the workbook before applying it");
+        throw new Error(productNamesText("product-names.previewTheWorkbookBefore"));
       }
       if (preview.blocked) {
-        throw new Error("Resolve duplicate article codes, ambiguous catalog codes, and category conflicts first");
+        throw new Error(productNamesText("product-names.resolveDuplicateArticleCodes"));
       }
       const response = await fetch("/api/factory/bale-products/arabic-import/apply", {
         method: "POST",
@@ -134,7 +134,7 @@ export function useFactoryArabicTranslationActionsState() {
         if (payload.preview?.previewToken) {
           setPreview(payload.preview as TranslationPreview);
         }
-        throw new Error(payload.message || "Import failed");
+        throw new Error(payload.message || productNamesText("product-names.importFailed"));
       }
       return payload;
     },
@@ -165,7 +165,7 @@ export function useFactoryArabicTranslationActionsState() {
         title: t("product-names.arabicTranslations"),
         description: t("product-names.productsCategoriesChanged", {
           count: String(result.changedProductIds?.length || 0),
-          count2: String(result.changedCategoryIds?.length || 0),
+          count2: result.changedCategoryIds?.length || 0,
         }),
       });
       setOpen(false);

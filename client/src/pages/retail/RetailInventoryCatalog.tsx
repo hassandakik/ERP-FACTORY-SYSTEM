@@ -30,7 +30,7 @@ function CatalogBulkActions({ state, selectionDisabled }: { state: State; select
           {t("retail.retailInventoryCatalog.selectCurrentPage")}
         </Button>
         <Button variant="outline" disabled={selectionDisabled} onClick={() => void state.selectAllMatching()}>
-          {state.bulkSelecting ? "Selecting…" : "Select all matching"}
+          {state.bulkSelecting ? t("retail.selecting") : t("retail.selectAllMatching")}
         </Button>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
@@ -44,7 +44,9 @@ function CatalogPager({ state, page, totalPages }: { state: State; page: number;
   const { t } = useModuleTranslation(retailCatalog);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-      <span className="text-xs text-muted-foreground">{totalPages ? `Page ${page} of ${totalPages}` : "No pages"}</span>
+      <span className="text-xs text-muted-foreground">
+        {totalPages ? t("retail.pageOf", { page, totalPages }) : t("retail.noPages")}
+      </span>
       <div className="flex gap-2">
         <Button variant="outline" disabled={state.catalogPending || page <= 1} onClick={() => state.setPage(page - 1)}>
           {t("retail.retailInventoryCatalog.previous")}

@@ -16,17 +16,50 @@ import { BatchDetail } from "./rawstockrecalculate/utils";
 import { getRawStockErrorMessage, useRawStockRecalculate } from "./useRawStockRecalculate";
 import { ErrorState } from "@/components/ui/page-state";
 import { queryClient } from "@/lib/queryClient";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
 const tabs = [
-  { id: "recalc" as const, label: "Container Cost Recalc" },
-  { id: "sources" as const, label: "Source Cost Mismatches" },
-  { id: "audit" as const, label: "Full Audit" },
-  { id: "history" as const, label: "History & Rates" },
-  { id: "replay" as const, label: "Historical Replay" },
-  { id: "partialfix" as const, label: "Partial Offload Fix" },
+  {
+    id: "recalc" as const,
+    get label() {
+      return factoryRawText("factory-raw.containerCostRecalc");
+    },
+  },
+  {
+    id: "sources" as const,
+    get label() {
+      return factoryRawText("factory-raw.sourceCostMismatches");
+    },
+  },
+  {
+    id: "audit" as const,
+    get label() {
+      return factoryRawText("factory-raw.fullAudit");
+    },
+  },
+  {
+    id: "history" as const,
+    get label() {
+      return factoryRawText("factory-raw.historyRates");
+    },
+  },
+  {
+    id: "replay" as const,
+    get label() {
+      return factoryRawText("factory-raw.historicalReplay");
+    },
+  },
+  {
+    id: "partialfix" as const,
+    get label() {
+      return factoryRawText("factory-raw.partialOffloadFix");
+    },
+  },
 ];
 
 export default function RawStockRecalculate() {
+  const { t: mt } = useModuleTranslation(factoryRawCatalog);
   const rawStock = useRawStockRecalculate();
   const {
     AdminDialog,
@@ -53,14 +86,9 @@ export default function RawStockRecalculate() {
     <div className="space-y-6 p-6">
       {/* Header */}
       <PageHeader
-        title="Recalculate Raw Material Cost"
+        title={mt("factory-raw.recalculateRawMaterialCost")}
         backTarget="/factory/raw-stock"
-        subtitle={
-          <>
-            Recomputes each container's true landed cost/kg from its stored charges and shows what would change before
-            anything is saved.
-          </>
-        }
+        subtitle={<>{mt("factory-raw.recomputesEachContainerS")}</>}
       >
         <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
           <Checkbox
@@ -68,7 +96,7 @@ export default function RawStockRecalculate() {
             onCheckedChange={(v) => setIncludeCompletedBatches(v === true)}
             data-testid="checkbox-include-completed-batches"
           />
-          Also rewrite completed mix batches
+          {mt("factory-raw.alsoRewriteCompletedMix")}
         </label>
         <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
           <Checkbox
@@ -77,17 +105,17 @@ export default function RawStockRecalculate() {
             data-testid="checkbox-include-historical"
           />
           <History className="h-3 w-3" />
-          Include CLOSED/COMPLETED containers
+          {mt("factory-raw.includeClosedCompletedContaine")}
         </label>
         <Button
           variant="outline"
           size="sm"
           disabled={recomputeDryRunMutation.isPending}
           onClick={handleRecomputeSupplierRates}
-          title="Recompute all supplier locked rates from receipt-weighted average of their corrected raw-stock rows. Use after a recalc run where all containers were fully used."
+          title={mt("factory-raw.recomputeAllSupplierLocked")}
           className="gap-2"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Recompute Supplier Rates
+          <RefreshCw className="h-3.5 w-3.5" /> {mt("factory-raw.recomputeSupplierRates")}
         </Button>
         <Button
           variant="outline"
@@ -99,12 +127,12 @@ export default function RawStockRecalculate() {
           }}
           className="gap-2"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          <RefreshCw className="h-3.5 w-3.5" /> {mt("factory-raw.refresh")}
         </Button>
       </PageHeader>
 
       {/* Tabs */}
-      <TabsList className="w-max max-w-full" aria-label="Raw stock recalculation">
+      <TabsList className="w-max max-w-full" aria-label={mt("factory-raw.rawStockRecalculation")}>
         {tabs.map((t) => (
           <PillTabButton key={t.id} selected={activeTab === t.id} onClick={() => setActiveTab(t.id)}>
             {t.label}
@@ -129,21 +157,19 @@ export default function RawStockRecalculate() {
 
       {includeCompletedBatches && (
         <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
-          This will rewrite the cost of completed/closed mix batches (and any bales pressed from them) sourced from the
-          selected containers — normally protected as locked historical record.
+          {mt("factory-raw.thisWillRewriteThe")}
         </div>
       )}
       {includeHistoricalContainers && (
         <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
-          CLOSED/COMPLETED containers will be included. Their supplier locked rate will NOT be changed (they have no
-          remaining kg), but their raw-stock row and mix-batch sources will be corrected.
+          {mt("factory-raw.closedCompletedContainersWill")}
         </div>
       )}
 
       {tabError && (
         <ErrorState
           description={getRawStockErrorMessage(tabError)}
-          actionLabel="Try again"
+          actionLabel={mt("factory-raw.tryAgain")}
           onAction={() =>
             void queryClient.refetchQueries({ type: "active", predicate: (query) => query.state.status === "error" })
           }
@@ -170,12 +196,13 @@ function BatchDetailDialog({
   detailBatchId: number | null;
   setDetailBatchId: (id: number | null) => void;
 }) {
+  const { t: mt } = useModuleTranslation(factoryRawCatalog);
   return (
     <Dialog open={detailBatchId !== null} onOpenChange={(open) => !open && setDetailBatchId(null)}>
       <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
         <DialogHeader className="sr-only">
-          <DialogTitle>Mix Batch Detail</DialogTitle>
-          <DialogDescription>Sources, bales, and cost breakdown for this mix batch.</DialogDescription>
+          <DialogTitle>{mt("factory-raw.mixBatchDetail")}</DialogTitle>
+          <DialogDescription>{mt("factory-raw.sourcesBalesAndCost")}</DialogDescription>
         </DialogHeader>
         {detailBatchId !== null && (
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>

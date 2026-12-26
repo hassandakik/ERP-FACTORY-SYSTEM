@@ -56,16 +56,7 @@ export function PosMobileProductPicker({
               else setSearchTerm(code);
             }}
           />
-          {searchTerm && (
-            <button
-              type="button"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl leading-none text-muted-foreground hover:bg-muted"
-              onClick={() => setSearchTerm("")}
-              aria-label={t("pos.posMobileProductPicker.clearProductSearch")}
-            >
-              ×
-            </button>
-          )}
+          {searchTerm && <ClearProductSearchSection setSearchTerm={setSearchTerm} />}
         </div>
 
         {searchTerm && m.filteredInventory.length > 0 && (
@@ -103,7 +94,11 @@ export function PosMobileProductPicker({
                           : "bg-success-soft text-success-soft-foreground"
                     }`}
                   >
-                    {isOut ? "Out" : isLow ? `${Math.round(item.stock)} low` : Math.round(item.stock).toLocaleString()}
+                    {isOut
+                      ? t("pos.out")
+                      : isLow
+                        ? t("pos.low2", { round: Math.round(item.stock) })
+                        : Math.round(item.stock).toLocaleString()}
                   </span>
                 </button>
               );
@@ -112,5 +107,19 @@ export function PosMobileProductPicker({
         )}
       </div>
     </section>
+  );
+}
+
+function ClearProductSearchSection({ setSearchTerm }: { setSearchTerm: (v: string) => void }) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <button
+      type="button"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl leading-none text-muted-foreground hover:bg-muted"
+      onClick={() => setSearchTerm("")}
+      aria-label={t("pos.posMobileProductPicker.clearProductSearch")}
+    >
+      ×
+    </button>
   );
 }

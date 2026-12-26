@@ -1,5 +1,6 @@
 // Extracted from ./v5AllocationPaginationClient.ts
 import { ENDPOINT, MAX_ACTION_LIMIT, type V5AllocationData } from "./v5AllocationPaginationClientTypes";
+import { shellText } from "@/i18n/catalog/shell";
 
 function buildActionUrl(baseParams: URLSearchParams, page: number): string {
   const params = new URLSearchParams(baseParams);
@@ -34,7 +35,7 @@ export async function fetchAllV5AllocationData(baseParams = new URLSearchParams(
     const response = await fetch(buildActionUrl(baseParams, page), options);
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
-      throw new Error(body?.message || `Failed to load stock allocation page ${page}`);
+      throw new Error(body?.message || shellText("shell.failedToLoadStock", { page }));
     }
     const data = (await response.json()) as V5AllocationData;
     if (Array.isArray(data.rows)) rows.push(...data.rows);

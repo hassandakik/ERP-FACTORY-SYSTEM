@@ -1,7 +1,7 @@
 // Extracted from ./JournalEntriesEditorSection.tsx
 import { FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
-import { focusInput, useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
+import { focusInput, type Model } from "./journalEntryInputs";
 import { JournalTypeSelect, journalTypeToneClass } from "./JournalTypeSelect";
 
 export function JournalEntryRowInputs({
@@ -10,56 +10,10 @@ export function JournalEntryRowInputs({
   handleJournalTypeChange,
   journalFields,
 }: {
-  journalForm: Pick<
-    ReturnType<typeof useJournalEntriesEditorState>,
-    | "activeJournalRow"
-    | "appendJournal"
-    | "filteredJournalAccounts"
-    | "formatAmount"
-    | "getAccountBalance"
-    | "handleJournalAccountSelect"
-    | "handleJournalKeyDown"
-    | "handleJournalTypeChange"
-    | "journalAccountHighlightedIndex"
-    | "journalAccountSearchTerm"
-    | "journalEntries"
-    | "journalFields"
-    | "journalForm"
-    | "model"
-    | "removeJournal"
-    | "scheduleAccountBlur"
-    | "setAccountPickersNeeded"
-    | "setActiveJournalRow"
-    | "setJournalAccountHighlightedIndex"
-    | "setJournalAccountSearchTerm"
-    | "setShowAccountSidebar"
-  >["journalForm"];
+  journalForm: Model["journalForm"];
   index: number;
-  handleJournalTypeChange: (index: number, newType: "DR" | "CR") => void;
-  journalFields: Pick<
-    ReturnType<typeof useJournalEntriesEditorState>,
-    | "activeJournalRow"
-    | "appendJournal"
-    | "filteredJournalAccounts"
-    | "formatAmount"
-    | "getAccountBalance"
-    | "handleJournalAccountSelect"
-    | "handleJournalKeyDown"
-    | "handleJournalTypeChange"
-    | "journalAccountHighlightedIndex"
-    | "journalAccountSearchTerm"
-    | "journalEntries"
-    | "journalFields"
-    | "journalForm"
-    | "model"
-    | "removeJournal"
-    | "scheduleAccountBlur"
-    | "setAccountPickersNeeded"
-    | "setActiveJournalRow"
-    | "setJournalAccountHighlightedIndex"
-    | "setJournalAccountSearchTerm"
-    | "setShowAccountSidebar"
-  >["journalFields"];
+  handleJournalTypeChange: Model["handleJournalTypeChange"];
+  journalFields: Model["journalFields"];
 }) {
   return (
     <td className="p-2">

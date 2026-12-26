@@ -59,7 +59,7 @@ export default function ItemMarketAnalysis() {
           onClick={voidAsync(m.handleExportExcel)}
           disabled={isExportUnavailable()}
           pending={m.isExporting}
-          pendingLabel="Exporting..."
+          pendingLabel={t("item-market-analysis.exporting")}
           data-testid="button-item-market-export-excel"
         >
           {!m.isExporting && <Download className="me-2 h-4 w-4" />}
@@ -221,7 +221,7 @@ function ItemPerformanceHeading({
         onClick={voidAsync(m.handleExportExcel)}
         disabled={exportUnavailable}
         pending={m.isExporting}
-        pendingLabel="Exporting..."
+        pendingLabel={t("item-market-analysis.exporting")}
         data-testid="button-item-market-export-excel-table"
       >
         {!m.isExporting && <Download className="me-2 h-4 w-4" />}

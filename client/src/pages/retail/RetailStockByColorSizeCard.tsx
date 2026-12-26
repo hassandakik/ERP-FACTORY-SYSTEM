@@ -79,7 +79,7 @@ export function RetailStockByColorSizeCard({
           }}
           disabled={!recordChanges.allowed}
           title={recordChanges.reason ?? undefined}
-          aria-label={recordChanges.reason ?? "Edit product"}
+          aria-label={recordChanges.reason ?? t("retail.editProduct")}
         >
           <Pencil className="me-2 h-4 w-4" /> {t("retail.retailStockByColorSizeCard.editProduct")}
         </Button>

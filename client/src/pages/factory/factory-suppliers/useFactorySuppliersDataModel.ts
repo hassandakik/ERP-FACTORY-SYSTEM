@@ -1,5 +1,6 @@
+import type { BulkFxForm } from "@/pages/factory/factory-suppliers/useFactorySuppliersModelTypes";
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./useFactorySuppliersModel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { getQueryFn } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -8,8 +9,12 @@ import type { BulkFxPreview } from "./factorySupplierTypes";
 import { changeExisting, refreshSuppliers } from "./refreshSuppliers";
 import { useFactorySuppliersUiState } from "./useFactorySuppliersUiState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactorySuppliersDataModel() {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const factorySuppliersUiState = useFactorySuppliersUiState();
@@ -109,7 +114,7 @@ export function useFactorySuppliersDataModel() {
 
   const bulkFxPreviewMutation = useMutation({
     mutationFn: async () => {
-      if (!bulkFxBrokerId) throw new Error("No broker selected");
+      if (!bulkFxBrokerId) throw new Error(t("factory-suppliers.noBrokerSelected"));
       const response = await changeExisting(
         recordChanges,
         "POST",
@@ -122,27 +127,18 @@ export function useFactorySuppliersDataModel() {
       return response.json() as Promise<BulkFxPreview>;
     },
     onSuccess: setBulkFxPreview,
-    onError: saveErrorToast(toast, { title: "Preview failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-suppliers.previewFailed") }),
   });
 
   const bulkFxMutation = useMutation({
-    mutationFn: async () => {
-      if (!bulkFxBrokerId) throw new Error("No broker selected");
-      const response = await changeExisting(
-        recordChanges,
-        "POST",
-        `/api/factory/suppliers/${bulkFxBrokerId}/bulk-fx-settlement`,
-        bulkFxForm
-      );
-      return response.json();
-    },
+    mutationFn: createBulkFxRequest({ bulkFxBrokerId, t, recordChanges, bulkFxForm }),
     onSuccess: () => {
       setBulkFxOpen(false);
       setBulkFxPreview(null);
       refreshSuppliers();
-      toast({ title: "Bulk FX Settlement recorded" });
+      toast({ title: t("factory-suppliers.bulkFxSettlementRecorded") });
     },
-    onError: saveErrorToast(toast, { title: "Settlement failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-suppliers.settlementFailed") }),
   });
   return {
     AdminDialog,
@@ -224,5 +220,28 @@ export function useFactorySuppliersDataModel() {
     toast,
     today,
     wrapAdminAction,
+  };
+}
+
+function createBulkFxRequest({
+  bulkFxBrokerId,
+  t,
+  recordChanges,
+  bulkFxForm,
+}: {
+  bulkFxBrokerId: number | null;
+  t: typeof factorySuppliersText;
+  recordChanges: ExistingRecordChangeAccess;
+  bulkFxForm: BulkFxForm;
+}) {
+  return async () => {
+    if (!bulkFxBrokerId) throw new Error(t("factory-suppliers.noBrokerSelected"));
+    const response = await changeExisting(
+      recordChanges,
+      "POST",
+      `/api/factory/suppliers/${bulkFxBrokerId}/bulk-fx-settlement`,
+      bulkFxForm
+    );
+    return response.json();
   };
 }

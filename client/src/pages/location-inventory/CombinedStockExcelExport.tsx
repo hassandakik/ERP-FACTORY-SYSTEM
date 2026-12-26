@@ -2,6 +2,8 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { buildCombinedStockExport } from "./combinedStockExport";
 import type { CombinedStockRow, InventoryGroupOption, InventoryLocationOption } from "./locationInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 interface CombinedStockExcelExportProps {
   rows: CombinedStockRow[];
@@ -30,6 +32,7 @@ export function CombinedStockExcelExport({
   hideCost,
   disabled,
 }: CombinedStockExcelExportProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const currency = useCurrencyContext();
   const { columns, footer, currencyCode } = buildCombinedStockExport(
     rows,
@@ -39,31 +42,35 @@ export function CombinedStockExcelExport({
     currency
   );
   const filters = [
-    ...(headerFilterActive ? [{ label: "Column filters / sort", value: "Applied to these rows" }] : []),
-    { label: "Search", value: search || "All Items" },
+    ...(headerFilterActive
+      ? [{ label: t("location-inventory.columnFiltersSort"), value: t("location-inventory.appliedToTheseRows") }]
+      : []),
+    { label: t("location-inventory.search"), value: search || t("location-inventory.allItems") },
     {
-      label: "Group",
+      label: t("location-inventory.group"),
       value: groupFilter
         ? (groups.find((group) => String(group.id) === groupFilter)?.name ?? groupFilter)
-        : "All Groups",
+        : t("location-inventory.allGroups"),
     },
-    { label: "Location", value: locationFilter || "All Locations" },
+    { label: t("location-inventory.location"), value: locationFilter || t("location-inventory.allLocations") },
     {
-      label: "Categories",
+      label: t("location-inventory.categories2"),
       value:
         categoryFilter.length > 0
           ? categoryFilter
               .map((id) =>
-                id === "none" ? "No Category" : (uniqueCategories.find((c) => String(c.id) === id)?.name ?? id)
+                id === "none"
+                  ? t("location-inventory.noCategory")
+                  : (uniqueCategories.find((c) => String(c.id) === id)?.name ?? id)
               )
               .join(", ")
-          : "All Categories",
+          : t("location-inventory.allCategories"),
     },
   ];
 
   return (
     <RowsExportMenu
-      title="Location Inventory"
+      title={t("location-inventory.locationInventory")}
       rows={rows}
       columns={columns}
       footer={footer}

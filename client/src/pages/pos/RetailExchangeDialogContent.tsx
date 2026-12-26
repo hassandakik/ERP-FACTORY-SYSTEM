@@ -79,56 +79,55 @@ export function RetailExchangeDialogContent({
 }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
 
-  const renderExchangeReceivableReversed = () => <div className="space-y-1 rounded-md bg-muted/40 p-3 text-sm">
-    <div className="flex justify-between">
-      <span>{t("pos.retailExchangeDialogContent.returnedValue")}</span>
-      <span>-{money(refundValue)}</span>
+  const renderExchangeReceivableReversed = () => (
+    <div className="space-y-1 rounded-md bg-muted/40 p-3 text-sm">
+      <div className="flex justify-between">
+        <span>{t("pos.retailExchangeDialogContent.returnedValue")}</span>
+        <span>-{money(refundValue)}</span>
+      </div>
+      {receivableReversed > 0.005 && (
+        <div className="flex justify-between text-xs text-muted-foreground" data-testid="exchange-receivable-reversed">
+          <span>{t("pos.retailExchangeDialogContent.reducesUnpaidAccountBalance")}</span>
+          <span>-{money(receivableReversed)}</span>
+        </div>
+      )}
+      {receivableReversed > 0.005 && (
+        <div className="flex justify-between text-xs text-muted-foreground">
+          <span>{t("pos.retailExchangeDialogContent.paidBackToOriginalPayments")}</span>
+          <span>-{money(tenderRefund)}</span>
+        </div>
+      )}
+      <div className="flex justify-between">
+        <span>{t("pos.retailExchangeDialogContent.newItemsIncludingPromotionsTax")}</span>
+        <span>{money(newTotal)}</span>
+      </div>
+      {newItems.length > 0 && onAccount > 0.005 && (
+        <div className="flex justify-between text-xs text-muted-foreground">
+          <span>{t("pos.retailExchangeDialogContent.chargedToCustomerAccount")}</span>
+          <span>{money(onAccount)}</span>
+        </div>
+      )}
+      {getReversedReceivable(receivableReversed, newItems, onAccount, sale) && (
+        <div className="text-xs text-warning-soft-foreground">
+          {t("pos.retailExchangeDialogContent.theReturnReducedTheCustomerS")}
+        </div>
+      )}
+      {previewQuery.isError && (
+        <div className="text-xs text-destructive">
+          {t("pos.retailExchangeDialogContent.couldNotLoadReplacementPricing")}
+        </div>
+      )}
+      {previewQuery.isFetching && (
+        <div className="text-xs text-muted-foreground">
+          {t("pos.retailExchangeDialogContent.updatingReplacementPricing")}
+        </div>
+      )}
+      <div className="flex justify-between border-t pt-1 font-semibold">
+        <span>{balance >= 0 ? t("pos.customerPays") : t("pos.refundToCustomer")}</span>
+        <span data-testid="exchange-balance">{money(Math.abs(balance))}</span>
+      </div>
     </div>
-    {receivableReversed > 0.005 && (
-      <div
-        className="flex justify-between text-xs text-muted-foreground"
-        data-testid="exchange-receivable-reversed"
-      >
-        <span>{t("pos.retailExchangeDialogContent.reducesUnpaidAccountBalance")}</span>
-        <span>-{money(receivableReversed)}</span>
-      </div>
-    )}
-    {receivableReversed > 0.005 && (
-      <div className="flex justify-between text-xs text-muted-foreground">
-        <span>{t("pos.retailExchangeDialogContent.paidBackToOriginalPayments")}</span>
-        <span>-{money(tenderRefund)}</span>
-      </div>
-    )}
-    <div className="flex justify-between">
-      <span>{t("pos.retailExchangeDialogContent.newItemsIncludingPromotionsTax")}</span>
-      <span>{money(newTotal)}</span>
-    </div>
-    {newItems.length > 0 && onAccount > 0.005 && (
-      <div className="flex justify-between text-xs text-muted-foreground">
-        <span>{t("pos.retailExchangeDialogContent.chargedToCustomerAccount")}</span>
-        <span>{money(onAccount)}</span>
-      </div>
-    )}
-    {getReversedReceivable(receivableReversed, newItems, onAccount, sale) && (
-      <div className="text-xs text-warning-soft-foreground">
-        {t("pos.retailExchangeDialogContent.theReturnReducedTheCustomerS")}
-      </div>
-    )}
-    {previewQuery.isError && (
-      <div className="text-xs text-destructive">
-        {t("pos.retailExchangeDialogContent.couldNotLoadReplacementPricing")}
-      </div>
-    )}
-    {previewQuery.isFetching && (
-      <div className="text-xs text-muted-foreground">
-        {t("pos.retailExchangeDialogContent.updatingReplacementPricing")}
-      </div>
-    )}
-    <div className="flex justify-between border-t pt-1 font-semibold">
-      <span>{balance >= 0 ? "Customer pays" : "Refund to customer"}</span>
-      <span data-testid="exchange-balance">{money(Math.abs(balance))}</span>
-    </div>
-  </div>;
+  );
   return (
     <Dialog open={Boolean(sale)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
@@ -156,7 +155,7 @@ export function RetailExchangeDialogContent({
                     variant="outline"
                     className="h-8 w-8"
                     aria-label={t("pos.retailExchangeDialogContent.decreaseExchangeReturnQuantityFor", {
-                      name: String(item.name),
+                      name: item.name,
                     })}
                     disabled={value <= 0}
                     onClick={() => setReturnQty((current) => ({ ...current, [item.id]: Math.max(0, value - 1) }))}
@@ -169,7 +168,7 @@ export function RetailExchangeDialogContent({
                     variant="outline"
                     className="h-8 w-8"
                     aria-label={t("pos.retailExchangeDialogContent.increaseExchangeReturnQuantityFor", {
-                      name: String(item.name),
+                      name: item.name,
                     })}
                     disabled={value >= remaining}
                     onClick={() =>
@@ -231,7 +230,7 @@ export function RetailExchangeDialogContent({
                   size="icon"
                   variant="ghost"
                   className="h-8 w-8"
-                  aria-label={t("pos.retailExchangeDialogContent.removeFromTheExchange", { name: String(item.name) })}
+                  aria-label={t("pos.retailExchangeDialogContent.removeFromTheExchange", { name: item.name })}
                   onClick={() =>
                     setNewItems((current) => current.filter((entry) => entry.variantId !== item.variantId))
                   }
@@ -257,14 +256,14 @@ export function RetailExchangeDialogContent({
               <span>{t("pos.retailExchangeDialogContent.refundFromAccount")}</span>
               <UnifiedAccountPicker
                 options={[
-                  { value: "__original__", name: "Original payment accounts" },
+                  { value: "__original__", name: t("pos.originalPaymentAccounts") },
                   ...(accounts?.ledgers ?? []).map((a) => ({ value: `ledger:${a.id}`, name: a.name })),
                   ...(accounts?.banks ?? []).map((a) => ({ value: `bank:${a.id}`, name: a.name })),
                 ]}
                 value={refundAccount || "__original__"}
                 onChange={(v) => setRefundAccount(v === "__original__" ? "" : v)}
                 placeholder={t("pos.retailExchangeDialogContent.originalPaymentAccounts")}
-                ariaLabel="Exchange refund account"
+                ariaLabel={t("pos.exchangeRefundAccount")}
               />
             </label>
           )}
@@ -280,7 +279,7 @@ export function RetailExchangeDialogContent({
               {t("pos.retailExchangeDialogContent.cancel")}
             </Button>
             <Button onClick={() => void submit()} disabled={busy || previewQuery.isFetching || !previewQuery.data}>
-              {busy ? "Saving…" : "Complete exchange"}
+              {busy ? t("pos.saving") : t("pos.completeExchange")}
             </Button>
           </div>
         </div>

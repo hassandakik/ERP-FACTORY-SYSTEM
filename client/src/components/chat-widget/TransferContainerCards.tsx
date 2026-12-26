@@ -7,6 +7,8 @@ import { StockTransferDraft } from "./chatWidgetTypes";
 import { cn } from "@/lib/utils";
 import { formatOtwLine } from "./TransferContainerCardsParts";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 export { VerifyContainerCard, DataQueryResultCard } from "./TransferContainerCardsParts";
 
 // ── Stock Transfer Confirmation Card ───────────────────────────────
@@ -21,6 +23,7 @@ export function StockTransferConfirmCard({
   onDismiss: () => void;
   isSubmitting: boolean;
 }) {
+  const { t } = useModuleTranslation(chatCatalog);
   const [editDate, setEditDate] = useState(draft.date);
   const [editNotes, setEditNotes] = useState(draft.notes || "");
   const [editItems, setEditItems] = useState(() =>
@@ -83,7 +86,7 @@ export function StockTransferConfirmCard({
       ) : (
         <ArrowLeftRight className="h-3.5 w-3.5 me-1" />
       )}
-      {isAnalysis ? "Create Optional Transfer" : "Confirm Transfer"}
+      {isAnalysis ? t("chat.createOptionalTransfer") : t("chat.confirmTransfer")}
     </Button>
   );
   return (
@@ -99,7 +102,7 @@ export function StockTransferConfirmCard({
       )}
       <div className="px-3 py-2 space-y-1.5 text-xs">
         <label className="flex justify-between gap-2 text-muted-foreground items-center">
-          <span className="shrink-0">Date</span>
+          <span className="shrink-0">{t("chat.date")}</span>
           <input
             type="date"
             value={editDate}
@@ -109,36 +112,34 @@ export function StockTransferConfirmCard({
           />
         </label>
         <div className="flex justify-between gap-2 text-muted-foreground items-center">
-          <span className="shrink-0">From</span>
+          <span className="shrink-0">{t("chat.from")}</span>
           <span className="font-medium text-foreground truncate max-w-[170px]">{draft.sourceLocationName}</span>
         </div>
         <div className="flex justify-between gap-2 text-muted-foreground items-center">
-          <span className="shrink-0">To</span>
+          <span className="shrink-0">{t("chat.to")}</span>
           <span className="font-medium text-foreground truncate max-w-[170px]">{draft.destinationLocationName}</span>
         </div>
         {draft.analysisDateRange && (
           <div className="flex justify-between gap-2 text-muted-foreground items-center">
-            <span className="shrink-0">Analyzed</span>
+            <span className="shrink-0">{t("chat.analyzed")}</span>
             <span className="font-medium text-foreground truncate max-w-[170px]">
               {draft.analysisDateRange.from} → {draft.analysisDateRange.to}
             </span>
           </div>
         )}
         <label className="flex justify-between gap-2 text-muted-foreground items-center">
-          <span className="shrink-0">Notes</span>
+          <span className="shrink-0">{t("chat.notes")}</span>
           <input
             type="text"
             value={editNotes}
             onChange={(e) => setEditNotes(e.target.value)}
-            placeholder="Optional notes"
+            placeholder={t("chat.optionalNotes")}
             className="text-xs font-medium text-foreground bg-background border rounded-sm px-1.5 py-0.5 max-w-[170px] w-full"
             data-testid="input-transfer-notes"
           />
         </label>
         {hasNoSuggestions ? (
-          <p className="text-[11px] text-muted-foreground border-t pt-1.5">
-            No items currently qualify for transfer based on stock and sales data.
-          </p>
+          <p className="text-[11px] text-muted-foreground border-t pt-1.5">{t("chat.noItemsCurrentlyQualify")}</p>
         ) : (
           <div className="border-t pt-1.5 mt-1.5 space-y-2 max-h-72 overflow-y-auto pe-1">
             {editItems.map((item, i) => {
@@ -162,7 +163,7 @@ export function StockTransferConfirmCard({
                     >
                       <SelectTrigger
                         className="h-7 w-full px-1.5 text-xs font-medium text-foreground"
-                        aria-label="Item"
+                        aria-label={t("chat.item")}
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -183,7 +184,7 @@ export function StockTransferConfirmCard({
                   )}
                   <input
                     type="number"
-                    aria-label="Qty"
+                    aria-label={t("chat.qty")}
                     min="0"
                     value={item.qtyStr}
                     onChange={(e) =>
@@ -207,53 +208,18 @@ export function StockTransferConfirmCard({
               return (
                 <div key={i} className={cn("rounded-sm border border-border/50 p-1.5", analysisRowClass(isAnalysis))}>
                   {renderSelectTrigger()}
-                  {isAnalysis && (
-                    <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
-                      <span>
-                        Source qty: <span className="text-foreground">{item.sourceQty ?? "—"}</span>
-                      </span>
-                      <span>
-                        Dest qty: <span className="text-foreground">{item.destinationQty ?? "—"}</span>
-                      </span>
-                      <span>
-                        Source sales: <span className="text-foreground">{item.sourceSalesQty ?? 0}</span> (
-                        {item.sourceSalesRate ?? 0}/day)
-                      </span>
-                      <span>
-                        Dest sales: <span className="text-foreground">{item.destinationSalesQty ?? 0}</span> (
-                        {item.destinationSalesRate ?? 0}/day)
-                      </span>
-                      <span className="col-span-2">{formatOtwLine(item.otwQty, item.otwDetails, item.otwSummary)}</span>
-                      <span>
-                        Confidence:{" "}
-                        <span className="text-foreground">
-                          {item.confidence !== undefined ? `${Math.round(item.confidence * 100)}%` : "—"}
-                        </span>
-                      </span>
-                      {(item.previousTransferCount ?? 0) > 0 && (
-                        <span className="col-span-2">
-                          Previous transfers: {item.previousTransferCount} ({item.previousTransferQty} units, last{" "}
-                          {item.lastTransferDate})
-                        </span>
-                      )}
-                      {item.reason && <span className="col-span-2 italic">{item.reason}</span>}
-                    </div>
-                  )}
+                  {isAnalysis && <TransferLineQuantities item={item} />}
                 </div>
               );
             })}
           </div>
         )}
         {hasInsufficientStock && (
-          <p className="text-[11px] text-destructive border-t pt-1">
-            Warning: transfer quantity exceeds available stock for one or more items.
-          </p>
+          <p className="text-[11px] text-destructive border-t pt-1">{t("chat.warningTransferQuantityExceeds")}</p>
         )}
         {renderDraftWarning(hasNoSuggestions, isDraftIncomplete, hasAmbiguousLocation, hasValidLocations)}
         {isAnalysis && (
-          <p className="text-[11px] text-warning-soft-foreground border-t pt-1">
-            This is optional. Inventory will not move until approved/posted.
-          </p>
+          <p className="text-[11px] text-warning-soft-foreground border-t pt-1">{t("chat.thisIsOptionalInventory")}</p>
         )}
       </div>
       <div className="px-3 py-2 border-t flex gap-2 justify-end">
@@ -264,7 +230,7 @@ export function StockTransferConfirmCard({
           disabled={isSubmitting}
           data-testid="button-dismiss-stock-transfer"
         >
-          <XCircle className="h-3.5 w-3.5 me-1" /> Dismiss
+          <XCircle className="h-3.5 w-3.5 me-1" /> {t("chat.dismiss")}
         </Button>
         {renderArrowLeftRight()}
       </div>
@@ -272,12 +238,63 @@ export function StockTransferConfirmCard({
   );
 }
 
+function TransferLineQuantities({ item }: { item: StockTransferDraft["items"][number] }) {
+  const { tNode } = useModuleTranslation(chatCatalog);
+  return (
+    <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+      <span>
+        {tNode("chat.sourceQty", {
+          sourceQty: <span className="text-foreground">{item.sourceQty ?? "—"}</span>,
+        })}
+      </span>
+      <span>
+        {tNode("chat.destQty", {
+          destinationQty: <span className="text-foreground">{item.destinationQty ?? "—"}</span>,
+        })}
+      </span>
+      <span>
+        {tNode("chat.sourceSalesDay", {
+          sourceSalesQty: <span className="text-foreground">{item.sourceSalesQty ?? 0}</span>,
+          sourceSalesRate: item.sourceSalesRate ?? 0,
+        })}
+      </span>
+      <span>
+        {tNode("chat.destSalesDay", {
+          destinationSalesQty: <span className="text-foreground">{item.destinationSalesQty ?? 0}</span>,
+          destinationSalesRate: item.destinationSalesRate ?? 0,
+        })}
+      </span>
+      <span className="col-span-2">{formatOtwLine(item.otwQty, item.otwDetails, item.otwSummary)}</span>
+      <span>
+        {tNode("chat.confidence", {
+          value: (
+            <span className="text-foreground">
+              {item.confidence !== undefined ? `${Math.round(item.confidence * 100)}%` : "—"}
+            </span>
+          ),
+        })}
+      </span>
+      {(item.previousTransferCount ?? 0) > 0 && (
+        <span className="col-span-2">
+          {tNode("chat.previousTransfersUnitsLast", {
+            previousTransferCount: item.previousTransferCount,
+            previousTransferQty: item.previousTransferQty,
+            lastTransferDate: item.lastTransferDate,
+          })}
+        </span>
+      )}
+      {item.reason && <span className="col-span-2 italic">{item.reason}</span>}
+    </div>
+  );
+}
+
 function AnalysisBanner({ isAnalysis }: { isAnalysis: boolean }) {
+  const { t } = useModuleTranslation(chatCatalog);
   return (
     <div className="px-3 py-2 bg-blue-500/10 flex items-center gap-2">
       <ArrowLeftRight className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
       <span className="text-sm font-semibold text-blue-700 dark:text-blue-400">
-        {isAnalysis ? "AI Suggested Stock Transfer" : "Stock Transfer?"}
+        {isAnalysis ? t("chat.aiSuggestedStockTransfer") : t("chat.stockTransfer")}
       </span>
     </div>
   );

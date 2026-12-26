@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { calendarMonthRange } from "@/lib/browse-date-navigation";
 // Extracted from ./FactoryWorkerAttendanceReport.tsx to keep that module under the source-size cap.
@@ -9,6 +10,8 @@ import type { DateMode } from "../factoryworkerattendancereport/types";
 import { isoMonthEnd, isoMonthStart, isoToday, isoYesterday } from "../factoryworkerattendancereport/utils";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { useFactoryWorkerAttendanceReportState } from "./useFactoryWorkerAttendanceReportState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 export { useFactoryWorkerAttendanceReportState } from "./useFactoryWorkerAttendanceReportState";
 
 export function FactoryWorkerAttendanceReportSection({
@@ -47,68 +50,71 @@ export function FactoryWorkerAttendanceReportSection({
   | "showInactive"
   | "sortedWorkers"
 >) {
-  const renderButton = () => <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={() => setFilter("all")}
-      data-testid="filter-all"
-      className={cn(
-        "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-        filter === "all"
-          ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:text-white dark:bg-blue-600"
-          : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-      )}
-    >
-      All
-      {data && (
-        <Badge variant="secondary" className="ms-1.5 text-[11px] px-1.5 py-0 h-4">
-          {sortedWorkers.length}
-        </Badge>
-      )}
-    </Button>
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={() => setFilter("present")}
-      data-testid="filter-present"
-      className={cn(
-        "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-        filter === "present"
-          ? "bg-success-soft text-success-soft-foreground hover:bg-success-soft"
-          : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-      )}
-    >
-      No Absences
-      {data && (
-        <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-success">
-          {presentCount}
-        </Badge>
-      )}
-    </Button>
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={() => setFilter("absent")}
-      data-testid="filter-absent"
-      className={cn(
-        "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-        filter === "absent"
-          ? "bg-destructive-soft text-destructive-soft-foreground hover:bg-destructive-soft"
-          : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-      )}
-    >
-      Has Absences
-      {data && (
-        <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-danger">
-          {absentCount}
-        </Badge>
-      )}
-    </Button>
-  </div>;
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  const renderButton = () => (
+    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setFilter("all")}
+        data-testid="filter-all"
+        className={cn(
+          "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+          filter === "all"
+            ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:text-white dark:bg-blue-600"
+            : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
+        )}
+      >
+        {t("factory-staff.all")}
+        {data && (
+          <Badge variant="secondary" className="ms-1.5 text-[11px] px-1.5 py-0 h-4">
+            {sortedWorkers.length}
+          </Badge>
+        )}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setFilter("present")}
+        data-testid="filter-present"
+        className={cn(
+          "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+          filter === "present"
+            ? "bg-success-soft text-success-soft-foreground hover:bg-success-soft"
+            : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
+        )}
+      >
+        {t("factory-staff.noAbsences")}
+        {data && (
+          <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-success">
+            {presentCount}
+          </Badge>
+        )}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setFilter("absent")}
+        data-testid="filter-absent"
+        className={cn(
+          "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+          filter === "absent"
+            ? "bg-destructive-soft text-destructive-soft-foreground hover:bg-destructive-soft"
+            : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
+        )}
+      >
+        {t("factory-staff.hasAbsences")}
+        {data && (
+          <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-danger">
+            {absentCount}
+          </Badge>
+        )}
+      </Button>
+    </div>
+  );
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden">
-      <span className="text-sm font-semibold text-muted-foreground">Show:</span>
+      <span className="text-sm font-semibold text-muted-foreground">{t("factory-staff.show")}</span>
       {renderButton()}
       <Button
         variant="outline"
@@ -123,7 +129,7 @@ export function FactoryWorkerAttendanceReportSection({
         )}
       >
         {showInactive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-        {showInactive ? "Hide Inactive" : "Show Inactive"}
+        {showInactive ? t("factory-staff.hideInactive") : t("factory-staff.showInactive")}
         {data && (
           <Badge variant="secondary" className="text-[11px] px-1.5 py-0 h-4">
             {inactiveCount}
@@ -133,26 +139,11 @@ export function FactoryWorkerAttendanceReportSection({
 
       {/* Hide fully-absent toggle */}
       {fullyAbsentCount > 0 && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setHideFullAbsent((v) => !v)}
-          data-testid="toggle-hide-full-absent"
-          className={cn(
-            "h-9 gap-1.5 rounded-lg border-border px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
-            hideFullAbsent &&
-              "border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
-          )}
-        >
-          {hideFullAbsent ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-          {hideFullAbsent ? "Show" : "Hide"} fully absent
-          <Badge
-            variant="destructive"
-            className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-[11px] px-1.5 py-0 h-4"
-          >
-            {fullyAbsentCount}
-          </Badge>
-        </Button>
+        <FullyAbsentButton
+          setHideFullAbsent={setHideFullAbsent}
+          hideFullAbsent={hideFullAbsent}
+          fullyAbsentCount={fullyAbsentCount}
+        />
       )}
 
       {/* Edit mode toggle */}
@@ -169,7 +160,7 @@ export function FactoryWorkerAttendanceReportSection({
         )}
       >
         <Pencil className="h-3.5 w-3.5" />
-        {editMode ? "Editing" : "Edit"}
+        {editMode ? t("factory-staff.editing") : t("factory-staff.edit")}
         {saveMutation.isPending && <Loader2 className="h-3 w-3 animate-spin ms-1" />}
       </Button>
     </div>
@@ -200,9 +191,10 @@ export function FactoryWorkerAttendancePeriodNav({
   | "pending"
   | "saveMutation"
 >) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden">
-      <span className="text-sm font-semibold text-muted-foreground">Period:</span>
+      <span className="text-sm font-semibold text-muted-foreground">{t("factory-staff.period2")}</span>
       <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
         {(["today", "yesterday", "thisMonth", "custom"] as DateMode[]).map((m) => (
           <Button
@@ -224,7 +216,13 @@ export function FactoryWorkerAttendancePeriodNav({
                 : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
             )}
           >
-            {m === "today" ? "Today" : m === "yesterday" ? "Yesterday" : m === "thisMonth" ? "This Month" : "Custom"}
+            {m === "today"
+              ? t("factory-staff.today")
+              : m === "yesterday"
+                ? t("factory-staff.yesterday")
+                : m === "thisMonth"
+                  ? t("factory-staff.thisMonth")
+                  : t("factory-staff.custom")}
           </Button>
         ))}
       </div>
@@ -281,5 +279,47 @@ export function FactoryWorkerAttendancePeriodNav({
         />
       )}
     </div>
+  );
+}
+
+function BadgeSection({ fullyAbsentCount }: { fullyAbsentCount: number }) {
+  return (
+    <Badge
+      variant="destructive"
+      className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-[11px] px-1.5 py-0 h-4"
+    >
+      {fullyAbsentCount}
+    </Badge>
+  );
+}
+
+function FullyAbsentButton({
+  setHideFullAbsent,
+  hideFullAbsent,
+  fullyAbsentCount,
+}: {
+  setHideFullAbsent: Dispatch<SetStateAction<boolean>>;
+  hideFullAbsent: boolean;
+  fullyAbsentCount: number;
+}) {
+  const { tNode, t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => setHideFullAbsent((v) => !v)}
+      data-testid="toggle-hide-full-absent"
+      className={cn(
+        "h-9 gap-1.5 rounded-lg border-border px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
+        hideFullAbsent &&
+          "border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
+      )}
+    >
+      {hideFullAbsent ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+      {tNode("factory-staff.fullyAbsent", {
+        value: hideFullAbsent ? t("factory-staff.show2") : t("factory-staff.hide"),
+      })}
+      <BadgeSection fullyAbsentCount={fullyAbsentCount} />
+    </Button>
   );
 }

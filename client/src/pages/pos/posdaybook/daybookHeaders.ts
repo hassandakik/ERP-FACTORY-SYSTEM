@@ -3,17 +3,32 @@ import type { ColumnValues } from "@shared/loadedColumnHeaders";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
 import type { Voucher } from "./types";
 import { postedPosZmwAmount } from "./zmwDisplay";
+import { posText } from "@/i18n/catalog/pos";
 
 export const posDaybookFields = ["time", "receipt", "kind", "location", "amountUsd", "amountZmw", "notes"] as const;
 type Field = (typeof posDaybookFields)[number];
 export const posDaybookLabels: Record<Field, string> = {
-  time: "Time",
-  receipt: "Receipt #",
-  kind: "Type",
-  location: "Location",
-  amountUsd: "Posted Amount (USD)",
-  amountZmw: "Posted Amount (ZMW)",
-  notes: "Notes",
+  get time() {
+    return posText("pos.time");
+  },
+  get receipt() {
+    return posText("pos.receipt");
+  },
+  get kind() {
+    return posText("pos.type");
+  },
+  get location() {
+    return posText("pos.location2");
+  },
+  get amountUsd() {
+    return posText("pos.postedAmountUsd");
+  },
+  get amountZmw() {
+    return posText("pos.postedAmountZmw");
+  },
+  get notes() {
+    return posText("pos.notes");
+  },
 };
 export const posDaybookKinds: Record<Field, HeaderKind> = {
   time: "text",
@@ -30,7 +45,7 @@ export function posDaybookType(voucher: Voucher) {
 }
 
 export function posDaybookLocation(voucher: Voucher) {
-  return voucher.locationName || `Location ${voucher.locationId}`;
+  return voucher.locationName || posText("pos.location", { locationId: voucher.locationId });
 }
 
 /** The same local 24-hour minute is used by the cell, the options and the sort. */
@@ -68,6 +83,6 @@ export const posDaybookValues: ColumnValues<Voucher, Field> = {
 
 /** POS reads the existing unpaginated, server-authorized date window. */
 export function readCompletePosDaybook(body: unknown): Voucher[] {
-  if (!Array.isArray(body)) throw new Error("The server did not return the complete POS daybook period.");
+  if (!Array.isArray(body)) throw new Error(posText("pos.theServerDidNot"));
   return body;
 }

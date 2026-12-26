@@ -7,12 +7,17 @@ import { formatDateTime } from "@/lib/format";
 import { SavedWorkspaceRoutes } from "./SavedWorkspaceRoutes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog } from "@/i18n/catalog/panels";
+import { offlineWorkspaceText } from "@/i18n/catalog/offline-workspace";
 
 const PASSPHRASE_FIELD = {
   type: "password",
   autoComplete: "off",
-  "aria-label": "Offline passphrase",
-  placeholder: "Offline passphrase",
+  get "aria-label"() {
+    return offlineWorkspaceText("offline-workspace.offlinePassphrase");
+  },
+  get placeholder() {
+    return offlineWorkspaceText("offline-workspace.offlinePassphrase");
+  },
 };
 
 export function OfflineSavedWorkspace() {
@@ -63,8 +68,8 @@ export function OfflineSavedWorkspace() {
             {tickets.map((ticket) => (
               <option key={ticket.key} value={ticket.key}>
                 {t("panels.company", {
-                  companyId: String(ticket.companyId ?? ""),
-                  verifiedAt: String(formatDateTime(ticket.verifiedAt) ?? ""),
+                  companyId: ticket.companyId,
+                  verifiedAt: formatDateTime(ticket.verifiedAt),
                 })}
               </option>
             ))}

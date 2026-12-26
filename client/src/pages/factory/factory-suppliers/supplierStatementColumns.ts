@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { FxTransfer, StatementDisplayRow } from "./factorySupplierTypes";
+import { factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 
 /**
  * Account Ledger rules over every statement row the date toolbar keeps.
@@ -10,7 +11,13 @@ import type { FxTransfer, StatementDisplayRow } from "./factorySupplierTypes";
 export function supplierLedgerColumns(statusDisplayLabel: (status: string) => string) {
   return defineLoadedTableColumns(
     ["date", "type", "reference", "status", "detail"] as const,
-    { date: "Date", type: "Type", reference: "Reference", status: "Status", detail: "Details" },
+    {
+      date: factorySuppliersText("factory-suppliers.date"),
+      type: factorySuppliersText("factory-suppliers.type"),
+      reference: factorySuppliersText("factory-suppliers.reference"),
+      status: factorySuppliersText("factory-suppliers.status"),
+      detail: factorySuppliersText("factory-suppliers.details"),
+    },
     { date: "date", type: "text", reference: "text", status: "text", detail: "text" },
     {
       date: (row: StatementDisplayRow) => (row.date ? row.date.slice(0, 10) : null),
@@ -23,11 +30,12 @@ export function supplierLedgerColumns(statusDisplayLabel: (status: string) => st
   );
 }
 
-export type FxTransferDirection = "Internal Settlement" | "Transfer In" | "Transfer Out";
-
-export function fxTransferDirection(transfer: FxTransfer, statementSupplierId: number): FxTransferDirection {
-  if (transfer.toSupplierId === transfer.fromSupplierId) return "Internal Settlement";
-  return transfer.toSupplierId === statementSupplierId ? "Transfer In" : "Transfer Out";
+export function fxTransferDirection(transfer: FxTransfer, statementSupplierId: number): string {
+  if (transfer.toSupplierId === transfer.fromSupplierId)
+    return factorySuppliersText("factory-suppliers.internalSettlement");
+  return transfer.toSupplierId === statementSupplierId
+    ? factorySuppliersText("factory-suppliers.transferIn")
+    : factorySuppliersText("factory-suppliers.transferOut");
 }
 
 /**
@@ -37,7 +45,11 @@ export function fxTransferDirection(transfer: FxTransfer, statementSupplierId: n
 export function fxTransferColumns(statementSupplierId: number) {
   return defineLoadedTableColumns(
     ["date", "type", "currency"] as const,
-    { date: "Date", type: "Type", currency: "Currency" },
+    {
+      date: factorySuppliersText("factory-suppliers.date"),
+      type: factorySuppliersText("factory-suppliers.type"),
+      currency: factorySuppliersText("factory-suppliers.currency"),
+    },
     { date: "date", type: "text", currency: "text" },
     {
       date: (transfer: FxTransfer) => (transfer.date ? transfer.date.slice(0, 10) : null),

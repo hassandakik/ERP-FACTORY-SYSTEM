@@ -9,6 +9,7 @@ import {
   parseRetailSupplierImportRows,
   type RetailSupplierImportRow,
 } from "./retailSupplierImportDraft";
+import { retailText } from "@/i18n/catalog/retail";
 
 type SourceRow = { rowNumber: number; values: Record<string, unknown> };
 
@@ -56,7 +57,7 @@ export async function parseRetailSupplierSpreadsheetFile(
   const { read } = await import("@/lib/excelHelper");
   const workbook = await read(await file.arrayBuffer());
   const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-  if (!worksheet) throw new Error("Spreadsheet has no worksheets");
+  if (!worksheet) throw new Error(retailText("retail.spreadsheetHasNoWorksheets"));
   const headers: string[] = [];
   const sourceRows: SourceRow[] = [];
   worksheet.eachRow((excelRow, rowNumber) => {
@@ -76,9 +77,13 @@ export async function parseRetailSupplierSpreadsheetFile(
     }
   });
   validateImportHeaders(headers, options.costMode);
-  if (!sourceRows.length) throw new Error("No stock rows found in the spreadsheet");
+  if (!sourceRows.length) throw new Error(retailText("retail.noStockRowsFound"));
   if (sourceRows.length > RETAIL_SUPPLIER_IMPORT_LIMIT) {
-    throw new Error(`Maximum ${RETAIL_SUPPLIER_IMPORT_LIMIT.toLocaleString()} rows per import`);
+    throw new Error(
+      retailText("retail.maximumRowsPerImport", {
+        RETAIL_SUPPLIER_IMPORT_LIMIT: RETAIL_SUPPLIER_IMPORT_LIMIT.toLocaleString(),
+      })
+    );
   }
   // Sack cost is allocated from the confirmed receipt by the server. Never
   // use spreadsheet unit costs for this workflow, even if a value is present.
@@ -99,15 +104,15 @@ function applySackCost(sourceRows: SourceRow[]) {
 function validateImportHeaders(headers: string[], costMode?: "supplier" | "sack") {
   const normalizedHeaders = headers.map((header) => header.toLowerCase().replace(/[ _-]+/g, ""));
   if (!normalizedHeaders.includes("category")) {
-    throw new Error("Missing Category column. Download the supplier template and keep its header row.");
+    throw new Error(retailText("retail.missingCategoryColumnDownload"));
   }
   if (!normalizedHeaders.includes("quantity") && !normalizedHeaders.includes("qty")) {
-    throw new Error("Missing Quantity column");
+    throw new Error(retailText("retail.missingQuantityColumn"));
   }
   if (costMode !== "sack" && !normalizedHeaders.some((header) => header === "costprice" || header === "cost")) {
-    throw new Error("Missing Cost Price column");
+    throw new Error(retailText("retail.missingCostPriceColumn"));
   }
   if (!normalizedHeaders.some((header) => header === "sellingprice" || header === "price")) {
-    throw new Error("Missing Selling Price column");
+    throw new Error(retailText("retail.missingSellingPriceColumn"));
   }
 }

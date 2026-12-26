@@ -2,6 +2,7 @@
 import type { AuthMe } from "@shared/apiTypes";
 import { apiRequest } from "@/lib/queryClient";
 import type { Location, PosSaleItemPayload, PosSalePayload, SaleRow } from "../pos-components/posTypes";
+import { posText } from "@/i18n/catalog/pos";
 
 const GOLDEN_COAST_PHASE6_READINESS = "/api/sp/golden-coast/phase6/pos-sale/readiness";
 
@@ -138,7 +139,7 @@ export async function submitPosSale({
   activeLocation,
   rows,
 }: PosSaleRequest) {
-  if (writesDisabled) throw new Error("This POS account is view-only.");
+  if (writesDisabled) throw new Error(posText("pos.thisPosAccountIs"));
   if (edit.voucherId) {
     return submitPosSaleEdit(
       edit.voucherId,
@@ -170,10 +171,10 @@ export async function submitPosSale({
       const hadiCompanyId = Number(resolveReadinessAutomaticHadiPair());
       const hasGoldenCoastPosReady = () => !Number.isInteger(hadiCompanyId) || hadiCompanyId <= 0;
       if (hasGoldenCoastPosReady()) {
-        throw new Error("Golden Coast POS is not ready for automatic HADI cash routing.");
+        throw new Error(posText("pos.goldenCoastPosIs"));
       }
       if (!saleData.clientSaleId) {
-        throw new Error("Golden Coast POS requires a stable client sale id.");
+        throw new Error(posText("pos.goldenCoastPosRequires"));
       }
       const phase6Body = getRequestPhase(saleData);
       const res = await apiRequest(
@@ -188,23 +189,14 @@ export async function submitPosSale({
     // Coast and should continue using the generic SP sales workflow. Every
     // other readiness error is fail-closed so Golden Coast can never drift
     // back to legacy accounting because setup/HADI is unhealthy.
-    const matchesReadinessResponse = () => readinessResponse.status !== 409 || readiness?.code !== "GC_PHASE6_NOT_CONFIGURED";
+    const matchesReadinessResponse = () =>
+      readinessResponse.status !== 409 || readiness?.code !== "GC_PHASE6_NOT_CONFIGURED";
     if (matchesReadinessResponse()) {
-      const resolveReadinessMessageUnableVerify = () => readiness?.message || "Unable to verify Golden Coast POS accounting readiness.";
+      const resolveReadinessMessageUnableVerify = () =>
+        readiness?.message || "Unable to verify Golden Coast POS accounting readiness.";
       throw new Error(resolveReadinessMessageUnableVerify());
     }
-    const resolveSpBody = () => ({
-      saleDate: saleData.voucherDate,
-      customerName: (saleData.notes || "").trim() || "Walk-in Customer",
-      paymentAccountType: saleData.paymentAccountType,
-      paymentAccountId: saleData.paymentAccountId,
-      notes: saleData.notes || undefined,
-      saleLines: saleData.items.map((item: PosSaleItemPayload) => ({
-        stockItemId: item.stockItemId,
-        qtySold: String(item.quantity),
-        salePricePerUnit: String(item.rate),
-      })),
-    });
+    const resolveSpBody = () => supplierPartnerSaleBody(saleData);
     const spBody = resolveSpBody();
     const res = await apiRequest("POST", "/api/sp/sales", spBody);
     const raw = (await res.json()) as {
@@ -255,6 +247,21 @@ export async function submitPosSale({
     items: saleData.items.map(omitUndefined),
   });
   return res.json();
+}
+
+function supplierPartnerSaleBody(saleData: PosSalePayload) {
+  return {
+    saleDate: saleData.voucherDate,
+    customerName: (saleData.notes || "").trim() || "Walk-in Customer",
+    paymentAccountType: saleData.paymentAccountType,
+    paymentAccountId: saleData.paymentAccountId,
+    notes: saleData.notes || undefined,
+    saleLines: saleData.items.map((item: PosSaleItemPayload) => ({
+      stockItemId: item.stockItemId,
+      qtySold: String(item.quantity),
+      salePricePerUnit: String(item.rate),
+    })),
+  };
 }
 
 function getRequestPhase(saleData: PosSalePayload) {

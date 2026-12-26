@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { useErpCostFields } from "@/hooks/useErpCostFields";
 import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
-import type { CombinedInventoryProps, StockGroupSummary } from "./CombinedInventoryTypes";
+import type { CombinedInventoryProps, CombinedRow, StockGroupSummary } from "./CombinedInventoryTypes";
 import { loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
 import { useCombinedInventoryData } from "./useCombinedInventoryData";
+import { stockotwText } from "@/i18n/catalog/stockotw";
 
 export function useCombinedInventoryState({ headerActions }: CombinedInventoryProps = {}) {
   const combinedInventoryData = useCombinedInventoryData();
@@ -68,16 +69,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     return filteredAll.filter((r) => r.stockGroupId === selectedGroupId);
   }, [filteredAll, selectedGroupId]);
 
-  const totals = useMemo(
-    () => ({
-      items: filteredAll.length,
-      otwQty: filteredAll.reduce((s, r) => s + r.otwQty, 0),
-      inHandQty: filteredAll.reduce((s, r) => s + r.inHandQty, 0),
-      totalQty: filteredAll.reduce((s, r) => s + r.totalQty, 0),
-      combinedValue: filteredAll.reduce((s, r) => s + r.combinedValue, 0),
-    }),
-    [filteredAll]
-  );
+  const totals = useMemo(() => buildTotals(filteredAll), [filteredAll]);
 
   const drillGroup = selectedGroupId !== undefined ? stockGroups.find((g) => g.stockGroupId === selectedGroupId) : null;
 
@@ -92,13 +84,13 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     const assertExportScope = () => {
       controller.signal.throwIfAborted();
       assertCompanyReadSnapshot(companySnapshot);
-      if (includeCosts && !costAllowedRef.current) throw new Error("Inventory cost access changed; export again.");
+      if (includeCosts && !costAllowedRef.current) throw new Error(stockotwText("stockotw.inventoryCostAccessChanged"));
     };
     try {
       assertExportScope();
-      if (!selectedCompany?.id) throw new Error("Choose a company before exporting");
+      if (!selectedCompany?.id) throw new Error(stockotwText("stockotw.chooseACompanyBefore"));
       if (!exportSourcesReady) {
-        throw new Error("Inventory source data is still loading or unavailable; refresh before exporting");
+        throw new Error(stockotwText("stockotw.inventorySourceDataIs"));
       }
 
       // Reuse the same validated full-inventory reader used by column filtering.
@@ -130,17 +122,20 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
       assertExportScope();
       const buildExportOperationalWorkbookInput = () => ({
         assertBeforeDownload: assertExportScope,
-        title: "Combined Inventory",
+        title: stockotwText("stockotw.combinedInventory"),
         fileName,
         companyName: selectedCompany.name,
         currencyCode: "USD",
         filters: [
-          { label: "Search", value: search || "All" },
-          { label: "Stock Group", value: isDrillMode ? drillGroup?.stockGroupName || "Uncategorized" : "All" },
+          { label: stockotwText("stockotw.search"), value: search || stockotwText("stockotw.all") },
+          {
+            label: stockotwText("stockotw.stockGroup"),
+            value: isDrillMode ? drillGroup?.stockGroupName || "Uncategorized" : stockotwText("stockotw.all"),
+          },
         ],
         sheets: [
           {
-            name: "Combined Inventory",
+            name: stockotwText("stockotw.combinedInventory"),
             rows: data,
             columns: columnsFromOperationalRows(data, {
               orderedHeaders: [
@@ -167,8 +162,8 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
       if (controller.signal.aborted) return;
       // Prefer a useful error to a silently partial workbook.
       toast({
-        title: "Inventory export failed",
-        description: error instanceof Error ? error.message : "Could not export inventory",
+        title: stockotwText("stockotw.inventoryExportFailed"),
+        description: error instanceof Error ? error.message : stockotwText("stockotw.couldNotExportInventory"),
         variant: "destructive",
       });
     } finally {
@@ -223,6 +218,22 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     viewMode,
   };
 }
+function buildTotals(filteredAll: CombinedRow[]): {
+  items: number;
+  otwQty: number;
+  inHandQty: number;
+  totalQty: number;
+  combinedValue: number;
+} {
+  return {
+    items: filteredAll.length,
+    otwQty: filteredAll.reduce((s, r) => s + r.otwQty, 0),
+    inHandQty: filteredAll.reduce((s, r) => s + r.inHandQty, 0),
+    totalQty: filteredAll.reduce((s, r) => s + r.totalQty, 0),
+    combinedValue: filteredAll.reduce((s, r) => s + r.combinedValue, 0),
+  };
+}
+
 function useStockGroups(filteredAll: ReturnType<ReturnType<typeof useCombinedInventoryData>["calculateCombinedData"]>) {
   return useMemo((): StockGroupSummary[] => {
     const groupMap = new Map<string, StockGroupSummary>();

@@ -6,7 +6,7 @@ import type { SupplierPurchaseResult } from "./retailSupplierImportTypes";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useRetailSupplierImportForm } from "./useRetailSupplierImportForm";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 export { useRetailSupplierImportSpreadsheet } from "./useRetailSupplierImportSpreadsheet";
 
 export function useRetailSupplierImportSave({
@@ -93,12 +93,10 @@ export function useRetailSupplierImportSave({
         });
         return;
       }
-      if (!response.ok) throw new Error("Could not check receipt status");
+      if (!response.ok) throw new Error(retailText("retail.couldNotCheckReceipt"));
       const saved = (await response.json()) as RetailSupplierPurchaseDetail;
       if (!saved.movementsMatch || !saved.barcodesMatch) {
-        setPostingError(
-          "Purchase was recorded, but its receipt identity or stock movements need review. See import history before reprinting."
-        );
+        setPostingError(retailText("retail.purchaseWasRecordedBut"));
         setPurchaseResult({
           replayed: true,
           operationId: saved.operationId,
@@ -152,23 +150,22 @@ export function useRetailSupplierImportSave({
 
   const saveMutation = useMutation<SupplierPurchaseResult>({
     mutationFn: async () => {
-      if (!readyForPosting || !catalogPreview)
-        throw new Error("Resolve all import validation errors before confirming");
+      if (!readyForPosting || !catalogPreview) throw new Error(retailText("retail.resolveAllImportValidation"));
       const confirmed = await confirmAction({
-        title: "Receive these items from the supplier?",
+        title: retailText("retail.receiveTheseItemsFrom"),
         description:
           summary.totalCost === 0
-            ? "This records the stock receipt without a financial posting."
-            : "This posts the inventory and supplier credit voucher.",
+            ? retailText("retail.thisRecordsTheStock")
+            : retailText("retail.thisPostsTheInventory"),
         details: [
-          { label: "Items", value: summary.totalUnits },
-          { label: "Supplier", value: knownSupplier?.legalName || knownSupplier?.name || "—" },
+          { label: retailText("retail.items"), value: summary.totalUnits },
+          { label: retailText("retail.supplier2"), value: knownSupplier?.legalName || knownSupplier?.name || "—" },
         ],
-        confirmText: "Receive and post",
+        confirmText: retailText("retail.receiveAndPost"),
         tone: "warning",
       });
       if (!confirmed) {
-        throw new Error("Purchase confirmation cancelled");
+        throw new Error(retailText("retail.purchaseConfirmationCancelled"));
       }
       const lines = [];
       for (const row of rows) {
@@ -193,7 +190,7 @@ export function useRetailSupplierImportSave({
         if (uploadedInvoiceCache.current?.file === invoiceFile) {
           invoiceFileId = uploadedInvoiceCache.current.id;
         } else {
-          setUploadProgress("Uploading supplier invoice attachment…");
+          setUploadProgress(retailText("retail.uploadingSupplierInvoiceAttach"));
           const formData = new FormData();
           formData.append("file", invoiceFile);
           const uploadResponse = await fetch("/api/files/upload", {
@@ -207,7 +204,7 @@ export function useRetailSupplierImportSave({
           uploadedInvoiceCache.current = { file: invoiceFile, id: invoiceFileId };
         }
       }
-      setUploadProgress("Posting supplier purchase, stock, and accounting voucher…");
+      setUploadProgress(retailText("retail.postingSupplierPurchaseStock"));
       const response = await apiRequest("POST", "/api/retail/supplier-import/confirm", {
         idempotencyKey: importKey,
         supplierId: Number(supplierId),
@@ -227,7 +224,7 @@ export function useRetailSupplierImportSave({
     onSuccess: (result) => showSavedPurchase(result),
     onError: (error) => {
       setUploadProgress("");
-      if (error.message !== "Purchase confirmation cancelled") {
+      if (error.message !== retailText("retail.purchaseConfirmationCancelled")) {
         setPostingError(error instanceof Error ? error.message : String(error));
         toast({
           title: t("retail.useRetailSupplierImportSave.supplierPurchaseNotPosted"),
@@ -248,6 +245,6 @@ function validateInvoiceUpload(
   uploadResult: { id?: number; message?: string }
 ): asserts uploadResult is { id: number } {
   if (!uploadResponse.ok || !uploadResult.id) {
-    throw new Error(uploadResult.message || "Supplier invoice could not be uploaded");
+    throw new Error(uploadResult.message || retailText("retail.supplierInvoiceCouldNot"));
   }
 }

@@ -5,23 +5,47 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiRequest } from "@/lib/queryClient";
 import { simulationMethods, type SimulationMethod, type CustomAccessSimulation } from "@shared/customAccessSimulation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
 
 const reasons: Record<string, string> = {
-  read_policy_passed: "The reviewed read restrictions pass.",
-  write_requires_handler:
-    "The selected operation passes the reviewed action restrictions with an empty hypothetical body.",
-  legacy_or_transport: "The saved type does not restrict this operation at the custom action stage.",
-  custom_read_denied: "The saved type does not permit this data read.",
-  custom_write_denied: "The saved type does not permit this business action.",
-  undeclared_method_or_route: "No registered endpoint for this method and path.",
-  outside_company_boundary: "This route is outside the company-bound simulation.",
-  company_mismatch: "The requested company differs from the selected company.",
-  role_denied: "The employee's company role is not permitted.",
-  permission_denied: "Required permission keys are missing.",
-  no_saved_custom_type: "This employee does not have a saved custom type in this company. Save the type first.",
+  get read_policy_passed() {
+    return settingsUsersText("settings-users.simulation.read_policy_passed");
+  },
+  get write_requires_handler() {
+    return settingsUsersText("settings-users.simulation.write_requires_handler");
+  },
+  get legacy_or_transport() {
+    return settingsUsersText("settings-users.simulation.legacy_or_transport");
+  },
+  get custom_read_denied() {
+    return settingsUsersText("settings-users.simulation.custom_read_denied");
+  },
+  get custom_write_denied() {
+    return settingsUsersText("settings-users.simulation.custom_write_denied");
+  },
+  get undeclared_method_or_route() {
+    return settingsUsersText("settings-users.simulation.undeclared_method_or_route");
+  },
+  get outside_company_boundary() {
+    return settingsUsersText("settings-users.simulation.outside_company_boundary");
+  },
+  get company_mismatch() {
+    return settingsUsersText("settings-users.simulation.company_mismatch");
+  },
+  get role_denied() {
+    return settingsUsersText("settings-users.simulation.role_denied");
+  },
+  get permission_denied() {
+    return settingsUsersText("settings-users.simulation.permission_denied");
+  },
+  get no_saved_custom_type() {
+    return settingsUsersText("settings-users.simulation.no_saved_custom_type");
+  },
 };
 
 export function CustomEmployeeAccessSimulation({ companyId, userId }: { companyId: number; userId: string }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const [method, setMethod] = useState<SimulationMethod>("GET");
   const [path, setPath] = useState<string>(API.stockItems.list.path);
   const simulation = useMutation({
@@ -38,21 +62,18 @@ export function CustomEmployeeAccessSimulation({ companyId, userId }: { companyI
         result.method !== input.method ||
         result.path !== input.path
       )
-        throw new Error("Company, employee or request changed.");
+        throw new Error(settingsUsersText("settings-users.companyEmployeeOrRequest"));
       return result;
     },
   });
   const result = simulation.data?.method === method && simulation.data.path === path ? simulation.data : null;
   return (
     <section className="mt-3 space-y-2 rounded border p-3">
-      <h4 className="font-medium">Check saved employee API access</h4>
-      <p className="text-sm text-muted-foreground">
-        Checks the selected company and saved permissions only. No impersonation, requests to business endpoints, or
-        changes. Unsaved edits are not included.
-      </p>
+      <h4 className="font-medium">{t("settings-users.checkSavedEmployeeApi")}</h4>
+      <p className="text-sm text-muted-foreground">{t("settings-users.checksTheSelectedCompany")}</p>
       <div className="flex flex-wrap gap-2">
         <select
-          aria-label="API method"
+          aria-label={t("settings-users.apiMethod")}
           className="rounded border bg-background p-2"
           value={method}
           onChange={(event) => setMethod(event.target.value as SimulationMethod)}
@@ -62,7 +83,7 @@ export function CustomEmployeeAccessSimulation({ companyId, userId }: { companyI
           ))}
         </select>
         <Input
-          aria-label="API path"
+          aria-label={t("settings-users.apiPath")}
           className="min-w-0 flex-1"
           value={path}
           maxLength={300}
@@ -74,62 +95,67 @@ export function CustomEmployeeAccessSimulation({ companyId, userId }: { companyI
           disabled={!path || simulation.isPending}
           onClick={() => simulation.mutate({ method, path })}
         >
-          Check access
+          {t("settings-users.checkAccess")}
         </Button>
       </div>
-      {simulation.isError && <p role="alert">Unable to check access. Confirm the employee, company and API path.</p>}
+      {simulation.isError && <p role="alert">{t("settings-users.unableToCheckAccess")}</p>}
       {!simulation.isPending && result && <SimulationResult result={result} />}
     </section>
   );
 }
 
 function SimulationResult({ result }: { result: CustomAccessSimulation }) {
+  const { t, tNode } = useModuleTranslation(settingsUsersCatalog);
   return (
     <div className="space-y-2 text-sm" role="status">
       <strong>
         {result.decision === "denied"
-          ? "Denied"
+          ? t("settings-users.denied")
           : result.decision === "conditional"
-            ? "Conditional — not an authorization"
-            : "Not evaluated"}
+            ? t("settings-users.conditionalNotAnAuthorization")
+            : t("settings-users.notEvaluated")}
       </strong>
-      <p>{reasons[result.reason] ?? "Further review required."}</p>
+      <p>{reasons[result.reason] ?? t("settings-users.furtherReviewRequired")}</p>
       <MembershipDetails result={result} />
       {result.pages && <SavedPageAccess pages={result.pages} />}
-      {result.missingPermissions.length > 0 && <p>Missing: {result.missingPermissions.join(", ")}</p>}
-      {result.ruleIds.length > 0 && <p className="break-all">Matched: {result.ruleIds.join(", ")}</p>}
-      {result.pendingPolicies.length > 0 && <p>Additional policies: {result.pendingPolicies.join(", ")}</p>}
-      <p className="text-muted-foreground">
-        Actual access still depends on session, company pin, record ownership, location, request body, accounting rules,
-        deletion dates and handler checks. No target record was read.
-      </p>
+      {result.missingPermissions.length > 0 && (
+        <p>{tNode("settings-users.missing", { missingPermissions: result.missingPermissions.join(", ") })}</p>
+      )}
+      {result.ruleIds.length > 0 && (
+        <p className="break-all">{tNode("settings-users.matched", { ruleIds: result.ruleIds.join(", ") })}</p>
+      )}
+      {result.pendingPolicies.length > 0 && (
+        <p>{tNode("settings-users.additionalPolicies", { pendingPolicies: result.pendingPolicies.join(", ") })}</p>
+      )}
+      <p className="text-muted-foreground">{t("settings-users.actualAccessStillDepends")}</p>
     </div>
   );
 }
 
 function MembershipDetails({ result }: { result: CustomAccessSimulation }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   return (
     <dl className="grid gap-1 sm:grid-cols-2">
-      <dt>Saved type / company role</dt>
+      <dt>{t("settings-users.savedTypeCompanyRole")}</dt>
       <dd>
-        {result.typeName ?? "None"} / {result.role}
+        {result.typeName ?? t("settings-users.none")} / {result.role}
       </dd>
-      <dt>Assigned location ID</dt>
-      <dd>{result.assignedLocationId ?? "No assigned location"}</dd>
-      <dt>Membership delete flag</dt>
-      <dd>{result.canDeleteRecords ? "On" : "Off"}</dd>
-      <dt>Daybook edit days</dt>
+      <dt>{t("settings-users.assignedLocationId")}</dt>
+      <dd>{result.assignedLocationId ?? t("settings-users.noAssignedLocation")}</dd>
+      <dt>{t("settings-users.membershipDeleteFlag")}</dt>
+      <dd>{result.canDeleteRecords ? t("settings-users.on") : t("settings-users.off")}</dd>
+      <dt>{t("settings-users.daybookEditDays")}</dt>
       <dd>{result.daybookEditDays}</dd>
       {result.deletionDays !== undefined && (
         <>
-          <dt>Custom deletion window</dt>
-          <dd>{result.deletionDays === null ? "Unlimited" : result.deletionDays + " days"}</dd>
+          <dt>{t("settings-users.customDeletionWindow")}</dt>
+          <dd>{result.deletionDays === null ? t("settings-users.unlimited") : result.deletionDays + " days"}</dd>
         </>
       )}
       {result.financialFields !== undefined && (
         <>
-          <dt>Selected financial field grants</dt>
-          <dd>{result.financialFields.join(", ") || "None"}</dd>
+          <dt>{t("settings-users.selectedFinancialFieldGrants")}</dt>
+          <dd>{result.financialFields.join(", ") || t("settings-users.none")}</dd>
         </>
       )}
     </dl>
@@ -137,22 +163,31 @@ function MembershipDetails({ result }: { result: CustomAccessSimulation }) {
 }
 
 function SavedPageAccess({ pages }: { pages: NonNullable<CustomAccessSimulation["pages"]> }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   return (
     <details className="rounded border p-2">
-      <summary>Saved page and app access</summary>
+      <summary>{t("settings-users.savedPageAndApp")}</summary>
       <dl className="space-y-1 break-words">
-        <dt>ERP app / page keys</dt>
-        <dd>{pages.hasErpAccess ? pages.erpPageKeys.join(", ") || "None" : "App disabled"}</dd>
-        <dt>Factory app / page keys</dt>
+        <dt>{t("settings-users.erpAppPageKeys")}</dt>
+        <dd>
+          {pages.hasErpAccess
+            ? pages.erpPageKeys.join(", ") || t("settings-users.none")
+            : t("settings-users.appDisabled")}
+        </dd>
+        <dt>{t("settings-users.factoryAppPageKeys")}</dt>
         <dd>
           {!pages.hasFactoryAccess
-            ? "App disabled"
+            ? t("settings-users.appDisabled")
             : pages.factoryFullAccess
-              ? "Existing full page-list access (role guards still apply)"
-              : pages.factoryPageKeys.join(", ") || "None"}
+              ? t("settings-users.existingFullPageList")
+              : pages.factoryPageKeys.join(", ") || t("settings-users.none")}
         </dd>
-        <dt>Custom route restrictions</dt>
-        <dd>{pages.routePaths === undefined ? "Existing route behavior" : pages.routePaths.join(", ") || "None"}</dd>
+        <dt>{t("settings-users.customRouteRestrictions")}</dt>
+        <dd>
+          {pages.routePaths === undefined
+            ? t("settings-users.existingRouteBehavior")
+            : pages.routePaths.join(", ") || t("settings-users.none")}
+        </dd>
       </dl>
     </details>
   );

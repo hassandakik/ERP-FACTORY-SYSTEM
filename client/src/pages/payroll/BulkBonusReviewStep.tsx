@@ -1,5 +1,6 @@
 // Extracted from ./BulkBonusDialog.tsx
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { PayrollMutation } from "./payrollContracts";
+import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Printer } from "lucide-react";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
@@ -7,6 +8,37 @@ import type { BulkBonusController } from "./useBulkBonus";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
+
+/** Go back, print, or post the bonuses. */
+function BulkBonusReviewActions({
+  setBulkBonusStep,
+  handlePrintBulkBonus,
+  bulkBonusMutation,
+}: {
+  setBulkBonusStep: (step: "edit" | "preview") => void;
+  handlePrintBulkBonus: () => void;
+  bulkBonusMutation: PayrollMutation;
+}) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <div className="flex gap-2">
+      <Button variant="outline" onClick={() => setBulkBonusStep("edit")} data-testid="button-back-bulk-bonus">
+        {t("payroll.back")}
+      </Button>
+      <Button variant="outline" onClick={handlePrintBulkBonus} data-testid="button-print-bulk-bonus">
+        <Printer className="h-4 w-4 me-2" />
+        {t("payroll.print")}
+      </Button>
+      <Button
+        onClick={() => bulkBonusMutation.mutate()}
+        disabled={bulkBonusMutation.isPending}
+        data-testid="button-confirm-bulk-bonus"
+      >
+        {bulkBonusMutation.isPending ? t("payroll.processing") : t("payroll.confirmDeposit")}
+      </Button>
+    </div>
+  );
+}
 
 export function BulkBonusReviewStep({
   bonus,
@@ -31,29 +63,35 @@ export function BulkBonusReviewStep({
     <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
       <div className="border rounded-md flex-1 overflow-hidden">
         <div className="max-h-[420px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
-          <Table mobileLayout="cards">
-            <EmployeeLabelTableHeader />
-            <TableBody>
-              {employeeStaff
-                .filter((emp) => parseFloat(bulkBonusAmounts[emp.id] || "0") > 0)
-                .map((emp) => {
-                  const pending = pendingBonuses[emp.id];
-                  return (
-                    <TableRow key={emp.id}>
-                      <TableCell className="font-medium">
-                        {emp.firstName} {emp.lastName}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
-                        {pending?.description || bulkBonusNotes || t("payroll.bonus")}
-                      </TableCell>
-                      <TableCell className="text-end font-mono font-semibold">
-                        {formatAmount(parseFloat(bulkBonusAmounts[emp.id] || "0"))}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={[
+              {
+                id: "employee",
+                header: t("payroll.employeeLabel"),
+                className: "font-medium",
+                cell: (emp) => (
+                  <>
+                    {emp.firstName} {emp.lastName}
+                  </>
+                ),
+              },
+              {
+                id: "description",
+                header: t("payroll.description"),
+                className: "max-w-[200px] truncate text-sm text-muted-foreground",
+                cell: (emp) => pendingBonuses[emp.id]?.description || bulkBonusNotes || t("payroll.bonus"),
+              },
+              {
+                id: "amount",
+                header: t("payroll.amount"),
+                numeric: true,
+                className: "font-mono font-semibold",
+                cell: (emp) => formatAmount(parseFloat(bulkBonusAmounts[emp.id] || "0")),
+              },
+            ]}
+            rows={employeeStaff.filter((emp) => parseFloat(bulkBonusAmounts[emp.id] || "0") > 0)}
+            rowKey={(emp) => emp.id}
+          />
         </div>
       </div>
 
@@ -64,40 +102,18 @@ export function BulkBonusReviewStep({
             {formatAmount(Object.values(bulkBonusAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0))}
           </span>
           <span className="text-muted-foreground ms-2">
-            ({Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length} {t("payroll.employees")}
+            {t("payroll.employeeCount", {
+              count: Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length,
+            })}
           </span>
           {bulkBonusDate && <span className="text-muted-foreground ms-2">· {bulkBonusDate}</span>}
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setBulkBonusStep("edit")} data-testid="button-back-bulk-bonus">
-            {t("payroll.back")}
-          </Button>
-          <Button variant="outline" onClick={handlePrintBulkBonus} data-testid="button-print-bulk-bonus">
-            <Printer className="h-4 w-4 me-2" />
-            {t("payroll.print")}
-          </Button>
-          <Button
-            onClick={() => bulkBonusMutation.mutate()}
-            disabled={bulkBonusMutation.isPending}
-            data-testid="button-confirm-bulk-bonus"
-          >
-            {bulkBonusMutation.isPending ? t("payroll.processing") : t("payroll.confirmDeposit")}
-          </Button>
-        </div>
+        <BulkBonusReviewActions
+          setBulkBonusStep={setBulkBonusStep}
+          handlePrintBulkBonus={handlePrintBulkBonus}
+          bulkBonusMutation={bulkBonusMutation}
+        />
       </div>
     </div>
-  );
-}
-
-function EmployeeLabelTableHeader() {
-  const { t } = useModuleTranslation(payrollCatalog);
-  return (
-    <TableHeader className="sticky top-0 bg-background">
-      <TableRow>
-        <TableHead>{t("payroll.employeeLabel")}</TableHead>
-        <TableHead>{t("payroll.description")}</TableHead>
-        <TableHead className="text-end">{t("payroll.amount")}</TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }

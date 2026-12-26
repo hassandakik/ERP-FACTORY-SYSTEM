@@ -14,6 +14,8 @@ import type { RefObject } from "react";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { BatchDetail } from "@/pages/factory/dispatch-batch-scan/useFactoryDispatchBatchScanStateTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function FactoryDispatchBatchScanSummary({
   rideScans,
@@ -63,25 +65,19 @@ export function FactoryDispatchBatchScanSummary({
   proformaProgress: DispatchRideProformaProgress[];
   batchData: BatchDetail;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <div className="space-y-3 p-3 sm:p-4">
           <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-3">
             <Card>
-              <CardContent className="pt-3 pb-3">
-                <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
-                  <Package className="w-3.5 h-3.5" /> Bales Scanned
-                </div>
-                <p className="text-2xl font-bold" data-testid="text-scan-bale-count">
-                  {rideScans.length}
-                </p>
-              </CardContent>
+              <BalesScannedSection rideScans={rideScans} />
             </Card>
             <Card>
               <CardContent className="pt-3 pb-3">
                 <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
-                  <Scale className="w-3.5 h-3.5" /> Total Weight (kg)
+                  <Scale className="w-3.5 h-3.5" /> {t("factory-loading.totalWeightKg")}
                 </div>
                 <p className="text-2xl font-bold" data-testid="text-scan-weight">
                   {formatNumber(totalWeight)}
@@ -91,7 +87,7 @@ export function FactoryDispatchBatchScanSummary({
             <Card>
               <CardContent className="pt-3 pb-3">
                 <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
-                  <DollarSign className="w-3.5 h-3.5" /> Est. Value
+                  <DollarSign className="w-3.5 h-3.5" /> {t("factory-loading.estValue")}
                 </div>
                 <p className="wrap-break-word text-2xl font-bold" data-testid="text-scan-value">
                   {batch.currency} {formatNumber(totalAmount)}
@@ -127,14 +123,14 @@ export function FactoryDispatchBatchScanSummary({
           {isDispatched && (
             <div className="flex items-start gap-2 rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground sm:items-center">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              This ride is DISPATCHED. Scanning is locked. An admin can reopen it from the batch detail page.
+              {t("factory-loading.thisRideIsDispatched")}
             </div>
           )}
 
           {isCancelled && (
             <div className="flex items-center gap-2 rounded-md border border-destructive-soft-border bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              This ride is CANCELLED.
+              {t("factory-loading.thisRideIsCancelled")}
             </div>
           )}
         </div>
@@ -147,5 +143,19 @@ export function FactoryDispatchBatchScanSummary({
         proformaName={batchData.proforma?.name}
       />
     </div>
+  );
+}
+
+function BalesScannedSection({ rideScans }: { rideScans: AuditScan[] }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <CardContent className="pt-3 pb-3">
+      <div className="flex items-center gap-1.5 text-muted-foreground text-xs mb-1">
+        <Package className="w-3.5 h-3.5" /> {t("factory-loading.balesScanned")}
+      </div>
+      <p className="text-2xl font-bold" data-testid="text-scan-bale-count">
+        {rideScans.length}
+      </p>
+    </CardContent>
   );
 }

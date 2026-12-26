@@ -66,7 +66,7 @@ export default function ClosingStockDetail() {
         ))}
       </div>
     ) : isError && !data ? (
-      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
+      <ErrorState onAction={() => void refetch()} actionLabel={t("stock-summary.tryAgain")} className="m-4" />
     ) : filteredOut ? (
       noMatches
     ) : allItems.length > 0 ? (
@@ -114,19 +114,15 @@ export default function ClosingStockDetail() {
           {data?.totals && (
             <ErpMobileSummaryGrid
               items={[
-                { label: "Quantity", value: `${formatFixed(data.totals.quantity)} BL` },
-                { label: "Value", value: formatAmount(data.totals.value) },
+                { label: t("stock-summary.quantity"), value: `${formatFixed(data.totals.quantity)} BL` },
+                { label: t("stock-summary.value"), value: formatAmount(data.totals.value) },
               ]}
             />
           )}
           {isLoading ? (
-            <div className="space-y-2">
-              {[1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-20 w-full" />
-              ))}
-            </div>
+            <ClosingStockSkeleton />
           ) : isError && !data ? (
-            <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+            <ErrorState onAction={() => void refetch()} actionLabel={t("stock-summary.tryAgain")} />
           ) : (
             <ErpMobileRecordList isEmpty={!items.filteredRows.length} empty={emptyItems}>
               {items.filteredRows.map((item) => (
@@ -137,8 +133,12 @@ export default function ClosingStockDetail() {
                   subtitle={item.code}
                   value={formatAmount(item.closing.value)}
                   fields={[
-                    { label: "Quantity", value: formatStockBalance(item.closing.quantity) || "—", numeric: true },
-                    { label: "Rate", value: formatAmount(item.closing.rate), numeric: true },
+                    {
+                      label: t("stock-summary.quantity"),
+                      value: formatStockBalance(item.closing.quantity) || "—",
+                      numeric: true,
+                    },
+                    { label: t("stock-summary.rate"), value: formatAmount(item.closing.rate), numeric: true },
                   ]}
                 />
               ))}
@@ -156,6 +156,16 @@ export default function ClosingStockDetail() {
           </div>
         </Card>
       )}
+    </div>
+  );
+}
+
+function ClosingStockSkeleton() {
+  return (
+    <div className="space-y-2">
+      {[1, 2, 3, 4].map((i) => (
+        <Skeleton key={i} className="h-20 w-full" />
+      ))}
     </div>
   );
 }
@@ -178,15 +188,19 @@ function renderPageHeader(
       }
     >
       <RowsExportMenu
-        title={stockSummaryText("stock.closeDetail.closingStock", { groupName: String(groupName) })}
-        sheetName="Closing Stock"
+        title={stockSummaryText("stock.closeDetail.closingStock", { groupName })}
+        sheetName={stockSummaryText("stock-summary.closingStock")}
         rows={data?.items ?? []}
         columns={[
-          { header: "Code", value: (item) => item.code },
-          { header: "Item Name", value: (item) => item.name },
-          { header: "Quantity (BL)", value: (item) => item.closing.quantity || null, type: "number" },
-          { header: "Rate", value: (item) => item.closing.rate, type: "number" },
-          { header: "Value", value: (item) => item.closing.value, type: "number" },
+          { header: stockSummaryText("stock-summary.code"), value: (item) => item.code },
+          { header: stockSummaryText("stock-summary.itemName"), value: (item) => item.name },
+          {
+            header: stockSummaryText("stock-summary.quantityBl"),
+            value: (item) => item.closing.quantity || null,
+            type: "number",
+          },
+          { header: stockSummaryText("stock-summary.rate"), value: (item) => item.closing.rate, type: "number" },
+          { header: stockSummaryText("stock-summary.value"), value: (item) => item.closing.value, type: "number" },
         ]}
         footer={data?.totals ? ["Total", null, data.totals.quantity, data.totals.rate, data.totals.value] : undefined}
         resource="erp.inventory"

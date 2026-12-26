@@ -118,7 +118,7 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
             disabled={importing || importPreview.length === 0}
             data-testid="button-import-confirm"
           >
-            {importing ? "Uploading…" : `Confirm Upload (${importPreview.length} items)`}
+            {importing ? t("pos.uploading") : t("pos.confirmUploadItems", { count: String(importPreview.length) })}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -5,6 +5,7 @@ import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { formatDateTime } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 export function OfflineLocationStockSummary({
   companyId,
   reads,
@@ -14,6 +15,7 @@ export function OfflineLocationStockSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { t, tNode } = useModuleTranslation(savedReportCatalog);
 
   const saved = parseCompleteSavedInventoryGeneration(reads, now);
@@ -48,7 +50,7 @@ export function OfflineLocationStockSummary({
           <ErpListTable
             companyId={companyId}
             pageKey="offline-location-summary"
-            scrollLabel="Saved location quantities"
+            scrollLabel={mt("offline-workspace.savedLocationQuantities")}
           >
             <TableHeader>
               <TableRow>

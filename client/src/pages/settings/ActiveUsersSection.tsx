@@ -1,10 +1,14 @@
+import type { Dispatch } from "react";
+import type { SetStateAction } from "react";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Badge } from "@/components/ui/badge";
 
 import { useQuery } from "@tanstack/react-query";
@@ -16,8 +20,110 @@ import { RemoteSupportWatchDialog } from "./RemoteSupportWatchDialog";
 import type { AuthMe } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  settingsSessionsCatalog,
+  SettingsSessionsMessage,
+  settingsSessionsText,
+} from "@/i18n/catalog/settings-sessions";
+
+type ActiveUsersRow = {
+  id: number;
+  role: string | null;
+  companyId: number | null;
+  sessionId: string;
+  username: string;
+  companyName: string | null;
+  userId: string;
+  currentRoute: string;
+  lastSeen: Date;
+};
+
+const USER_TO_CURRENT_PAGE_COLUMNS: DataTableColumn<ActiveUsersRow>[] = [
+  {
+    id: "user",
+    get header() {
+      return settingsSessionsText("settings-sessions.user");
+    },
+    className: "font-medium",
+    cell: (presence) => presence.username,
+  },
+  {
+    id: "role",
+    get header() {
+      return settingsSessionsText("settings-sessions.role");
+    },
+    cell: (presence) => <Badge variant="outline">{presence.role || "—"}</Badge>,
+  },
+  {
+    id: "currentPage",
+    get header() {
+      return settingsSessionsText("settings-sessions.currentPage");
+    },
+    className: "text-muted-foreground",
+    cell: (presence) => getPageLabel(presence.currentRoute),
+  },
+];
+
+function activeUsersSectionColumns({
+  formatTimeAgo,
+  canWatchUsers,
+  setWatchingUser,
+}: {
+  formatTimeAgo: (dateStr: string | Date) => string;
+  canWatchUsers: boolean;
+  setWatchingUser: Dispatch<SetStateAction<{ userId: string; username: string } | null>>;
+}): (DataTableColumn<ActiveUsersRow> | false)[] {
+  return [
+    ...USER_TO_CURRENT_PAGE_COLUMNS,
+    {
+      id: "lastActive",
+      header: settingsSessionsText("settings-sessions.lastActive"),
+      className: "text-muted-foreground",
+      cell: (presence) => formatTimeAgo(presence.lastSeen),
+    },
+    canWatchUsers && {
+      id: "watch",
+      header: "",
+      label: settingsSessionsText("settings-sessions.watch"),
+      headerClassName: "w-16",
+      phone: "actions",
+      cell: (presence) => (
+        <Button
+          size="sm"
+          variant="ghost"
+          data-testid={`button-watch-${presence.userId}`}
+          disabled={!presence.userId}
+          onClick={() =>
+            presence.userId && setWatchingUser({ userId: String(presence.userId), username: presence.username })
+          }
+        >
+          <Eye className="h-3.5 w-3.5 me-1" />
+          <SettingsSessionsMessage k="settings-sessions.watch" />
+        </Button>
+      ),
+    },
+  ];
+}
+
+/** Company of the users below. */
+function CompanyNameHeading({
+  companyId,
+  getCompanyName,
+}: {
+  companyId: string;
+  getCompanyName: (companyId: number | null) => string;
+}) {
+  const { t } = useModuleTranslation(settingsSessionsCatalog);
+  return (
+    <h3 className="font-medium">
+      {companyId === "unassigned" ? t("settings-sessions.noCompanySelected") : getCompanyName(Number(companyId))}
+    </h3>
+  );
+}
 
 export function ActiveUsersSection() {
+  const { t } = useModuleTranslation(settingsSessionsCatalog);
   const [watchingUser, setWatchingUser] = useState<{ userId: string; username: string } | null>(null);
 
   const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
@@ -45,18 +151,18 @@ export function ActiveUsersSection() {
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
 
-    if (diffMins < 1) return "Just now";
-    if (diffMins === 1) return "1 min ago";
-    if (diffMins < 60) return `${diffMins} mins ago`;
+    if (diffMins < 1) return t("settings-sessions.justNow");
+    if (diffMins === 1) return t("settings-sessions.t1MinAgo");
+    if (diffMins < 60) return t("settings-sessions.minsAgo", { diffMins: String(diffMins) });
     const diffHours = Math.floor(diffMins / 60);
-    if (diffHours === 1) return "1 hour ago";
-    return `${diffHours} hours ago`;
+    if (diffHours === 1) return t("settings-sessions.t1HourAgo");
+    return t("settings-sessions.hoursAgo", { diffHours: String(diffHours) });
   };
 
   const getCompanyName = (companyId: number | null) => {
     if (!companyId || !companies) return "—";
     const company = companies.find((c) => c.id === companyId);
-    return company?.name || "Unknown";
+    return company?.name || t("settings-sessions.unknown");
   };
 
   // Group users by company
@@ -74,16 +180,16 @@ export function ActiveUsersSection() {
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Eye className="h-5 w-5" />
-        <SectionHeading>Active Users</SectionHeading>
+        <SectionHeading>{t("settings-sessions.activeUsers")}</SectionHeading>
       </div>
-      <p className="text-muted-foreground">Monitor currently active users and their location in the application.</p>
+      <p className="text-muted-foreground">{t("settings-sessions.monitorCurrentlyActiveUsers")}</p>
 
       {isLoading ? (
-        <LoadingState title="Loading active users..." className="p-6" />
+        <LoadingState title={t("settings-sessions.loadingActiveUsers")} className="p-6" />
       ) : isError && !presenceData ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="p-6" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("settings-sessions.tryAgain")} className="p-6" />
       ) : safePresenceData.length === 0 ? (
-        <EmptyState title="No active users at the moment." className="p-6" />
+        <EmptyState title={t("settings-sessions.noActiveUsersAt")} className="p-6" />
       ) : (
         <div className="space-y-4">
           {Object.entries(groupedUsers).map(([companyId, users]) => (
@@ -91,9 +197,7 @@ export function ActiveUsersSection() {
               <div className="px-4 py-3 bg-muted/50 border-b">
                 <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4" />
-                  <h3 className="font-medium">
-                    {companyId === "unassigned" ? "No Company Selected" : getCompanyName(Number(companyId))}
-                  </h3>
+                  <CompanyNameHeading companyId={companyId} getCompanyName={getCompanyName} />
                   <Badge variant="secondary" className="ms-2">
                     {users.length}
                   </Badge>
@@ -101,38 +205,12 @@ export function ActiveUsersSection() {
               </div>
               {/* Desktop table */}
               <div className="hidden sm:block">
-                <Table mobileLayout="cards">
-                  <PresenceTableHeader canWatchUsers={canWatchUsers} />
-                  <TableBody>
-                    {users.map((presence) => (
-                      <TableRow key={presence.id} data-testid={`row-presence-${presence.id}`}>
-                        <TableCell className="font-medium">{presence.username}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{presence.role || "—"}</Badge>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">{getPageLabel(presence.currentRoute)}</TableCell>
-                        <TableCell className="text-muted-foreground">{formatTimeAgo(presence.lastSeen)}</TableCell>
-                        {canWatchUsers && (
-                          <TableCell>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              data-testid={`button-watch-${presence.userId}`}
-                              disabled={!presence.userId}
-                              onClick={() =>
-                                presence.userId &&
-                                setWatchingUser({ userId: String(presence.userId), username: presence.username })
-                              }
-                            >
-                              <Eye className="h-3.5 w-3.5 me-1" />
-                              Watch
-                            </Button>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <DataTable
+                  columns={activeUsersSectionColumns({ formatTimeAgo, canWatchUsers, setWatchingUser })}
+                  rows={users}
+                  rowKey={(presence) => presence.id}
+                  rowProps={(presence) => ({ "data-testid": `row-presence-${presence.id}` })}
+                />
               </div>
               {/* Mobile card list */}
               <div className="sm:hidden divide-y">
@@ -156,7 +234,7 @@ export function ActiveUsersSection() {
                             }
                           >
                             <Eye className="h-3.5 w-3.5 me-1" />
-                            Watch
+                            {t("settings-sessions.watch")}
                           </Button>
                         )}
                       </div>
@@ -181,25 +259,5 @@ export function ActiveUsersSection() {
         />
       )}
     </div>
-  );
-}
-
-// Data Tools Tab component - consolidates administrative utilities
-
-function PresenceTableHeader({ canWatchUsers }: { canWatchUsers: boolean }) {
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>User</TableHead>
-        <TableHead>Role</TableHead>
-        <TableHead>Current Page</TableHead>
-        <TableHead>Last Active</TableHead>
-        {canWatchUsers && (
-          <TableHead className="w-16">
-            <span className="sr-only">Watch</span>
-          </TableHead>
-        )}
-      </TableRow>
-    </TableHeader>
   );
 }

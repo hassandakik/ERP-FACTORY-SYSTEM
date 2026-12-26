@@ -9,6 +9,8 @@ import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./Factor
 import { labelled } from "../shared/factoryA11yProps";
 import { formatNumber } from "@/lib/format/numbers";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type InvoiceCharge = FactoryInvoiceView["freightCharges"][number];
 type ChargePartProps = { m: FactoryInvoiceDetailPageModel; charge: InvoiceCharge };
@@ -44,6 +46,7 @@ export function FactoryInvoiceChargeRow({
 }
 
 function ChargeAmountEditor({ m, charge }: ChargePartProps) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="flex items-center gap-1 print:hidden">
       <NumericInput
@@ -61,7 +64,7 @@ function ChargeAmountEditor({ m, charge }: ChargePartProps) {
           }
         }}
         autoFocus
-        {...labelled("Amount", `input-charge-amount-${charge.id}`)}
+        {...labelled(t("factory-sales.amount"), `input-charge-amount-${charge.id}`)}
       />
       <Button
         size="sm"
@@ -74,7 +77,7 @@ function ChargeAmountEditor({ m, charge }: ChargePartProps) {
         }}
         data-testid={`button-save-charge-amount-${charge.id}`}
       >
-        Save
+        {t("factory-sales.save")}
       </Button>
       <Button
         size="sm"
@@ -86,13 +89,14 @@ function ChargeAmountEditor({ m, charge }: ChargePartProps) {
         }}
         data-testid={`button-cancel-charge-amount-${charge.id}`}
       >
-        Cancel
+        {t("factory-sales.cancel")}
       </Button>
     </div>
   );
 }
 
 function ChargeAmountDisplay({ m, v, charge }: ChargePartProps & { v: FactoryInvoiceView }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const canEditAmount = m.canChange && v.isFinalized && !!charge.voucherId;
   return (
     <div className="flex items-center gap-1">
@@ -111,7 +115,7 @@ function ChargeAmountDisplay({ m, v, charge }: ChargePartProps & { v: FactoryInv
             m.setEditingChargeAmount(charge.id);
             m.setChargeAmountInput(charge.amount);
           }}
-          {...labelled("Edit", `button-edit-charge-amount-${charge.id}`)}
+          {...labelled(t("factory-sales.edit"), `button-edit-charge-amount-${charge.id}`)}
         >
           <Pencil className="h-3 w-3" />
         </Button>
@@ -121,20 +125,19 @@ function ChargeAmountDisplay({ m, v, charge }: ChargePartProps & { v: FactoryInv
           size="icon"
           variant="ghost"
           className="h-6 w-6 print:hidden text-destructive"
-          aria-label={`Delete charge: ${charge.name}`}
-          title="Delete charge"
+          aria-label={t("factory-sales.deleteCharge", { name: String(charge.name) })}
+          title={t("factory-sales.deleteCharge2")}
           disabled={m.deleteChargeMutation.isPending}
           onClick={voidAsync(async () => {
             if (
               await confirmAction({
-                title: "Delete charge?",
-                description:
-                  "This removes the charge and adjusts the linked accounting entries. The invoice stays finalized.",
-                confirmText: "Delete charge",
+                title: t("factory-sales.deleteCharge3"),
+                description: t("factory-sales.thisRemovesTheCharge"),
+                confirmText: t("factory-sales.deleteCharge2"),
                 tone: "destructive",
                 details: [
-                  { label: "Charge", value: charge.name },
-                  { label: "Amount", value: charge.amount },
+                  { label: t("factory-sales.charge"), value: charge.name },
+                  { label: t("factory-sales.amount"), value: charge.amount },
                 ],
               })
             )
@@ -150,6 +153,7 @@ function ChargeAmountDisplay({ m, v, charge }: ChargePartProps & { v: FactoryInv
 }
 
 function ChargeLedgerEditor({ m, charge, postingAccounts }: ChargePartProps & { postingAccounts: PostingAccount[] }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="flex items-center gap-2 print:hidden">
       <UnifiedAccountPicker
@@ -165,7 +169,7 @@ function ChargeLedgerEditor({ m, charge, postingAccounts }: ChargePartProps & { 
             ledgerAccountId: val ? parseInt(val) : null,
           })
         }
-        placeholder={"Select ledger account..."}
+        placeholder={t("factory-sales.selectLedgerAccount")}
         testId={`select-charge-ledger-${charge.id}`}
         className={"h-8 text-xs flex-1"}
       />
@@ -175,7 +179,7 @@ function ChargeLedgerEditor({ m, charge, postingAccounts }: ChargePartProps & { 
         onClick={() => m.setEditingChargeLedger(null)}
         data-testid={`button-cancel-charge-ledger-${charge.id}`}
       >
-        Cancel
+        {t("factory-sales.cancel")}
       </Button>
     </div>
   );
@@ -186,6 +190,7 @@ function ChargeLedgerLink({
   charge,
   linkedAccount,
 }: ChargePartProps & { linkedAccount: FactoryInvoiceDetailPageModel["ledgerAccounts"][number] | undefined }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="flex items-center gap-2 print:hidden">
       {linkedAccount ? (
@@ -193,7 +198,9 @@ function ChargeLedgerLink({
           {linkedAccount.name}
         </Badge>
       ) : (
-        <span className="text-xs text-warning-soft-foreground font-medium">No ledger account — not posted</span>
+        <span className="text-xs text-warning-soft-foreground font-medium">
+          {t("factory-sales.noLedgerAccountNot")}
+        </span>
       )}
       <Button
         size="sm"
@@ -205,7 +212,7 @@ function ChargeLedgerLink({
         data-testid={`button-edit-charge-ledger-${charge.id}`}
       >
         <Pencil className="h-3 w-3 me-1" />
-        Link
+        {t("factory-sales.link")}
       </Button>
     </div>
   );

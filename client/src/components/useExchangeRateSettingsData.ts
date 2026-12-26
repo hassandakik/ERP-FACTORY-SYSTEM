@@ -16,7 +16,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { Company, ExchangeRate } from "@shared/schema";
 import type { Serialized } from "@shared/apiTypes";
-import { currencyText as t } from "@/i18n/catalog/currency";
+import { currencyText as t, currencyText } from "@/i18n/catalog/currency";
 
 const exchangeRateFormSchema = z.object({
   rate: companyRateValueSchema,
@@ -57,7 +57,7 @@ export function useExchangeRateSettingsData() {
       const res = await fetch(`/api/exchange-rates/check-today?companyId=${activeCompanyId}`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Cannot load company business date");
+      if (!res.ok) throw new Error(currencyText("currency.cannotLoadCompanyBusiness"));
       return res.json();
     },
     enabled: hasPair,
@@ -88,7 +88,7 @@ export function useExchangeRateSettingsData() {
         toCurrency: displayCurrency || "",
       });
       const res = await fetch(`/api/exchange-rates?${query.toString()}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load exchange rate history");
+      if (!res.ok) throw new Error(currencyText("currency.failedToLoadExchange"));
       return res.json();
     },
     enabled: hasPair,
@@ -103,7 +103,7 @@ export function useExchangeRateSettingsData() {
         toCurrency: displayCurrency || "",
       });
       const res = await fetch(`/api/exchange-rates/latest?${query.toString()}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load exchange rate");
+      if (!res.ok) throw new Error(currencyText("currency.failedToLoadExchange2"));
       return res.json();
     },
     enabled: hasPair,
@@ -113,7 +113,7 @@ export function useExchangeRateSettingsData() {
   const createRateMutation = useMutation({
     mutationFn: async (data: ExchangeRateFormData) => {
       if (!canEditRate || !hasPair || !todayRateCheck?.today) {
-        throw new Error("Company exchange-rate settings or business date are unavailable.");
+        throw new Error(currencyText("currency.companyExchangeRateSettings"));
       }
       const savedCompanyId = Number(activeCompanyId);
       // Capture the company at submission time: a later company switch must
@@ -135,7 +135,7 @@ export function useExchangeRateSettingsData() {
       const revaluation = fxRevaluationSummary(fxRevaluation);
       toast({
         title: t("currency.exchangeRateSaved"),
-        description: t("currency.nativeBalances", { description: String(revaluation.description) }),
+        description: t("currency.nativeBalances", { description: revaluation.description }),
         ...(revaluation.problem ? { variant: "destructive" as const } : {}),
       });
       refreshAfterFxRevaluation(fxRevaluation);

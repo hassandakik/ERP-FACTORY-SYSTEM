@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,9 @@ import {
   previewTypes,
   type RentalDocument,
 } from "./RentalUnitDocumentParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type DocumentList = { documents: RentalDocument[]; canEdit: boolean; canDelete: boolean };
 
@@ -19,7 +21,9 @@ async function checkedFetch(url: string, init?: RequestInit) {
   const response = await fetch(url, { ...init, credentials: "include" });
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new Error(error?.message || `Document request failed (${response.status})`);
+    throw new Error(
+      error?.message || propertyRentalText("property-rental.documentRequestFailed", { status: String(response.status) })
+    );
   }
   return response;
 }
@@ -32,11 +36,26 @@ async function downloadDocument(endpoint: string, doc: RentalDocument) {
     });
   } catch (error) {
     showToast({
-      title: "Download failed",
-      description: error instanceof Error ? error.message : "Could not download file",
+      title: propertyRentalText("property-rental.downloadFailed"),
+      description: error instanceof Error ? error.message : propertyRentalText("property-rental.couldNotDownloadFile"),
       variant: "destructive",
     });
   }
+}
+
+/** Says the documents could not be read and offers a retry. */
+function DocumentsLoadError({ refetch }: { refetch: () => Promise<unknown> }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
+  return (
+    <div className="space-y-2 py-4">
+      <p role="alert" className="text-sm text-muted-foreground">
+        {t("property-rental.couldNotLoadDocuments")}
+      </p>
+      <Button variant="outline" onClick={() => void refetch()}>
+        {t("property-rental.retry")}
+      </Button>
+    </div>
+  );
 }
 
 export function RentalUnitDocuments({
@@ -48,6 +67,7 @@ export function RentalUnitDocuments({
   unitId: number;
   companyId: number | undefined;
 }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   const endpoint = `${apiBase}/units/${unitId}/documents`;
   const key = [endpoint, companyId];
   const { toast } = useToast();
@@ -89,13 +109,13 @@ export function RentalUnitDocuments({
       toast({
         title:
           "deleteId" in operation
-            ? "Document deleted"
+            ? t("property-rental.documentDeleted")
             : operation.replacementId
-              ? "Document replaced"
-              : "Document uploaded",
+              ? t("property-rental.documentReplaced")
+              : t("property-rental.documentUploaded"),
       });
     },
-    onError: saveErrorToast(toast, { title: "Document operation failed" }),
+    onError: saveErrorToast(toast, { title: t("property-rental.documentOperationFailed") }),
   });
   function clearSelection() {
     setReplacement(null);
@@ -122,13 +142,13 @@ export function RentalUnitDocuments({
       const response = await checkedFetch(`${endpoint}/${doc.id}/file`);
       const blob = await response.blob();
       if (blob.type !== doc.fileType || blob.size !== doc.sizeBytes || !previewTypes.has(blob.type)) {
-        throw new Error("File content changed. Refresh the document list and try again.");
+        throw new Error(propertyRentalText("property-rental.fileContentChangedRefresh"));
       }
       setPreview({ url: URL.createObjectURL(blob), doc });
     } catch (error) {
       toast({
-        title: "Could not open file",
-        description: error instanceof Error ? error.message : "Preview failed",
+        title: t("property-rental.couldNotOpenFile"),
+        description: error instanceof Error ? error.message : t("property-rental.previewFailed"),
         variant: "destructive",
       });
     } finally {
@@ -138,26 +158,16 @@ export function RentalUnitDocuments({
   if (isLoading)
     return (
       <p role="status" className="py-4 text-sm text-muted-foreground">
-        Loading documents…
+        {t("property-rental.loadingDocuments")}
       </p>
     );
-  if (isError || !data)
-    return (
-      <div className="space-y-2 py-4">
-        <p role="alert" className="text-sm text-muted-foreground">
-          Could not load documents.
-        </p>
-        <Button variant="outline" onClick={() => void refetch()}>
-          Retry
-        </Button>
-      </div>
-    );
+  if (isError || !data) return <DocumentsLoadError refetch={refetch} />;
 
   return (
-    <section className="space-y-4 py-3" aria-label="Rental unit documents">
+    <section className="space-y-4 py-3" aria-label={t("property-rental.rentalUnitDocuments")}>
       <div>
-        <h3 className="font-semibold">Documents</h3>
-        <p className="text-sm text-muted-foreground">Rental agreements, photos, and other files for this unit.</p>
+        <h3 className="font-semibold">{t("property-rental.documents")}</h3>
+        <p className="text-sm text-muted-foreground">{t("property-rental.rentalAgreementsPhotosAnd")}</p>
       </div>
       {preview && <DocumentPreview url={preview.url} doc={preview.doc} onClose={() => setPreview(null)} />}
       {data.canEdit && (
@@ -179,7 +189,7 @@ export function RentalUnitDocuments({
       )}
       {data.documents.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-          No documents uploaded yet.
+          {t("property-rental.noDocumentsUploadedYet")}
         </p>
       ) : (
         <div className="space-y-2">

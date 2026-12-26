@@ -3,7 +3,7 @@ import { downloadFromUrl } from "@/lib/exportFile";
 import { usePosImportState } from "./usePosImportState";
 import { usePosImportHandlers } from "./usePosImportHandlers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 export function usePosImportSubmission({
   applicableExchangeRate,
@@ -125,10 +125,7 @@ export function usePosImportSubmission({
     if (!hasRequiredTargets()) return;
 
     if (saleCurrency !== "USD" && (!applicableExchangeRate || !Number.isFinite(applicableExchangeRate))) {
-      warn(
-        "Exchange rate required",
-        `Set an approved USD/${saleCurrency} rate for the selected sale date before importing.`
-      );
+      warn("Exchange rate required", posText("pos.setAnApprovedUsd", { saleCurrency }));
       return;
     }
 
@@ -175,7 +172,7 @@ export function usePosImportSubmission({
     } catch (error) {
       toast({
         title: t("pos.usePosImportSubmission.templateDownloadFailed"),
-        description: error instanceof Error ? error.message : "Please try again.",
+        description: error instanceof Error ? error.message : posText("pos.pleaseTryAgain"),
         variant: "destructive",
       });
     }

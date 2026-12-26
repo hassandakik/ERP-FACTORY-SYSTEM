@@ -9,6 +9,8 @@ import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { RetailPhotoGallery } from "@/pages/retail/RetailProductImage";
 import { type RetailPosItem } from "@/pages/pos/retailPosTypes";
 import { type TransferLine, type Location } from "./RetailTransferLocationSelects";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export const availableQty = (item: RetailPosItem): number => Math.max(0, Number(item.quantity) || 0);
 export function RetailTransferLinesCard({
@@ -58,17 +60,18 @@ export function RetailTransferLinesCard({
   addItem: (item: RetailPosItem) => void;
   scanning: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const renderRetailPhotoGallery = () =>
     !sourceId ? (
       <div className="p-5 text-sm text-muted-foreground">
-        {locationsLoading ? "Loading locations…" : "Choose a source location to see its items."}
+        {locationsLoading ? t("vouchers.loadingLocations") : t("vouchers.chooseASourceLocation")}
       </div>
     ) : itemsLoading && !items.length ? (
-      <div className="p-5 text-sm text-muted-foreground">Loading items…</div>
+      <div className="p-5 text-sm text-muted-foreground">{t("vouchers.loadingItems")}</div>
     ) : itemsError ? (
-      <div className="p-5 text-sm text-destructive">Unable to load inventory for this location.</div>
+      <div className="p-5 text-sm text-destructive">{t("vouchers.unableToLoadInventory")}</div>
     ) : !items.length ? (
-      <div className="p-5 text-sm text-muted-foreground">No matching items found at this location.</div>
+      <div className="p-5 text-sm text-muted-foreground">{t("vouchers.noMatchingItemsFound")}</div>
     ) : (
       items.map((item) => (
         <div key={item.variantId} className="flex items-center gap-2 border-b p-2 hover:bg-muted/30">
@@ -83,7 +86,11 @@ export function RetailTransferLinesCard({
             disabled={saving || scanning || availableQty(item) < 1}
             className="min-w-0 flex-1 rounded-sm text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             data-testid={`retail-transfer-pick-${item.variantId}`}
-            aria-label={`Add ${item.name} ${item.color} ${item.size} to transfer`}
+            aria-label={t("vouchers.addToTransfer", {
+              name: item.name,
+              color: item.color,
+              size: item.size,
+            })}
           >
             <div className="truncate text-sm font-semibold">{item.name}</div>
             <div className="truncate text-xs text-muted-foreground">
@@ -91,7 +98,9 @@ export function RetailTransferLinesCard({
             </div>
             <div className="truncate font-mono text-xs text-muted-foreground">{item.barcode}</div>
             <div className="text-xs font-medium">
-              {availableQty(item) > 0 ? `Available: ${availableQty(item)}` : "Out of stock"}
+              {availableQty(item) > 0
+                ? t("vouchers.available2", { availableQty: availableQty(item) })
+                : t("vouchers.outOfStock")}
             </div>
           </button>
         </div>
@@ -102,8 +111,8 @@ export function RetailTransferLinesCard({
       <Card className="min-w-0 overflow-hidden">
         <div className="grid grid-cols-[2rem_minmax(0,1fr)_5.5rem_3rem] gap-2 border-b bg-muted/50 px-3 py-3 text-xs font-semibold sm:grid-cols-[3rem_minmax(0,1fr)_8rem_3rem]">
           <span>#</span>
-          <span>Item</span>
-          <span className="text-end">Qty</span>
+          <span>{t("vouchers.item")}</span>
+          <span className="text-end">{t("vouchers.qty")}</span>
           <span />
         </div>
         <div className="max-h-[56vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
@@ -126,7 +135,7 @@ export function RetailTransferLinesCard({
                     {line.item.brand} · {line.item.color} / {line.item.size}
                   </div>
                   <div className="truncate font-mono text-xs text-muted-foreground">
-                    {line.item.barcode} · Stock {availableQty(line.item)}
+                    {tNode("vouchers.stock", { barcode: line.item.barcode, availableQty: availableQty(line.item) })}
                   </div>
                 </div>
               </div>
@@ -137,7 +146,11 @@ export function RetailTransferLinesCard({
                 value={line.quantity || ""}
                 onChange={(e) => changeQuantity(line.item.variantId, Number(e.target.value))}
                 disabled={saving}
-                aria-label={`Transfer quantity for ${line.item.name} ${line.item.color} ${line.item.size}`}
+                aria-label={t("vouchers.transferQuantityFor", {
+                  name: line.item.name,
+                  color: line.item.color,
+                  size: line.item.size,
+                })}
                 data-testid={`retail-transfer-qty-${line.item.variantId}`}
                 className="h-9 text-end"
               />
@@ -149,40 +162,31 @@ export function RetailTransferLinesCard({
                 onClick={() =>
                   setLines((current) => current.filter((entry) => entry.item.variantId !== line.item.variantId))
                 }
-                aria-label={`Remove ${line.item.name}`}
+                aria-label={t("vouchers.remove3", { name: line.item.name })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
           ))}
           {!lines.length && (
-            <div className="p-8 text-center text-sm text-muted-foreground">
-              Scan a barcode or choose an item from the right sidebar.
-            </div>
+            <div className="p-8 text-center text-sm text-muted-foreground">{t("vouchers.scanABarcodeOr")}</div>
           )}
         </div>
         <div className="flex justify-end gap-6 border-t bg-muted/30 px-4 py-3 text-sm">
-          <span>
-            Items: <strong>{lines.length}</strong>
-          </span>
-          <span>
-            Qty: <strong>{addedQty}</strong>
-          </span>
+          <span>{tNode("vouchers.items", { count: <strong>{lines.length}</strong> })}</span>
+          <span>{tNode("vouchers.qty2", { addedQty: <strong>{addedQty}</strong> })}</span>
         </div>
         <div className="space-y-3 p-3">
           <textarea
             className="w-full min-h-16 resize-y rounded-md border bg-background px-3 py-2 text-sm"
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
-            placeholder="Transfer notes (optional)"
+            placeholder={t("vouchers.transferNotesOptional")}
             maxLength={2000}
             disabled={saving}
             data-testid="retail-transfer-notes"
           />
-          <p className="text-xs text-muted-foreground">
-            Transfers move exact retail variants between locations immediately and are recorded in the retail stock
-            ledger.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("vouchers.transfersMoveExactRetail")}</p>
         </div>
         {/* A retail transfer is always new (no edit), so the bar has Save and no Cancel. */}
         <VoucherActionBar
@@ -204,9 +208,9 @@ export function RetailTransferLinesCard({
       <Card className="flex min-h-72 min-w-0 flex-col overflow-hidden xl:sticky xl:top-4 xl:max-h-[min(70vh,740px)]">
         <div className="space-y-2 border-b p-3">
           <div className="flex items-center justify-between gap-2 text-sm font-semibold">
-            <span>Search Items</span>
+            <span>{t("vouchers.searchItems2")}</span>
             <span className="text-xs font-normal text-muted-foreground">
-              {locations.find((loc) => loc.id === sourceId)?.name || "Choose source"}
+              {locations.find((loc) => loc.id === sourceId)?.name || t("vouchers.chooseSource")}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -224,24 +228,22 @@ export function RetailTransferLinesCard({
                   autoComplete="off"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Scan barcode or search name / SKU…"
+                  placeholder={t("vouchers.scanBarcodeOrSearch")}
                   className="ps-9 pe-9"
                   disabled={!sourceId || saving}
                   data-testid="retail-transfer-search-scan"
-                  aria-label="Search retail variants or scan barcode"
+                  aria-label={t("vouchers.searchRetailVariantsOr")}
                 />
                 <Barcode className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               </div>
             </form>
             <MobileBarcodeScanner onScan={(code) => void handleScan(code)} disabled={!sourceId || saving} />
           </div>
-          <div className="text-xs text-muted-foreground">
-            Click an item to add it; click its picture to view all photos. Scanning again adds one more.
-          </div>
+          <div className="text-xs text-muted-foreground">{t("vouchers.clickAnItemTo")}</div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{renderRetailPhotoGallery()}</div>
         <div className="border-t p-2 text-xs text-muted-foreground">
-          {scanning ? "Checking barcode…" : "Scan with a hardware reader or press Enter in the search field."}
+          {scanning ? t("vouchers.checkingBarcode") : t("vouchers.scanWithAHardware")}
         </div>
       </Card>
     </div>

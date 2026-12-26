@@ -103,7 +103,7 @@ function ReturnToStockFooter({
     if (!baleId) return;
     const run = () => model.returnToStockMutation.mutate(baleId);
     if (model.returnToStockOrderInfo?.status === "FINALIZED")
-      model.wrapAdminAction(run, "Return Bale to Stock (Finalized Order)");
+      model.wrapAdminAction(run, t("barcodelookup.returnBaleToStock"));
     else run();
   };
   return (
@@ -160,7 +160,7 @@ export function ReturnToStockDialog({
             {tNode("barcodelookup.bale", {
               referenceNumber: <span className="font-mono font-semibold">{referenceNumber}</span>,
               value: bale?.productName ? ` — ${bale.productName}` : "",
-              value2: bale?.weightKg ? ` ${t("barcodelookup.kg", { weightKg: String(bale.weightKg) })}` : "",
+              value2: bale?.weightKg ? ` ${t("barcodelookup.kg", { weightKg: bale.weightKg })}` : "",
             })}
           </DialogDescription>
         </DialogHeader>

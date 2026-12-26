@@ -6,6 +6,8 @@ import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
 import type { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 
 type UiState = ReturnType<typeof usePropertyRentalPageUiState>;
 
@@ -31,6 +33,16 @@ function reconciliationTotalsReady(input: {
   );
 }
 
+type RentExpenseSummary = { grandTotal: { closingBalance: number } };
+
+async function fetchRentExpenseSummary(businessDay: string): Promise<RentExpenseSummary> {
+  const response = await apiRequest(
+    "GET",
+    `/api/reports/ledger-monthly-summary/1007?startDate=${businessDay.slice(0, 4)}-01-01&endDate=${businessDay}`
+  );
+  return response.json();
+}
+
 export function usePropertyRentalOverview(
   {
     units,
@@ -51,6 +63,7 @@ export function usePropertyRentalOverview(
   rentalModule: Props["rentalModule"],
   unitType: Props["unitType"]
 ) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   const grouped = useGroupedRentalUnits(units);
   const totals = useRentalOverview(units);
 
@@ -60,7 +73,7 @@ export function usePropertyRentalOverview(
   // Read the same account/date basis as the existing monthly ledger report.
   const usesRentExpensePaidBasis = rentalModule === "ERP" && unitType === "SHOP" && selectedCompany?.id === 1;
   const rentalBusinessDay = getAppDate();
-  const { data: rentExpenseSummary } = useQuery<{ grandTotal: { closingBalance: number } }>({
+  const { data: rentExpenseSummary } = useQuery<RentExpenseSummary>({
     queryKey: [
       "/api/reports/ledger-monthly-summary",
       1007,
@@ -68,13 +81,7 @@ export function usePropertyRentalOverview(
       rentalBusinessDay,
       "shop-rental-paid-kpi",
     ],
-    queryFn: async () => {
-      const response = await apiRequest(
-        "GET",
-        `/api/reports/ledger-monthly-summary/1007?startDate=${rentalBusinessDay.slice(0, 4)}-01-01&endDate=${rentalBusinessDay}`
-      );
-      return response.json();
-    },
+    queryFn: () => fetchRentExpenseSummary(rentalBusinessDay),
     enabled: usesRentExpensePaidBasis,
   });
   // Monthly ledger closingBalance is CREDIT-positive; expense debit is negative.
@@ -118,24 +125,25 @@ export function usePropertyRentalOverview(
       ? guaranteeBalance / 100
       : 0
     : totals.totalGuarantee;
-  const paidLabel = showHistoricalPaid ? "RENT + CASH BALANCES" : "TOTAL PAID";
-  const resolvePaidFigure = () => rentalReportingFigure(
-    showHistoricalPaid
-      ? rentAndCashReady
-        ? summaryPaid
-        : null
-      : usesRentExpensePaidBasis
-        ? postedRentExpensePaid
-        : contractTotalsAreUsd
+  const paidLabel = showHistoricalPaid ? t("property-rental.rentCashBalances") : t("property-rental.totalPaid");
+  const resolvePaidFigure = () =>
+    rentalReportingFigure(
+      showHistoricalPaid
+        ? rentAndCashReady
           ? summaryPaid
-          : null,
-    showHistoricalPaid
-      ? "posted-ledger-income"
-      : usesRentExpensePaidBasis
-        ? "posted-ledger-expense"
-        : "contract-paid",
-    usesRentExpensePaidBasis ? rentalBusinessDay : null
-  );
+          : null
+        : usesRentExpensePaidBasis
+          ? postedRentExpensePaid
+          : contractTotalsAreUsd
+            ? summaryPaid
+            : null,
+      showHistoricalPaid
+        ? "posted-ledger-income"
+        : usesRentExpensePaidBasis
+          ? "posted-ledger-expense"
+          : "contract-paid",
+      usesRentExpensePaidBasis ? rentalBusinessDay : null
+    );
   const paidFigure = resolvePaidFigure();
   return {
     grouped,
@@ -150,7 +158,6 @@ export function usePropertyRentalOverview(
     paidFigure,
   };
 }
-
 
 function getSummaryPaid(
   showHistoricalPaid: boolean,

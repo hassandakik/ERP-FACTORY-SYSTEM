@@ -6,12 +6,9 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { BarChart3, Package, Boxes } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { DataTable } from "@/components/ui/data-table";
 import type { FactoryMixBatch } from "@shared/schema";
 import { ProductionSummaryKpiCards } from "./ProductionSummaryKpiCards";
 import { ProductionSummaryToday } from "./ProductionSummaryToday";
@@ -25,9 +22,12 @@ import {
   type ProductionBaleRow,
 } from "./ProductionSummaryHelpers";
 import { API } from "@/lib/api/endpoints";
-import { renderTableRow, renderLoadingSkeleton } from "./productionSummaryRows";
+import { batchUtilizationColumns, rawStockColumns, renderLoadingSkeleton } from "./productionSummaryRows";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export default function ProductionSummary() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
   const {
     data: balesData,
@@ -66,15 +66,15 @@ export default function ProductionSummary() {
     batchColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, batchesLoading, batchesError]),
     "production-summary-batches",
-    "Batch utilization filters"
+    t("factory-production.batchUtilizationFilters")
   );
-  const resolveRawStockLoading = () => rawStockLoading || rawStockError ? [] : (rawStock ?? []);
+  const resolveRawStockLoading = () => (rawStockLoading || rawStockError ? [] : (rawStock ?? []));
   const rawRules = useToolbarColumnRules(
     resolveRawStockLoading(),
     rawColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, rawStockLoading, rawStockError]),
     "production-summary-raw",
-    "Raw stock filters"
+    t("factory-production.rawStockFilters")
   );
   if (isLoading) {
     return renderLoadingSkeleton();
@@ -90,7 +90,7 @@ export default function ProductionSummary() {
           void refetchBatches();
           void refetchRawStock();
         }}
-        actionLabel="Try again"
+        actionLabel={t("factory-production.tryAgain")}
       />
     );
   }
@@ -121,57 +121,58 @@ export default function ProductionSummary() {
   const monthCount = monthBales.length;
   const monthWeight = monthBales.reduce((sum, row) => sum + parseFloat(row.bale.weightKg || "0"), 0);
 
-  const renderCardContent = () => <CardContent>
-    {rawRules.controls}
-    {rawRules.noMatches && (
-      <p className="text-sm text-muted-foreground">No stock rows match the column filters.</p>
-    )}
-    {allRawStock.length > 0 ? (
-      <div className="overflow-x-auto">
-        <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 z-30 bg-background">
-            <TableRow>
-              <TableHead>Supplier / Container</TableHead>
-              <TableHead className="text-end">Received (kg)</TableHead>
-              <TableHead className="text-end">Used (kg)</TableHead>
-              <TableHead className="text-end">Remaining (kg)</TableHead>
-              <TableHead className="text-end">Cost/kg</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {(rawStockError ? allRawStock : rawRules.filteredRows).map((row) => {
-              const remaining = parseFloat(row.remainingKg || "0");
-              return renderTableRow(row, remaining);
-            })}
-          </TableBody>
-        </Table>
-      </div>
-    ) : (
-      <p className="text-sm text-muted-foreground text-center py-6" data-testid="text-no-raw-stock">
-        No raw stock entries
-      </p>
-    )}
-  </CardContent>;
+  const renderCardContent = () => (
+    <CardContent>
+      {rawRules.controls}
+      {rawRules.noMatches && (
+        <p className="text-sm text-muted-foreground">{t("factory-production.noStockRowsMatch")}</p>
+      )}
+      {allRawStock.length > 0 ? (
+        <div className="overflow-x-auto">
+          <DataTable
+            columns={rawStockColumns()}
+            rows={rawStockError ? allRawStock : rawRules.filteredRows}
+            rowKey={(row) =>
+              row.id ?? JSON.stringify([row.supplierId, row.supplierName, row.sourceType, row.categoryId])
+            }
+            rowProps={(row) => ({ "data-testid": `row-raw-stock-${row.id ?? row.supplierId}` })}
+          />
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground text-center py-6" data-testid="text-no-raw-stock">
+          {t("factory-production.noRawStockEntries")}
+        </p>
+      )}
+    </CardContent>
+  );
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3 flex-wrap">
         <BarChart3 className="h-6 w-6 text-muted-foreground" />
-        <PageHeader title="Production Summary">
+        <PageHeader title={t("factory-production.productionSummary")}>
           <RowsExportMenu
-            title="Production Summary"
-            sheetName="Batch Utilization"
+            title={t("factory-production.productionSummary")}
+            sheetName={t("factory-production.batchUtilization")}
             rows={activeBatches}
             columns={[
-              { header: "Batch", value: (batch) => batch.name || batch.batchCode },
-              { header: "Total (kg)", value: (batch) => parseFloat(batch.totalWeightKg || "0"), type: "number" },
-              { header: "Used (kg)", value: (batch) => parseFloat(batch.usedKg || "0"), type: "number" },
+              { header: t("factory-production.batch2"), value: (batch) => batch.name || batch.batchCode },
               {
-                header: "Remaining (kg)",
+                header: t("factory-production.totalKg2"),
+                value: (batch) => parseFloat(batch.totalWeightKg || "0"),
+                type: "number",
+              },
+              {
+                header: t("factory-production.usedKg"),
+                value: (batch) => parseFloat(batch.usedKg || "0"),
+                type: "number",
+              },
+              {
+                header: t("factory-production.remainingKg"),
                 value: (batch) => parseFloat(batch.totalWeightKg || "0") - parseFloat(batch.usedKg || "0"),
                 type: "number",
               },
               {
-                header: "Utilization",
+                header: t("factory-production.utilization"),
                 value: (batch) => {
                   const total = parseFloat(batch.totalWeightKg || "0");
                   const used = parseFloat(batch.usedKg || "0");
@@ -184,19 +185,30 @@ export default function ProductionSummary() {
                 name: "Raw Stock Status",
                 rows: allRawStock,
                 columns: [
-                  { header: "Container", value: (row: RawStockRow) => row.containerNumber || row.supplierName || "" },
                   {
-                    header: "Received (kg)",
+                    header: t("factory-production.container3"),
+                    value: (row: RawStockRow) => row.containerNumber || row.supplierName || "",
+                  },
+                  {
+                    header: t("factory-production.receivedKg"),
                     value: (row: RawStockRow) => parseFloat(row.receivedKg || "0"),
                     type: "number",
                   },
-                  { header: "Used (kg)", value: (row: RawStockRow) => parseFloat(row.usedKg || "0"), type: "number" },
                   {
-                    header: "Remaining (kg)",
+                    header: t("factory-production.usedKg"),
+                    value: (row: RawStockRow) => parseFloat(row.usedKg || "0"),
+                    type: "number",
+                  },
+                  {
+                    header: t("factory-production.remainingKg"),
                     value: (row: RawStockRow) => parseFloat(row.remainingKg || "0"),
                     type: "number",
                   },
-                  { header: "Cost/kg", value: (row: RawStockRow) => parseFloat(row.costPerKg || "0"), type: "number" },
+                  {
+                    header: t("factory-production.costKg2"),
+                    value: (row: RawStockRow) => parseFloat(row.costPerKg || "0"),
+                    type: "number",
+                  },
                 ],
               },
             ]}
@@ -225,57 +237,26 @@ export default function ProductionSummary() {
         <CardHeader>
           <div className="flex items-center gap-2 flex-wrap">
             <Boxes className="h-4 w-4 text-muted-foreground" />
-            <CardTitle className="text-base">Batch Utilization</CardTitle>
+            <CardTitle className="text-base">{t("factory-production.batchUtilization")}</CardTitle>
           </div>
         </CardHeader>
         <CardContent>
           {batchRules.controls}
           {batchRules.noMatches && (
-            <p className="text-sm text-muted-foreground">No batches match the column filters.</p>
+            <p className="text-sm text-muted-foreground">{t("factory-production.noBatchesMatchThe")}</p>
           )}
           {activeBatches.length > 0 ? (
             <div className="overflow-x-auto">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>Batch</TableHead>
-                    <TableHead className="text-end">Total (kg)</TableHead>
-                    <TableHead className="text-end">Used (kg)</TableHead>
-                    <TableHead className="text-end">Remaining (kg)</TableHead>
-                    <TableHead className="min-w-[150px]">Utilization</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(batchesError ? activeBatches : batchRules.filteredRows).map((batch) => {
-                    const total = parseFloat(batch.totalWeightKg || "0");
-                    const used = parseFloat(batch.usedKg || "0");
-                    const remaining = total - used;
-                    const utilization = total > 0 ? Math.min((used / total) * 100, 100) : 0;
-                    return (
-                      <TableRow key={batch.id} data-testid={`row-batch-util-${batch.id}`}>
-                        <TableCell className="font-medium" data-testid={`text-batch-name-${batch.id}`}>
-                          {batch.name || batch.batchCode}
-                        </TableCell>
-                        <TableCell className="text-end font-mono">{formatNumber(total)}</TableCell>
-                        <TableCell className="text-end font-mono">{formatNumber(used)}</TableCell>
-                        <TableCell className="text-end font-mono">{formatNumber(remaining)}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <Progress value={utilization} className="h-2 flex-1" aria-label="Utilization" />
-                            <Badge variant="secondary" data-testid={`badge-util-${batch.id}`}>
-                              {utilization.toFixed(0)}%
-                            </Badge>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+              <DataTable
+                columns={batchUtilizationColumns()}
+                rows={batchesError ? activeBatches : batchRules.filteredRows}
+                rowKey={(batch) => batch.id}
+                rowProps={(batch) => ({ "data-testid": `row-batch-util-${batch.id}` })}
+              />
             </div>
           ) : (
             <p className="text-sm text-muted-foreground text-center py-6" data-testid="text-no-active-batches">
-              No active batches
+              {t("factory-production.noActiveBatches")}
             </p>
           )}
         </CardContent>
@@ -284,7 +265,7 @@ export default function ProductionSummary() {
         <CardHeader>
           <div className="flex items-center gap-2 flex-wrap">
             <Package className="h-4 w-4 text-muted-foreground" />
-            <CardTitle className="text-base">Raw Stock Status</CardTitle>
+            <CardTitle className="text-base">{t("factory-production.rawStockStatus")}</CardTitle>
           </div>
         </CardHeader>
         {renderCardContent()}

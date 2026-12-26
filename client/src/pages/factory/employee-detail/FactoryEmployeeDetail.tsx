@@ -7,8 +7,11 @@ import { getAvatarColor } from "@/pages/factory/factoryworkers/utils";
 import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
 import { FactoryEmployeeDetailDialogSection } from "./FactoryEmployeeDetailDialogSection";
 import { FactoryEmployeeProfileCard } from "./FactoryEmployeeProfileCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export default function FactoryEmployeeDetail() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const {
     activeTab,
     exportBusy,
@@ -40,7 +43,7 @@ export default function FactoryEmployeeDetail() {
     wrapAdminAction,
   } = useFactoryEmployeeDetailState();
 
-  if (!employeeId) return <div className="p-8 text-muted-foreground">Invalid employee ID</div>;
+  if (!employeeId) return <div className="p-8 text-muted-foreground">{t("factory-staff.invalidEmployeeId")}</div>;
 
   if (empLoading) {
     return (
@@ -57,18 +60,13 @@ export default function FactoryEmployeeDetail() {
   if (empError || !employee) {
     return (
       <div className="space-y-4">
-        <Button
-          aria-label="Back"
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate("/factory/payroll-hub?section=employees")}
-        >
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-        </Button>
+        <BackButton navigate={navigate} />
         {empError && getErrorDetails(empError).status !== 404 ? (
-          <ErrorState onAction={() => void refetchEmployee()} actionLabel="Try again" />
+          <ErrorState onAction={() => void refetchEmployee()} actionLabel={t("factory-staff.tryAgain")} />
         ) : (
-          <div className="flex items-center justify-center py-20 text-muted-foreground">Employee not found</div>
+          <div className="flex items-center justify-center py-20 text-muted-foreground">
+            {t("factory-staff.employeeNotFound")}
+          </div>
         )}
       </div>
     );
@@ -85,7 +83,7 @@ export default function FactoryEmployeeDetail() {
         size="icon"
         onClick={() => navigate("/factory/payroll-hub?section=employees")}
         data-testid="button-back"
-        aria-label="Back to Employees"
+        aria-label={t("factory-staff.backToEmployees")}
       >
         <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
       </Button>
@@ -126,5 +124,19 @@ export default function FactoryEmployeeDetail() {
 
       {AdminDialog}
     </div>
+  );
+}
+
+function BackButton({ navigate }: { navigate: ReturnType<typeof useFactoryEmployeeDetailState>["navigate"] }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <Button
+      aria-label={t("factory-staff.back")}
+      variant="ghost"
+      size="icon"
+      onClick={() => navigate("/factory/payroll-hub?section=employees")}
+    >
+      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
+    </Button>
   );
 }

@@ -9,6 +9,8 @@ import { useSackReviewGuard } from "./useSackReviewGuard";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getJson, type Location } from "./retailInventoryTypes";
 import type { SupplierOption } from "./retailSupplierImportTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export type Candidate = {
   factoryCompanyId: number;
@@ -58,6 +60,7 @@ async function reserveFactoryBale(chosen: Candidate, supplier: string, location:
 }
 
 export function useBaleSearch({ companyId, disabled, onReserved }: Omit<LookupProps, "suppliers" | "locations">) {
+  const { t } = useModuleTranslation(retailCatalog);
   const { companies, selectedCompany } = useCompany();
   const [factory, setFactory] = useState("");
   const [reference, setReference] = useState("");
@@ -87,7 +90,7 @@ export function useBaleSearch({ companyId, disabled, onReserved }: Omit<LookupPr
   const link = useMutation<{ destinationReservationId: number }>({
     mutationFn: async () => {
       if (!active || !factoryAllowed || !chosen || !supplier || !location)
-        throw new Error("Choose a Factory bale, supplier and receiving location");
+        throw new Error(t("retail.chooseAFactoryBale"));
       return reserveFactoryBale(chosen, supplier, location);
     },
     onSuccess: (result) => {

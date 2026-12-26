@@ -8,6 +8,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   loadBarcodeSvg,
+  RETAIL_LABEL_LAYOUTS,
   RetailLabelPrintDialog,
   RetailLabelSheet,
   type RetailLabelRequestItem,
@@ -203,5 +204,15 @@ describe("Retail label sheet helpers", () => {
     });
     expect(() => writePreference("retail-label-test", "y")).not.toThrow();
     expect(readPreference("retail-label-test", "fallback")).toBe("fallback");
+  });
+});
+
+describe("Retail label layouts", () => {
+  it("names each paper size and says which printer it is for", () => {
+    expect(RETAIL_LABEL_LAYOUTS.map(({ id, title, hint }) => [id, title, hint])).toEqual([
+      ["thermal-50x30", "Thermal 50 × 30 mm", "Clothing tag roll, one label per tag"],
+      ["thermal-58x40", "Thermal 58 × 40 mm", "Larger roll labels"],
+      ["a4-24", "A4 sheet · 24 labels (70 × 37 mm)", "Office printer label sheets"],
+    ]);
   });
 });

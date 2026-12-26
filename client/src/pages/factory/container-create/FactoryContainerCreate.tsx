@@ -10,10 +10,20 @@ import { formatNumber } from "@/lib/formatNumber";
 import { useFactoryContainerCreateState } from "./useFactoryContainerCreateState";
 import { FactoryContainerCreateCardSection } from "./FactoryContainerCreateCardSection";
 import { FactoryContainerCreateCard } from "./FactoryContainerCreateCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
-const BACK_BUTTON = { variant: "ghost", size: "icon", "aria-label": "Back", "data-testid": "button-back" } as const;
+const BACK_BUTTON = {
+  variant: "ghost",
+  size: "icon",
+  get "aria-label"() {
+    return factoryContainersText("factory-containers.back");
+  },
+  "data-testid": "button-back",
+} as const;
 
 export default function FactoryContainerCreate() {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const {
     canSubmit,
     commissionAmt2,
@@ -50,61 +60,44 @@ export default function FactoryContainerCreate() {
           <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
         <div>
-          <PageHeader title="Add Factory Container" subtitle="Track a new incoming factory container" />
+          <PageHeader
+            title={t("factory-containers.addFactoryContainer")}
+            subtitle={t("factory-containers.trackANewIncoming")}
+          />
         </div>
       </div>
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Basic</CardTitle>
+          <CardTitle className="text-base">{t("factory-containers.basic")}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label>
-              Container Number <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              value={formData.containerNumber}
-              onChange={(e) => setFormData({ ...formData, containerNumber: e.target.value })}
-              placeholder="e.g., CNTR-2024-001"
-              data-testid="input-container-number"
-            />
-          </div>
-          <div>
-            <Label>
-              Notes <span className="text-muted-foreground text-xs font-normal">(optional)</span>
-            </Label>
-            <Input
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              placeholder="Additional notes"
-              data-testid="input-container-notes"
-            />
-          </div>
-        </CardContent>
+        <ContainerNumberSection formData={formData} setFormData={setFormData} />
       </Card>
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Supplier</CardTitle>
+          <CardTitle className="text-base">{t("factory-containers.supplier")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Purchase Supplier — always shown first */}
           <div>
-            <Label>Purchase Supplier</Label>
+            <Label>{t("factory-containers.purchaseSupplier")}</Label>
             <Select
               value={formData.supplierId || "__none__"}
               onValueChange={(val) => setFormData({ ...formData, supplierId: val === "__none__" ? "" : val })}
             >
-              <SelectTrigger aria-label="Purchase Supplier" data-testid="select-container-supplier">
-                <SelectValue placeholder="Select supplier..." />
+              <SelectTrigger
+                aria-label={t("factory-containers.purchaseSupplier")}
+                data-testid="select-container-supplier"
+              >
+                <SelectValue placeholder={t("factory-containers.selectSupplier")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__none__">None</SelectItem>
+                <SelectItem value="__none__">{t("factory-containers.none")}</SelectItem>
                 {filteredSupplierList.map((s) => (
                   <SelectItem key={s.id} value={s.id.toString()}>
                     {s.name}
-                    {s.parentId ? " (linked)" : ""}
+                    {s.parentId ? ` ${t("factory-containers.linked")}` : ""}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -116,7 +109,9 @@ export default function FactoryContainerCreate() {
             <div className="rounded-md bg-muted/50 px-3 py-2 text-sm flex items-center gap-2">
               <Building2 className="h-4 w-4 text-muted-foreground shrink-0" />
               <span className="text-muted-foreground">
-                Linked Broker: <span className="font-medium text-foreground">{linkedBroker.name}</span>
+                {tNode("factory-containers.linkedBroker", {
+                  name: <span className="font-medium text-foreground">{linkedBroker.name}</span>,
+                })}
               </span>
             </div>
           )}
@@ -177,7 +172,9 @@ export default function FactoryContainerCreate() {
         if (entries.length === 0) return null;
         return (
           <div className="rounded-md border bg-muted/30 px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Container Total</span>
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              {t("factory-containers.containerTotal")}
+            </span>
             {entries.map(([cc, amt]) => (
               <div key={cc} className="flex items-baseline gap-1">
                 <span className="text-xs text-muted-foreground">{cc}</span>
@@ -191,17 +188,54 @@ export default function FactoryContainerCreate() {
       {/* Phones pin Cancel / Create above the home indicator; sm+ keeps the right-aligned row. */}
       <FactoryMobileActionBar className="sm:gap-3 sm:pb-6" data-testid="container-create-actions">
         <Button variant="outline" onClick={() => navigate("/factory/containers")} data-testid="button-cancel">
-          Cancel
+          {t("factory-containers.cancel")}
         </Button>
         <Button
           onClick={() => createMutation.mutate()}
           disabled={!canSubmit || isCreateOnly}
-          title={isCreateOnly ? "Your role cannot create factory containers." : undefined}
+          title={isCreateOnly ? t("factory-containers.yourRoleCannotCreate") : undefined}
           data-testid="button-create-container"
         >
-          {createMutation.isPending ? "Creating..." : "Create Container"}
+          {createMutation.isPending ? t("factory-containers.creating") : t("factory-containers.createContainer")}
         </Button>
       </FactoryMobileActionBar>
     </div>
+  );
+}
+
+function ContainerNumberSection({
+  formData,
+  setFormData,
+}: {
+  formData: ReturnType<typeof useFactoryContainerCreateState>["formData"];
+  setFormData: ReturnType<typeof useFactoryContainerCreateState>["setFormData"];
+}) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <CardContent className="space-y-4">
+      <div>
+        <Label>
+          {t("factory-containers.containerNumber2")} <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          value={formData.containerNumber}
+          onChange={(e) => setFormData({ ...formData, containerNumber: e.target.value })}
+          placeholder={t("factory-containers.eGCntr2024")}
+          data-testid="input-container-number"
+        />
+      </div>
+      <div>
+        <Label>
+          {t("factory-containers.notes")}{" "}
+          <span className="text-muted-foreground text-xs font-normal">{t("factory-containers.optional")}</span>
+        </Label>
+        <Input
+          value={formData.notes}
+          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+          placeholder={t("factory-containers.additionalNotes")}
+          data-testid="input-container-notes"
+        />
+      </div>
+    </CardContent>
   );
 }

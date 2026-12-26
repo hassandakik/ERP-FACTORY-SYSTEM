@@ -1,3 +1,4 @@
+import { bulkStockCorrectionText } from "@/i18n/catalog/bulk-stock-correction";
 export type CorrectionInput = { date: string; location: string; name: string; produced: number; remove: string };
 const string = (v: unknown) =>
   String(v ?? "")
@@ -53,8 +54,7 @@ export function parseCorrectionRows(matrix: unknown[][]): CorrectionInput[] {
         values.slice(offset + 4).some(Boolean)
       ) {
         throw new Error(
-          "Invalid row " +
-            (i + 1) +
+          bulkStockCorrectionText("bulk-stock-correction.invalidRowNumber", { number: i + 1 }) +
             ". Expected date (MM/DD/YYYY), location, item name, produced quantity, optional removal quantity."
         );
       }
@@ -62,7 +62,8 @@ export function parseCorrectionRows(matrix: unknown[][]): CorrectionInput[] {
     };
     validateDateLocation();
   }
-  if (!output.length || output.length > 500) throw new Error("Import between 1 and 500 rows.");
+  if (!output.length || output.length > 500)
+    throw new Error(bulkStockCorrectionText("bulk-stock-correction.importBetween1And"));
   return output;
 }
 export function parseCorrectionPaste(text: string) {

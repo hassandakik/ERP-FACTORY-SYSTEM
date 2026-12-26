@@ -2,6 +2,7 @@ import type { RowsExportColumn } from "@/components/export/RowsExportMenu";
 import type { PressingUiTranslationKey } from "@/i18n/pressingUiTranslations";
 import type { PressingHourlySnapshot } from "../pressing-scanner/pressingHourlyKpi";
 import { hourLabel, resultStatus, verdictStyle } from "./usePressingHourlyTargetsState";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 /** Export: one row per hour, the hour target and each worker's KG / target / result as shown. */
 export function pressingHourlyExportColumns({
@@ -32,7 +33,7 @@ export function pressingHourlyExportColumns({
     return { kg, target: scheduled ? target : null, result };
   };
   return [
-    { header: "Hour (Beirut)", value: (hour) => hourLabel(hour) },
+    { header: factoryProductionText("factory-production.hourBeirut"), value: (hour) => hourLabel(hour) },
     { header: t("hourTargetHeader"), value: (hour) => configured(hour) ?? null, type: "number" },
     ...(data?.workers ?? []).flatMap((worker): RowsExportColumn<string>[] => [
       {
@@ -41,12 +42,12 @@ export function pressingHourlyExportColumns({
         type: "number",
       },
       {
-        header: `${worker.name} Target KG`,
+        header: factoryProductionText("factory-production.targetKg", { name: String(worker.name) }),
         value: (hour) => workerCell(hour, worker.userId, worker.targetKgPerHour).target,
         type: "number",
       },
       {
-        header: `${worker.name} Result`,
+        header: factoryProductionText("factory-production.result2", { name: String(worker.name) }),
         value: (hour) => workerCell(hour, worker.userId, worker.targetKgPerHour).result,
       },
     ]),

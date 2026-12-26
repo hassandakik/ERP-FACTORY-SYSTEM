@@ -14,6 +14,7 @@ import {
   type ReportBuilderCall,
   type ScopeCheck,
 } from "./reportBuilderTransport";
+import { reportBuilderText } from "@/i18n/catalog/report-builder";
 export interface TemplateSummary {
   id: string;
   name: string;
@@ -74,13 +75,13 @@ function createDeliveryAdapter(call: ReportBuilderCall): ReportDeliveryUiAdapter
 function createWorkbookImporter(check: ScopeCheck) {
   return async (name: string, file: File) => {
     check();
-    if (!isAcceptableXlsxUpload(file)) throw Error("Invalid XLSX file");
+    if (!isAcceptableXlsxUpload(file)) throw Error(reportBuilderText("report-builder.invalidXlsxFile"));
     const result = await sendBinaryMutation({
       check,
       scopePath: "/api/report-builder/templates/import",
       url: "/api/report-builder/templates/import?" + new URLSearchParams({ name }),
       body: file,
-      failure: "Workbook import failed",
+      failure: reportBuilderText("report-builder.workbookImportFailed"),
     });
     return result as { template: TemplateSummary; version: VersionSummary; inspection: unknown };
   };

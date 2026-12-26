@@ -19,7 +19,7 @@ export interface ReconciliationRow {
 
 export function RetailReconciliationProblems({ problems }: { problems: ReconciliationRow[] }) {
   const formatDisplayUsd = useDisplayUsdNumberFormatter(false);
-  const { tNode } = useModuleTranslation(retailCatalog);
+  const { tNode, t } = useModuleTranslation(retailCatalog);
   return (
     <div className="max-h-64 space-y-2 overflow-y-auto">
       {problems.slice(0, 50).map((row) => (
@@ -37,8 +37,8 @@ export function RetailReconciliationProblems({ problems }: { problems: Reconcili
               payments: formatDisplayUsd(row.payments, 2),
               refunds: formatDisplayUsd(row.refunds, 2),
             })}
-            {row.accountingMissing ? " · accounting missing" : ""}
-            {row.paymentMismatch ? " · payment mismatch" : ""}
+            {row.accountingMissing ? ` ${t("retail.accountingMissing")}` : ""}
+            {row.paymentMismatch ? ` ${t("retail.paymentMismatch")}` : ""}
           </div>
         </div>
       ))}

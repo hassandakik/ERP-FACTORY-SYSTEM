@@ -7,6 +7,8 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { queryClient } from "@/lib/queryClient";
 import { visibleName } from "./FileStorageSections";
 import type { FileFolder, StoredFile } from "./FileStorageTabTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog, settingsExportsText } from "@/i18n/catalog/settings-exports";
 
 export type FolderSelection = number | null | "unfiled";
 
@@ -29,6 +31,7 @@ export function useFileStorageFiles(selectedFolderId: FolderSelection, search: s
 
 /** Upload into the selected folder through the hidden file input. */
 export function useFileUpload(selectedFolderId: FolderSelection) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadMutation = useMutation({
@@ -41,12 +44,12 @@ export function useFileUpload(selectedFolderId: FolderSelection) {
       const res = await fetch("/api/files/upload", { method: "POST", body: formData, credentials: "include" });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || "Upload failed");
+        throw new Error(err.message || settingsExportsText("settings-exports.uploadFailed"));
       }
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "File uploaded" });
+      toast({ title: t("settings-exports.fileUploaded") });
       void queryClient.invalidateQueries({ queryKey: ["/api/files"] });
     },
     // Also after a failure, so choosing the same file again retries it.
@@ -54,7 +57,8 @@ export function useFileUpload(selectedFolderId: FolderSelection) {
       if (fileInputRef.current) fileInputRef.current.value = "";
     },
     onError: (e: ClientErrorLike) => {
-      if (!e?._handledGlobally) toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+      if (!e?._handledGlobally)
+        toast({ title: t("settings-exports.uploadFailed"), description: e.message, variant: "destructive" });
     },
   });
   return {
@@ -73,15 +77,16 @@ function downloadName(file: StoredFile): string {
 
 /** Download a stored file under its visible name. */
 export function useFileDownload() {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const { toast } = useToast();
   return async (file: StoredFile) => {
     try {
       const res = await fetch(`/api/files/${file.id}/download`, { credentials: "include" });
-      if (!res.ok) throw new Error("Download failed");
+      if (!res.ok) throw new Error(settingsExportsText("settings-exports.downloadFailed"));
       const blob = await res.blob();
       downloadBlob(blob, downloadName(file));
     } catch {
-      toast({ title: "Download failed", variant: "destructive" });
+      toast({ title: t("settings-exports.downloadFailed"), variant: "destructive" });
     }
   };
 }

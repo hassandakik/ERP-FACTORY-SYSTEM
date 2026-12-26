@@ -1,3 +1,4 @@
+import type { AdvanceRecord } from "@/pages/factory/factoryadvancestab/types";
 // Extracted from ./AdvancesPanel.tsx to keep that module under the source-size cap.
 import {
   BookOpen,
@@ -20,6 +21,8 @@ import {
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useAdvancesPanelState } from "./useAdvancesPanelState";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function AdvancesToolbar({
   canChangeExistingRecords,
@@ -55,6 +58,7 @@ export function AdvancesToolbar({
   | "setRepayByMonthOpen"
   | "workers"
 >) {
+  const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="flex flex-wrap items-center gap-3">
       <AdvancesFilters
@@ -65,54 +69,39 @@ export function AdvancesToolbar({
         workers={workers}
       />
       <div className="ms-auto flex items-center gap-2 flex-wrap">
-        <RowsExportMenu
-          title="Worker Advances"
-          rows={filtered}
-          columns={[
-            { header: "Worker", value: (adv) => adv.workerName },
-            { header: "Date", value: (adv) => formatDate(adv.advanceDate) },
-            { header: "Amount (USD)", value: (adv) => parseFloat(adv.amount || "0"), type: "number" },
-            { header: "Remaining (USD)", value: (adv) => parseFloat(adv.remainingBalance || "0"), type: "number" },
-            { header: "Type", value: (adv) => (adv.repaymentType === "manual_repayment" ? "Loan" : "Salary Ded.") },
-            { header: "Status", value: (adv) => (adv.fullyPaid ? "Paid" : "Outstanding") },
-            { header: "Notes", value: (adv) => adv.notes },
-          ]}
-          resource="factory.payroll"
-          size="default"
-          data-testid="button-export-advances"
-        />
+        <WorkerAdvancesSection filtered={filtered} formatDate={formatDate} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" data-testid="button-advances-actions">
-              Actions <ChevronDown className="h-4 w-4 ms-2" />
+              {mt("factory-payroll.actions")} <ChevronDown className="h-4 w-4 ms-2" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             {canChangeExistingRecords && (
               <DropdownMenuItem onClick={() => setRepayByMonthOpen(true)} data-testid="button-repay-by-month">
                 <CalendarDays className="h-4 w-4" />
-                Repay by Month
+                {mt("factory-payroll.repayByMonth")}
               </DropdownMenuItem>
             )}
             {canChangeExistingRecords && (
               <DropdownMenuItem onClick={() => setPostAccountingOpen(true)} data-testid="button-post-accounting">
                 <BookOpen className="h-4 w-4" />
-                Post Accounting
+                {mt("factory-payroll.postAccounting")}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={() => setRepayAuditOpen(true)} data-testid="button-repayment-audit">
               <SearchCheck className="h-4 w-4" />
-              Repayment Audit
+              {mt("factory-payroll.repaymentAudit")}
             </DropdownMenuItem>
             {canChangeExistingRecords && (
               <DropdownMenuItem onClick={() => setCashAdjOpen(true)} data-testid="button-cash-adjustment">
                 <SlidersHorizontal className="h-4 w-4" />
-                Cash Adjustment
+                {mt("factory-payroll.cashAdjustment")}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={() => setReconcileOpen(true)} data-testid="button-reconcile-advances">
               <RotateCcw className="h-4 w-4" />
-              Reconcile Balances
+              {mt("factory-payroll.reconcileBalances")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -120,11 +109,11 @@ export function AdvancesToolbar({
           <>
             <Button variant="outline" onClick={() => setBulkOpen(true)} data-testid="button-bulk-advance">
               <Users className="h-4 w-4 me-2" />
-              Bulk Advance
+              {mt("factory-payroll.bulkAdvance")}
             </Button>
             <Button onClick={() => setAddOpen(true)} data-testid="button-add-advance">
               <Plus className="h-4 w-4 me-2" />
-              Add Advance
+              {mt("factory-payroll.addAdvance")}
             </Button>
           </>
         )}
@@ -144,6 +133,7 @@ function AdvancesFilters({
   ReturnType<typeof useAdvancesPanelState>,
   "filterStatus" | "filterWorker" | "setFilterStatus" | "setFilterWorker" | "workers"
 >) {
+  const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
   const { t } = useApplicationLanguage();
   return (
     <>
@@ -153,10 +143,10 @@ function AdvancesFilters({
           data-testid="select-filter-worker"
           aria-label={t("factory.advances.workerFilter")}
         >
-          <SelectValue placeholder="All Workers" />
+          <SelectValue placeholder={mt("factory-payroll.allWorkers")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Workers</SelectItem>
+          <SelectItem value="all">{mt("factory-payroll.allWorkers")}</SelectItem>
           {(workers || []).map((w) => (
             <SelectItem key={w.id} value={String(w.id)}>
               {w.fullName}
@@ -170,14 +160,53 @@ function AdvancesFilters({
           data-testid="select-filter-status"
           aria-label={t("factory.advances.statusFilter")}
         >
-          <SelectValue placeholder="All Status" />
+          <SelectValue placeholder={mt("factory-payroll.allStatus")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Status</SelectItem>
-          <SelectItem value="outstanding">Outstanding</SelectItem>
-          <SelectItem value="paid">Fully Paid</SelectItem>
+          <SelectItem value="all">{mt("factory-payroll.allStatus")}</SelectItem>
+          <SelectItem value="outstanding">{mt("factory-payroll.outstanding")}</SelectItem>
+          <SelectItem value="paid">{mt("factory-payroll.fullyPaid")}</SelectItem>
         </SelectContent>
       </Select>
     </>
+  );
+}
+
+function WorkerAdvancesSection({
+  filtered,
+  formatDate,
+}: {
+  filtered: AdvanceRecord[];
+  formatDate: (val: string | null | undefined) => string;
+}) {
+  const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <RowsExportMenu
+      title={mt("factory-payroll.workerAdvances")}
+      rows={filtered}
+      columns={[
+        { header: mt("factory-payroll.worker"), value: (adv) => adv.workerName },
+        { header: mt("factory-payroll.date"), value: (adv) => formatDate(adv.advanceDate) },
+        { header: mt("factory-payroll.amountUsd"), value: (adv) => parseFloat(adv.amount || "0"), type: "number" },
+        {
+          header: mt("factory-payroll.remainingUsd"),
+          value: (adv) => parseFloat(adv.remainingBalance || "0"),
+          type: "number",
+        },
+        {
+          header: mt("factory-payroll.type"),
+          value: (adv) =>
+            adv.repaymentType === "manual_repayment" ? mt("factory-payroll.loan") : mt("factory-payroll.salaryDed"),
+        },
+        {
+          header: mt("factory-payroll.status"),
+          value: (adv) => (adv.fullyPaid ? mt("factory-payroll.paid2") : mt("factory-payroll.outstanding")),
+        },
+        { header: mt("factory-payroll.notes"), value: (adv) => adv.notes },
+      ]}
+      resource="factory.payroll"
+      size="default"
+      data-testid="button-export-advances"
+    />
   );
 }

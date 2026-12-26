@@ -16,8 +16,31 @@ import { renderCompanyCards } from "./renderCompanyCards";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
 import { parentCompanyChoices } from "./parentCompanyChoices";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
+
+/** Name of the company being created or edited. */
+function CompanyNameField({ companyForm }: Pick<ReturnType<typeof useCompaniesTabModel>, "companyForm">) {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
+  return (
+    <FormField
+      control={companyForm.control}
+      name="name"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t("settings-system.companyName")}</FormLabel>
+          <FormControl>
+            <Input {...field} placeholder={t("settings-system.abcTextilesInc")} data-testid="input-company-name" />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
 
 export function CompaniesTab() {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   const tabModel = useCompaniesTabModel();
   const {
     refetchCompanies,
@@ -60,10 +83,10 @@ export function CompaniesTab() {
         <div>
           <SectionHeading>
             <Building2 className="h-6 w-6" />
-            Company Management
+            {t("settings-system.companyManagement")}
           </SectionHeading>
           <p className="text-sm text-muted-foreground mt-0.5">
-            {companies.filter((company) => company.active).length} active companies
+            {companies.filter((company) => company.active).length} {t("settings-system.activeCompanies")}
           </p>
         </div>
         <Dialog
@@ -101,12 +124,14 @@ export function CompaniesTab() {
               data-testid="button-add-company"
             >
               <Plus className="h-4 w-4 me-2" />
-              Add Company
+              {t("settings-system.addCompany")}
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>{editingCompany ? "Edit Company" : "Create New Company"}</DialogTitle>
+              <DialogTitle>
+                {editingCompany ? t("settings-system.editCompany") : t("settings-system.createNewCompany")}
+              </DialogTitle>
             </DialogHeader>
             <Form {...companyForm}>
               <form
@@ -114,25 +139,13 @@ export function CompaniesTab() {
                 className="space-y-4"
                 noValidate
               >
-                <FormField
-                  control={companyForm.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Company Name *</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="ABC Textiles Inc." data-testid="input-company-name" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <CompanyNameField companyForm={companyForm} />
                 <FormField
                   control={companyForm.control}
                   name="code"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Company Code *</FormLabel>
+                      <FormLabel>{t("settings-system.companyCode")}</FormLabel>
                       <FormControl>
                         <Input {...field} placeholder="ABC" data-testid="input-company-code" />
                       </FormControl>
@@ -144,9 +157,7 @@ export function CompaniesTab() {
                 <CompaniesTabSection companyForm={companyForm} />
                 {selectedDisplayCurrency === "ZMW" && (
                   <p className="text-xs text-muted-foreground" data-testid="zambia-zmw-currency-note">
-                    Kwacha pricing uses a USD accounting base. After saving, set the company's daily USD/ZMW rate in
-                    Exchange Rates before entering ZMW transactions. In Company Timezone, select Africa/Lusaka for
-                    Zambia's correct business day. Existing voucher balances are not converted.
+                    {t("settings-system.kwachaPricingUsesA")}
                   </p>
                 )}
                 <FormField
@@ -161,7 +172,7 @@ export function CompaniesTab() {
                           data-testid="checkbox-company-active"
                         />
                       </FormControl>
-                      <FormLabel className="mt-0!">Active</FormLabel>
+                      <FormLabel className="mt-0!">{t("settings-system.active")}</FormLabel>
                     </FormItem>
                   )}
                 />
@@ -171,7 +182,7 @@ export function CompaniesTab() {
                     name="parentCompanyId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Parent Company / Standalone *</FormLabel>
+                        <FormLabel>{t("settings-system.parentCompanyStandalone")}</FormLabel>
                         <Select
                           value={
                             field.value === undefined ? undefined : field.value === null ? "none" : String(field.value)
@@ -183,22 +194,21 @@ export function CompaniesTab() {
                         >
                           <FormControl>
                             <SelectTrigger data-testid="select-parent-company">
-                              <SelectValue placeholder="Choose parent or standalone" />
+                              <SelectValue placeholder={t("settings-system.chooseParentOrStandalone")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="none">Standalone / No Parent</SelectItem>
+                            <SelectItem value="none">{t("settings-system.standaloneNoParent")}</SelectItem>
                             {parentCompanyOptions.map((company) => (
                               <SelectItem key={company.id} value={String(company.id)} disabled={!company.active}>
-                                {company.name} ({company.code}){!company.active ? " — inactive" : ""}
+                                {company.name} ({company.code})
+                                {!company.active ? ` ${t("settings-system.inactive")}` : ""}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                         <p className="text-xs text-muted-foreground">
-                          Child companies inherit parent suppliers for PO Import and use this relationship for
-                          parent-side intercompany accounting. Choose Standalone only when the company truly has no
-                          accounting parent.
+                          {t("settings-system.childCompaniesInheritParent")}
                         </p>
                         <FormMessage />
                       </FormItem>
@@ -208,7 +218,7 @@ export function CompaniesTab() {
                 {editingCompany && (
                   <div className="border-t pt-4">
                     <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                      Parent Credit Account
+                      {t("settings-system.parentCreditAccount")}
                     </p>
                     <ParentCreditAccountSelect company={editingCompany} />
                   </div>
@@ -224,10 +234,10 @@ export function CompaniesTab() {
                     disabled={createCompanyMutation.isPending}
                     data-testid="button-cancel-company"
                   >
-                    Cancel
+                    {t("settings-system.cancel")}
                   </Button>
                   <Button type="submit" disabled={createCompanyMutation.isPending} data-testid="button-save-company">
-                    {createCompanyMutation.isPending ? "Saving..." : "Save"}
+                    {createCompanyMutation.isPending ? t("settings-system.saving") : t("settings-system.save")}
                   </Button>
                 </div>
               </form>
@@ -238,7 +248,7 @@ export function CompaniesTab() {
       <div className="flex flex-wrap items-center gap-4">
         {companies.length > 3 && (
           <SearchField
-            placeholder="Search companies…"
+            placeholder={t("settings-system.searchCompanies")}
             value={companySearch}
             onValueChange={setCompanySearch}
             wrapperClassName="max-w-xs"
@@ -252,7 +262,7 @@ export function CompaniesTab() {
             onCheckedChange={(checked) => setShowInactive(checked === true)}
             data-testid="checkbox-show-inactive-companies"
           />
-          Show inactive ({companies.filter((company) => !company.active).length})
+          {t("settings-system.showInactiveCount", { count: companies.filter((company) => !company.active).length })}
         </label>
       </div>
       {isLoadingCompanies ? (
@@ -262,12 +272,16 @@ export function CompaniesTab() {
           ))}
         </div>
       ) : isCompaniesError && companies.length === 0 ? (
-        <ErrorState onAction={() => void refetchCompanies()} actionLabel="Try again" className="py-20" />
+        <ErrorState
+          onAction={() => void refetchCompanies()}
+          actionLabel={t("settings-system.tryAgain2")}
+          className="py-20"
+        />
       ) : companies.length === 0 ? (
         <EmptyState
           icon={Building2}
-          title="No companies yet"
-          description='Click "Add Company" above to create your first one.'
+          title={t("settings-system.noCompaniesYet")}
+          description={t("settings-system.clickAddCompanyAbove")}
           className="py-20"
         />
       ) : (

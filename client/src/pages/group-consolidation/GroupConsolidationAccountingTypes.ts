@@ -1,3 +1,4 @@
+import { groupConsolidationText } from "@/i18n/catalog/group-consolidation";
 // Extracted from ./GroupConsolidationAccounting.tsx to keep that module under the source-size cap.
 
 interface Company {
@@ -109,7 +110,7 @@ export interface Consolidation {
   policy: Record<string, string>;
 }
 
-interface Transfer {
+export interface Transfer {
   transferId: number;
   type: string;
   fromCompanyId: number;
@@ -135,7 +136,7 @@ export interface TransferReport {
 export async function read<T>(url: string): Promise<T> {
   const res = await fetch(url, { credentials: "include" });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message ?? "Accounting report could not be loaded");
+  if (!res.ok) throw new Error(data.message ?? groupConsolidationText("group-consolidation.accountingReportCouldNot"));
   return data as T;
 }
 

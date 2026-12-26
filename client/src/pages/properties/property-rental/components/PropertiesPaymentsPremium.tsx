@@ -8,6 +8,7 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { PropertiesPaymentRow } from "./PropertiesPaymentRow";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertiesCatalog } from "@/i18n/catalog/properties";
+import { propertyRentalText } from "@/i18n/catalog/property-rental";
 export type { PaymentsPeriod } from "./PropertiesPaymentsPremiumModel";
 
 /** The three Payments Log overview cards; counts follow the visible rows. */
@@ -199,9 +200,9 @@ export function PropertiesPaymentsPremium({
           <span className="properties-payments-records">
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
             {isLoading ? (
-              "Loading records…"
+              propertyRentalText("property-rental.loadingRecords")
             ) : isError ? (
-              "History unavailable"
+              propertyRentalText("property-rental.historyUnavailable")
             ) : (
               <>
                 {tNode("properties.allRecordsLoaded", {

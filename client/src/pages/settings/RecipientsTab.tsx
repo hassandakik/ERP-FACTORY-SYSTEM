@@ -1,4 +1,4 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -26,6 +26,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { WhatsAppExportSection } from "./WhatsAppExportSection";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog } from "@/i18n/catalog/settings-exports";
 
 interface RecipientsTabProps {
   emailRecipients: Recipient[];
@@ -44,6 +46,18 @@ interface RecipientsTabProps {
   saveGmailSettings: () => void;
 }
 
+/** Title of the email list. */
+function EmailRecipientsHeading() {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
+  return (
+    <div className="flex items-center justify-between">
+      <p className="text-sm font-semibold flex items-center gap-2">
+        <Mail className="h-4 w-4" /> {t("settings-exports.emailRecipients")}
+      </p>
+    </div>
+  );
+}
+
 export function RecipientsTab({
   emailRecipients,
   waRecipients,
@@ -59,26 +73,27 @@ export function RecipientsTab({
   savingGmail,
   saveGmailSettings,
 }: RecipientsTabProps) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const { toast } = useToast();
   const qc = useQueryClient();
   const [newEmail, setNewEmail] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const addEmailRecipient = useMutation({
+  const addEmailRecipient = useSaveAction({
     mutationFn: (email: string) => apiRequest("POST", "/api/export/recipients", { email }),
-    onSuccess: () => {
+    success: t("settings-exports.recipientAdded"),
+    onSaved: () => {
       setNewEmail("");
       void qc.invalidateQueries({ queryKey: ["/api/export/recipients"] });
-      toast({ title: "Recipient added" });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("settings-exports.saveFailed"),
   });
 
   const removeEmailRecipient = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/export/recipients/${id}`),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["/api/export/recipients"] });
-      toast({ title: "Recipient removed" });
+      toast({ title: t("settings-exports.recipientRemoved") });
     },
   });
 
@@ -86,16 +101,12 @@ export function RecipientsTab({
     <div className="space-y-6 mt-4">
       {/* Email Recipients */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold flex items-center gap-2">
-            <Mail className="h-4 w-4" /> Email Recipients
-          </p>
-        </div>
+        <EmailRecipientsHeading />
         <div className="flex gap-2">
           <Input
             type="email"
-            aria-label="Email Address"
-            placeholder="Add email address..."
+            aria-label={t("settings-exports.emailAddress")}
+            placeholder={t("settings-exports.addEmailAddress")}
             value={newEmail}
             onChange={(e) => setNewEmail(e.target.value)}
             onKeyDown={(e) => {
@@ -108,7 +119,7 @@ export function RecipientsTab({
             disabled={!newEmail || addEmailRecipient.isPending}
             data-testid="button-add-recipient"
           >
-            <Plus className="h-4 w-4 me-1" /> Add
+            <Plus className="h-4 w-4 me-1" /> {t("settings-exports.add")}
           </Button>
         </div>
         {emailRecipients.length > 0 ? (
@@ -125,11 +136,11 @@ export function RecipientsTab({
                     {new Date(r.created_at).toLocaleDateString()}
                   </span>
                   <Button
-                    aria-label="Remove"
+                    aria-label={t("settings-exports.remove")}
                     size="icon"
                     variant="ghost"
                     onClick={voidAsync(async () => {
-                      if (await confirmDestructive("Remove")) removeEmailRecipient.mutate(r.id);
+                      if (await confirmDestructive(t("settings-exports.remove"))) removeEmailRecipient.mutate(r.id);
                     })}
                     disabled={removeEmailRecipient.isPending}
                     data-testid={`button-remove-recipient-${r.id}`}
@@ -142,7 +153,7 @@ export function RecipientsTab({
           </div>
         ) : (
           <p className="text-sm text-muted-foreground text-center py-4 border rounded-md">
-            No recipients yet. Add an email address above.
+            {t("settings-exports.noRecipientsYetAdd")}
           </p>
         )}
       </div>
@@ -152,11 +163,11 @@ export function RecipientsTab({
       {/* WhatsApp Recipients Summary */}
       <div className="space-y-4">
         <p className="text-sm font-semibold flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-success-soft-foreground" /> WhatsApp Recipients
+          <MessageSquare className="h-4 w-4 text-success-soft-foreground" /> {t("settings-exports.whatsappRecipients")}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className="rounded-md border p-3 space-y-1">
-            <p className="font-medium text-muted-foreground">Daily Export Group</p>
+            <p className="font-medium text-muted-foreground">{t("settings-exports.dailyExportGroup")}</p>
             {dailyWaGroup ? (
               <p className="flex items-center gap-1.5 font-medium">
                 <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
@@ -165,12 +176,12 @@ export function RecipientsTab({
             ) : (
               <p className="flex items-center gap-1.5 text-warning-soft-foreground">
                 <AlertTriangle className="h-3.5 w-3.5" />
-                Not configured
+                {t("settings-exports.notConfigured")}
               </p>
             )}
           </div>
           <div className="rounded-md border p-3 space-y-1">
-            <p className="font-medium text-muted-foreground">Net Position Export Group</p>
+            <p className="font-medium text-muted-foreground">{t("settings-exports.netPositionExportGroup")}</p>
             {npWaGroup ? (
               <p className="flex items-center gap-1.5 font-medium">
                 <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
@@ -179,7 +190,7 @@ export function RecipientsTab({
             ) : (
               <p className="flex items-center gap-1.5 text-warning-soft-foreground">
                 <AlertTriangle className="h-3.5 w-3.5" />
-                Not configured
+                {t("settings-exports.notConfigured")}
               </p>
             )}
           </div>
@@ -202,15 +213,15 @@ export function RecipientsTab({
           onClick={() => setShowAdvanced((v) => !v)}
         >
           <Settings2 className="h-4 w-4" />
-          {showAdvanced ? "Hide Advanced Settings" : "Show Advanced Settings"}
+          {showAdvanced ? t("settings-exports.hideAdvancedSettings") : t("settings-exports.showAdvancedSettings")}
         </button>
 
         {showAdvanced && (
           <div className="space-y-6 pt-2">
             <div className="space-y-4">
               <div className="space-y-1">
-                <p className="text-sm font-semibold">WhatsApp Export Master Settings</p>
-                <p className="text-xs text-muted-foreground">Green API credentials and global toggle.</p>
+                <p className="text-sm font-semibold">{t("settings-exports.whatsappExportMasterSettings")}</p>
+                <p className="text-xs text-muted-foreground">{t("settings-exports.greenApiCredentialsAnd")}</p>
               </div>
               <WhatsAppExportSection />
             </div>
@@ -219,13 +230,13 @@ export function RecipientsTab({
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <p className="text-sm font-semibold">Gmail Sender Credentials</p>
-                <p className="text-xs text-muted-foreground">Used for all system emails.</p>
+                <p className="text-sm font-semibold">{t("settings-exports.gmailSenderCredentials")}</p>
+                <p className="text-xs text-muted-foreground">{t("settings-exports.usedForAllSystem")}</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label htmlFor="gmail-user" className="text-xs">
-                    Gmail Address
+                    {t("settings-exports.gmailAddress")}
                   </Label>
                   <Input
                     type="email"
@@ -238,12 +249,12 @@ export function RecipientsTab({
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="gmail-password" className="text-xs">
-                    App Password
+                    {t("settings-exports.appPassword")}
                   </Label>
                   <div className="relative">
                     <Input
                       type={showPassword ? "text" : "password"}
-                      placeholder="xxxx xxxx xxxx xxxx"
+                      placeholder={t("settings-exports.xxxxXxxxXxxxXxxx")}
                       value={gmailPassword}
                       onChange={(e) => setGmailPassword(e.target.value)}
                       className="pe-10"
@@ -251,7 +262,9 @@ export function RecipientsTab({
                       data-testid="input-gmail-password"
                     />
                     <Button
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={
+                        showPassword ? t("settings-exports.hidePassword") : t("settings-exports.showPassword")
+                      }
                       size="icon"
                       variant="ghost"
                       className="absolute end-0 top-0 h-full"
@@ -265,7 +278,7 @@ export function RecipientsTab({
               </div>
               <Button onClick={saveGmailSettings} disabled={savingGmail} data-testid="button-save-gmail">
                 {savingGmail ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Plus className="h-4 w-4 me-2" />}
-                Save Credentials
+                {t("settings-exports.saveCredentials")}
               </Button>
             </div>
           </div>
@@ -276,6 +289,7 @@ export function RecipientsTab({
 }
 
 function RecipientRow({ r }: { r: WaRecipient }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   return (
     <div className="flex items-center gap-2 px-3 py-2" data-testid={`row-wa-recipient-${r.id}`}>
       {r.isGroup ? (
@@ -286,7 +300,7 @@ function RecipientRow({ r }: { r: WaRecipient }) {
       <span className="text-sm font-medium truncate">{r.name}</span>
       {r.isGroup && (
         <Badge variant="secondary" className="text-xs shrink-0">
-          Group
+          {t("settings-exports.group")}
         </Badge>
       )}
       {r.active ? (

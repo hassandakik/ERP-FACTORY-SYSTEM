@@ -2,14 +2,19 @@ import { balePrefix } from "@shared/baleArticleCodes";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import type { Props } from "./FactorySettingsCostAndAttendanceCards";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 export function BalePrefixCard({ model }: Props) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const { settings } = model;
   return (
     <Card>
       <CardHeader>
-        <CardTitle><Label htmlFor="bale-article-prefix">Bale article code prefix</Label></CardTitle>
-        <CardDescription>Applies to new codes and grade changes in this factory. Existing codes stay unchanged.</CardDescription>
+        <CardTitle>
+          <Label htmlFor="bale-article-prefix">{t("factory-setup.baleArticleCodePrefix")}</Label>
+        </CardTitle>
+        <CardDescription>{t("factory-setup.appliesToNewCodes")}</CardDescription>
       </CardHeader>
       <CardContent>
         <select

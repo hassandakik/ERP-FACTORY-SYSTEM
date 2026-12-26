@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 export interface BankAccount {
   id: number;
@@ -64,23 +65,23 @@ export interface Location {
 
 export const voucherEntrySchema = z.object({
   accountType: z.enum(["ledger", "bank", "supplier", "employee", "fixedAsset", "customer", "factorySupplier"]),
-  accountId: z.number().min(1, "Please select an account"),
+  accountId: z.number().min(1, { error: () => vouchersText("vouchers.pleaseSelectAnAccount") }),
   accountName: z.string(),
   amount: z
     .string()
-    .min(1, "Amount required")
+    .min(1, { error: () => vouchersText("vouchers.amountRequired") })
     .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
-      message: "Amount must be a positive number",
+      error: () => vouchersText("vouchers.amountMustBeAPositive"),
     }),
   narration: z.string().optional(),
 });
 
 export const voucherFormSchema = z.object({
   paymentAccountType: z.enum(["ledger", "bank", "supplier", "employee", "fixedAsset", "customer", "factorySupplier"]),
-  paymentAccountId: z.number().min(1, "Please select an account"),
+  paymentAccountId: z.number().min(1, { error: () => vouchersText("vouchers.pleaseSelectAnAccount") }),
   paymentAccountName: z.string(),
   voucherDate: z.date(),
-  entries: z.array(voucherEntrySchema).min(1, "Add at least one entry"),
+  entries: z.array(voucherEntrySchema).min(1, { error: () => vouchersText("vouchers.addAtLeastOneEntry") }),
   paymentAccountNarration: z.string().optional(),
   notes: z.string().optional(),
   optional: z.boolean().default(false),
@@ -91,20 +92,20 @@ export type VoucherFormData = z.infer<typeof voucherFormSchema>;
 export const journalEntrySchema = z.object({
   type: z.enum(["DR", "CR"]),
   accountType: z.enum(["ledger", "bank", "supplier", "employee", "fixedAsset", "customer", "factorySupplier"]),
-  accountId: z.number().min(1, "Please select an account"),
+  accountId: z.number().min(1, { error: () => vouchersText("vouchers.pleaseSelectAnAccount") }),
   accountName: z.string(),
   amount: z
     .string()
-    .min(1, "Amount required")
+    .min(1, { error: () => vouchersText("vouchers.amountRequired") })
     .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
-      message: "Amount must be a positive number",
+      error: () => vouchersText("vouchers.amountMustBeAPositive"),
     }),
   narration: z.string().optional(),
 });
 
 export const journalFormSchema = z.object({
   voucherDate: z.date(),
-  entries: z.array(journalEntrySchema).min(1, "Add at least one entry"),
+  entries: z.array(journalEntrySchema).min(1, { error: () => vouchersText("vouchers.addAtLeastOneEntry") }),
   notes: z.string().optional(),
   optional: z.boolean().default(false),
 });
@@ -129,7 +130,7 @@ export const stockTransferFormSchema = z.object({
 
 export const stockAdjustmentEntrySchema = z.object({
   type: z.enum(["CONSUME", "PRODUCE"]),
-  stockItemId: z.number().min(1, "Please select a stock item"),
+  stockItemId: z.number().min(1, { error: () => vouchersText("vouchers.pleaseSelectAStockItem") }),
   stockItemCode: z.string().default(""),
   stockItemName: z.string(),
   quantity: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) !== 0, "Quantity cannot be zero"),
@@ -138,8 +139,8 @@ export const stockAdjustmentEntrySchema = z.object({
 
 export const stockAdjustmentFormSchema = z.object({
   voucherDate: z.date(),
-  locationId: z.number().min(1, "Location required"),
-  entries: z.array(stockAdjustmentEntrySchema).min(1, "At least one entry is required"),
+  locationId: z.number().min(1, { error: () => vouchersText("vouchers.locationRequired") }),
+  entries: z.array(stockAdjustmentEntrySchema).min(1, { error: () => vouchersText("vouchers.atLeastOneEntryIs") }),
   notes: z.string().optional(),
   optional: z.boolean().default(false),
 });

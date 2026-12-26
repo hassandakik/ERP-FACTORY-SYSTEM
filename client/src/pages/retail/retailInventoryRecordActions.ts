@@ -48,7 +48,10 @@ async function deleteRetailVariant(ctx: RetailRecordActionsContext, product: Ret
     await queryClient.invalidateQueries();
     toast({
       title: retailText("retail.retailInventoryRecordActions.itemDeleted"),
-      description: "Supplier balance reduced by " + deleted.credit + " · Original invoice #" + deleted.voucherId,
+      description: retailText("retail.supplierBalanceReducedByCredit", {
+        credit: deleted.credit,
+        voucherId: deleted.voucherId,
+      }),
     });
   } catch (error) {
     toast({
@@ -68,7 +71,7 @@ async function setRetailVariantActive(ctx: RetailRecordActionsContext, variant: 
     await apiRequest("PATCH", `/api/retail/variants/${variant.id}/active`, { active });
     await refreshRetailCatalog();
     toast({
-      title: active ? "Variant restored" : "Variant archived",
+      title: active ? retailText("retail.variantRestored") : retailText("retail.variantArchived"),
       description: `${variant.color} / ${variant.size}`,
     });
   } catch (error) {
@@ -92,12 +95,12 @@ export function createRetailRecordActions(ctx: RetailRecordActionsContext) {
   const refreshCatalog = refreshRetailCatalog;
   const setProductActive = async (product: RetailProduct, active: boolean) => {
     if (!recordChanges.allowed) return;
-    if (!active && !(await confirmAction({ title: `Archive ${product.name}? Its sales and stock history are kept.` })))
+    if (!active && !(await confirmAction({ title: retailText("retail.archiveItsSalesAnd", { name: product.name }) })))
       return;
     try {
       await apiRequest("PATCH", `/api/retail/products/${product.id}/active`, { active });
       await refreshCatalog();
-      toast({ title: active ? "Style restored" : "Style archived" });
+      toast({ title: active ? retailText("retail.styleRestored") : retailText("retail.styleArchived") });
     } catch (error) {
       toast({
         title: retailText("retail.retailInventoryRecordActions.couldNotUpdateStyle"),

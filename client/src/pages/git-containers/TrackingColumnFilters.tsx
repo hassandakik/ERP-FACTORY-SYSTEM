@@ -12,6 +12,7 @@ import {
   type TrackingColumnField,
 } from "@shared/trackingColumnHeaders";
 import type { EnrichedContainerRow, OtwColId } from "./gitContainerTypes";
+import { gitContainersText } from "@/i18n/catalog/git-containers";
 
 const visibility: Record<Exclude<TrackingColumnField, "container">, OtwColId> = {
   supplier: "supplier",
@@ -35,6 +36,14 @@ const visibility: Record<Exclude<TrackingColumnField, "container">, OtwColId> = 
   blDocs: "blDocs",
 };
 
+/** The heading of a tracking column in the interface language. */
+function trackingColumnLabel(field: TrackingColumnField) {
+  if (field === "cost") return gitContainersText("git-containers.cost");
+  if (field === "maxOffload") return gitContainersText("git-containers.maxOffload");
+  if (field === "dutyFee") return gitContainersText("git-containers.duty");
+  return trackingColumnLabels[field];
+}
+
 export function visibleTrackingHeaderFields(colVis: Record<OtwColId, boolean>) {
   return trackingColumnFields.filter((field) => field === "container" || colVis[visibility[field]]);
 }
@@ -56,14 +65,13 @@ export function TrackingColumnFilter({
 }) {
   const filters = trackingColumnContract.parse(query ?? undefined) ?? trackingColumnContract.empty;
   const save = (next: typeof filters) => {
-    if (!trackingColumnContract.fits(next))
-      return "Too many checked values. Try excluding only the values you don't want.";
+    if (!trackingColumnContract.fits(next)) return gitContainersText("git-containers.tooManyCheckedValues");
     onChange(trackingColumnContract.encode(next));
   };
   return (
     <ColumnFilterMenu
-      label={trackingColumnLabels[field]}
-      trigger={<span className={surface === "desktop" ? "text-white" : undefined}>{trackingColumnLabels[field]}</span>}
+      label={trackingColumnLabel(field)}
+      trigger={<span className={surface === "desktop" ? "text-white" : undefined}>{trackingColumnLabel(field)}</span>}
       testId={`tracking-column-${surface}-${field}`}
       selection={filters.filters[field]}
       condition={{
@@ -97,7 +105,7 @@ export function TrackingColumnFilter({
         params.set("headerOffset", String(offset));
         return fetchContinuousJson<{ values: HeaderValue[]; nextOffset: number | null }>(`${path}?${params}`, {
           signal,
-          fallbackError: "Could not load column values",
+          fallbackError: gitContainersText("git-containers.couldNotLoadColumn"),
         });
       }}
     />
@@ -119,13 +127,13 @@ export function TrackingRowsExport({
   if (allCompanies) return null;
   return (
     <RowsExportMenu
-      title="Containers OTW"
+      title={gitContainersText("git-containers.containersOtw")}
       resource="erp.containers"
       rows={rows}
       columns={fields
         .filter((field) => trackingQuickExportFields.includes(field))
         .map((field) => ({
-          header: trackingColumnLabels[field],
+          header: trackingColumnLabel(field),
           type: "text" as const,
           value: trackingColumnValues[field],
         }))}

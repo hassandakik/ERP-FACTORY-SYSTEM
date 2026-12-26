@@ -12,6 +12,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 // ─── Row-total helpers ───────────────────────────────────────────────────────
 
@@ -165,22 +167,27 @@ export function FactorySupplierStatementCardSection({
   ReturnType<typeof useFactorySupplierStatementState>,
   "companyId" | "setSupplierId" | "supplierId" | "suppliers" | "suppliersLoading"
 >) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Filters</CardTitle>
+        <CardTitle>{t("factory-suppliers.filters")}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex items-end gap-4 flex-wrap">
           <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Supplier</Label>
+            <Label className="text-xs text-muted-foreground">{t("factory-suppliers.supplier")}</Label>
             <Select
               value={supplierId || ""}
               onValueChange={(val) => setSupplierId(val)}
               disabled={!companyId || suppliersLoading}
             >
-              <SelectTrigger className="w-56" data-testid="select-supplier" aria-label="Supplier">
-                <SelectValue placeholder="Select supplier..." />
+              <SelectTrigger
+                className="w-56"
+                data-testid="select-supplier"
+                aria-label={t("factory-suppliers.supplier")}
+              >
+                <SelectValue placeholder={t("factory-suppliers.selectSupplier")} />
               </SelectTrigger>
               <SelectContent>
                 {suppliers.map((s) => (

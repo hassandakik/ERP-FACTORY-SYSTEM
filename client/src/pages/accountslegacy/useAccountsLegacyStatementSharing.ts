@@ -13,9 +13,12 @@ import { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
 import { DEFAULT_WA_RULE } from "./useAccountsLegacyModelConstants";
 import { API } from "@/lib/api/endpoints";
 import { useWhatsAppStatementReceipt } from "./useWhatsAppStatementReceipt";
-import { accountsText as t } from "@/i18n/catalog/accounts";
+import { accountsText as t, accountsText, accountsCatalog } from "@/i18n/catalog/accounts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useAccountsLegacyStatementSharing() {
+  const { t: mt } = useModuleTranslation(accountsCatalog);
   const d = useAccountsLegacyDialogsModel();
 
   const [filterCurrency, setFilterCurrency] = useState<"all" | "CFA">("all");
@@ -81,7 +84,7 @@ export function useAccountsLegacyStatementSharing() {
     mutationFn: async (rule: WaRule) => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
       if (!selectedAccountType || waDraftTarget !== waTargetKey)
-        throw new Error("Account changed; reopen WhatsApp settings");
+        throw new Error(accountsText("accounts.accountChangedReopenWhatsapp"));
       const { enabled, whatsappChatId, sendOnPayment, sendOnReceipt, sendOnJournal } = rule;
       const res = await apiRequest("PUT", `${waRuleBase}/${selectedAccountId}/whatsapp-rule`, {
         accountType: selectedAccountType,
@@ -114,12 +117,12 @@ export function useAccountsLegacyStatementSharing() {
           ? `/api/factory/accounts/${accountId}/send-statement-whatsapp`
           : `/api/accounts/${accountId}/send-statement-whatsapp`;
       if (!selectedAccountType || accountId !== selectedAccountId)
-        throw new Error("Account changed; reopen the statement");
+        throw new Error(accountsText("accounts.accountChangedReopenThe"));
       const res = await apiRequest("POST", url, { accountType: selectedAccountType, startDate, endDate });
       if (!res.ok) throw new Error((await res.json()).message || "Send failed");
       const result = await res.json();
       if (result.success !== true || result.deliveryStatus !== "accepted")
-        throw new Error("WhatsApp did not confirm queue acceptance");
+        throw new Error(accountsText("accounts.whatsappDidNotConfirm"));
       return { result, url, target: waTargetKey, accountType: selectedAccountType };
     },
     onSuccess: ({ result, url, target, accountType }) => {
@@ -134,15 +137,13 @@ export function useAccountsLegacyStatementSharing() {
         });
       }
     },
-    onError: (err: ClientErrorLike) => {
-      d.toast(errorToast(t("accounts.whatsappSendFailed"), err?.message));
-    },
+    onError: saveErrorToast(d.toast, { title: t("accounts.whatsappSendFailed") }),
   });
 
   const printRef = useRef<HTMLDivElement>(null);
   const handlePrint = useReactToPrint({
     contentRef: printRef,
-    documentTitle: d.selectedAccount ? `Statement - ${d.selectedAccount.name}` : "Account Statement",
+    documentTitle: d.selectedAccount ? `Statement - ${d.selectedAccount.name}` : mt("accounts.accountStatement2"),
   });
   return {
     d,

@@ -1,12 +1,13 @@
 import { type DataTableColumn } from "@/components/ui/data-table";
 import { useStockInSalesReportComparisonState } from "./useStockInSalesReportComparisonState";
+import { stockInSalesReportText } from "@/i18n/catalog/stock-in-sales-report";
 
 export function comparisonItemColumn(): DataTableColumn<
   ReturnType<typeof useStockInSalesReportComparisonState>["pagedItemRows"][number]
 > {
   return {
     id: "item",
-    header: "Item",
+    header: stockInSalesReportText("stock-in-sales-report.item"),
     cell: (row) => (
       <>
         <div className="font-medium">{row.stockItemName}</div>

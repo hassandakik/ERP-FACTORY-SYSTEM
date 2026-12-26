@@ -12,6 +12,7 @@ import type { Voucher, DaybookRow } from "./types";
 import { collectCompleteDaybookRows } from "@/lib/completeErpDaybookRows";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
+import { daybookText } from "@/i18n/catalog/daybook";
 
 interface DaybookFilterState {
   voucherType: string;
@@ -99,11 +100,11 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
     queryFn: async ({ signal }) => {
       const response = await fetch(queryUrl, { credentials: "include", signal });
       if (!response.ok) {
-        const body = await response.json().catch(() => ({ message: "Failed to load vouchers" }));
-        throw new Error(body.message || "Failed to load vouchers");
+        const body = await response.json().catch(() => ({ message: daybookText("daybook.failedToLoadVouchers") }));
+        throw new Error(body.message || daybookText("daybook.failedToLoadVouchers"));
       }
       const payload = await response.json();
-      if (!Array.isArray(payload.items)) throw new Error("Invalid Daybook response");
+      if (!Array.isArray(payload.items)) throw new Error(daybookText("daybook.invalidDaybookResponse"));
       return {
         ...payload,
         data: (payload.items as DaybookRow[]).flatMap((row) => (row._type === "voucher" ? [row.data] : [])),
@@ -158,11 +159,11 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
         });
         const response = await apiRequest("GET", url);
         const batch = (await response.json()) as { items: (Voucher | DaybookRow)[]; totalPages: number };
-        if (!Array.isArray(batch.items)) throw new Error("Invalid voucher export result");
+        if (!Array.isArray(batch.items)) throw new Error(daybookText("daybook.invalidVoucherExportResult"));
         items.push(...(batch.items as DaybookRow[]).flatMap((row) => (row._type === "voucher" ? [row.data] : [])));
         if (pageNumber >= batch.totalPages) return items;
       }
-      throw new Error("Too many matching vouchers to export at once; narrow the date range");
+      throw new Error(daybookText("daybook.tooManyMatchingVouchers"));
     }
     const exportUrl = canonicalApiUrl(API.vouchers.root.path, {
       ...queryParams,
@@ -174,8 +175,8 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
     });
     const response = await fetch(exportUrl, { credentials: "include" });
     if (!response.ok) {
-      const body = await response.json().catch(() => ({ message: "Failed to load complete Daybook export" }));
-      throw new Error(body.message || "Failed to load complete Daybook export");
+      const body = await response.json().catch(() => ({ message: daybookText("daybook.failedToLoadComplete") }));
+      throw new Error(body.message || daybookText("daybook.failedToLoadComplete"));
     }
     return unwrapList<Voucher>(await response.json());
   };
@@ -184,7 +185,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
     return collectCompleteDaybookRows(async (pageNumber) => {
       const url = canonicalApiUrl(endpoint, { ...queryParams, page: pageNumber, pageSize: 250 });
       const response = await fetch(url, { credentials: "include", signal });
-      if (!response.ok) throw new Error("Failed to load the complete Daybook view");
+      if (!response.ok) throw new Error(daybookText("daybook.failedToLoadThe"));
       return response.json();
     });
   };

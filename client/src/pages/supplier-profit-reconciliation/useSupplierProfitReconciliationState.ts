@@ -5,6 +5,7 @@ import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { today, firstDay, lastDay, type Options, type Report, type Period } from "./SupplierProfitReconciliationParts";
+import { supplierProfitReviewText } from "@/i18n/catalog/supplier-profit-review";
 
 export function useSupplierProfitReconciliationState() {
   const { selectedCompany } = useCompany();
@@ -80,7 +81,7 @@ export function useSupplierProfitReconciliationState() {
         credentials: "include",
         cache: "no-store",
       });
-      if (!r.ok) throw new Error("Supplier statement unavailable");
+      if (!r.ok) throw new Error(supplierProfitReviewText("supplier-profit-review.supplierStatementUnavailable"));
       return r.json();
     },
     enabled: !!supplierId && !!selectedCompany?.id,

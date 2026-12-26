@@ -4,6 +4,8 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Metrics = {
   openingStockQty: number;
@@ -101,6 +103,7 @@ export function OfflineStockInSalesSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(offlineWorkspaceCatalog);
   const captures = reads
     .map((read) => parse(read, now))
     .filter((value): value is Capture => value !== null)
@@ -108,36 +111,33 @@ export function OfflineStockInSalesSummary({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-stock-in-sales-heading">
       <h2 id="offline-stock-in-sales-heading" className="text-xl font-semibold">
-        Stock &amp; Sales Report
+        {t("offline-workspace.stockSalesReport")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Each table is one complete server-authorized summary response for its exact saved filters. Detail rows,
-        comparisons, exports, and independently captured periods require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("offline-workspace.eachTableIsOne")}</p>
       {!captures.length ? (
-        <p role="status">No complete Stock &amp; Sales summary was saved for offline use.</p>
+        <p role="status">{t("offline-workspace.noCompleteStockSales")}</p>
       ) : (
         captures.map((capture) => (
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.filters}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {formatDateTime(capture.cachedAt)}. Captures and periods are not combined.
+              {tNode("offline-workspace.savedAtCapturesAnd", { cachedAt: formatDateTime(capture.cachedAt) })}
             </p>
             <ErpListTable
               companyId={companyId}
               pageKey={`offline-stock-in-sales-${capture.cachedAt}`}
-              scrollLabel="Saved Stock and Sales report"
+              scrollLabel={t("offline-workspace.savedStockAndSales")}
             >
               <TableHeader>
                 <TableRow>
-                  <TableHead>Period</TableHead>
-                  <TableHead>Opening</TableHead>
-                  <TableHead>Stock In</TableHead>
-                  <TableHead>Stock Out</TableHead>
-                  <TableHead>Closing</TableHead>
-                  <TableHead>Stock Value</TableHead>
-                  <TableHead>Sales</TableHead>
-                  <TableHead>Gross Profit</TableHead>
+                  <TableHead>{t("offline-workspace.period")}</TableHead>
+                  <TableHead>{t("offline-workspace.opening")}</TableHead>
+                  <TableHead>{t("offline-workspace.stockIn")}</TableHead>
+                  <TableHead>{t("offline-workspace.stockOut")}</TableHead>
+                  <TableHead>{t("offline-workspace.closing")}</TableHead>
+                  <TableHead>{t("offline-workspace.stockValue")}</TableHead>
+                  <TableHead>{t("offline-workspace.sales")}</TableHead>
+                  <TableHead>{t("offline-workspace.grossProfit")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -154,7 +154,7 @@ export function OfflineStockInSalesSummary({
                   </TableRow>
                 ))}
                 <TableRow>
-                  <TableCell>Total</TableCell>
+                  <TableCell>{t("offline-workspace.total")}</TableCell>
                   <TableCell>{qty(capture.summary.openingStockQty)}</TableCell>
                   <TableCell>{qty(capture.summary.stockInQty)}</TableCell>
                   <TableCell>{qty(capture.summary.stockOutQty)}</TableCell>

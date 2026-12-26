@@ -3,7 +3,7 @@ import type { Intake } from "./useSackIntakeQueries";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
 export function SackReceiptReversal({ model, record }: { model: SackManagementModel; record: Intake }) {
   const { t } = useModuleTranslation(retailCatalog);
@@ -25,11 +25,11 @@ export function SackReceiptReversal({ model, record }: { model: SackManagementMo
               title: copy.title,
               description: copy.description,
               details: [
-                { label: "Sack", value: record.sackReference },
-                { label: "Receipt", value: record.operationId },
-                { label: "Cost", value: `${record.totalCost} ${record.currency}` },
+                { label: t("retail.sack"), value: record.sackReference },
+                { label: t("retail.receipt3"), value: record.operationId },
+                { label: t("retail.cost"), value: `${record.totalCost} ${record.currency}` },
               ],
-              confirmText: "Reverse receipt",
+              confirmText: t("retail.reverseReceipt"),
               tone: "warning",
             })) &&
             (await reversalReviewIsCurrent())
@@ -37,7 +37,7 @@ export function SackReceiptReversal({ model, record }: { model: SackManagementMo
             reverse.mutate({ record, reason: `Reverse ${record.status} external sack receipt #${record.operationId}` });
         })}
       >
-        {reverse.isPending ? "Reversing…" : copy.action}
+        {reverse.isPending ? t("retail.reversing") : copy.action}
       </Button>
       {!record.reversalAvailable && (
         <p className="text-xs text-muted-foreground">
@@ -50,18 +50,16 @@ export function SackReceiptReversal({ model, record }: { model: SackManagementMo
 function reversalCopy(status: Intake["status"]) {
   if (status === "submitted")
     return {
-      heading: "Reverse submitted external sack",
-      title: "Remove this sack from its current locations?",
-      description:
-        "Confirm the supplier accepted the reversal and no payment or advance needs allocation. All pieces must be on hand. The system removes them from their current locations and reverses the related journals. Return and restock sold pieces first.",
-      action: "Reverse submitted sack",
+      heading: retailText("retail.reverseSubmittedExternalSack"),
+      title: retailText("retail.removeThisSackFrom"),
+      description: retailText("retail.confirmTheSupplierAccepted"),
+      action: retailText("retail.reverseSubmittedSack"),
     };
   return {
-    heading: "Reverse unopened external sack",
-    title: "Reverse supplier credit and pending inventory?",
-    description:
-      "Confirm the external supplier has accepted this unopened sack reversal and no payment or advance needs allocation.",
-    action: "Reverse pending sack",
+    heading: retailText("retail.reverseUnopenedExternalSack"),
+    title: retailText("retail.reverseSupplierCreditAnd"),
+    description: retailText("retail.confirmTheExternalSupplier"),
+    action: retailText("retail.reversePendingSack"),
   };
 }
 export function SackReceiptHistory({ model, record }: { model: SackManagementModel; record: Intake }) {
@@ -75,13 +73,13 @@ export function SackReceiptHistory({ model, record }: { model: SackManagementMod
           <strong>{t("retail.sackReceiptReversal.reversedReceiptRetainedForAudit")}</strong>
           <p>
             {tNode("retail.sackReceiptReversal.reversalVoucher", {
-              reversalVoucherId: record.reversalVoucherId ?? "None (zero cost)",
+              reversalVoucherId: record.reversalVoucherId ?? t("retail.noneZeroCost"),
             })}
           </p>
           {record.reversedFromStatus === "submitted" && (
             <p>
               {tNode("retail.sackReceiptReversal.submissionReversalVoucher", {
-                submissionReversalVoucherId: record.submissionReversalVoucherId ?? "None (zero cost)",
+                submissionReversalVoucherId: record.submissionReversalVoucherId ?? t("retail.noneZeroCost"),
               })}
             </p>
           )}
@@ -100,11 +98,11 @@ export function SackReceiptHistory({ model, record }: { model: SackManagementMod
           <p className="text-sm">
             {tNode("retail.sackReceiptReversal.submittedToReceivingInventoryPiecesReclassificat", {
               quantity: record.quantity ?? 0,
-              reclassificationVoucherId: record.reclassificationVoucherId ?? "None (zero cost)",
+              reclassificationVoucherId: record.reclassificationVoucherId ?? t("retail.noneZeroCost"),
             })}
           </p>
           <Button variant="outline" disabled={disabled} onClick={() => setOffloadSack(record.operationId)}>
-            {access.offload ? "Offload / movement history" : "Movement history"}
+            {access.offload ? t("retail.offloadMovementHistory") : t("retail.movementHistory")}
           </Button>
         </>
       )}

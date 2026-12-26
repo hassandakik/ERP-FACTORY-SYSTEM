@@ -1,148 +1,245 @@
 import { Truck, FileText, CheckCircle2 } from "lucide-react";
+import { notificationSettingsText } from "@/i18n/catalog/notification-settings";
 
 export const FACTORY_NOTIFICATION_EVENTS = [
   {
     id: "FACTORY_CONTAINER_OFFLOADED",
-    label: "Container Offloaded",
-    description: "A Factory raw-stock container offload is committed.",
+    get label() {
+      return notificationSettingsText("notification-settings.containerOffloaded");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aFactoryRawStock");
+    },
     icon: Truck,
-    group: "Production",
+    get group() {
+      return notificationSettingsText("notification-settings.production");
+    },
     color: "text-success-soft-foreground",
     bg: "bg-success-soft",
   },
   {
     id: "FACTORY_PAYROLL_GENERATED",
-    label: "Payroll Generated",
-    description: "A Factory payroll batch is generated and audited.",
+    get label() {
+      return notificationSettingsText("notification-settings.payrollGenerated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aFactoryPayrollBatch");
+    },
     icon: FileText,
-    group: "Payroll",
+    get group() {
+      return notificationSettingsText("notification-settings.payroll");
+    },
     color: "text-success-soft-foreground",
     bg: "bg-success-soft",
   },
 
   {
     id: "FACTORY_BALES_FINALIZED",
-    label: "Bales Finalized",
-    description: "A Factory pressing batch is finalized into stock.",
+    get label() {
+      return notificationSettingsText("notification-settings.balesFinalized");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aFactoryPressingBatch");
+    },
     icon: Truck,
-    group: "Production",
+    get group() {
+      return notificationSettingsText("notification-settings.production");
+    },
     color: "text-success-soft-foreground",
     bg: "bg-success-soft",
   },
   {
     id: "FACTORY_MIX_BATCH_CREATED",
-    label: "Mix Batch Created",
-    description: "A Factory mix batch is saved.",
+    get label() {
+      return notificationSettingsText("notification-settings.mixBatchCreated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aFactoryMixBatch");
+    },
     icon: Truck,
-    group: "Production",
+    get group() {
+      return notificationSettingsText("notification-settings.production");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "FACTORY_MIX_BATCH_COMPLETED",
-    label: "Mix Batch Completed",
-    description: "A Factory mix batch is finalized.",
+    get label() {
+      return notificationSettingsText("notification-settings.mixBatchCompleted");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aFactoryMixBatch2");
+    },
     icon: Truck,
-    group: "Production",
+    get group() {
+      return notificationSettingsText("notification-settings.production");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "FACTORY_DISPATCH_TRIP_CREATED",
-    label: "Dispatch Trip Created",
-    description: "A new truck dispatch trip is created.",
+    get label() {
+      return notificationSettingsText("notification-settings.dispatchTripCreated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aNewTruckDispatch");
+    },
     icon: Truck,
-    group: "Dispatch",
+    get group() {
+      return notificationSettingsText("notification-settings.dispatch");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "FACTORY_DISPATCH_TRIP_CLOSED",
-    label: "Dispatch Trip Closed",
-    description: "A Factory trip is closed after scan comparison.",
+    get label() {
+      return notificationSettingsText("notification-settings.dispatchTripClosed");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aFactoryTripIs");
+    },
     icon: Truck,
-    group: "Dispatch",
+    get group() {
+      return notificationSettingsText("notification-settings.dispatch");
+    },
     color: "text-success-soft-foreground",
     bg: "bg-success-soft",
   },
   {
     id: "FACTORY_DISPATCH_TRIP_REOPENED",
-    label: "Dispatch Trip Reopened",
-    description: "A supervisor reopens a closed truck trip.",
+    get label() {
+      return notificationSettingsText("notification-settings.dispatchTripReopened");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aSupervisorReopensA");
+    },
     icon: Truck,
-    group: "Dispatch",
+    get group() {
+      return notificationSettingsText("notification-settings.dispatch");
+    },
     color: "text-warning-soft-foreground",
     bg: "bg-warning-soft",
   },
   {
     id: "FACTORY_DISPATCH_TRIP_POSTED",
-    label: "Dispatch Trip Posted",
-    description: "A signed trip is posted to Factory accounting.",
+    get label() {
+      return notificationSettingsText("notification-settings.dispatchTripPosted");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aSignedTripIs");
+    },
     icon: Truck,
-    group: "Dispatch",
+    get group() {
+      return notificationSettingsText("notification-settings.dispatch");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "FACTORY_DISPATCH_TRIP_REVERSED",
-    label: "Dispatch Trip Reversed",
-    description: "A posted Factory dispatch trip is reversed.",
+    get label() {
+      return notificationSettingsText("notification-settings.dispatchTripReversed");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.aPostedFactoryDispatch");
+    },
     icon: Truck,
-    group: "Dispatch",
+    get group() {
+      return notificationSettingsText("notification-settings.dispatch");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "FACTORY_ATTENDANCE_UPDATED",
-    label: "Attendance Updated",
-    description: "Factory worker attendance records are saved.",
+    get label() {
+      return notificationSettingsText("notification-settings.attendanceUpdated");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.factoryWorkerAttendanceRecords");
+    },
     icon: Truck,
-    group: "Attendance",
+    get group() {
+      return notificationSettingsText("notification-settings.attendance");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "LOADING_STARTED",
-    label: "Loading Started",
-    description: "Triggered when a new loading order is created.",
+    get label() {
+      return notificationSettingsText("notification-settings.loadingStarted");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.triggeredWhenANew2");
+    },
     icon: Truck,
-    group: "Loading",
+    get group() {
+      return notificationSettingsText("notification-settings.loading");
+    },
     color: "text-blue-500",
     bg: "bg-blue-500/10",
   },
   {
     id: "LOADING_FINALIZED",
-    label: "Loading Finalized",
-    description: "Triggered when bales are submitted for verification.",
+    get label() {
+      return notificationSettingsText("notification-settings.loadingFinalized");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.triggeredWhenBalesAre");
+    },
     icon: CheckCircle2,
-    group: "Loading",
+    get group() {
+      return notificationSettingsText("notification-settings.loading");
+    },
     color: "text-success-soft-foreground",
     bg: "bg-success-soft",
   },
   {
     id: "FACTORY_IGNORE_PROFORMA_APPROVAL",
-    label: "Ignore Proforma",
-    description: "An Ignore Proforma approval is requested, approved or rejected for a loading.",
+    get label() {
+      return notificationSettingsText("notification-settings.ignoreProforma");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.anIgnoreProformaApproval");
+    },
     icon: CheckCircle2,
-    group: "Loading",
+    get group() {
+      return notificationSettingsText("notification-settings.loading");
+    },
     color: "text-warning-soft-foreground",
     bg: "bg-warning-soft",
   },
   {
     id: "INVOICE_PENDING",
-    label: "Invoice Pending",
-    description: "Triggered when a loading is submitted and awaiting verification.",
+    get label() {
+      return notificationSettingsText("notification-settings.invoicePending");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.triggeredWhenALoading");
+    },
     icon: FileText,
-    group: "Invoice",
+    get group() {
+      return notificationSettingsText("notification-settings.invoice");
+    },
     color: "text-warning-soft-foreground",
     bg: "bg-warning-soft",
   },
   {
     id: "INVOICE_FINALIZED",
-    label: "Invoice Finalized",
-    description: "Triggered when an invoice is approved and posted.",
+    get label() {
+      return notificationSettingsText("notification-settings.invoiceFinalized");
+    },
+    get description() {
+      return notificationSettingsText("notification-settings.triggeredWhenAnInvoice");
+    },
     icon: CheckCircle2,
-    group: "Invoice",
+    get group() {
+      return notificationSettingsText("notification-settings.invoice");
+    },
     color: "text-success-soft-foreground",
     bg: "bg-success-soft",
   },

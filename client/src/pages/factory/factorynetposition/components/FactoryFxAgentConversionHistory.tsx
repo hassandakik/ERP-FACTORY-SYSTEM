@@ -1,10 +1,12 @@
-// Extracted from ./FactoryFxAgentWalletCardView.tsx
 import { ErrorText } from "@/components/error-help/ErrorText";
+// Extracted from ./FactoryFxAgentWalletCardView.tsx
 import { formatFixed } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ConfirmHost";
 import type { useFactoryFxAgentWalletCardState } from "./useFactoryFxAgentWalletCardState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export function FactoryFxAgentConversionHistory({
   reversalHistory,
@@ -19,21 +21,20 @@ export function FactoryFxAgentConversionHistory({
   active: ReturnType<typeof useFactoryFxAgentWalletCardState>["active"];
   write: ReturnType<typeof useFactoryFxAgentWalletCardState>["write"];
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <section className="space-y-3 rounded-lg border p-3" data-testid="fx-conversion-history">
-      <h4 className="text-sm font-semibold">USD → EUR conversions and reversals</h4>
+      <h4 className="text-sm font-semibold">{t("factory-books.usdEurConversionsAnd")}</h4>
       {reversalHistoryFailed && (
         <ErrorText role="alert" className="text-sm text-destructive-soft-foreground">
-          Conversions could not be loaded.
+          {t("factory-books.conversionsCouldNotBe")}
         </ErrorText>
       )}
       {reversalHistory?.migrationRequired && (
-        <p className="text-sm text-destructive">
-          Apply the 20261020 FX reversal SQL migration before reversing conversions.
-        </p>
+        <p className="text-sm text-destructive">{t("factory-books.applyThe20261020Fx")}</p>
       )}
       {reversalHistory?.conversions.length === 0 && (
-        <p className="text-xs text-muted-foreground">No conversions recorded.</p>
+        <p className="text-xs text-muted-foreground">{t("factory-books.noConversionsRecorded")}</p>
       )}
       {reversalHistory?.conversions.map((item) => {
         const reversible =
@@ -55,14 +56,13 @@ export function FactoryFxAgentConversionHistory({
                   onClick={voidAsync(async () => {
                     if (
                       await confirmAction({
-                        title: "Reverse this conversion?",
-                        description:
-                          "The USD amount will be restored by deducting exactly the EUR amount. Original entries will remain in the audit trail.",
+                        title: t("factory-books.reverseThisConversion"),
+                        description: t("factory-books.theUsdAmountWill"),
                         details: [
-                          { label: "USD restored", value: formatFixed(item.usdAmount) },
-                          { label: "EUR deducted", value: formatFixed(item.eurAmount) },
+                          { label: t("factory-books.usdRestored"), value: formatFixed(item.usdAmount) },
+                          { label: t("factory-books.eurDeducted"), value: formatFixed(item.eurAmount) },
                         ],
-                        confirmText: "Reverse",
+                        confirmText: t("factory-books.reverse"),
                         tone: "destructive",
                       })
                     ) {
@@ -77,7 +77,7 @@ export function FactoryFxAgentConversionHistory({
                     }
                   })}
                 >
-                  Reverse to USD
+                  {t("factory-books.reverseToUsd")}
                 </Button>
               </div>
             )}
@@ -93,21 +93,28 @@ function ConversionSummary({
 }: {
   item: NonNullable<ReturnType<typeof useFactoryFxAgentWalletCardState>["reversalHistory"]>["conversions"][number];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   return (
     <div className="flex flex-wrap justify-between gap-2 text-sm">
       <div>
         <p className="font-medium">
-          USD {formatFixed(item.usdAmount)} → EUR {formatFixed(item.eurAmount)}
+          {tNode("factory-books.usdEur", {
+            usdAmount: formatFixed(item.usdAmount),
+            eurAmount: formatFixed(item.eurAmount),
+          })}
         </p>
         <p className="text-xs text-muted-foreground">
-          {item.date.slice(0, 10)} · 1 EUR = USD {item.rate}
-          {item.actor ? " · " + item.actor : ""}
+          {tNode("factory-books.t1EurUsd", {
+            date: item.date.slice(0, 10),
+            rate: item.rate,
+            value: item.actor ? " · " + item.actor : "",
+          })}
         </p>
       </div>
       {item.reversed ? (
-        <span className="text-xs text-muted-foreground">Reversed</span>
+        <span className="text-xs text-muted-foreground">{t("factory-books.reversed")}</span>
       ) : item.hasLaterSettlement ? (
-        <span className="text-xs text-destructive">EUR used in a later payment — reversal blocked</span>
+        <span className="text-xs text-destructive">{t("factory-books.eurUsedInA")}</span>
       ) : null}
     </div>
   );

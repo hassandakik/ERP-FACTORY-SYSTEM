@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API } from "@/lib/api/endpoints";
+import { analyticsText } from "@/i18n/catalog/analytics";
 import type { SupplierWithStats } from "@/pages/suppliers/supplierDisplay";
 import type { SupplierWithBalance } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
 import type { AnalyticsLegacyState } from "./useAnalyticsLegacy";
@@ -25,7 +26,7 @@ export function useSupplierBalances({ appMode, selectedCompany, modeApiRequest }
     queryKey: [path, selectedCompany?.id, "analytics-supplier-balances"],
     queryFn: async () => {
       const response = await modeApiRequest("GET", factory ? `${path}?includeOtw=false` : path);
-      if (!response.ok) throw new Error("Failed to fetch supplier balances");
+      if (!response.ok) throw new Error(analyticsText("analytics.failedToFetchSupplier"));
       if (factory) return factorySupplierBalanceRows((await response.json()) as SupplierWithBalance[]);
       return erpSupplierBalanceRows((await response.json()) as SupplierWithStats[]);
     },

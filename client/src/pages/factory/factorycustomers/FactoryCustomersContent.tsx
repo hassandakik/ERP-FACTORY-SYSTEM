@@ -1,6 +1,9 @@
+import type { Customer } from "@/pages/factory/factorycustomers/types";
 // Extracted from ./FactoryCustomers.tsx
 import { Users, Wallet, Scale } from "lucide-react";
 import { useFactoryCustomersState } from "./useFactoryCustomersState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryCustomersContent({
   customers,
@@ -12,6 +15,7 @@ export function FactoryCustomersContent({
   ReturnType<typeof useFactoryCustomersState>,
   "customers" | "formatCashAmount" | "netBalance" | "totalCredit" | "totalDebit"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="customer-balance-summary">
       <div className="rounded-2xl border border-blue-500/25 bg-blue-500/5 p-3 shadow-sm sm:p-4 dark:border-blue-400/30 dark:bg-blue-500/10">
@@ -19,12 +23,7 @@ export function FactoryCustomersContent({
           <span className="rounded-xl bg-blue-500/15 p-2.5 text-blue-600 dark:text-blue-400">
             <Users className="h-5 w-5" />
           </span>
-          <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">Total Customers</p>
-            <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl" data-testid="metric-customers-total">
-              {customers.length}
-            </p>
-          </div>
+          <TotalCustomersSection customers={customers} />
         </div>
       </div>
       <div className="rounded-2xl border border-success-soft-border bg-success-soft p-3 shadow-sm sm:p-4">
@@ -33,7 +32,7 @@ export function FactoryCustomersContent({
             <Wallet className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">Total Debit</p>
+            <p className="text-xs text-muted-foreground">{t("factory-sales.totalDebit")}</p>
             <p
               className="mt-1 break-all text-base font-bold tabular-nums text-success-soft-foreground sm:text-xl"
               data-testid="metric-customers-debit"
@@ -49,7 +48,7 @@ export function FactoryCustomersContent({
             <Wallet className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">Total Credit</p>
+            <p className="text-xs text-muted-foreground">{t("factory-sales.totalCredit")}</p>
             <p
               className="mt-1 break-all text-base font-bold tabular-nums text-destructive-soft-foreground sm:text-xl"
               data-testid="metric-customers-credit"
@@ -65,7 +64,7 @@ export function FactoryCustomersContent({
             <Scale className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">Net Balance</p>
+            <p className="text-xs text-muted-foreground">{t("factory-sales.netBalance")}</p>
             <p
               className={`mt-1 break-all text-base font-bold tabular-nums sm:text-xl ${netBalance < -0.001 ? "text-destructive-soft-foreground" : netBalance > 0.001 ? "text-success-soft-foreground" : "text-foreground"}`}
               data-testid="metric-customers-net"
@@ -76,6 +75,18 @@ export function FactoryCustomersContent({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function TotalCustomersSection({ customers }: { customers: Customer[] }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="min-w-0">
+      <p className="text-xs text-muted-foreground">{t("factory-sales.totalCustomers2")}</p>
+      <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl" data-testid="metric-customers-total">
+        {customers.length}
+      </p>
     </div>
   );
 }

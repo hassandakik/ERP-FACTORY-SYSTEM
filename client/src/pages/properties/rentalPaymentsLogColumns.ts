@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { PaymentRow } from "./RentalPaymentsLogModel";
+import { propertiesText } from "@/i18n/catalog/properties";
 
 /**
  * Payments Log rules over the complete, company-checked payment history of a
@@ -10,12 +11,24 @@ import type { PaymentRow } from "./RentalPaymentsLogModel";
 export const rentalPaymentsLogColumns = defineLoadedTableColumns(
   ["paymentDate", "tenant", "unit", "forMonth", "notes", "daybook"] as const,
   {
-    paymentDate: "Date",
-    tenant: "Client name",
-    unit: "Unit",
-    forMonth: "For month",
-    notes: "Notes",
-    daybook: "Daybook",
+    get paymentDate() {
+      return propertiesText("properties.date");
+    },
+    get tenant() {
+      return propertiesText("properties.clientName2");
+    },
+    get unit() {
+      return propertiesText("properties.unit");
+    },
+    get forMonth() {
+      return propertiesText("properties.forMonth2");
+    },
+    get notes() {
+      return propertiesText("properties.notes");
+    },
+    get daybook() {
+      return propertiesText("properties.daybook");
+    },
   },
   { paymentDate: "date", tenant: "text", unit: "text", forMonth: "text", notes: "text", daybook: "text" },
   {

@@ -16,10 +16,13 @@ import type { BaleDetailResponse } from "./types";
 import { API } from "@/lib/api/endpoints";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { baleHistoryColumns } from "./baleHistoryColumns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 const useView = scopedHistoryViewState("factory-bale-month");
 
 export function useFactoryBaleProductMonthDetailState() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const params = useParams();
   const [, navigate] = useLocation();
   const { formatDisplayDate } = useDateFormat();
@@ -62,7 +65,7 @@ export function useFactoryBaleProductMonthDetailState() {
       const response = await fetch(`/api/factory/bale-product-history/${productId}/${locationId}/${year}/${month}`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Failed to fetch");
+      if (!response.ok) throw new Error(t("factory-production.failedToFetch"));
       return response.json();
     },
     enabled:
@@ -90,18 +93,14 @@ export function useFactoryBaleProductMonthDetailState() {
     baleHistoryColumns,
     JSON.stringify(["factory-bale-month", selectedCompany?.id, productId, locationId, year, month]),
     "factory-bale-month",
-    "Bale details"
+    t("factory-production.baleDetails5")
   );
   const filteredData = columnRules.filteredRows;
 
   const monthNames = buildMonthNames();
   const monthName = monthNames[parseInt(month)] || month;
 
-  const formatDateTime = (dateStr: string) => {
-    const d = new Date(dateStr);
-    const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-    return `${formatDisplayDate(d)} ${time}`;
-  };
+  const formatDateTime = createFormatDateTime({ formatDisplayDate });
 
   const handleWeightSuccess = () => {
     void queryClient.invalidateQueries({
@@ -149,17 +148,29 @@ export function useFactoryBaleProductMonthDetailState() {
 function buildMonthNames() {
   return [
     "",
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
+    factoryProductionText("factory-production.january"),
+    factoryProductionText("factory-production.february"),
+    factoryProductionText("factory-production.march"),
+    factoryProductionText("factory-production.april"),
+    factoryProductionText("factory-production.may"),
+    factoryProductionText("factory-production.june"),
+    factoryProductionText("factory-production.july"),
+    factoryProductionText("factory-production.august"),
+    factoryProductionText("factory-production.september"),
+    factoryProductionText("factory-production.october"),
+    factoryProductionText("factory-production.november"),
+    factoryProductionText("factory-production.december"),
   ];
+}
+
+function createFormatDateTime({
+  formatDisplayDate,
+}: {
+  formatDisplayDate: ReturnType<typeof useDateFormat>["formatDisplayDate"];
+}) {
+  return (dateStr: string) => {
+    const d = new Date(dateStr);
+    const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    return `${formatDisplayDate(d)} ${time}`;
+  };
 }

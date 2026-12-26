@@ -1,32 +1,23 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { BrowseMonthSetNavigation } from "@/components/ui/browse-date-navigation";
+import { MonthlyProductionFilters } from "./MonthlyProductionFilters";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { ChevronDown, Plus, X } from "lucide-react";
 import type { EmbeddablePageProps } from "./FactoryMonthlyProductionMatrixCurrentMonth";
 import { useFactoryMonthlyProductionMatrixState } from "./useFactoryMonthlyProductionMatrixState";
 import { FactoryMonthlyProductionMatrixSection } from "./FactoryMonthlyProductionMatrixSection";
 import { FactoryMonthlyProductionMatrixDialogSection } from "./FactoryMonthlyProductionMatrixDialogSection";
-import { SearchField } from "@/components/ui/search-field";
 import { FactoryMonthlyProductionMatrixContent } from "./FactoryMonthlyProductionMatrixContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 /** `embedded`: rendered as the Overview hub "Monthly Production" tab, whose PageHeader already titles the page. */
 export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProps) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
+  const state = useFactoryMonthlyProductionMatrixState(props);
   const {
-    addMonth,
     byId,
     canReorder,
     columnRules,
-    categories,
     currentPosition,
     data,
     destinationId,
@@ -37,7 +28,6 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
     isLoading,
     language,
     mhd,
-    mode,
     monthLabel,
     months,
     moveItemId,
@@ -53,34 +43,24 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
     orderedProducts,
     overallTotal,
     parsedMoveRow,
-    pickedMonth,
-    pickedMonths,
     recordChanges,
     refetch,
     reorder,
     rowPositionById,
     rowTotal,
     saving,
-    search,
-    selectedCategories,
     selectedDestination,
     setDestinationId,
     setDraggingId,
-    setMode,
     setMoveItemId,
     setMoveRowNumber,
     setMoveSearch,
-    setPickedMonth,
-    setPickedMonths,
-    setSearch,
-    setSelectedCategories,
     showMobileCards,
     t,
-    toggleCategory,
     totals,
     validMoveRow,
     visibleProducts,
-  } = useFactoryMonthlyProductionMatrixState(props);
+  } = state;
   const renderFactoryMonthlyProductionMatrixSection = () =>
     error ? (
       <ErrorText className="rounded-lg border p-8 text-center text-destructive">
@@ -125,112 +105,12 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
           {headerActions}
         </PageHeader>
       )}
-      <div className="rounded-xl border bg-card p-3 space-y-3">
-        <div className="flex flex-wrap gap-2 items-center">
-          <Button size="sm" variant={mode === "all" ? "default" : "outline"} onClick={() => setMode("all")}>
-            {t("monthlyProduction.allMonths")}
-          </Button>
-          <Button size="sm" variant={mode === "selected" ? "default" : "outline"} onClick={() => setMode("selected")}>
-            {t("monthlyProduction.selectedMonths")}
-          </Button>
-          <Input
-            aria-label={t("monthlyProduction.chooseMonth")}
-            type="month"
-            className="w-44"
-            value={pickedMonth}
-            onChange={(e) => setPickedMonth(e.target.value)}
-          />
-          <Button size="sm" variant="outline" onClick={addMonth}>
-            <Plus className="me-1 h-4 w-4" /> {t("monthlyProduction.addMonth")}
-          </Button>
-          <SearchField
-            aria-label={t("monthlyProduction.searchItems")}
-            wrapperClassName="w-full sm:w-64 sm:ms-auto"
-            placeholder={t("monthlyProduction.searchPlaceholder")}
-            value={search}
-            onValueChange={setSearch}
-          />
-          <DropdownMenu>
-            {renderMonthlyProductionCategoryFilter(t, selectedCategories)}
-            <DropdownMenuContent align="end" className="max-h-[min(60vh,400px)] w-64 overflow-y-auto">
-              <DropdownMenuItem
-                className="cursor-pointer gap-2"
-                onSelect={(event) => {
-                  event.preventDefault();
-                  setSelectedCategories([]);
-                }}
-              >
-                <Checkbox checked={selectedCategories.length === 0} className="pointer-events-none" />
-                <span>{t("monthlyProduction.allCategories")}</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              {categories.map((value) => (
-                <DropdownMenuItem
-                  key={value}
-                  className="cursor-pointer gap-2"
-                  onSelect={(event) => {
-                    event.preventDefault();
-                    toggleCategory(value);
-                  }}
-                >
-                  <Checkbox checked={selectedCategories.includes(value)} className="pointer-events-none" />
-                  <span className="truncate" title={value}>
-                    {value}
-                  </span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <BrowseMonthSetNavigation
-          months={mode === "selected" ? pickedMonths : []}
-          scopeKey="monthly-production-matrix"
-          active={!saving && draggingId == null && !moveItemId}
-          navigationLabel="Displayed production months"
-          onChange={(next) => {
-            setPickedMonths(next);
-            setMode("selected");
-          }}
-        >
-          {mode === "all" ? (
-            <span className="text-sm font-medium">{t("monthlyProduction.allMonths")}</span>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {pickedMonths.length === 0 && (
-                <span className="text-sm text-muted-foreground">{t("monthlyProduction.addMonthHint")}</span>
-              )}
-              {pickedMonths.map((month) => (
-                <button
-                  key={month}
-                  type="button"
-                  onClick={() => setPickedMonths((prev) => prev.filter((m) => m !== month))}
-                  className="inline-flex items-center gap-1 rounded-full border bg-muted px-2.5 py-1 text-xs hover:bg-accent"
-                >
-                  {monthLabel(month)} <X className="h-3 w-3" aria-label={t("monthlyProduction.removeMonth")} />
-                </button>
-              ))}
-            </div>
-          )}
-        </BrowseMonthSetNavigation>
-        <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-          <span>
-            {visibleProducts.length} {t("monthlyProduction.items")} · {months.length} {t("monthlyProduction.months")} ·{" "}
-            {t("monthlyProduction.countsHint")}
-          </span>
-          <span>
-            {t("monthlyProduction.highest")}{" "}
-            <b className="text-success-soft-foreground">{t("monthlyProduction.green")}</b> ·{" "}
-            {t("monthlyProduction.lowest")}{" "}
-            <b className="text-destructive-soft-foreground">{t("monthlyProduction.red")}</b> ·{" "}
-            {t("monthlyProduction.dragHint")}
-          </span>
-        </div>
-      </div>
+      <MonthlyProductionFilters state={state} />
       {!error && !isLoading && data && !saving && (
         <div className="rounded-xl border bg-card p-3">
           {columnRules.controls}
           {columnRules.active && (
-            <p className="text-xs text-muted-foreground">Clear column filters to change the shared row order.</p>
+            <p className="text-xs text-muted-foreground">{mt("factory-production.clearColumnFiltersTo")}</p>
           )}
         </div>
       )}
@@ -281,27 +161,5 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
         </p>
       )}
     </main>
-  );
-}
-
-function renderMonthlyProductionCategoryFilter(
-  t: ReturnType<typeof useFactoryMonthlyProductionMatrixState>["t"],
-  selectedCategories: string[]
-) {
-  return (
-    <DropdownMenuTrigger asChild>
-      <Button
-        type="button"
-        variant="outline"
-        aria-label={t("monthlyProduction.categoryFilter")}
-        data-testid="monthly-production-category-filter"
-        className="h-9 w-full justify-between gap-2 sm:w-56"
-      >
-        <span className="truncate text-start">
-          {selectedCategories.length === 0 ? t("monthlyProduction.allCategories") : selectedCategories.join(", ")}
-        </span>
-        <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
-      </Button>
-    </DropdownMenuTrigger>
   );
 }

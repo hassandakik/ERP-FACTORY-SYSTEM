@@ -18,6 +18,9 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { locationColumns } from "./stockItemDetailColumnHeaders";
 import { FilteredNote, MobileFilters, NoMatches } from "./stock-ledger/columnFilterParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
+
 export type { DatePreset, Sale, InventoryLocation } from "./useStockItemDetailStateTypes";
 
 /** The same day in an earlier month, or that month's last day when it is shorter (31 March → 28 February). */
@@ -58,14 +61,30 @@ function getPresetDates(preset: DatePreset): { from: string; to: string } {
 }
 
 export const PRESET_LABELS: Record<DatePreset, string> = {
-  all: "All Time",
-  today: "Today",
-  yesterday: "Yesterday",
-  "this-month": "This Month",
-  "last-1-month": "Last 1 Month",
-  "last-6-months": "Last 6 Months",
-  "this-year": "This Year",
-  custom: "Custom Range",
+  get all() {
+    return stockItemsText("stock-items.allTime");
+  },
+  get today() {
+    return stockItemsText("stock-items.today");
+  },
+  get yesterday() {
+    return stockItemsText("stock-items.yesterday");
+  },
+  get "this-month"() {
+    return stockItemsText("stock-items.thisMonth");
+  },
+  get "last-1-month"() {
+    return stockItemsText("stock-items.last1Month");
+  },
+  get "last-6-months"() {
+    return stockItemsText("stock-items.last6Months");
+  },
+  get "this-year"() {
+    return stockItemsText("stock-items.thisYear");
+  },
+  get custom() {
+    return stockItemsText("stock-items.customRange");
+  },
 };
 
 export const formatSmartNumber = (value: string | number) => {
@@ -202,6 +221,7 @@ export function StockItemDetailCardSection({
 }: Pick<ReturnType<typeof useStockItemDetailState>, "filteredInventoryLocations" | "formatAmount"> & {
   filterScope: string;
 }) {
+  const { t, tNode } = useModuleTranslation(stockItemsCatalog);
   const locations = useLoadedTableColumnMenus(
     filteredInventoryLocations,
     locationColumns,
@@ -211,12 +231,7 @@ export function StockItemDetailCardSection({
   const locationRows = locations.filteredRows;
   return (
     <Card className="lg:col-span-2 flex flex-col">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <MapPin className="h-4 w-4" />
-          Current Inventory Locations
-        </CardTitle>
-      </CardHeader>
+      <CurrentInventoryLocationsHeader />
       <CardContent className="flex-1 overflow-hidden max-sm:overflow-visible phone-land:overflow-visible">
         {filteredInventoryLocations.length ? (
           <>
@@ -236,10 +251,14 @@ export function StockItemDetailCardSection({
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 bg-background max-sm:[&_button]:hidden phone-land:[&_button]:hidden">
                   <TableRow>
-                    <TableHead>Location {locations.render("location", "desktop", true)}</TableHead>
-                    <TableHead className="text-end">Quantity {locations.render("quantity", "desktop", true)}</TableHead>
-                    <TableHead className="text-end">Avg Rate</TableHead>
-                    <TableHead className="text-end">Total Value</TableHead>
+                    <TableHead>
+                      {tNode("stock-items.location3", { render: locations.render("location", "desktop", true) })}
+                    </TableHead>
+                    <TableHead className="text-end">
+                      {tNode("stock-items.quantity2", { render: locations.render("quantity", "desktop", true) })}
+                    </TableHead>
+                    <TableHead className="text-end">{t("stock-items.avgRate")}</TableHead>
+                    <TableHead className="text-end">{t("stock-items.totalValue")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -262,7 +281,7 @@ export function StockItemDetailCardSection({
                 <TableFooter>
                   {locations.active && (
                     <TableRow className="text-muted-foreground" data-testid="stock-detail-locations-shown-total">
-                      <TableCell>Shown</TableCell>
+                      <TableCell>{t("stock-items.shown")}</TableCell>
                       <TableCell className="text-end font-mono">
                         {formatSmartNumber(sumOf(locationRows, (row) => row.quantity))}
                       </TableCell>
@@ -273,7 +292,7 @@ export function StockItemDetailCardSection({
                     </TableRow>
                   )}
                   <TableRow className="font-semibold">
-                    <TableCell>Total</TableCell>
+                    <TableCell>{t("stock-items.total")}</TableCell>
                     <TableCell className="text-end font-mono">
                       {formatSmartNumber(sumOf(filteredInventoryLocations, (row) => row.quantity))}
                     </TableCell>
@@ -288,10 +307,22 @@ export function StockItemDetailCardSection({
           </>
         ) : (
           <div className="h-64 flex items-center justify-center text-muted-foreground">
-            No inventory at this location
+            {t("stock-items.noInventoryAtThis")}
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function CurrentInventoryLocationsHeader() {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="text-base flex items-center gap-2">
+        <MapPin className="h-4 w-4" />
+        {t("stock-items.currentInventoryLocations")}
+      </CardTitle>
+    </CardHeader>
   );
 }

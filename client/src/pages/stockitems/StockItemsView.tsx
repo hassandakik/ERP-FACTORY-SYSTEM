@@ -8,17 +8,20 @@ import { StockItemsViewSection } from "./StockItemsViewSection";
 import { StockItemsMobileList } from "./StockItemsMobileList";
 import type { StockItemsViewMode } from "./StockItemsFilterBar";
 import type { StockItemsListProps } from "./stockItemsFeatureTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 /** The total items and category count cards. */
 export function StockItemsMetrics({ totalItems, categoryCount }: { totalItems: number; categoryCount: number }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   return (
-    <div className="stock-items-metrics" aria-label="Stock items overview">
+    <div className="stock-items-metrics" aria-label={t("stock-items.stockItemsOverview")}>
       <div className="stock-items-metric stock-items-metric-purple">
         <span className="stock-items-metric-icon">
           <Package className="h-6 w-6" aria-hidden="true" />
         </span>
         <div className="stock-items-metric-info">
-          <span className="stock-items-metric-label">Total Items</span>
+          <span className="stock-items-metric-label">{t("stock-items.totalItems")}</span>
           <strong className="stock-items-metric-value" data-testid="stock-total-items">
             {totalItems.toLocaleString()}
           </strong>
@@ -37,7 +40,7 @@ export function StockItemsMetrics({ totalItems, categoryCount }: { totalItems: n
           <Layers className="h-6 w-6" aria-hidden="true" />
         </span>
         <div className="stock-items-metric-info">
-          <span className="stock-items-metric-label">Categories</span>
+          <span className="stock-items-metric-label">{t("stock-items.categories")}</span>
           <strong className="stock-items-metric-value" data-testid="stock-category-count">
             {categoryCount}
           </strong>
@@ -69,6 +72,7 @@ export function StockItemsListContent({
   formatAmount: (value: string) => string;
   hideStockRates: boolean;
 }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { isLoading, isError, error, refetch } = list.page;
   if (isLoading) {
     return (
@@ -84,9 +88,9 @@ export function StockItemsListContent({
   if (isError) {
     return (
       <ErrorState
-        title="Could not load stock items"
-        description={error instanceof Error ? error.message : "Stock items could not be loaded."}
-        actionLabel="Try again"
+        title={t("stock-items.couldNotLoadStock2")}
+        description={error instanceof Error ? error.message : t("stock-items.stockItemsCouldNot")}
+        actionLabel={t("stock-items.tryAgain")}
         onAction={() => void refetch()}
         data-testid="stock-items-error"
       />

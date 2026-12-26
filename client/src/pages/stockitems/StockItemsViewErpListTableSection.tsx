@@ -1,3 +1,4 @@
+import type { StockItem } from "./types";
 // Extracted from ./StockItemsView.tsx to keep that module under the source-size cap.
 import { parseStockItemHeaders, type StockItemHeaderField } from "@shared/stockItemHeaderFilters";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +11,8 @@ import { PAGE_SIZE } from "./utils";
 import { StockItemsHeaderFilter } from "./StockItemsHeaderFilter";
 import type { StockItemsListProps } from "./stockItemsFeatureTypes";
 import { PaginationBar } from "@/components/PaginationBar";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 function FilterHeaderCell({
   field,
@@ -51,6 +54,7 @@ export function StockItemsViewErpListTableSection({
   recordChanges,
   companyId,
 }: StockItemsListProps & { companyId: number | undefined }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { displayItems, totalItems, totalPages, aliasMap } = page;
   const { currentPage, setCurrentPage, debouncedSearch } = filters;
   const { openDetails: handleStockItemClick, openEdit: handleEditClick } = rowActions;
@@ -66,7 +70,7 @@ export function StockItemsViewErpListTableSection({
       <ErpListTable
         pageKey="stock-items"
         companyId={companyId}
-        scrollLabel="Stock items"
+        scrollLabel={t("stock-items.stockItems2")}
         wrapperClassName="stock-items-table-shell hidden md:block phone-land:hidden rounded-xl"
         minimumWidth="800px"
       >
@@ -76,7 +80,7 @@ export function StockItemsViewErpListTableSection({
               <Checkbox
                 checked={allPageSelected}
                 onCheckedChange={(checked) => handleSelectAll(checked === true)}
-                aria-label="Select all"
+                aria-label={t("stock-items.selectAll")}
                 data-testid="checkbox-select-all"
               />
             </TableHead>
@@ -90,7 +94,7 @@ export function StockItemsViewErpListTableSection({
             )}
             <FilterHeaderCell field="aliases" companyId={companyId} filters={filters} sort={sortState("aliases")} />
             <FilterHeaderCell field="status" companyId={companyId} filters={filters} sort={sortState("status")} />
-            <TableHead className="w-20 px-3 text-end font-medium">Actions</TableHead>
+            <TableHead className="w-20 px-3 text-end font-medium">{t("stock-items.actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -100,7 +104,9 @@ export function StockItemsViewErpListTableSection({
                 colSpan={6 + (stockGrades.length > 0 ? 1 : 0) + (stockCategories.length > 0 ? 1 : 0)}
                 className="text-center py-12 text-muted-foreground"
               >
-                {debouncedSearch || filters.hasActiveFilters ? "No items match your filters" : "No stock items found"}
+                {debouncedSearch || filters.hasActiveFilters
+                  ? t("stock-items.noItemsMatchYour2")
+                  : t("stock-items.noStockItemsFound")}
               </TableCell>
             </TableRow>
           ) : (
@@ -118,19 +124,7 @@ export function StockItemsViewErpListTableSection({
                     {...selectItemCheckboxProps(item, "checkbox")}
                   />
                 </TableCell>
-                <TableCell className="px-3 py-3" data-testid={`name-${item.id}`}>
-                  <div className="stock-items-name-cell">
-                    <span className="stock-items-row-icon">
-                      <Package className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="font-semibold leading-tight">{item.name}</div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        {item.code} · {item.uom}
-                      </div>
-                    </div>
-                  </div>
-                </TableCell>
+                <ItemNameCell item={item} />
                 <TableCell className="px-3 py-3 text-sm text-muted-foreground" data-testid={`group-${item.id}`}>
                   {getStockGroupName(item.stockGroupId) ? (
                     <span className="stock-items-group-pill">{getStockGroupName(item.stockGroupId)}</span>
@@ -173,7 +167,7 @@ export function StockItemsViewErpListTableSection({
                     }
                   >
                     <span className="stock-items-status-dot" aria-hidden="true" />
-                    {item.active ? "Active" : "Inactive"}
+                    {item.active ? t("stock-items.active") : t("stock-items.inactive2")}
                   </Badge>
                 </TableCell>
                 <TableCell className="px-3 py-3 text-end" onClick={(event) => event.stopPropagation()}>
@@ -183,12 +177,12 @@ export function StockItemsViewErpListTableSection({
                     onClick={(event) => handleEditClick(item.id, event)}
                     permitted={recordChanges.allowed}
                     deniedReason={recordChangeReason}
-                    aria-label={recordChanges.reason ?? "Edit stock item"}
+                    aria-label={recordChanges.reason ?? t("stock-items.editStockItem2")}
                     data-testid={`button-edit-${item.id}`}
                     className="stock-items-edit-button gap-1.5"
                   >
                     <Edit className="h-3.5 w-3.5" />
-                    Edit
+                    {t("stock-items.edit")}
                   </ErpRecordAction>
                 </TableCell>
               </TableRow>
@@ -203,10 +197,28 @@ export function StockItemsViewErpListTableSection({
           total={totalItems}
           pageSize={PAGE_SIZE}
           onPageChange={setCurrentPage}
-          noun="items"
+          noun={t("stock-items.items")}
           data-testid="stock-items-pagination-list"
         />
       </div>
     </>
+  );
+}
+
+function ItemNameCell({ item }: { item: StockItem }) {
+  return (
+    <TableCell className="px-3 py-3" data-testid={`name-${item.id}`}>
+      <div className="stock-items-name-cell">
+        <span className="stock-items-row-icon">
+          <Package className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <div className="font-semibold leading-tight">{item.name}</div>
+          <div className="text-xs text-muted-foreground mt-1">
+            {item.code} · {item.uom}
+          </div>
+        </div>
+      </div>
+    </TableCell>
   );
 }

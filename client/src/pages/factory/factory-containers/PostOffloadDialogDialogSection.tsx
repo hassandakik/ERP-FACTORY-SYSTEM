@@ -1,3 +1,4 @@
+import type { ContainerWithSupplier } from "@/pages/factory/factory-containers/otwHelpers";
 // Extracted from ./PostOffloadDialog.tsx to keep that module under the source-size cap.
 import { AlertTriangle, ChevronDown, ChevronUp, Pencil, PlusCircle, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,8 @@ import { usePostOffloadDialogState } from "./usePostOffloadDialogState";
 import { PostOffloadDialogDialogSectionContent } from "./PostOffloadDialogDialogSectionContent";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 export function PostOffloadDialogDialogSection({
   activeCharges,
   chargeHistory,
@@ -30,7 +33,6 @@ export function PostOffloadDialogDialogSection({
   setTxDate,
   setUndoCharge,
   setUndoDate,
-  setUndoLegacyRate,
   startEdit,
   txDate,
   undoneCharges,
@@ -52,12 +54,12 @@ export function PostOffloadDialogDialogSection({
   | "setTxDate"
   | "setUndoCharge"
   | "setUndoDate"
-  | "setUndoLegacyRate"
   | "startEdit"
   | "txDate"
   | "undoneCharges"
   | "wrapAdminAction"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   return (
     <Dialog
       open={!!container}
@@ -66,16 +68,7 @@ export function PostOffloadDialogDialogSection({
       }}
     >
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <PlusCircle className="h-5 w-5 text-blue-500" />
-            Post-Offload Charges
-          </DialogTitle>
-          <DialogDescription>
-            Container <strong>{container?.containerNumber}</strong> — charges here update cost per kg and cascade into
-            mix batches.
-          </DialogDescription>
-        </DialogHeader>
+        <PostOffloadChargesDialogHeader container={container} />
 
         <div className="flex-1 overflow-y-auto space-y-5 py-2">
           {createResult ? (
@@ -90,7 +83,7 @@ export function PostOffloadDialogDialogSection({
                     onClick={() => setHistoryExpanded((v) => !v)}
                     className="flex items-center gap-1 text-sm font-semibold w-full text-start"
                   >
-                    Post-Offload Charge History
+                    {t("factory-containers.postOffloadChargeHistory")}
                     {historyExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                   </button>
 
@@ -111,20 +104,27 @@ export function PostOffloadDialogDialogSection({
                                     : ""}
                                   {" · "}
                                   {charge.fxRateConfirmed ? (
-                                    <span className="text-success-soft-foreground">FX ✓</span>
+                                    <span className="text-success-soft-foreground">{t("factory-containers.fx")}</span>
                                   ) : (
-                                    <span className="text-warning-soft-foreground">FX unconfirmed</span>
+                                    <span className="text-warning-soft-foreground">
+                                      {t("factory-containers.fxUnconfirmed")}
+                                    </span>
                                   )}
                                   {charge.fxRateDate ? ` · ${charge.fxRateDate}` : ""}
                                 </p>
                                 {charge.supplierInventoryValueDeltaUsd && (
                                   <p className="text-xs text-muted-foreground">
-                                    Inventory impact: ${parseFloat(charge.supplierInventoryValueDeltaUsd).toFixed(4)}
+                                    {tNode("factory-containers.inventoryImpact", {
+                                      supplierInventoryValueDeltaUsd: parseFloat(
+                                        charge.supplierInventoryValueDeltaUsd
+                                      ).toFixed(4),
+                                    })}
                                   </p>
                                 )}
                                 {isLegacy && (
                                   <p className="text-xs text-warning-soft-foreground flex items-center gap-1">
-                                    <AlertTriangle className="h-3 w-3" /> Legacy — rate input required for edit/undo
+                                    <AlertTriangle className="h-3 w-3" />{" "}
+                                    {t("factory-containers.legacyRateInputRequired")}
                                   </p>
                                 )}
                               </div>
@@ -134,7 +134,7 @@ export function PostOffloadDialogDialogSection({
                                   size="icon"
                                   className="h-7 w-7"
                                   onClick={() => startEdit(charge)}
-                                  title="Edit charge"
+                                  title={t("factory-containers.editCharge")}
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
                                 </Button>
@@ -144,10 +144,9 @@ export function PostOffloadDialogDialogSection({
                                   className="h-7 w-7 text-destructive-soft-foreground hover:text-destructive-soft-foreground"
                                   onClick={() => {
                                     setUndoCharge(charge);
-                                    setUndoLegacyRate("");
                                     setUndoDate(toIsoLocalDate(new Date()));
                                   }}
-                                  title="Undo charge"
+                                  title={t("factory-containers.undoCharge")}
                                 >
                                   <RotateCcw className="h-3.5 w-3.5" />
                                 </Button>
@@ -164,8 +163,11 @@ export function PostOffloadDialogDialogSection({
                             <Trash2 className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
                             <span className="text-muted-foreground text-xs line-through">{charge.description}</span>
                             <span className="text-muted-foreground text-xs ms-auto shrink-0">
-                              {charge.currencyCode} {parseFloat(charge.amount).toFixed(2)} · Undone{" "}
-                              {charge.deletedAt ? new Date(charge.deletedAt).toLocaleDateString() : ""}
+                              {tNode("factory-containers.undone", {
+                                currencyCode: charge.currencyCode,
+                                amount: parseFloat(charge.amount).toFixed(2),
+                                value: charge.deletedAt ? new Date(charge.deletedAt).toLocaleDateString() : "",
+                              })}
                             </span>
                           </div>
                         </div>
@@ -190,7 +192,7 @@ export function PostOffloadDialogDialogSection({
 
         <DialogFooter className="gap-2 pt-2 border-t">
           <Button variant="outline" onClick={handleClose}>
-            {createResult ? "Close" : "Cancel"}
+            {createResult ? t("factory-containers.close") : t("factory-containers.cancel")}
           </Button>
           {!createResult && newCharges.some((c) => parseFloat(c.amount || "0") > 0) && (
             <Button
@@ -203,29 +205,46 @@ export function PostOffloadDialogDialogSection({
                       containerId: container.id,
                       txDate: txDate || toIsoLocalDate(new Date()),
                       charges: valid.map((c) => ({
-                        description: c.description || "Post-offload charge",
+                        description: c.description || t("factory-containers.postOffloadCharge"),
                         amount: c.amount,
                         currencyCode: c.currencyCode || "USD",
                         ledgerAccountId: c.ledgerAccountId ? parseInt(c.ledgerAccountId) : null,
                         supplierId: c.supplierId ? parseInt(c.supplierId) : null,
                       })),
                     }),
-                  "Add Post-Offload Charges"
+                  t("factory-containers.addPostOffloadCharges")
                 );
               }}
               disabled={postOffloadMutation.isPending}
               data-testid="button-confirm-post-offload-charges"
             >
-              {postOffloadMutation.isPending ? "Saving..." : "Save Charges"}
+              {postOffloadMutation.isPending ? t("factory-containers.saving2") : t("factory-containers.saveCharges")}
             </Button>
           )}
           {createResult && (
             <Button variant="outline" onClick={() => setCreateResult(null)}>
-              Add More
+              {t("factory-containers.addMore")}
             </Button>
           )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PostOffloadChargesDialogHeader({ container }: { container: ContainerWithSupplier | null }) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <PlusCircle className="h-5 w-5 text-blue-500" />
+        {t("factory-containers.postOffloadCharges")}
+      </DialogTitle>
+      <DialogDescription>
+        {tNode("factory-containers.containerChargesHereUpdate", {
+          containerNumber: <strong>{container?.containerNumber}</strong>,
+        })}
+      </DialogDescription>
+    </DialogHeader>
   );
 }

@@ -1,3 +1,4 @@
+import type { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import {
   useMixIntegrityAuditState,
@@ -5,6 +6,8 @@ import {
   type MixPhase5Audit,
   type MixPhase6LifecycleAudit,
 } from "./useMixIntegrityAuditState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 export type {
   MixHistoricalAuditPreview,
   MixPhase4Audit,
@@ -12,6 +15,19 @@ export type {
   MixPhase6LifecycleAudit,
   MixPhase7MonitorStatus,
 } from "./useMixIntegrityAuditState";
+
+/** Downloads one audit as CSV; a failure is shown to the user and never thrown. */
+async function downloadAuditCsv(toast: ReturnType<typeof useToast>["toast"], url: string, name: string) {
+  try {
+    await downloadFromUrl(url, { fileName: exportFileName(name, "csv") });
+  } catch (error) {
+    toast({
+      title: factoryRawText("factory-raw.exportFailed"),
+      description: error instanceof Error ? error.message : factoryRawText("factory-raw.pleaseTryAgain"),
+      variant: "destructive",
+    });
+  }
+}
 
 /**
  * State and actions for the read-only Factory mix integrity audits (historical
@@ -25,6 +41,7 @@ export function useMixIntegrityAudits({
   canAuditHistoricalMixes: boolean;
   monitorCompanyId: number | null;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const mixIntegrityAuditState = useMixIntegrityAuditState(canAuditHistoricalMixes, monitorCompanyId);
   const {
     toast,
@@ -64,19 +81,12 @@ export function useMixIntegrityAudits({
 
   const handleDownloadHistoricalAudit = async (level: "batches" | "sources") => {
     setAuditExportLevel(level);
-    try {
-      await downloadFromUrl("/api/factory/mix-batches?profile=historical-audit&format=csv&level=" + level, {
-        fileName: exportFileName("factory mix historical " + level + " audit", "csv"),
-      });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setAuditExportLevel(null);
-    }
+    await downloadAuditCsv(
+      toast,
+      "/api/factory/mix-batches?profile=historical-audit&format=csv&level=" + level,
+      `factory mix historical ${level} audit`
+    );
+    setAuditExportLevel(null);
   };
 
   const handleRunProvenanceAudit = async () => {
@@ -86,16 +96,16 @@ export function useMixIntegrityAudits({
         credentials: "same-origin",
         cache: "no-store",
       });
-      if (!res.ok) throw new Error("Unable to load the raw-material provenance report.");
+      if (!res.ok) throw new Error(t("factory-raw.unableToLoadThe"));
       setPhase4Audit((await res.json()) as MixPhase4Audit);
       toast({
-        title: "Raw stock and supplier audit ready",
-        description: "No inventory, pricing or accounting values were changed.",
+        title: t("factory-raw.rawStockAndSupplier"),
+        description: t("factory-raw.noInventoryPricingOr"),
       });
     } catch (error) {
       toast({
-        title: "Provenance audit failed",
-        description: error instanceof Error ? error.message : "Please retry.",
+        title: t("factory-raw.provenanceAuditFailed"),
+        description: error instanceof Error ? error.message : t("factory-raw.pleaseRetry"),
         variant: "destructive",
       });
     } finally {
@@ -105,19 +115,12 @@ export function useMixIntegrityAudits({
 
   const handleDownloadProvenanceAudit = async (section: "stock" | "ownership" | "adjustments") => {
     setProvenanceExport(section);
-    try {
-      await downloadFromUrl("/api/factory/mix-batches?profile=raw-provenance-audit&format=csv&section=" + section, {
-        fileName: exportFileName("factory mix " + section + " audit", "csv"),
-      });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setProvenanceExport(null);
-    }
+    await downloadAuditCsv(
+      toast,
+      "/api/factory/mix-batches?profile=raw-provenance-audit&format=csv&section=" + section,
+      `factory mix ${section} audit`
+    );
+    setProvenanceExport(null);
   };
 
   const handleRunDownstreamAudit = async () => {
@@ -127,16 +130,16 @@ export function useMixIntegrityAudits({
         credentials: "same-origin",
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Could not load production/bale/GL reconciliation.");
+      if (!response.ok) throw new Error(t("factory-raw.couldNotLoadProduction"));
       setPhase5Audit((await response.json()) as MixPhase5Audit);
       toast({
-        title: "Bale & GL audit ready",
-        description: "All mixes were checked without changing costs, sales or accounting.",
+        title: t("factory-raw.baleGlAuditReady"),
+        description: t("factory-raw.allMixesWereChecked"),
       });
     } catch (error) {
       toast({
-        title: "Bale & GL audit failed",
-        description: error instanceof Error ? error.message : "Please retry.",
+        title: t("factory-raw.baleGlAuditFailed"),
+        description: error instanceof Error ? error.message : t("factory-raw.pleaseRetry"),
         variant: "destructive",
       });
     } finally {
@@ -146,19 +149,12 @@ export function useMixIntegrityAudits({
 
   const handleExportDownstreamAudit = async () => {
     setIsExportingDownstream(true);
-    try {
-      await downloadFromUrl("/api/factory/mix-batches?profile=downstream-audit&format=csv", {
-        fileName: exportFileName("factory mix downstream audit", "csv"),
-      });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsExportingDownstream(false);
-    }
+    await downloadAuditCsv(
+      toast,
+      "/api/factory/mix-batches?profile=downstream-audit&format=csv",
+      "factory mix downstream audit"
+    );
+    setIsExportingDownstream(false);
   };
 
   const handleRunLifecycleAudit = async () => {
@@ -168,16 +164,16 @@ export function useMixIntegrityAudits({
         credentials: "same-origin",
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Cannot load the used-kg and carry-forward reconciliation.");
+      if (!response.ok) throw new Error(t("factory-raw.cannotLoadTheUsed"));
       setPhase6Audit((await response.json()) as MixPhase6LifecycleAudit);
       toast({
-        title: "Mix lifecycle audit ready",
-        description: "The full active and deleted batch history was inspected without changing quantities.",
+        title: t("factory-raw.mixLifecycleAuditReady"),
+        description: t("factory-raw.theFullActiveAnd"),
       });
     } catch (error) {
       toast({
-        title: "Lifecycle audit failed",
-        description: error instanceof Error ? error.message : "Please retry.",
+        title: t("factory-raw.lifecycleAuditFailed"),
+        description: error instanceof Error ? error.message : t("factory-raw.pleaseRetry"),
         variant: "destructive",
       });
     } finally {
@@ -187,19 +183,12 @@ export function useMixIntegrityAudits({
 
   const handleExportLifecycleAudit = async () => {
     setIsExportingLifecycle(true);
-    try {
-      await downloadFromUrl("/api/factory/mix-batches?profile=lifecycle-audit&format=csv", {
-        fileName: exportFileName("factory mix lifecycle audit", "csv"),
-      });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsExportingLifecycle(false);
-    }
+    await downloadAuditCsv(
+      toast,
+      "/api/factory/mix-batches?profile=lifecycle-audit&format=csv",
+      "factory mix lifecycle audit"
+    );
+    setIsExportingLifecycle(false);
   };
 
   return {

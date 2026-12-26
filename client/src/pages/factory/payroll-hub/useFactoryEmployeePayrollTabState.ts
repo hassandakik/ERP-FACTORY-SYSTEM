@@ -1,5 +1,4 @@
 // Extracted from ./FactoryEmployeePayrollTab.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { formatFixed } from "@/lib/format";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -11,6 +10,9 @@ import { useToast } from "@/hooks/use-toast";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 interface Employee {
   id: number;
   code: string;
@@ -54,7 +56,7 @@ const currentMonthEnd = () => {
 function groupEmployeesByDepartment(employees: Employee[]) {
   const map: Record<string, Employee[]> = {};
   for (const e of employees) {
-    const dept = e.department || "No Department";
+    const dept = e.department || factoryPayrollText("factory-payroll.noDepartment");
     if (!map[dept]) map[dept] = [];
     map[dept].push(e);
   }
@@ -62,6 +64,7 @@ function groupEmployeesByDepartment(employees: Employee[]) {
 }
 
 export function useFactoryEmployeePayrollTabState() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -79,13 +82,7 @@ export function useFactoryEmployeePayrollTabState() {
     usePayrollEmployeeDirectory(selectedCompany);
   const { isLoading: previewLoading, refetch: refetchPreview } = useQuery<{ preview: PayrollPreview[] }>({
     queryKey: companyQueryKey("/api/factory/employee-payroll-preview", selectedCompany?.id, startDate, endDate),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/employee-payroll-preview?startDate=${startDate}&endDate=${endDate}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to load preview");
-      return res.json();
-    },
+    queryFn: createQueryFn({ startDate, endDate, t }),
     enabled: false,
   });
 
@@ -100,7 +97,7 @@ export function useFactoryEmployeePayrollTabState() {
     if (!selectedCompany?.id) return;
     const { data, error } = await refetchPreview();
     if (error) {
-      toast({ title: "Preview failed", description: error.message, variant: "destructive" });
+      toast({ title: t("factory-payroll.previewFailed"), description: error.message, variant: "destructive" });
       return;
     }
     const preview = data?.preview || [];
@@ -136,7 +133,7 @@ export function useFactoryEmployeePayrollTabState() {
           deduction: parseFloat(deductions[e.id] || "0") || 0,
         }))
         .filter((d) => d.amount > 0 || d.deduction > 0);
-      if (deposits.length === 0) throw new Error("No amounts entered");
+      if (deposits.length === 0) throw new Error(t("factory-payroll.noAmountsEntered"));
       return postBulkPayroll({
         deposits,
         date: payDate,
@@ -145,7 +142,10 @@ export function useFactoryEmployeePayrollTabState() {
       });
     },
     onSuccess: () => {
-      toast({ title: "Payroll run complete", description: `Total paid: ${formatFixed(totalNet)}` });
+      toast({
+        title: t("factory-payroll.payrollRunComplete"),
+        description: t("factory-payroll.totalPaid2", { totalNet: String(formatFixed(totalNet)) }),
+      });
       setPayrollOpen(false);
       setAmounts({});
       setDeductions({});
@@ -154,7 +154,7 @@ export function useFactoryEmployeePayrollTabState() {
       void queryClient.invalidateQueries({ queryKey: [API.factory.employees.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/employee-advances"] });
     },
-    onError: saveErrorToast(toast, { title: "Run failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.runFailed") }),
   });
 
   const grouped = useMemo(() => groupEmployeesByDepartment(employees), [employees]);
@@ -257,4 +257,22 @@ async function postBulkPayroll(payroll: {
     throw new Error(e.message);
   }
   return res.json();
+}
+
+function createQueryFn({
+  startDate,
+  endDate,
+  t,
+}: {
+  startDate: string;
+  endDate: string;
+  t: typeof factoryPayrollText;
+}) {
+  return async () => {
+    const res = await fetch(`/api/factory/employee-payroll-preview?startDate=${startDate}&endDate=${endDate}`, {
+      credentials: "include",
+    });
+    if (!res.ok) throw new Error(t("factory-payroll.failedToLoadPreview"));
+    return res.json();
+  };
 }

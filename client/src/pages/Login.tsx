@@ -6,15 +6,17 @@ import { LoginContent } from "./LoginContent";
 import { voidAsync } from "@/lib/voidAsync";
 import { LoginTwoFactorDialog } from "./LoginTwoFactorDialog";
 import { LoginOptInPrompt } from "./LoginOptInPrompt";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { loginCatalog } from "@/i18n/catalog/login";
 
 export { clearBiometricCredentials, saveBiometricCredentials };
 
 export default function Login() {
+  const { t, tNode } = useModuleTranslation(loginCatalog);
   const {
     BiometricIcon,
     biometricLabel,
     biometryPending,
-    cardStyle,
     handleDeclineBiometrics,
     handleEnableBiometrics,
     handleLogin,
@@ -55,7 +57,6 @@ export default function Login() {
         BiometricIcon={BiometricIcon}
         biometricLabel={biometricLabel}
         biometryPending={biometryPending}
-        cardStyle={cardStyle}
         handleLogin={handleLogin}
         handlePasskeyLogin={handlePasskeyLogin}
         hasSavedPasskey={hasSavedPasskey}
@@ -79,10 +80,10 @@ export default function Login() {
       {showPasskeyRegister && (
         <LoginOptInPrompt
           icon={KeyRound}
-          title="Save a Passkey?"
-          description="Sign in instantly next time using Face ID, Touch ID, or your device passkey — no password needed."
-          confirmLabel={passkeyRegPending ? "Setting up…" : "Save Passkey"}
-          dismissLabel="Not now"
+          title={t("login.saveAPasskey")}
+          description={t("login.signInInstantlyNext")}
+          confirmLabel={passkeyRegPending ? t("login.settingUp") : t("login.savePasskey")}
+          dismissLabel={t("login.notNow")}
           confirmTestId="button-save-passkey"
           dismissTestId="button-skip-passkey"
           pending={passkeyRegPending}
@@ -95,10 +96,10 @@ export default function Login() {
       {showBioPrompt && (
         <LoginOptInPrompt
           icon={BiometricIcon}
-          title={<>Enable {biometricLabel}?</>}
-          description={<>Sign in instantly next time using {biometricLabel} instead of your password.</>}
-          confirmLabel={<>Enable {biometricLabel}</>}
-          dismissLabel="Not now"
+          title={<>{tNode("login.enable", { biometricLabel })}</>}
+          description={<>{tNode("login.signInInstantlyNext2", { biometricLabel })}</>}
+          confirmLabel={<>{tNode("login.enable2", { biometricLabel })}</>}
+          dismissLabel={t("login.notNow")}
           confirmTestId="button-enable-biometrics"
           dismissTestId="button-decline-biometrics"
           onConfirm={voidAsync(handleEnableBiometrics)}

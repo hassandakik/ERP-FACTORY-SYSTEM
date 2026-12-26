@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,11 @@ import {
   Phase2ReviewProposals,
   historicalOtwCandidates,
 } from "./PropertiesCutoverPhase2Sections";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
 
 export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { companyId: number; erpCompanyId: number }) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const { selectedCompany } = useCompany();
   const [detailed, setDetailed] = useState(false);
   if (!hasRolePermission(selectedCompany?.role, "system.developer") || selectedCompany?.id !== companyId) return null;
@@ -28,10 +32,10 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium">
-          {detailed ? "Detailed accounting review" : "Recommended compact review"}
+          {detailed ? t("poimport.detailedAccountingReview") : t("poimport.recommendedCompactReview")}
         </span>
         <Button type="button" variant="outline" size="sm" onClick={() => setDetailed((v) => !v)}>
-          {detailed ? "Return to quick review" : "Open detailed/manual review"}
+          {detailed ? t("poimport.returnToQuickReview") : t("poimport.openDetailedManualReview")}
         </Button>
       </div>
       {detailed ? (
@@ -52,41 +56,31 @@ function GroupPreflightTable({
 }: {
   preflight: CutoverBaseline["data"]["analysis"]["historicalOtwGroupPreflight"];
 }) {
+  const { t } = useModuleTranslation(poimportCatalog);
   return (
-    <Table mobileLayout="cards">
-      <TableHeader>
-        <TableRow>
-          {[
-            "Company ID",
-            "OTW containers",
-            "POs",
-            "Foreign supplier",
-            "Parent freight",
-            "Periodic review",
-            "Missing/conflicting GIT",
-            "Missing parent proof",
-            "History/linked",
-          ].map((label) => (
-            <TableHead key={label}>{label}</TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {preflight.companies.map((row) => (
-          <TableRow key={row.companyId}>
-            <TableCell>{row.companyId}</TableCell>
-            <TableCell>{row.containers}</TableCell>
-            <TableCell>{row.purchaseOrders}</TableCell>
-            <TableCell>{row.foreignSupplierPos}</TableCell>
-            <TableCell>{row.parentPaidFreightPos}</TableCell>
-            <TableCell>{row.legacyPeriodicPos}</TableCell>
-            <TableCell>{row.missingOrConflictingGitPos}</TableCell>
-            <TableCell>{row.foreignSupplierWithoutRecordedParentPos}</TableCell>
-            <TableCell>{row.historyOnlyOrLinked}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataTable
+      columns={[
+        { id: "companyId", header: t("poimport.companyId"), value: (row) => row.companyId },
+        { id: "containers", header: t("poimport.otwContainersHeading"), value: (row) => row.containers },
+        { id: "purchaseOrders", header: t("poimport.purchaseOrdersShort"), value: (row) => row.purchaseOrders },
+        { id: "foreignSupplierPos", header: t("poimport.foreignSupplier"), value: (row) => row.foreignSupplierPos },
+        { id: "parentPaidFreightPos", header: t("poimport.parentFreight"), value: (row) => row.parentPaidFreightPos },
+        { id: "legacyPeriodicPos", header: t("poimport.periodicReview"), value: (row) => row.legacyPeriodicPos },
+        {
+          id: "missingGit",
+          header: t("poimport.missingConflictingGit"),
+          value: (row) => row.missingOrConflictingGitPos,
+        },
+        {
+          id: "missingParentProof",
+          header: t("poimport.missingParentProof"),
+          value: (row) => row.foreignSupplierWithoutRecordedParentPos,
+        },
+        { id: "historyOnly", header: t("poimport.historyLinked"), value: (row) => row.historyOnlyOrLinked },
+      ]}
+      rows={preflight.companies}
+      rowKey={(row) => row.companyId}
+    />
   );
 }
 
@@ -101,6 +95,7 @@ function SupplierMappingTable({
   rows: CutoverBaseline["data"]["analysis"]["supplierRows"];
   companyId: number;
 }) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const { draft, page, busy } = audit;
   const targets = baseline.data.documents.supplierMasters.filter(
     (s) => s.companyId === companyId && s.active && !s.deleted
@@ -110,9 +105,11 @@ function SupplierMappingTable({
     <Table mobileLayout="cards">
       <TableHeader>
         <TableRow>
-          {["Source supplier", "Group balance", "Candidate IDs", "Decision", "Evidence reference"].map((label) => (
-            <TableHead key={label}>{label}</TableHead>
-          ))}
+          <TableHead>{t("poimport.sourceSupplierHeading")}</TableHead>
+          <TableHead>{t("poimport.groupBalance")}</TableHead>
+          <TableHead>{t("poimport.candidateIds")}</TableHead>
+          <TableHead>{t("poimport.decision")}</TableHead>
+          <TableHead>{t("poimport.evidenceReference")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -126,30 +123,34 @@ function SupplierMappingTable({
             <TableRow key={row.supplierId}>
               <TableCell>
                 {row.code} — {row.name}
-                {heldOnly ? " (hold for separate review)" : ""}
+                {heldOnly ? ` ${t("poimport.holdForSeparateReview")}` : ""}
               </TableCell>
               <TableCell>{signed(row.total)}</TableCell>
               <TableCell>
                 {row.matchCandidates
-                  .map((m) => `#${m.supplierId}: ${m.reason}${m.conflictingTaxIds ? " (conflict)" : ""}`)
-                  .join("; ") || "None"}
+                  .map((m) =>
+                    m.conflictingTaxIds
+                      ? t("poimport.taxConflict", { supplierId: m.supplierId, reason: m.reason })
+                      : `#${m.supplierId}: ${m.reason}`
+                  )
+                  .join("; ") || t("poimport.none2")}
               </TableCell>
               <TableCell>
                 <select
-                  aria-label={`Mapping for ${row.name}`}
+                  aria-label={t("poimport.mappingFor", { name: String(row.name) })}
                   className="max-w-56 rounded-md border border-input bg-background p-2"
                   disabled={busy}
                   value={value}
                   onChange={(e) => audit.setMapping(row.supplierId, e.target.value)}
                 >
-                  <option value="">Unreviewed</option>
-                  <option value="hold">Hold</option>
+                  <option value="">{t("poimport.unreviewed")}</option>
+                  <option value="hold">{t("poimport.hold")}</option>
                   {!heldOnly && (
                     <>
-                      <option value="create">Create supplier</option>
+                      <option value="create">{t("poimport.createSupplier")}</option>
                       {targets.map((s) => (
                         <option key={s.id} value={`merge:${s.id}`}>
-                          Merge: {s.code} — {s.name}
+                          {t("poimport.merge", { code: String(s.code ?? ""), name: String(s.name ?? "") })}
                         </option>
                       ))}
                     </>
@@ -158,7 +159,7 @@ function SupplierMappingTable({
               </TableCell>
               <TableCell>
                 <input
-                  aria-label={`Evidence for ${row.name}`}
+                  aria-label={t("poimport.evidenceFor", { name: String(row.name) })}
                   className="rounded-md border border-input bg-background p-2"
                   disabled={!mapping || busy}
                   maxLength={1000}
@@ -175,6 +176,7 @@ function SupplierMappingTable({
 }
 
 function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { companyId: number; erpCompanyId: number }) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const { selectedCompany } = useCompany();
   const audit = usePropertiesCutoverAudit(companyId, erpCompanyId);
   const { asOf, baseline, draft, preview, busy } = audit;
@@ -189,11 +191,8 @@ function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { comp
   return (
     <Card id="properties-cutover-phase2" className="scroll-mt-24" data-testid="properties-cutover-phase2-audit">
       <CardHeader>
-        <CardTitle>Phase 2 — historical audit and mapping</CardTitle>
-        <CardDescription>
-          Read-only evidence and previews. A separate explicitly enabled Phase 6 action is restricted to an isolated
-          test database.
-        </CardDescription>
+        <CardTitle>{t("poimport.phase2HistoricalAudit")}</CardTitle>
+        <CardDescription>{t("poimport.readOnlyEvidenceAnd")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <CutoverCaptureControls audit={audit} erpCompanyId={erpCompanyId} />
@@ -202,11 +201,8 @@ function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { comp
             <CutoverBaselineSummary baseline={baseline} supplierCount={rows.length} />
             {baseline.data.analysis.historicalOtwGroupPreflight && (
               <div className="space-y-2 rounded-md border p-3" data-testid="historical-otw-group-preflight">
-                <h3 className="font-medium">Phase 4 — group OTW accounting evidence</h3>
-                <p className="text-sm text-muted-foreground">
-                  Includes other-company POs using this source company's suppliers. Periodic and missing GIT journals
-                  are review evidence, not permission to create capitalization entries. All rows remain unposted.
-                </p>
+                <h3 className="font-medium">{t("poimport.phase4GroupOtw")}</h3>
+                <p className="text-sm text-muted-foreground">{t("poimport.includesOtherCompanyPos")}</p>
                 <div className="overflow-x-auto">
                   <GroupPreflightTable preflight={baseline.data.analysis.historicalOtwGroupPreflight} />
                 </div>
@@ -220,10 +216,7 @@ function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { comp
                 onLoad={() => audit.loadProposals(baseline)}
               />
             )}
-            <p className="text-sm text-muted-foreground">
-              Match suggestions are not approvals. Every merge/create/hold requires documentary evidence. All proposed
-              transfers remain unposted.
-            </p>
+            <p className="text-sm text-muted-foreground">{t("poimport.matchSuggestionsAreNot")}</p>
             <div className="overflow-x-auto">
               <SupplierMappingTable audit={audit} baseline={baseline} rows={rows} companyId={companyId} />
             </div>

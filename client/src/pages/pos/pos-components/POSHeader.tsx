@@ -27,7 +27,7 @@ import { Link } from "wouter";
 import { PosSaleHeader, PosSaleSubmitButton } from "./PosSaleHeader";
 import type { PosDraftsHeader, PosSaveAction } from "../sale/posSaleContracts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 /** The header's spreadsheet exports; the transaction export is offered to admins while editing. */
 export interface POSHeaderExports {
@@ -57,9 +57,9 @@ function useRelativeTime(date: Date | null | undefined) {
     }
     const update = () => {
       const secs = Math.floor((Date.now() - date.getTime()) / 1000);
-      if (secs < 10) setLabel("Autosaved just now");
-      else if (secs < 60) setLabel(`Autosaved ${secs}s ago`);
-      else setLabel(`Autosaved ${Math.floor(secs / 60)}m ago`);
+      if (secs < 10) setLabel(posText("pos.autosavedJustNow"));
+      else if (secs < 60) setLabel(posText("pos.autosavedSAgo", { secs }));
+      else setLabel(posText("pos.autosavedMAgo", { floor: Math.floor(secs / 60) }));
     };
     update();
     const id = setInterval(update, 10000);
@@ -92,20 +92,21 @@ export function POSHeader({
   const showSeasonalArtwork =
     settingQuery.data?.enabled === true && (settingQuery.data?.visuals?.effects.gifts ?? true);
 
-  const renderPosSaleSubmitButton = () => save && (
+  const renderPosSaleSubmitButton = () =>
+    save && (
       <PosSaleSubmitButton
         onClick={save.onSave}
         disabled={save.pending || !save.hasValidItems || save.blocked}
         data-testid="button-save-sale"
         pending={save.pending}
-        pendingLabel="Saving..."
-        label={editVoucherId ? "Update" : "Save"}
+        pendingLabel={mt("pos.saving2")}
+        label={editVoucherId ? mt("pos.update2") : mt("pos.save2")}
       />
     );
   const desktopHeader = (
     <div className="hidden px-4 pt-4 lg:block" data-pos-desktop-header="true">
       <PosSaleHeader
-        title={editVoucherId ? "Edit Transaction" : "Point of Sale"}
+        title={editVoucherId ? mt("pos.editTransaction") : mt("pos.pointOfSale")}
         subtitle={editVoucherId ? t("pos.modern.reviewSale") : t("pos.modern.createSale")}
         decoration={
           showSeasonalArtwork && (
@@ -118,21 +119,7 @@ export function POSHeader({
         actions={
           <>
             {editVoucherId ? (
-              <>
-                {onExportTransaction && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={onExportTransaction}
-                    className="gap-2"
-                    data-testid="button-export-transaction"
-                    title={mt("pos.pOSHeader.exportTransactionToExcelAdminDev")}
-                  >
-                    <Sheet className="h-4 w-4" />
-                    {mt("pos.pOSHeader.exportExcel")}
-                  </Button>
-                )}
-              </>
+              <>{onExportTransaction && <ExportSaleButton onExportTransaction={onExportTransaction} />}</>
             ) : (
               <>
                 {autosaveLabel && <span className="text-xs text-muted-foreground">{autosaveLabel}</span>}
@@ -241,5 +228,22 @@ export function POSHeader({
       )}
       {desktopHeader}
     </>
+  );
+}
+
+function ExportSaleButton({ onExportTransaction }: { onExportTransaction: (() => void) | undefined }) {
+  const { t: mt } = useModuleTranslation(posCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={onExportTransaction}
+      className="gap-2"
+      data-testid="button-export-transaction"
+      title={mt("pos.pOSHeader.exportTransactionToExcelAdminDev")}
+    >
+      <Sheet className="h-4 w-4" />
+      {mt("pos.pOSHeader.exportExcel")}
+    </Button>
   );
 }

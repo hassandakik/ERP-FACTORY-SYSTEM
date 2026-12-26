@@ -1,12 +1,13 @@
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { getErrorDetails } from "@shared/errorUtils";
-import { useMutation } from "@tanstack/react-query";
-import { keyStartsWith, queryClient } from "@/lib/queryClient";
-import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { keyStartsWith } from "@/lib/queryClient";
+import { exportFileName } from "@/lib/exportFile";
 import { useFactoryInvoiceDetailState } from "./useFactoryInvoiceDetailState";
 import { useFactoryInvoiceDetailOrderMutations } from "./useFactoryInvoiceDetailOrderMutations";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { downloadOrReport } from "@/lib/downloadOrReport";
 
 export function useFactoryInvoiceDetailLineActions({
   assertCanChange,
@@ -18,7 +19,6 @@ export function useFactoryInvoiceDetailLineActions({
   setEditValue,
   setEditingArticleCode,
   setExchangeBale,
-  setNewRefInput,
   setRemoveBaleState,
   toast,
 }: Pick<
@@ -33,11 +33,11 @@ export function useFactoryInvoiceDetailLineActions({
   | "setEditValue"
   | "setEditingArticleCode"
   | "setExchangeBale"
-  | "setNewRefInput"
   | "setRemoveBaleState"
   | "toast"
 >) {
-  const exchangeMutation = useMutation({
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  const exchangeMutation = useSaveAction({
     mutationFn: async ({ orderBaleId, newBaleReference }: { orderBaleId: number; newBaleReference: string }) => {
       assertCanChange();
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/bales/exchange`, {
@@ -46,27 +46,22 @@ export function useFactoryInvoiceDetailLineActions({
       });
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: "Bale exchanged", description: `Replaced successfully.` });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      setExchangeBale(null);
-      setNewRefInput("");
-    },
-    onError: saveErrorToast(toast, { title: "Exchange failed" }),
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: { title: t("factory-sales.baleExchanged"), description: t("factory-sales.replacedSuccessfully") },
+    onSaved: () => setExchangeBale(null),
+    errorTitle: t("factory-sales.exchangeFailed"),
   });
 
-  const removeBaleMutation = useMutation({
+  const removeBaleMutation = useSaveAction({
     mutationFn: async (orderBaleId: number) => {
       assertCanChange();
       const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/bales/${orderBaleId}`);
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: "Bale removed", description: "Bale returned to stock." });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      setRemoveBaleState(null);
-    },
-    onError: saveErrorToast(toast, { title: "Remove failed" }),
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: { title: t("factory-sales.baleRemoved"), description: t("factory-sales.baleReturnedToStock") },
+    onSaved: () => setRemoveBaleState(null),
+    errorTitle: t("factory-sales.removeFailed"),
   });
 
   const startEdit = (articleCode: string, currentPrice: number) => {
@@ -78,7 +73,11 @@ export function useFactoryInvoiceDetailLineActions({
   const commitEdit = (articleCode: string) => {
     const price = parseFloat(editValue);
     if (isNaN(price) || price < 0) {
-      toast({ title: "Invalid price", description: "Please enter a valid number.", variant: "destructive" });
+      toast({
+        title: t("factory-sales.invalidPrice"),
+        description: t("factory-sales.pleaseEnterAValid"),
+        variant: "destructive",
+      });
       setEditingArticleCode(null);
       return;
     }
@@ -90,15 +89,12 @@ export function useFactoryInvoiceDetailLineActions({
     setEditValue("");
   };
 
-  // Server-named exports: the shared helper sends auth cookies and rejects with
-  // the server's message, which surfaces here as a toast.
-  const downloadExport = async (url: string, fallbackName: string) => {
-    try {
-      await downloadFromUrl(url, { fileName: fallbackName });
-    } catch (err) {
-      toast({ title: "Export failed", description: getErrorDetails(err).message, variant: "destructive" });
-    }
-  };
+  // Server-named exports: the shared helper sends auth cookies and reports the server's message.
+  const downloadExport = (url: string, fallbackName: string) =>
+    downloadOrReport(url, fallbackName, toast, {
+      title: t("factory-sales.exportFailed"),
+      fallback: t("factory-sales.pleaseTryAgain"),
+    });
 
   const handleExportExcel = () => {
     if (!orderId) return;

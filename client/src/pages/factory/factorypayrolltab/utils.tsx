@@ -1,3 +1,4 @@
+import { factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 /**
  * Pure helpers and lookup tables for the FactoryPayrollTab page.
  *
@@ -5,9 +6,24 @@
  */
 
 export const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  DRAFT: { label: "Draft", className: "bg-warning-soft text-warning-soft-foreground" },
-  APPROVED: { label: "Approved", className: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300" },
-  PAID: { label: "Paid", className: "bg-success-soft text-success-soft-foreground" },
+  DRAFT: {
+    get label() {
+      return factoryPayrollText("factory-payroll.draft");
+    },
+    className: "bg-warning-soft text-warning-soft-foreground",
+  },
+  APPROVED: {
+    get label() {
+      return factoryPayrollText("factory-payroll.approved");
+    },
+    className: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
+  },
+  PAID: {
+    get label() {
+      return factoryPayrollText("factory-payroll.paid2");
+    },
+    className: "bg-success-soft text-success-soft-foreground",
+  },
 };
 
 export function fmtDate(d: string | null | undefined, fmt: (d: string | Date) => string) {

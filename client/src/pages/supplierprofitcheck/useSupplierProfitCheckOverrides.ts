@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { type ProfitSourceType, type SupplierOption, useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
 import { deriveProfitCheckState } from "./safeModel";
 import { API } from "@/lib/api/endpoints";
+import { supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
 
 interface BulkOverride {
   stockItemId: number;
@@ -103,7 +104,7 @@ export function useSupplierProfitCheckOverrides() {
         supplierId: Number(base.supplierId),
         overrides,
       });
-      if (!response.ok) throw new Error("Failed to save price overrides");
+      if (!response.ok) throw new Error(supplierprofitcheckText("supplierprofitcheck.failedToSavePrice"));
       await queryClient.invalidateQueries({
         queryKey: ["/api/supplier-profit-check/po-overrides", base.supplierId],
       });

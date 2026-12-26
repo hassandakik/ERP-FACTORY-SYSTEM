@@ -7,6 +7,8 @@ import { RenamePageButton, TabLabel } from "../factorystatusbuilder/components/T
 import { StatusColumnsMenu } from "../factorystatusbuilder/components/StatusColumnsMenu";
 import { useFactoryStatusBuilderData } from "./useFactoryStatusBuilderData";
 import { useFactoryStatusBuilderSheetEditing } from "./useFactoryStatusBuilderSheetEditing";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function useFactoryStatusBuilderState() {
   const data = useFactoryStatusBuilderData();
@@ -90,10 +92,11 @@ function useFactoryStatusBuilderCellNavigation({
 
 /** Deletes the active page. It sits beside the tabs: a tab list may hold only tabs. */
 function DeletePageButton({ name, onDelete }: { name: string; onDelete: () => void }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <button
       type="button"
-      aria-label={`Delete page ${name}`}
+      aria-label={t("factory-production.deletePage", { name: String(name) })}
       data-testid={`sb-tab-delete-${name}`}
       onClick={onDelete}
       className="inline-flex min-h-11 shrink-0 items-center rounded-full px-2 text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
@@ -133,12 +136,13 @@ export function FactoryStatusBuilderSection({
   | "setHiddenColumnsBySheet"
   | "viewMode"
 >) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const [renameRequest, setRenameRequest] = useState(0);
   return (
     <div className="flex items-center gap-3 border-b border-border/60 px-4 py-2">
       <div className="erp-mobile-scroll-tabs min-w-0 flex-1">
         <div className="flex w-max items-center gap-1">
-          <TabsList className="w-max" sticky={false} aria-label="Status sheet pages">
+          <TabsList className="w-max" sticky={false} aria-label={t("factory-production.statusSheetPages")}>
             {localSheets.map((s, idx) => (
               <TabLabel
                 key={s.id ?? `new-${idx}`}
@@ -157,17 +161,7 @@ export function FactoryStatusBuilderSection({
           {activeSheet && canEdit && localSheets.length > 1 && (
             <DeletePageButton name={activeSheet.name} onDelete={() => deleteTab(activeIdx)} />
           )}
-          {canCreateSheet && (
-            <button
-              type="button"
-              data-testid="sb-button-add-tab"
-              onClick={addTab}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add page
-            </button>
-          )}
+          {canCreateSheet && <AddPageButton addTab={addTab} />}
         </div>
       </div>
       {activeSheet && viewMode === "sheet" && (
@@ -179,5 +173,20 @@ export function FactoryStatusBuilderSection({
         />
       )}
     </div>
+  );
+}
+
+function AddPageButton({ addTab }: { addTab: () => false | void }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <button
+      type="button"
+      data-testid="sb-button-add-tab"
+      onClick={addTab}
+      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
+    >
+      <Plus className="h-3.5 w-3.5" />
+      {t("factory-production.addPage")}
+    </button>
   );
 }

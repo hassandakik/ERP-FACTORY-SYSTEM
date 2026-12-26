@@ -1,8 +1,8 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
 
 interface AgentDutyWaSettings {
   groups: Record<string, string>;
@@ -34,7 +36,33 @@ interface GreenChat {
   type: string;
 }
 
+/** Whether WhatsApp is ready to send these messages. */
+function AgentDutyConnectionStatus({ settings }: { settings: AgentDutyWaSettings | undefined }) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      {settings?.hasCredentials && settings?.waEnabled ? (
+        <>
+          <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
+          <span className="text-muted-foreground">{t("settings-whatsapp.whatsappConnectedAndEnabled")}</span>
+        </>
+      ) : settings?.hasCredentials ? (
+        <>
+          <XCircle className="h-4 w-4 text-warning-soft-foreground" />
+          <span className="text-muted-foreground">{t("settings-whatsapp.credentialsSetButWhatsapp")}</span>
+        </>
+      ) : (
+        <>
+          <XCircle className="h-4 w-4 text-destructive-soft-foreground" />
+          <span className="text-muted-foreground">{t("settings-whatsapp.whatsappNotConfiguredSet")}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AgentDutyWhatsAppSection() {
+  const { t, tNode } = useModuleTranslation(settingsWhatsappCatalog);
   const { toast } = useToast();
   const [expanded, setExpanded] = useState(false);
   const [groups, setGroups] = useState<Record<string, string>>({});
@@ -52,13 +80,11 @@ export function AgentDutyWhatsAppSection() {
     if (settings) setGroups(settings.groups ?? {});
   }, [settings]);
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: () => apiRequest("PATCH", "/api/git/agent-duty-wa-settings", { groups }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/git/agent-duty-wa-settings"] });
-      toast({ title: "Agent Duty WhatsApp settings saved." });
-    },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    invalidate: [["/api/git/agent-duty-wa-settings"]],
+    success: t("settings-whatsapp.agentDutyWhatsappSettings"),
+    errorTitle: t("settings-whatsapp.saveFailed"),
   });
 
   async function loadChats() {
@@ -68,7 +94,11 @@ export function AgentDutyWhatsAppSection() {
       const data = (await res.json()) as GreenChat[];
       setChats(data.filter((c) => c.type === "group" || String(c.id).endsWith("@g.us")));
     } catch (e) {
-      toast({ title: "Could not load chats", description: getErrorDetails(e).message, variant: "destructive" });
+      toast({
+        title: t("settings-whatsapp.couldNotLoadChats"),
+        description: getErrorDetails(e).message,
+        variant: "destructive",
+      });
     } finally {
       setChatsLoading(false);
     }
@@ -78,7 +108,7 @@ export function AgentDutyWhatsAppSection() {
     const name = newAgentName.trim();
     if (!name) return;
     if (groups[name] !== undefined) {
-      toast({ title: "Agent already exists", variant: "destructive" });
+      toast({ title: t("settings-whatsapp.agentAlreadyExists"), variant: "destructive" });
       return;
     }
     setGroups((prev) => ({ ...prev, [name]: "" }));
@@ -112,20 +142,18 @@ export function AgentDutyWhatsAppSection() {
         <div className="flex items-center gap-3">
           <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
           <div className="text-start">
-            <p className="text-sm font-medium">Agent / Duty — WhatsApp</p>
-            <p className="text-xs text-muted-foreground">
-              Map each clearing agent (NCA, Nahli, etc.) to a WhatsApp group for the balance allocation image send.
-            </p>
+            <p className="text-sm font-medium">{t("settings-whatsapp.agentDutyWhatsapp")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings-whatsapp.mapEachClearingAgent")}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {configuredCount > 0 ? (
             <Badge variant="secondary" className="text-xs">
-              {configuredCount} configured
+              {tNode("settings-whatsapp.configured", { configuredCount })}
             </Badge>
           ) : (
             <Badge variant="outline" className="text-xs">
-              Not set
+              {t("settings-whatsapp.notSet")}
             </Badge>
           )}
           {expanded ? (
@@ -139,42 +167,21 @@ export function AgentDutyWhatsAppSection() {
       {expanded && (
         <div className="border-t p-4 space-y-5">
           {isLoading ? (
-            <LoadingState title="Loading settings…" />
+            <LoadingState title={t("settings-whatsapp.loadingSettings")} />
           ) : (
             <>
-              <div className="flex items-center gap-2 text-sm">
-                {settings?.hasCredentials && settings?.waEnabled ? (
-                  <>
-                    <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
-                    <span className="text-muted-foreground">WhatsApp connected and enabled.</span>
-                  </>
-                ) : settings?.hasCredentials ? (
-                  <>
-                    <XCircle className="h-4 w-4 text-warning-soft-foreground" />
-                    <span className="text-muted-foreground">Credentials set but WhatsApp sending is disabled.</span>
-                  </>
-                ) : (
-                  <>
-                    <XCircle className="h-4 w-4 text-destructive-soft-foreground" />
-                    <span className="text-muted-foreground">
-                      WhatsApp not configured. Set credentials in WhatsApp &amp; Notifications → Main Instance.
-                    </span>
-                  </>
-                )}
-              </div>
+              <AgentDutyConnectionStatus settings={settings} />
 
               <Separator />
 
               <div className="space-y-3">
                 <Label className="text-sm font-medium flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5" /> Agent → Group Mappings
+                  <Users className="h-3.5 w-3.5" /> {t("settings-whatsapp.agentGroupMappings")}
                 </Label>
-                <p className="text-xs text-muted-foreground">
-                  Add each agent name exactly as it appears in the Agent / Duty tab, then pick its WhatsApp group.
-                </p>
+                <p className="text-xs text-muted-foreground">{t("settings-whatsapp.addEachAgentName")}</p>
 
                 {Object.keys(groups).length === 0 && (
-                  <p className="text-xs text-muted-foreground italic">No agents configured yet.</p>
+                  <p className="text-xs text-muted-foreground italic">{t("settings-whatsapp.noAgentsConfiguredYet")}</p>
                 )}
 
                 {Object.entries(groups).map(([name, chatId]) => {
@@ -188,7 +195,9 @@ export function AgentDutyWhatsAppSection() {
                             {matchedChat?.name ?? chatId}
                           </Badge>
                         ) : (
-                          <span className="text-xs text-muted-foreground italic">No group set</span>
+                          <span className="text-xs text-muted-foreground italic">
+                            {t("settings-whatsapp.noGroupSet")}
+                          </span>
                         )}
                         <Button
                           size="sm"
@@ -205,10 +214,10 @@ export function AgentDutyWhatsAppSection() {
                           ) : (
                             <Users className="h-3.5 w-3.5 me-1.5" />
                           )}
-                          {chatId ? "Change" : "Pick Group"}
+                          {chatId ? t("settings-whatsapp.change") : t("settings-whatsapp.pickGroup")}
                         </Button>
                         <Button
-                          aria-label="Remove"
+                          aria-label={t("settings-whatsapp.remove")}
                           size="icon"
                           variant="ghost"
                           onClick={() => removeAgent(name)}
@@ -243,7 +252,7 @@ export function AgentDutyWhatsAppSection() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <input
                     className="border rounded-md px-2 py-1 text-sm h-9 w-36 bg-background"
-                    placeholder="Agent name"
+                    placeholder={t("settings-whatsapp.agentName")}
                     value={newAgentName}
                     onChange={(e) => setNewAgentName(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && addAgent()}
@@ -257,7 +266,7 @@ export function AgentDutyWhatsAppSection() {
                     data-testid="button-add-agent"
                   >
                     <Plus className="h-3.5 w-3.5 me-1.5" />
-                    Add Agent
+                    {t("settings-whatsapp.addAgent")}
                   </Button>
                 </div>
               </div>
@@ -272,7 +281,7 @@ export function AgentDutyWhatsAppSection() {
                   data-testid="button-save-agent-duty-wa"
                 >
                   {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />}
-                  Save Settings
+                  {t("settings-whatsapp.saveSettings")}
                 </Button>
                 <Button
                   size="sm"
@@ -286,7 +295,7 @@ export function AgentDutyWhatsAppSection() {
                   ) : (
                     <Users className="h-3.5 w-3.5 me-1.5" />
                   )}
-                  Refresh Groups
+                  {t("settings-whatsapp.refreshGroups")}
                 </Button>
               </div>
             </>

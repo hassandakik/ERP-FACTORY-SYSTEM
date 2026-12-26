@@ -2,6 +2,8 @@ import * as React from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { navigationText, navigationCatalog } from "@/i18n/catalog/navigation";
 
 type ModuleIdentityTone = "erp" | "factory" | "pos" | "properties";
 
@@ -25,7 +27,7 @@ const toneClasses: Record<ModuleIdentityTone, string> = {
 };
 
 export function ModuleIdentity({
-  productName = "Business OS",
+  productName = navigationText("navigation.businessOs"),
   moduleName,
   description,
   companyName,
@@ -35,6 +37,8 @@ export function ModuleIdentity({
   className,
   ...props
 }: ModuleIdentityProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(navigationCatalog);
   const moduleId = React.useId();
   const descriptionId = React.useId();
 

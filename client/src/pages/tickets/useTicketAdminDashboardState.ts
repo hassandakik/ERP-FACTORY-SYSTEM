@@ -5,8 +5,11 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { initial, queryString, type ReportFilters, type Report } from "./TicketAdminDashboardHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { ticketsCatalog, ticketsText } from "@/i18n/catalog/tickets";
 
 export function useTicketAdminDashboardState() {
+  const { t } = useModuleTranslation(ticketsCatalog);
   const { selectedCompany } = useCompany();
   const [filters, setFilters] = useState<ReportFilters>(initial);
   const [applied, setApplied] = useState<ReportFilters>(initial);
@@ -16,7 +19,7 @@ export function useTicketAdminDashboardState() {
     enabled: !!selectedCompany?.id,
     queryFn: async () => {
       const res = await fetch("/api/tickets/users", { credentials: "include", cache: "no-store" });
-      if (!res.ok) throw new Error("Unable to load employees");
+      if (!res.ok) throw new Error(ticketsText("tickets.unableToLoadEmployees2"));
       return res.json() as Promise<{ users: { id: string; username: string }[] }>;
     },
   });
@@ -29,8 +32,8 @@ export function useTicketAdminDashboardState() {
         credentials: "include",
         cache: "no-store",
       });
-      if (r.status === 403) throw new Error("You do not have permission to view company-wide ticket reports.");
-      if (!r.ok) throw new Error("Unable to load the ticket dashboard.");
+      if (r.status === 403) throw new Error(ticketsText("tickets.youDoNotHave2"));
+      if (!r.ok) throw new Error(ticketsText("tickets.unableToLoadThe"));
       return r.json() as Promise<Report>;
     },
   });
@@ -47,24 +50,24 @@ export function useTicketAdminDashboardState() {
         cache: "no-store",
       });
       if (!r.ok) {
-        const response = await r.json().catch(() => ({ message: "Unable to export tickets" }));
-        throw new Error(response.message || "Unable to export tickets");
+        const response = await r.json().catch(() => ({ message: t("tickets.unableToExportTickets") }));
+        throw new Error(response.message || ticketsText("tickets.unableToExportTickets"));
       }
       downloadBlob(await r.blob(), exportFileName("ticket report", "csv", { from: applied.from, to: applied.to }));
     } catch (e) {
-      setExportError(e instanceof Error ? e.message : "Export failed");
+      setExportError(e instanceof Error ? e.message : t("tickets.exportFailed"));
     }
   };
   const s = report.data?.summary;
   const cards = [
-    ["All tickets", s?.total],
-    ["Open", s?.open],
-    ["Seen", s?.seen],
-    ["Working", s?.working],
-    ["Reopened", s?.reopened],
-    ["Finalized", s?.finalized],
-    ["Overdue", s?.overdue],
-    ["Urgent unresolved", s?.urgent],
+    [ticketsText("tickets.cardAll"), s?.total],
+    [ticketsText("tickets.open"), s?.open],
+    [ticketsText("tickets.seen"), s?.seen],
+    [ticketsText("tickets.cardWorking"), s?.working],
+    [ticketsText("tickets.reopened"), s?.reopened],
+    [ticketsText("tickets.finalized"), s?.finalized],
+    [ticketsText("tickets.cardOverdue"), s?.overdue],
+    [ticketsText("tickets.cardUrgent"), s?.urgent],
   ];
   return { filters, setFilters, setApplied, exportError, employees, report, submit, set, download, s, cards };
 }

@@ -1,14 +1,8 @@
+import { useFixedPlannerReport } from "./useFixedPlannerReport";
 // Extracted from ./FixedProductionPlannerDialog.tsx to keep that module under the source-size cap.
 import { useEffect, useMemo, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { translateFixedPlannerApiMessage } from "@/i18n/fixedProductionPlannerTranslations";
-import {
-  calculateFixedProductionCategoryRows,
-  sumFixedProductionRows,
-  toBaseInput,
-  visibleFixedProductionRows,
-} from "./fixedProductionPlannerCalculations";
-import { apiRequest, type FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
+import { sumFixedProductionRows, toBaseInput } from "./fixedProductionPlannerCalculations";
+import { type FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
 import { useFixedProductionPlannerData } from "./useFixedProductionPlannerData";
 
 export function useFixedProductionPlannerDialogState({
@@ -21,32 +15,7 @@ export function useFixedProductionPlannerDialogState({
   suppliersLoading,
   suppliersError,
 }: FixedProductionPlannerDialogProps) {
-  const {
-    toast,
-    language,
-    recordChanges,
-    tr,
-    inputs,
-    setInputs,
-    hasEdits,
-    setHasEdits,
-    isManualRefreshing,
-    setIsManualRefreshing,
-    reportRef,
-    stockSnapshot,
-    setStockSnapshot,
-    supplierSnapshot,
-    setSupplierSnapshot,
-    planQuery,
-    otwQuery,
-    categoryQuery,
-    planCategories,
-    currentStock,
-    currentSuppliers,
-    saveMutation,
-    unlockMutation,
-    rows,
-  } = useFixedProductionPlannerData({
+  const planner = useFixedProductionPlannerData({
     open,
     rawStock,
     rawStockLoading,
@@ -55,6 +24,29 @@ export function useFixedProductionPlannerDialogState({
     suppliersLoading,
     suppliersError,
   });
+  const {
+    toast,
+    recordChanges,
+    tr,
+    inputs,
+    setInputs,
+    hasEdits,
+    setHasEdits,
+    isManualRefreshing,
+    setIsManualRefreshing,
+    stockSnapshot,
+    setStockSnapshot,
+    supplierSnapshot,
+    setSupplierSnapshot,
+    planQuery,
+    otwQuery,
+    categoryQuery,
+    planCategories,
+    currentSuppliers,
+    saveMutation,
+    unlockMutation,
+    rows,
+  } = planner;
   const totals = useMemo(() => sumFixedProductionRows(rows), [rows]);
 
   const [edits, setEdits] = useState<Record<string, { tons: number; raw: string }>>({});
@@ -69,87 +61,14 @@ export function useFixedProductionPlannerDialogState({
     setHasEdits(true);
   }
 
-  // WhatsApp images always use saved allocations, never unsaved edits.
-  const reportRows = useMemo(
-    () =>
-      visibleFixedProductionRows(
-        calculateFixedProductionCategoryRows(
-          planCategories,
-          currentSuppliers,
-          currentStock,
-          otwQuery.data ?? [],
-          planQuery.data?.allocations20t ?? {}
-        )
-      ),
-    [planCategories, currentSuppliers, currentStock, otwQuery.data, planQuery.data?.allocations20t]
-  );
-
-  const reportDate = (() => {
-    const now = new Date();
-    return [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, "0"),
-      String(now.getDate()).padStart(2, "0"),
-    ].join("-");
-  })();
-  const reportDateLabel = reportDate.split("-").reverse().join("/");
-
-  const captureImage = async (): Promise<string> => {
-    if (!reportRef.current) throw new Error(tr("imageNotReady"));
-    const html2canvas = (await import("html2canvas")).default;
-    const canvas = await html2canvas(reportRef.current, {
-      backgroundColor: "#ffffff",
-      scale: 2,
-      logging: false,
-      useCORS: true,
-    });
-    return canvas.toDataURL("image/png");
-  };
-
-  const whatsappMutation = useMutation({
-    mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const imageBase64 = await captureImage();
-      const res = await apiRequest("POST", "/api/factory/send-mix-batch-image-whatsapp", {
-        imageBase64,
-        date: reportDate,
-        fileName: `FixedProductionPlan_${reportDate}.png`,
-        caption: tr("reportCaption", { date: reportDateLabel }),
-        reportLabel: tr("title"),
-      });
-      return res.json();
-    },
-    onSuccess: () => toast({ title: tr("sendSuccess") }),
-    onError: (error: Error) =>
-      toast({
-        title: tr("sendError"),
-        description: translateFixedPlannerApiMessage(error.message, language),
-        variant: "destructive",
-      }),
-  });
-
-  const downloadImage = async () => {
-    try {
-      const imageBase64 = await captureImage();
-      const link = document.createElement("a");
-      link.href = imageBase64;
-      link.download = `FixedProductionPlan_${reportDate}.png`;
-      link.click();
-    } catch (error) {
-      toast({
-        title: tr("downloadError"),
-        description: error instanceof Error ? error.message : tr("unknownError"),
-        variant: "destructive",
-      });
-    }
-  };
+  const report = useFixedPlannerReport(planner);
 
   // Ignore background query errors after the original values have been
   // captured. Only the explicit Refresh button may replace these snapshots.
   const snapshotError = (stockSnapshot === null && rawStockError) || (supplierSnapshot === null && suppliersError);
   const locked = planQuery.data?.locked ?? false;
   const ready = plannerReady({ planQuery, otwQuery, categoryQuery, stockSnapshot, supplierSnapshot }, snapshotError);
-  const pending = saveMutation.isPending || unlockMutation.isPending || whatsappMutation.isPending;
+  const pending = saveMutation.isPending || unlockMutation.isPending || report.whatsappMutation.isPending;
 
   const saveAndLock = () => {
     if (locked || pending || !ready) return;
@@ -180,8 +99,8 @@ export function useFixedProductionPlannerDialogState({
     saveMutation.mutate(allocations);
   };
   return {
+    ...report,
     categoryQuery,
-    downloadImage,
     edits,
     editAllocation,
     hasEdits,
@@ -195,9 +114,6 @@ export function useFixedProductionPlannerDialogState({
     planQuery,
     ready,
     recordChanges,
-    reportDateLabel,
-    reportRef,
-    reportRows,
     rows,
     saveAndLock,
     saveMutation,
@@ -210,7 +126,6 @@ export function useFixedProductionPlannerDialogState({
     totals,
     tr,
     unlockMutation,
-    whatsappMutation,
   };
 }
 

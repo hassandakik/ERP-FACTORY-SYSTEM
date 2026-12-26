@@ -18,18 +18,21 @@ import { cn } from "@/lib/utils";
 import { OTW_COLS } from "./gitContainerTypes";
 import { SummaryCard } from "./InlineCells";
 import { useGITContainersState } from "./useGITContainersState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 
 export function GITContainersPopoverSection({
   colVis,
   otwHiddenCount,
   toggleOtwCol,
 }: Pick<ReturnType<typeof useGITContainersState>, "colVis" | "otwHiddenCount" | "toggleOtwCol">) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" size="default" className="h-10 rounded-xl sm:h-11" data-testid="button-otw-columns">
           <SlidersHorizontal className="h-4 w-4 me-1" />
-          Columns
+          {t("git-containers.columns")}
           {otwHiddenCount > 0 && (
             <span className="ms-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 leading-none">
               {otwHiddenCount}
@@ -37,9 +40,9 @@ export function GITContainersPopoverSection({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent aria-label="Show / Hide Columns" align="end" className="w-52 p-2">
+      <PopoverContent aria-label={t("git-containers.showHideColumns")} align="end" className="w-52 p-2">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 px-1">
-          Show / Hide Columns
+          {t("git-containers.showHideColumns")}
         </p>
         <div className="space-y-0.5">
           {OTW_COLS.map((col) => (
@@ -55,6 +58,19 @@ export function GITContainersPopoverSection({
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** How many containers are at sea. */
+function AtSeaCard({ atSea }: { atSea: number }) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
+  return (
+    <SummaryCard
+      label={t("git-containers.atSeaOtw")}
+      value={atSea}
+      icon={<Ship className="h-4 w-4 text-blue-600" />}
+      accent="bg-blue-100 dark:bg-blue-900/30"
+    />
   );
 }
 
@@ -86,25 +102,19 @@ export function GITContainersSection({
   | "totalTransport"
   | "totalDuty"
 >) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   return (
     <div className="grid shrink-0 grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-5">
       <SummaryCard
-        label="Active"
+        label={t("git-containers.active2")}
         value={data?.summary?.total ?? data?.total ?? filteredContainers.length}
         icon={<Package className="h-4 w-4 text-primary" />}
         accent="bg-primary/10"
       />
-      {atSea > 0 && (
-        <SummaryCard
-          label="At Sea / OTW"
-          value={atSea}
-          icon={<Ship className="h-4 w-4 text-blue-600" />}
-          accent="bg-blue-100 dark:bg-blue-900/30"
-        />
-      )}
+      {atSea > 0 && <AtSeaCard atSea={atSea} />}
       {atPort > 0 && (
         <SummaryCard
-          label="At Port"
+          label={t("git-containers.atPort")}
           value={atPort}
           icon={<Package className="h-4 w-4 text-warning-soft-foreground" />}
           accent="bg-warning-soft"
@@ -112,7 +122,7 @@ export function GITContainersSection({
       )}
       {leftDar > 0 && (
         <SummaryCard
-          label="Left Dar"
+          label={t("git-containers.leftDar")}
           value={leftDar}
           icon={<Truck className="h-4 w-4 text-violet-600" />}
           accent="bg-violet-100 dark:bg-violet-900/30"
@@ -120,7 +130,7 @@ export function GITContainersSection({
       )}
       {inTransit > 0 && (
         <SummaryCard
-          label="In Transit"
+          label={t("git-containers.inTransit")}
           value={inTransit}
           icon={<Truck className="h-4 w-4 text-indigo-600" />}
           accent="bg-indigo-100 dark:bg-indigo-900/30"
@@ -128,7 +138,7 @@ export function GITContainersSection({
       )}
       {arrived > 0 && (
         <SummaryCard
-          label="Arrived"
+          label={t("git-containers.arrived")}
           value={arrived}
           icon={<CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />}
           accent="bg-success-soft"
@@ -136,7 +146,7 @@ export function GITContainersSection({
       )}
       {delayed > 0 && (
         <SummaryCard
-          label="Delayed"
+          label={t("git-containers.delayed")}
           value={delayed}
           icon={<Clock className="h-4 w-4 text-destructive-soft-foreground" />}
           accent="bg-destructive-soft"
@@ -144,24 +154,28 @@ export function GITContainersSection({
       )}
       {offloadOverdue > 0 && (
         <SummaryCard
-          label="Offload Overdue"
+          label={t("git-containers.offloadOverdue")}
           value={offloadOverdue}
           icon={<AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />}
           accent="bg-destructive-soft"
         />
       )}
       <SummaryCard
-        label="Container Cost"
+        label={t("git-containers.containerCost")}
         value={totalCost}
         icon={<DollarSign className="h-4 w-4 text-success-soft-foreground" />}
         accent="bg-success-soft"
       />
       <SummaryCard
-        label="Transport"
+        label={t("git-containers.transport")}
         value={totalTransport}
         icon={<Truck className="h-4 w-4 text-muted-foreground" />}
       />
-      <SummaryCard label="Duty" value={totalDuty} icon={<DollarSign className="h-4 w-4 text-muted-foreground" />} />
+      <SummaryCard
+        label={t("git-containers.duty2")}
+        value={totalDuty}
+        icon={<DollarSign className="h-4 w-4 text-muted-foreground" />}
+      />
     </div>
   );
 }
@@ -176,6 +190,7 @@ export function GITContainersSection2({
   ReturnType<typeof useGITContainersState>,
   "allCompanies" | "data" | "restrictedToCurrentCompany" | "setAllCompanies" | "setCompanyFilter"
 >) {
+  const { t, tNode } = useModuleTranslation(gitContainersCatalog);
   return (
     <div className="flex shrink-0 items-center gap-2 flex-wrap max-sm:grid max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
       <button
@@ -192,7 +207,7 @@ export function GITContainersSection2({
         data-testid="button-my-company"
       >
         <Building2 className="h-3.5 w-3.5" />
-        My Company
+        {t("git-containers.myCompany")}
       </button>
       {!restrictedToCurrentCompany && (
         <button
@@ -209,14 +224,17 @@ export function GITContainersSection2({
           data-testid="button-all-companies"
         >
           <Globe className="h-3.5 w-3.5" />
-          All Accessible Companies
+          {t("git-containers.allAccessibleCompanies")}
         </button>
       )}
       {data && (
         <span className="text-xs text-muted-foreground ms-1 max-sm:col-span-2 max-sm:ms-0">
-          {data.total} active container{data.total !== 1 ? "s" : ""}
-          {data.mode === "single" && data.companyName ? ` — ${data.companyName}` : ""}
-          {allCompanies && " · Monetary equivalents use the active company’s display rate"}
+          {tNode("git-containers.activeContainers", {
+            count: Number(data.total),
+            total: data.total,
+            value: data.mode === "single" && data.companyName ? ` — ${data.companyName}` : "",
+            allCompanies: allCompanies && ` ${t("git-containers.monetaryEquivalentsUseThe")}`,
+          })}
         </span>
       )}
     </div>

@@ -1,5 +1,6 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
-import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 // Extracted from ./UnifiedAccountingDashboard.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
@@ -18,46 +19,64 @@ import { type PeriodPreset } from "@/components/ui/period-filter";
 import { EmptyState } from "@/components/ui/page-state";
 import { money, read, type Dashboard, type Line } from "./UnifiedAccountingDashboardTypes";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { unifiedAccountingDashboardCatalog } from "@/i18n/catalog/unified-accounting-dashboard";
 
 export function Details({ title, rows }: { title: string; rows: Line[] }) {
+  const { t: mt } = useModuleTranslation(unifiedAccountingDashboardCatalog);
   return (
     <div className="space-y-2">
       <h3 className="font-semibold">{title}</h3>
-      <p className="text-xs text-muted-foreground">
-        Up to 8 largest booked balances in this section; not the full account list.
-      </p>
+      <p className="text-xs text-muted-foreground">{mt("unified-accounting-dashboard.upTo8Largest")}</p>
       <div className="overflow-x-auto">
-        <Table mobileLayout="cards" className="w-full text-sm">
-          <TableHeader>
-            <TableRow className="border-b text-start">
-              <TableHead className="p-2">{uiLabel("account")}</TableHead>
-              <TableHead className="p-2">{uiLabel("source")}</TableHead>
-              <TableHead className="p-2 text-end">Booked USD</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((line, i) => (
-              <TableRow className="border-b" key={line.kind + ":" + line.id + ":" + i}>
-                <TableCell className="p-2">
+        <DataTable
+          columns={[
+            {
+              id: "account",
+              header: uiLabel("account"),
+              headerClassName: "p-2",
+              className: "p-2",
+              cell: (line) => (
+                <>
                   {line.code ? line.code + " · " : ""}
                   {line.name}
                   {line.openingSideAssumed && (
-                    <span className="text-xs text-muted-foreground"> (opening side assumed)</span>
+                    <span className="text-xs text-muted-foreground">
+                      {" "}
+                      {mt("unified-accounting-dashboard.openingSideAssumed")}
+                    </span>
                   )}
-                </TableCell>
-                <TableCell className="p-2">{line.kind}</TableCell>
-                <TableCell className="p-2 text-end tabular-nums">{money(line.amountUsd)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                </>
+              ),
+            },
+            {
+              id: "source",
+              header: uiLabel("source"),
+              headerClassName: "p-2",
+              className: "p-2",
+              cell: (line) => line.kind,
+            },
+            {
+              id: "bookedUsd",
+              header: mt("unified-accounting-dashboard.bookedUsd"),
+              numeric: true,
+              headerClassName: "p-2",
+              className: "p-2",
+              cell: (line) => money(line.amountUsd),
+            },
+          ]}
+          rows={rows}
+          rowKey={(line, i) => line.kind + ":" + line.id + ":" + i}
+          rowProps={() => ({ className: "border-b" })}
+        />
       </div>
-      {rows.length === 0 && <EmptyState title="No booked amounts in this section" />}
+      {rows.length === 0 && <EmptyState title={mt("unified-accounting-dashboard.noBookedAmountsIn")} />}
     </div>
   );
 }
 
 export function useUnifiedAccountingDashboardState() {
+  const { t: mt } = useModuleTranslation(unifiedAccountingDashboardCatalog);
   const [path, go] = useLocation();
   const { selectedCompany } = useCompany(),
     companyId = selectedCompany?.id;
@@ -95,49 +114,44 @@ export function useUnifiedAccountingDashboardState() {
     if (!x || data.isError) return;
     const rows: string[][] = [
       ["PROVISIONAL UNIFIED ACCOUNTING NET POSITION"],
-      ["Company", String(x.companyId)],
-      ["Period begins", x.fromDate],
-      ["As of", x.asOfDate],
-      ["Currency", "USD"],
-      ["Basis", "POSTED_HISTORICAL_BASE"],
-      ["Booked assets", x.financialPosition.assetsUsd],
-      ["Booked liabilities", x.financialPosition.liabilitiesUsd],
-      ["Booked net assets", x.financialPosition.netAssetsUsd],
-      ["Equity incl. unclosed earnings", x.financialPosition.equityIncludingEarningsUsd],
+      [mt("unified-accounting-dashboard.company"), String(x.companyId)],
+      [mt("unified-accounting-dashboard.periodBegins"), x.fromDate],
+      [mt("unified-accounting-dashboard.asOf"), x.asOfDate],
+      [mt("unified-accounting-dashboard.currency"), "USD"],
+      [mt("unified-accounting-dashboard.basis"), "POSTED_HISTORICAL_BASE"],
+      [mt("unified-accounting-dashboard.bookedAssets"), x.financialPosition.assetsUsd],
+      [mt("unified-accounting-dashboard.bookedLiabilities"), x.financialPosition.liabilitiesUsd],
+      [mt("unified-accounting-dashboard.bookedNetAssets"), x.financialPosition.netAssetsUsd],
+      [mt("unified-accounting-dashboard.equityInclUnclosedEarnings"), x.financialPosition.equityIncludingEarningsUsd],
       [
-        "Assets less liabilities and equity (before unclassified)",
+        mt("unified-accounting-dashboard.assetsLessLiabilitiesAnd"),
         x.financialPosition.reportedBalanceSheetDifferenceUsd,
       ],
-      ["Unclassified account net balance", x.financialPosition.unclassifiedUsd],
-      ["Ledger residual after unclassified", x.financialPosition.unexplainedDifferenceUsd],
-      ["Sales revenue", x.performance.salesRevenueUsd],
-      ["Cost of sales", x.performance.costOfSalesUsd],
-      ["Gross profit", x.performance.grossProfitUsd],
-      ["Other income", x.performance.otherIncomeUsd],
-      ["Operating expenses", x.performance.operatingExpensesUsd],
-      ["Net profit", x.performance.netProfitUsd],
-      ["ERP operational cost (separate memo)", x.operations.erpStock?.costUsd ?? "NOT_LOADED"],
-      ["ERP operational cost date basis", x.operations.erpStock?.asOfBasis ?? "NOT_LOADED"],
-      ["ERP unattributed historical movement USD", x.operations.erpStock?.unitemizedMovementValueUsd ?? "NOT_LOADED"],
-      ["Factory operational cost (CURRENT ONLY; separate memo)", x.operations.factoryStock?.totalUsd ?? "NOT_LOADED"],
-      ["Combined ERP and Factory cost memorandum", x.operations.managementCostCandidateUsd ?? "WITHHELD"],
-      ["Combined memorandum date/completeness policy", x.operations.managementCostCandidateBasis],
-      ["Operational cost added to booked net assets", "NO"],
-      ["Valuation", "Selling value not included in accounting book amounts"],
-      ["Control status", "PROVISIONAL - NOT CERTIFIED"],
+      [mt("unified-accounting-dashboard.unclassifiedAccountNetBalance"), x.financialPosition.unclassifiedUsd],
+      [mt("unified-accounting-dashboard.ledgerResidualAfterUnclassifie"), x.financialPosition.unexplainedDifferenceUsd],
+      [mt("unified-accounting-dashboard.salesRevenue"), x.performance.salesRevenueUsd],
+      [mt("unified-accounting-dashboard.costOfSales"), x.performance.costOfSalesUsd],
+      [mt("unified-accounting-dashboard.grossProfit"), x.performance.grossProfitUsd],
+      [mt("unified-accounting-dashboard.otherIncome"), x.performance.otherIncomeUsd],
+      [mt("unified-accounting-dashboard.operatingExpenses"), x.performance.operatingExpensesUsd],
+      [mt("unified-accounting-dashboard.netProfit"), x.performance.netProfitUsd],
+      [mt("unified-accounting-dashboard.erpOperationalCostSeparate"), x.operations.erpStock?.costUsd ?? "NOT_LOADED"],
+      [mt("unified-accounting-dashboard.erpOperationalCostDate"), x.operations.erpStock?.asOfBasis ?? "NOT_LOADED"],
+      [
+        mt("unified-accounting-dashboard.erpUnattributedHistoricalMovem"),
+        x.operations.erpStock?.unitemizedMovementValueUsd ?? "NOT_LOADED",
+      ],
+      [
+        mt("unified-accounting-dashboard.factoryOperationalCostCurrent"),
+        x.operations.factoryStock?.totalUsd ?? "NOT_LOADED",
+      ],
+      [mt("unified-accounting-dashboard.combinedErpAndFactory"), x.operations.managementCostCandidateUsd ?? "WITHHELD"],
+      [mt("unified-accounting-dashboard.combinedMemorandumDateComplete"), x.operations.managementCostCandidateBasis],
+      [mt("unified-accounting-dashboard.operationalCostAddedTo"), "NO"],
+      [mt("unified-accounting-dashboard.valuation"), mt("unified-accounting-dashboard.sellingValueNotIncluded")],
+      [mt("unified-accounting-dashboard.controlStatus"), "PROVISIONAL - NOT CERTIFIED"],
     ];
-    const contents = rows
-      .map((row) =>
-        row
-          .map((v) => {
-            const t = String(v),
-              isNumeric = /^-?\d+(\.\d+)?$/.test(t);
-            const safe = /^[=+@]/.test(t) || (t.startsWith("-") && !isNumeric) ? "'" + t : t;
-            return '"' + safe.replaceAll('"', '""') + '"';
-          })
-          .join(",")
-      )
-      .join("\r\n");
+    const contents = rows.map((row) => csvLine(row)).join("\r\n");
     downloadBlob(
       new Blob(["\ufeff", contents], { type: "text/csv;charset=utf-8" }),
       exportFileName(`unified accounting ${x.companyId}`, "csv", { from: x.fromDate, to: x.asOfDate })
@@ -162,6 +176,17 @@ export function useUnifiedAccountingDashboardState() {
   };
 }
 
+function csvLine(row: string[]): string {
+  return row
+    .map((v) => {
+      const t = String(v),
+        isNumeric = /^-?\d+(\.\d+)?$/.test(t);
+      const safe = /^[=+@]/.test(t) || (t.startsWith("-") && !isNumeric) ? "'" + t : t;
+      return '"' + safe.replaceAll('"', '""') + '"';
+    })
+    .join(",");
+}
+
 export function UnifiedAccountingDashboardCardSection({
   asOfDate,
   csv,
@@ -184,13 +209,14 @@ export function UnifiedAccountingDashboardCardSection({
   | "showOperations"
   | "x"
 >) {
+  const { t: mt } = useModuleTranslation(unifiedAccountingDashboardCatalog);
   const [periodPreset, setPeriodPreset] = useState<PeriodPreset>(fromDate || asOfDate ? "custom" : "all_time");
   return (
     <Card>
       <CardContent className="pt-5 space-y-3">
         <div className="flex flex-wrap gap-3 items-end">
           <ReportPeriodFilter
-            allTimeLabel="Default period"
+            allTimeLabel={mt("unified-accounting-dashboard.defaultPeriod")}
             value={{ fromDate, toDate: asOfDate, preset: periodPreset }}
             onChange={(value) => {
               setPeriodPreset(value.preset);
@@ -211,12 +237,11 @@ export function UnifiedAccountingDashboardCardSection({
             onCheckedChange={(checked) => setShowOperations(checked === true)}
           />
           <Label htmlFor="dashboard-stock-comparison" className="leading-5">
-            Load cost-valued ERP and Factory stock comparison (management memo)
+            {mt("unified-accounting-dashboard.loadCostValuedErp")}
           </Label>
         </div>
         <p className="text-xs text-muted-foreground">
-          Operations are loaded separately. They do not alter the booked accounting statement or add assets twice. For a
-          past date, Factory production stock cost is current, not historical.
+          {mt("unified-accounting-dashboard.operationsAreLoadedSeparately")}
         </p>
       </CardContent>
     </Card>

@@ -1,5 +1,7 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { RawStockRow } from "./RawStockTableHeader";
+import { factoryRawText } from "@/i18n/catalog/factory-raw";
 
 const kg = (value: string | undefined) => {
   const number = parseFloat(value || "0");
@@ -15,16 +17,19 @@ const kg = (value: string | undefined) => {
  */
 export const rawStockColumns = defineLoadedTableColumns(
   ["category", "source", "received", "used", "free"] as const,
-  {
-    category: "Category",
-    source: "Source / Supplier",
-    received: "Total Received",
-    used: "Total Used",
-    free: "Available (Free)",
-  },
+  labelSet(
+    {
+      category: "factory-raw.category",
+      source: "factory-raw.sourceSupplier",
+      received: "factory-raw.totalReceived",
+      used: "factory-raw.totalUsed",
+      free: "factory-raw.availableFree",
+    },
+    factoryRawText
+  ),
   { category: "text", source: "text", received: "number", used: "number", free: "number" },
   {
-    category: (row: RawStockRow) => row.categoryName?.trim() || "Uncategorized",
+    category: (row: RawStockRow) => row.categoryName?.trim() || factoryRawText("factory-raw.uncategorized"),
     source: (row: RawStockRow) => row.supplierName?.trim() || null,
     received: (row: RawStockRow) => kg(row.receivedKg),
     used: (row: RawStockRow) => kg(row.usedKg),

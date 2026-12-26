@@ -63,7 +63,7 @@ export function UsedBarcodesCard({
         columns={usedBarcodeColumns(usedMenus, formatDisplayDate)}
         rows={visibleUsedBarcodes}
         rowKey={(barcode) => barcode.id}
-        emptyMessage="No used barcodes match."
+        emptyMessage={t("barcode-manager.noUsedBarcodesMatch")}
       />
       {usedMenus.filteredRows.length > visibleUsedBarcodes.length && (
         <div className="flex flex-wrap items-center gap-3 mt-4">

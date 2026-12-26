@@ -5,8 +5,11 @@ import { ChevronDown } from "lucide-react";
 import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { SalaryOverviewEmployeeCard } from "./SalaryOverviewEmployeeCard";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function SalaryOverviewSection({ report }: { report: DailyProductionReportState }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const fmtSalary = useDisplayUsdNumberFormatter();
   const {
     salaryKpi,
@@ -35,7 +38,12 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
           const presetLabel =
             presets.find((p) => p.key === preset)?.label ??
             (from && to && from !== to ? `${from} → ${to}` : from || "");
-          const dayRange = ms ? `Day ${ms.currentDay} / ${ms.daysInMonth}` : "";
+          const dayRange = ms
+            ? factoryProductionText("factory-production.day2", {
+                day: String(ms.currentDay),
+                days: String(ms.daysInMonth),
+              })
+            : "";
           return { presetLabel, dayRange, empExpected };
         };
         const { presetLabel, dayRange, empExpected } = resolveSalaryPeriod();
@@ -57,7 +65,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
               {ms && (
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {fmtSalary(ms.totalEmployeeMonthlySalary)}{" "}
-                  <span className="text-muted-foreground">employee monthly</span>
+                  <span className="text-muted-foreground">{t("factory-production.employeeMonthly")}</span>
                 </p>
               )}
             </>
@@ -68,10 +76,10 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
           salaryKpi && salaryKpi.perWorker.length > 0 ? (
             <>
               <div className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
-                <span>Worker</span>
-                <span className="text-end">Salary</span>
+                <span>{t("factory-production.worker")}</span>
+                <span className="text-end">{t("factory-production.salary")}</span>
                 <span className="text-end">Transport/d</span>
-                <span className="text-end">Daily</span>
+                <span className="text-end">{t("factory-production.daily")}</span>
               </div>
               {salaryKpi.perWorker.map((w) => {
                 const dailyTransport = ms && ms.daysInMonth > 0 ? w.transport / ms.daysInMonth : 0;
@@ -88,7 +96,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                 );
               })}
               <div className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs pt-1.5 border-t mt-1">
-                <span className="font-medium text-muted-foreground">Total</span>
+                <span className="font-medium text-muted-foreground">{t("factory-production.total")}</span>
                 <span className="text-end tabular-nums font-semibold text-foreground">
                   {fmtSalary(attSalaryTotal ?? 0)}
                 </span>
@@ -103,101 +111,92 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
               </div>
             </>
           ) : (
-            <p className="text-xs text-muted-foreground">No monthly workers found.</p>
+            <p className="text-xs text-muted-foreground">{t("factory-production.noMonthlyWorkersFound")}</p>
           );
         return (
           <Collapsible defaultOpen className="production-premium-payroll space-y-2">
             <CollapsibleTrigger className="flex w-full items-center gap-2 [&[data-state=closed]>svg]:-rotate-90 text-xs font-semibold uppercase tracking-widest text-muted-foreground px-0.5">
               <ChevronDown size={16} />
-              Payroll Overview — {presetLabel}
-              {dayRange ? ` (${dayRange})` : ""}
+              {tNode("factory-production.payrollOverview", { presetLabel, value: dayRange ? ` (${dayRange})` : "" })}
             </CollapsibleTrigger>
             <CollapsibleContent>
-
-            {/* One responsive KPI row with four payroll cards. Calculations are unchanged. */}
-            <div className="payroll-cards-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-              {/* Combined: Worker Expected + Transport */}
-              <Collapsible open={workerPayrollOpen} onOpenChange={setWorkerPayrollOpen}>
-                <Card data-testid="card-worker-expected-salary">
-                  <CollapsibleTrigger asChild>
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(event) => {
-                        if (event.key !== "Enter" && event.key !== " ") return;
-                        event.preventDefault();
-                        setWorkerPayrollOpen((open) => !open);
-                      }}
-                      className="py-3 px-4 cursor-pointer select-none rounded-[inherit] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      data-testid="trigger-worker-payroll"
-                    >
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Workers + Transport
-                        </p>
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 text-muted-foreground shrink-0 transition-transform duration-150 ${workerPayrollOpen ? "rotate-180" : ""}`}
+              {/* One responsive KPI row with four payroll cards. Calculations are unchanged. */}
+              <div className="payroll-cards-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {/* Combined: Worker Expected + Transport */}
+                <Collapsible open={workerPayrollOpen} onOpenChange={setWorkerPayrollOpen}>
+                  <Card data-testid="card-worker-expected-salary">
+                    <CollapsibleTrigger asChild>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter" && event.key !== " ") return;
+                          event.preventDefault();
+                          setWorkerPayrollOpen((open) => !open);
+                        }}
+                        className="py-3 px-4 cursor-pointer select-none rounded-[inherit] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        data-testid="trigger-worker-payroll"
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            {t("factory-production.workersTransport")}
+                          </p>
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 text-muted-foreground shrink-0 transition-transform duration-150 ${workerPayrollOpen ? "rotate-180" : ""}`}
+                          />
+                        </div>
+                        <div className="flex items-baseline gap-3 mt-1 flex-wrap">
+                          {workerTotal !== null ? (
+                            <p
+                              className="text-xl font-bold tabular-nums text-foreground"
+                              data-testid="text-worker-expected-salary"
+                            >
+                              {fmtSalary(workerTotal)}
+                            </p>
+                          ) : (
+                            <p className="text-xl font-bold tabular-nums text-muted-foreground">—</p>
+                          )}
+                          {workerTotal !== null && ms && ms.currentDay > 0 && (
+                            <p className="text-sm font-semibold tabular-nums text-muted-foreground">
+                              {fmtSalary(workerTotal / ms.currentDay)}
+                              <span className="text-xs font-normal text-muted-foreground ms-1">/day</span>
+                            </p>
+                          )}
+                        </div>
+                        <SalarySection
+                          attSalaryTotal={attSalaryTotal}
+                          fmtSalary={fmtSalary}
+                          attTransportTotal={attTransportTotal}
                         />
                       </div>
-                      <div className="flex items-baseline gap-3 mt-1 flex-wrap">
-                        {workerTotal !== null ? (
-                          <p
-                            className="text-xl font-bold tabular-nums text-foreground"
-                            data-testid="text-worker-expected-salary"
-                          >
-                            {fmtSalary(workerTotal)}
-                          </p>
-                        ) : (
-                          <p className="text-xl font-bold tabular-nums text-muted-foreground">—</p>
-                        )}
-                        {workerTotal !== null && ms && ms.currentDay > 0 && (
-                          <p className="text-sm font-semibold tabular-nums text-muted-foreground">
-                            {fmtSalary(workerTotal / ms.currentDay)}
-                            <span className="text-xs font-normal text-muted-foreground ms-1">/day</span>
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex gap-3 mt-0.5 flex-wrap">
-                        {attSalaryTotal !== null && (
-                          <p className="text-xs text-muted-foreground">
-                            {fmtSalary(attSalaryTotal)} <span className="text-muted-foreground">salary</span>
-                          </p>
-                        )}
-                        {attTransportTotal !== null && (
-                          <p className="text-xs text-muted-foreground">
-                            {fmtSalary(attTransportTotal)} <span className="text-muted-foreground">transport</span>
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <div className="border-t px-4 pb-3 pt-2 space-y-1">{renderWorkerKpi()}</div>
-                  </CollapsibleContent>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <div className="border-t px-4 pb-3 pt-2 space-y-1">{renderWorkerKpi()}</div>
+                    </CollapsibleContent>
+                  </Card>
+                </Collapsible>
+
+                <WorkerRemainingCard workerRemaining={workerRemaining} totalWorkerPaid={ms?.totalWorkerPaid} />
+
+                {/* Total Payroll */}
+                <Card data-testid="card-total-payroll">
+                  <CardContent className="py-3 px-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                      {t("factory-production.totalPayroll")}
+                    </p>
+                    {renderExpectedSalary()}
+                  </CardContent>
                 </Card>
-              </Collapsible>
 
-              <WorkerRemainingCard workerRemaining={workerRemaining} totalWorkerPaid={ms?.totalWorkerPaid} />
-
-              {/* Total Payroll */}
-              <Card data-testid="card-total-payroll">
-                <CardContent className="py-3 px-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
-                    Total Payroll
-                  </p>
-                  {renderExpectedSalary()}
-                </CardContent>
-              </Card>
-
-              {/* Employee Expected — collapsible */}
-              <SalaryOverviewEmployeeCard
-                ms={ms}
-                empExpected={empExpected}
-                empPayrollOpen={empPayrollOpen}
-                setEmpPayrollOpen={setEmpPayrollOpen}
-              />
-            </div>
-          </CollapsibleContent>
+                {/* Employee Expected — collapsible */}
+                <SalaryOverviewEmployeeCard
+                  ms={ms}
+                  empExpected={empExpected}
+                  empPayrollOpen={empPayrollOpen}
+                  setEmpPayrollOpen={setEmpPayrollOpen}
+                />
+              </div>
+            </CollapsibleContent>
           </Collapsible>
         );
       })()}
@@ -212,11 +211,14 @@ function WorkerRemainingCard({
   workerRemaining: number | null;
   totalWorkerPaid?: number;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtSalary = useDisplayUsdNumberFormatter();
   return (
     <Card className="border-warning-soft-border" data-testid="card-worker-remaining">
       <CardContent className="py-3 px-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">Worker Remaining</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+          {t("factory-production.workerRemaining")}
+        </p>
         {workerRemaining !== null ? (
           <p
             className={
@@ -228,17 +230,47 @@ function WorkerRemainingCard({
             }
             data-testid="text-worker-remaining"
           >
-            {workerRemaining < 0 ? `Overpaid ${fmtSalary(Math.abs(workerRemaining))}` : fmtSalary(workerRemaining)}
+            {workerRemaining < 0
+              ? t("factory-production.overpaid", { fmtSalary: String(fmtSalary(Math.abs(workerRemaining))) })
+              : fmtSalary(workerRemaining)}
           </p>
         ) : (
           <p className="text-xl font-bold tabular-nums text-muted-foreground">—</p>
         )}
         {totalWorkerPaid !== undefined && (
           <p className="text-xs text-muted-foreground mt-0.5">
-            {fmtSalary(totalWorkerPaid)} <span className="text-muted-foreground">paid this month</span>
+            {fmtSalary(totalWorkerPaid)}{" "}
+            <span className="text-muted-foreground">{t("factory-production.paidThisMonth")}</span>
           </p>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function SalarySection({
+  attSalaryTotal,
+  fmtSalary,
+  attTransportTotal,
+}: {
+  attSalaryTotal: number | null;
+  fmtSalary: ReturnType<typeof useDisplayUsdNumberFormatter>;
+  attTransportTotal: number | null;
+}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div className="flex gap-3 mt-0.5 flex-wrap">
+      {attSalaryTotal !== null && (
+        <p className="text-xs text-muted-foreground">
+          {fmtSalary(attSalaryTotal)} <span className="text-muted-foreground">{t("factory-production.salary2")}</span>
+        </p>
+      )}
+      {attTransportTotal !== null && (
+        <p className="text-xs text-muted-foreground">
+          {fmtSalary(attTransportTotal)}{" "}
+          <span className="text-muted-foreground">{t("factory-production.transport")}</span>
+        </p>
+      )}
+    </div>
   );
 }

@@ -9,7 +9,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posText, posCatalog } from "@/i18n/catalog/pos";
 
 type PendingVoucher = {
   transferId: number;
@@ -47,7 +47,7 @@ function DestinationApprovalRow({
   approving: boolean;
   onApprove: (transferIds: number[]) => void;
 }) {
-  const { tNode } = useModuleTranslation(posCatalog);
+  const { tNode, t } = useModuleTranslation(posCatalog);
   const included = destination.transfers.filter((transfer) => !excludedIds.has(transfer.transferId));
   return (
     <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
@@ -55,11 +55,11 @@ function DestinationApprovalRow({
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{destination.destinationName}</p>
         <p className="text-xs text-muted-foreground">
-          {destination.transferCount} {destination.transferCount === 1 ? "transfer" : "transfers"}{" "}
+          {destination.transferCount} {destination.transferCount === 1 ? t("pos.transfer2") : t("pos.transfers2")}{" "}
           {tNode("pos.posTransferApprovalQueue.pending", {
             pendingRevisionCount: destination.pendingRevisionCount,
           })}{" "}
-          {destination.pendingRevisionCount === 1 ? "revision" : "revisions"}
+          {destination.pendingRevisionCount === 1 ? t("pos.revision") : t("pos.revisions")}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
           {destination.transfers.map((transfer) => (
@@ -78,7 +78,7 @@ function DestinationApprovalRow({
                     return next;
                   });
                 }}
-                aria-label={"Include " + transfer.voucherNumber}
+                aria-label={posText("pos.includeVouchernumber", { voucherNumber: transfer.voucherNumber })}
               />
               {transfer.voucherNumber}
             </label>
@@ -93,7 +93,7 @@ function DestinationApprovalRow({
         data-testid={"approve-send-destination-" + destination.destinationId}
       >
         <CheckCheck className="h-4 w-4" />
-        {approving ? "Approving & Sending…" : "Approve All & Send"}
+        {approving ? t("pos.approvingSending") : t("pos.approveAllSend")}
         <MessageCircle className="h-4 w-4" />
       </Button>
     </div>
@@ -116,7 +116,7 @@ export function PosTransferApprovalQueue() {
     enabled: !!selectedCompany?.id,
     queryFn: async () => {
       const response = await apiRequest("GET", url);
-      if (!response.ok) throw new Error("Could not load stock-transfer approvals.");
+      if (!response.ok) throw new Error(t("pos.couldNotLoadStock"));
       return response.json();
     },
     refetchInterval: 30000,
@@ -129,13 +129,13 @@ export function PosTransferApprovalQueue() {
         { transferIds: group.transferIds }
       );
       const result: ApprovalResult = await response.json();
-      if (!response.ok) throw new Error(result.message || "Approval failed.");
+      if (!response.ok) throw new Error(result.message || t("pos.approvalFailed"));
       return result;
     },
     onSuccess: (result) => {
       const fullyApproved = result.approved === result.total && result.failures.length === 0;
       toast({
-        title: fullyApproved && result.sent ? "Approved and sent" : "Approval needs attention",
+        title: fullyApproved && result.sent ? t("pos.approvedAndSent") : t("pos.approvalNeedsAttention"),
         description: result.message,
         variant: fullyApproved && result.sent ? "default" : "destructive",
       });

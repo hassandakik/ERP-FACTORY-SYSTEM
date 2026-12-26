@@ -1,10 +1,12 @@
 // Extracted from ./StockItemEditDialog.tsx
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { stockItemEditPayload, stockItemRequiredTextError } from "@/lib/stockItemEditPayload";
+import { stockItemEditPayload } from "@/lib/stockItemEditPayload";
+import { missingStockItemText } from "@/lib/stockItemRequiredText";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
@@ -75,26 +77,22 @@ export function useStockItemEditDialogState({
   }, [stockItem]);
 
   // Update mutation
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async (data: Partial<StockItem>) => {
       return await apiRequest("PATCH", `/api/stock-items/${stockItemId}`, data);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}`] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/pos/stock-items"] });
-      toast({ title: t("stock-items.stockItemUpdated"), description: t("stock-items.stockItemUpdatedSuccessfully") });
+    invalidate: [
+      [API.stockItems.list.path],
+      [API.stockItems.light.path],
+      [`/api/stock-items/${stockItemId}`],
+      ["/api/pos/stock-items"],
+    ],
+    success: { title: t("stock-items.stockItemUpdated"), description: t("stock-items.stockItemUpdatedSuccessfully") },
+    onSaved: () => {
       onOpenChange(false);
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: t("stock-items.updateFailed"),
-        description: error.message || t("stock-items.failedUpdateStock"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("stock-items.updateFailed"),
+    errorFallback: t("stock-items.failedUpdateStock"),
   });
 
   // Delete mutation
@@ -121,7 +119,7 @@ export function useStockItemEditDialogState({
   });
 
   const handleSave = () => {
-    const description = stockItemRequiredTextError(code, name, uom);
+    const description = missingStockItemText(code, name, uom);
     if (description) {
       toast({ title: t("stock-items.validationError"), description, variant: "destructive" });
       return;

@@ -55,15 +55,15 @@ export function ClosedPayrollCorrection({ run, cashAccounts }: { run: PayrollRun
         open={open}
         onOpenChange={setOpen}
         form={form}
-        title={t("payroll.correctPaidPayroll", { id: String(run.id) })}
+        title={t("payroll.correctPaidPayroll", { id: run.id })}
         description={t("payroll.keepHistoricalRun")}
-        submitLabel="Post correction"
+        submitLabel={t("payroll.postCorrection")}
         pending={m.isPending}
         onSubmit={async (values) => {
           if (
             await confirmAction({
-              title: "Post correction",
-              description: "Post the reviewed salary payment difference in the current period?",
+              title: t("payroll.postCorrection"),
+              description: t("payroll.postTheReviewedSalary"),
             })
           )
             m.mutate(values);

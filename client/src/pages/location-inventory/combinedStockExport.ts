@@ -2,6 +2,7 @@ import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 import type { RowsExportColumn, RowsExportValue } from "@/components/export/RowsExportMenu";
 import { resolveUsdDisplayAmount, type CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 import type { CombinedStockRow, InventoryLocationOption } from "./locationInventoryTypes";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export function buildCombinedStockExport(
   rows: readonly CombinedStockRow[],
@@ -12,13 +13,21 @@ export function buildCombinedStockExport(
 ) {
   const project = (value: number) => resolveUsdDisplayAmount(currency, value).amount;
   const columns: RowsExportColumn<CombinedStockRow>[] = [
-    { header: "Item Name", type: "text", value: (row) => row.stockItemName },
-    { header: "Stock Group", type: "text", value: (row) => row.stockGroupName },
+    { header: locationInventoryText("location-inventory.itemName"), type: "text", value: (row) => row.stockItemName },
+    {
+      header: locationInventoryText("location-inventory.stockGroup2"),
+      type: "text",
+      value: (row) => row.stockGroupName,
+    },
   ];
   const footer: RowsExportValue[] = [`Total (${rows.length} items)`, null];
 
   if (showCategory) {
-    columns.push({ header: "Category", type: "text", value: (row) => row.categoryName });
+    columns.push({
+      header: locationInventoryText("location-inventory.category"),
+      type: "text",
+      value: (row) => row.categoryName,
+    });
     footer.push(null);
   }
 
@@ -33,13 +42,25 @@ export function buildCombinedStockExport(
 
   // Match the table: the location filter hides other location columns but
   // the Total, Avg Cost and Total Value remain the all-location item totals.
-  columns.push({ header: "Total", type: "number", value: (row) => row.totalQty });
+  columns.push({
+    header: locationInventoryText("location-inventory.total"),
+    type: "number",
+    value: (row) => row.totalQty,
+  });
   footer.push(rows.reduce((sum, row) => sum + row.totalQty, 0));
 
   if (!hideCost) {
     columns.push(
-      { header: "Avg Cost", type: "unit-price", value: (row) => (row.avgCost > 0 ? project(row.avgCost) : null) },
-      { header: "Total Value", type: "money", value: (row) => project(row.totalValue) }
+      {
+        header: locationInventoryText("location-inventory.avgCost"),
+        type: "unit-price",
+        value: (row) => (row.avgCost > 0 ? project(row.avgCost) : null),
+      },
+      {
+        header: locationInventoryText("location-inventory.totalValue2"),
+        type: "money",
+        value: (row) => project(row.totalValue),
+      }
     );
     footer.push(null, project(sumFinancialInventoryRows(rows)));
   }

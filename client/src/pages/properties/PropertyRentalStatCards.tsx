@@ -2,6 +2,25 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Boxes, Coins, ShieldCheck, Layers, Wallet, UsersRound } from "lucide-react";
 import type { Unit } from "@/pages/properties/property-rental/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog, PropertyRentalMessage } from "@/i18n/catalog/property-rental";
+
+/** Title of the unit count. */
+function TotalUnitsHeader({ isPropertiesRental }: { isPropertiesRental: boolean }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
+  return (
+    <CardHeader className="px-3 pt-3 pb-1">
+      {isPropertiesRental && (
+        <span className="properties-rentals-stat-icon" aria-hidden="true">
+          <Boxes className="h-[19px] w-[19px]" />
+        </span>
+      )}
+      <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
+        {t("property-rental.totalUnits")}
+      </CardTitle>
+    </CardHeader>
+  );
+}
 
 export function PropertyRentalStatCards({
   isPropertiesRental,
@@ -32,6 +51,7 @@ export function PropertyRentalStatCards({
   paidValue: string;
   usesRentExpensePaidBasis: boolean;
 }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <div
       className={
@@ -41,14 +61,7 @@ export function PropertyRentalStatCards({
       }
     >
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--units" : undefined}>
-        <CardHeader className="px-3 pt-3 pb-1">
-          {isPropertiesRental && (
-            <span className="properties-rentals-stat-icon" aria-hidden="true">
-              <Boxes className="h-[19px] w-[19px]" />
-            </span>
-          )}
-          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">TOTAL UNITS</CardTitle>
-        </CardHeader>
+        <TotalUnitsHeader isPropertiesRental={isPropertiesRental} />
         <CardContent className="px-3 pb-3">
           <div className="text-lg font-bold" data-testid={`stat-${testIdPrefix}-total-units`}>
             {units.length}
@@ -62,7 +75,9 @@ export function PropertyRentalStatCards({
               <Coins className="h-[19px] w-[19px]" />
             </span>
           )}
-          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">RENT / MONTH</CardTitle>
+          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
+            {t("property-rental.rentMonth")}
+          </CardTitle>
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div
@@ -71,7 +86,7 @@ export function PropertyRentalStatCards({
           >
             {summaryMoney(totals.totalMonthlyRent)}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">expected from active leases</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{t("property-rental.expectedFromActiveLeases")}</p>
         </CardContent>
       </Card>
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--guarantee" : undefined}>
@@ -82,7 +97,7 @@ export function PropertyRentalStatCards({
             </span>
           )}
           <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-            {isPropertiesRental ? "GUARANTEE HELD" : "TOTAL GUARANTEE"}
+            {isPropertiesRental ? t("property-rental.guaranteeHeld") : t("property-rental.totalGuarantee")}
           </CardTitle>
         </CardHeader>
         <CardContent className="px-3 pb-3">
@@ -111,7 +126,7 @@ export function PropertyRentalStatCards({
             </span>
           )}
           <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-            {isPropertiesRental ? "OWED TO TENANTS" : "CREDIT"}
+            {isPropertiesRental ? t("property-rental.owedToTenants") : "CREDIT"}
           </CardTitle>
         </CardHeader>
         <CardContent className="px-3 pb-3">
@@ -122,7 +137,9 @@ export function PropertyRentalStatCards({
             {summaryMoney(totals.totalCredit)}
           </div>
           <p className="text-[11px] text-muted-foreground mt-0.5">
-            {isPropertiesRental ? "tenant prepayments / overpayments" : "advance / overpaid"}
+            {isPropertiesRental
+              ? t("property-rental.tenantPrepaymentsOverpayments")
+              : t("property-rental.advanceOverpaid")}
           </p>
         </CardContent>
       </Card>
@@ -141,6 +158,7 @@ function RentPaidStat({
   Parameters<typeof PropertyRentalStatCards>[0],
   "isPropertiesRental" | "testIdPrefix" | "paidLabel" | "summaryPaid" | "paidValue" | "usesRentExpensePaidBasis"
 >) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--paid" : undefined}>
       <CardHeader className="px-3 pt-3 pb-1">
@@ -159,7 +177,7 @@ function RentPaidStat({
           {paidValue}
         </div>
         {usesRentExpensePaidBasis && (
-          <p className="text-[11px] text-muted-foreground mt-0.5">Recognized rent · ledger basis, including accruals</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{t("property-rental.recognizedRentLedgerBasis")}</p>
         )}
       </CardContent>
     </Card>
@@ -184,7 +202,11 @@ function renderOutstandingRent({
           </span>
         )}
         <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-          {isPropertiesRental ? "TO COLLECT" : "OUTSTANDING"}
+          {isPropertiesRental ? (
+            <PropertyRentalMessage k="property-rental.toCollect" />
+          ) : (
+            <PropertyRentalMessage k="property-rental.outstanding" />
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-3 pb-3">
@@ -195,11 +217,13 @@ function renderOutstandingRent({
           {summaryMoney(totals.totalOwed)}
         </div>
         <p className="text-[11px] text-muted-foreground mt-0.5">
-          {isPropertiesRental
-            ? "tenants owe you"
-            : testIdPrefix === "erp-rental-shops"
-              ? "rent payable"
-              : "owed by tenants"}
+          {isPropertiesRental ? (
+            <PropertyRentalMessage k="property-rental.tenantsOweYou" />
+          ) : testIdPrefix === "erp-rental-shops" ? (
+            <PropertyRentalMessage k="property-rental.rentPayable" />
+          ) : (
+            <PropertyRentalMessage k="property-rental.owedByTenants" />
+          )}
         </p>
       </CardContent>
     </Card>

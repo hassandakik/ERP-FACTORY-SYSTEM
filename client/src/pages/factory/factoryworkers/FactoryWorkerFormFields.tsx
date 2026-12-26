@@ -10,44 +10,69 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { PersonField } from "../people/PersonField";
 import { PersonFormSection } from "../people/PersonFormDialog";
 import { FactoryWorkerEmploymentFields, type FactoryWorkersModelProps } from "./FactoryWorkerEmploymentFields";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+
+function MaritalStatusField({ model }: FactoryWorkersModelProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  const { formData, updateField } = model;
+  return (
+    <div className="space-y-1">
+      <Label className="text-xs" htmlFor="select-maritalStatus">
+        {t("factory-staff.maritalStatus")}
+      </Label>
+      <Select value={formData.maritalStatus} onValueChange={(v) => updateField("maritalStatus", v)}>
+        <SelectTrigger id="select-maritalStatus" data-testid="select-maritalStatus">
+          <SelectValue placeholder={t("factory-staff.select")} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="Single">{t("factory-staff.single")}</SelectItem>
+          <SelectItem value="Married">{t("factory-staff.married")}</SelectItem>
+          <SelectItem value="Divorced">{t("factory-staff.divorced")}</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
 
 export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const { formData, nationalityOpen, setNationalityOpen, savedNationalities, updateField } = model;
 
   return (
     <>
-      <PersonFormSection title="Identity">
+      <PersonFormSection title={t("factory-staff.identity")}>
         <PersonField
           id="input-fullName"
-          label="Full Name *"
+          label={t("factory-staff.fullName")}
           value={formData.fullName}
           onValueChange={(v) => updateField("fullName", v)}
           data-test
         />
         <PersonField
           id="input-fatherName"
-          label="Father Name"
+          label={t("factory-staff.fatherName")}
           value={formData.fatherName}
           onValueChange={(v) => updateField("fatherName", v)}
           data-test
         />
         <PersonField
           id="input-nationalId"
-          label="National ID"
+          label={t("factory-staff.nationalId")}
           value={formData.nationalId}
           onValueChange={(v) => updateField("nationalId", v)}
           data-test
         />
         <PersonField
           id="input-passportNumber"
-          label="Passport Number"
+          label={t("factory-staff.passportNumber")}
           value={formData.passportNumber}
           onValueChange={(v) => updateField("passportNumber", v)}
           data-test
         />
         <PersonField
           id="input-dateOfBirth"
-          label="Date of Birth"
+          label={t("factory-staff.dateOfBirth")}
           type="date"
           value={formData.dateOfBirth}
           onValueChange={(v) => updateField("dateOfBirth", v)}
@@ -55,40 +80,40 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
         />
         <div className="space-y-1">
           <Label className="text-xs" htmlFor="select-gender">
-            Gender
+            {t("factory-staff.gender")}
           </Label>
           <Select value={formData.gender} onValueChange={(v) => updateField("gender", v)}>
             <SelectTrigger id="select-gender" data-testid="select-gender">
-              <SelectValue placeholder="Select" />
+              <SelectValue placeholder={t("factory-staff.select")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="Male">Male</SelectItem>
-              <SelectItem value="Female">Female</SelectItem>
+              <SelectItem value="Male">{t("factory-staff.male")}</SelectItem>
+              <SelectItem value="Female">{t("factory-staff.female")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Nationality</Label>
+          <Label className="text-xs">{t("factory-staff.nationality")}</Label>
           <Popover open={nationalityOpen} onOpenChange={setNationalityOpen}>
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
                 role="combobox"
-                aria-label="Nationality"
+                aria-label={t("factory-staff.nationality")}
                 aria-expanded={nationalityOpen}
                 className="w-full justify-between font-normal"
                 data-testid="input-nationality"
               >
                 <span className={formData.nationality ? "" : "text-muted-foreground"}>
-                  {formData.nationality || "Select or create…"}
+                  {formData.nationality || t("factory-staff.selectOrCreate")}
                 </span>
                 <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent aria-label="Nationality" className="w-[240px] p-0" align="start">
+            <PopoverContent aria-label={t("factory-staff.nationality")} className="w-[240px] p-0" align="start">
               <Command>
                 <CommandInput
-                  placeholder="Search or type new…"
+                  placeholder={t("factory-staff.searchOrTypeNew")}
                   value={formData.nationality}
                   onValueChange={(v) => updateField("nationality", v)}
                 />
@@ -104,10 +129,12 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
                         data-testid="btn-create-nationality"
                       >
                         <PlusCircle className="h-4 w-4 text-primary" />
-                        Create "{formData.nationality.trim()}"
+                        {tNode("factory-staff.create", { nationality: formData.nationality.trim() })}
                       </button>
                     ) : (
-                      <span className="px-3 py-2 text-xs text-muted-foreground">Type to search or create</span>
+                      <span className="px-3 py-2 text-xs text-muted-foreground">
+                        {t("factory-staff.typeToSearchOr")}
+                      </span>
                     )}
                   </CommandEmpty>
                   <CommandGroup>
@@ -132,54 +159,40 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
             </PopoverContent>
           </Popover>
         </div>
-        <div className="space-y-1">
-          <Label className="text-xs" htmlFor="select-maritalStatus">
-            Marital Status
-          </Label>
-          <Select value={formData.maritalStatus} onValueChange={(v) => updateField("maritalStatus", v)}>
-            <SelectTrigger id="select-maritalStatus" data-testid="select-maritalStatus">
-              <SelectValue placeholder="Select" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Single">Single</SelectItem>
-              <SelectItem value="Married">Married</SelectItem>
-              <SelectItem value="Divorced">Divorced</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <MaritalStatusField model={model} />
       </PersonFormSection>
-      <PersonFormSection title="Contact">
+      <PersonFormSection title={t("factory-staff.contact")}>
         <PersonField
           id="input-phone1"
-          label="Phone 1"
+          label={t("factory-staff.phone1")}
           value={formData.phone1}
           onValueChange={(v) => updateField("phone1", v)}
           data-test
         />
         <PersonField
           id="input-phone2"
-          label="Phone 2"
+          label={t("factory-staff.phone2")}
           value={formData.phone2}
           onValueChange={(v) => updateField("phone2", v)}
           data-test
         />
         <PersonField
           id="input-emergencyContactName"
-          label="Emergency Contact Name"
+          label={t("factory-staff.emergencyContactName")}
           value={formData.emergencyContactName}
           onValueChange={(v) => updateField("emergencyContactName", v)}
           data-test
         />
         <PersonField
           id="input-emergencyContactPhone"
-          label="Emergency Contact Phone"
+          label={t("factory-staff.emergencyContactPhone")}
           value={formData.emergencyContactPhone}
           onValueChange={(v) => updateField("emergencyContactPhone", v)}
           data-test
         />
         <PersonField
           id="input-address"
-          label="Address"
+          label={t("factory-staff.address")}
           className="space-y-1 sm:col-span-2"
           value={formData.address}
           onValueChange={(v) => updateField("address", v)}
@@ -187,31 +200,31 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
         />
         <PersonField
           id="input-city"
-          label="City"
+          label={t("factory-staff.city")}
           value={formData.city}
           onValueChange={(v) => updateField("city", v)}
           data-test
         />
         <PersonField
           id="input-country"
-          label="Country"
+          label={t("factory-staff.country")}
           value={formData.country}
           onValueChange={(v) => updateField("country", v)}
           data-test
         />
       </PersonFormSection>
       <FactoryWorkerEmploymentFields formData={formData} updateField={updateField} />
-      <PersonFormSection title="Documents">
+      <PersonFormSection title={t("factory-staff.documents")}>
         <PersonField
           id="input-visaNumber"
-          label="Visa Number"
+          label={t("factory-staff.visaNumber")}
           value={formData.visaNumber}
           onValueChange={(v) => updateField("visaNumber", v)}
           data-test
         />
         <PersonField
           id="input-visaExpiry"
-          label="Visa Expiry"
+          label={t("factory-staff.visaExpiry")}
           type="date"
           value={formData.visaExpiry}
           onValueChange={(v) => updateField("visaExpiry", v)}
@@ -219,14 +232,14 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
         />
         <PersonField
           id="input-workPermitNumber"
-          label="Work Permit No."
+          label={t("factory-staff.workPermitNo")}
           value={formData.workPermitNumber}
           onValueChange={(v) => updateField("workPermitNumber", v)}
           data-test
         />
         <PersonField
           id="input-workPermitExpiry"
-          label="Work Permit Expiry"
+          label={t("factory-staff.workPermitExpiry")}
           type="date"
           value={formData.workPermitExpiry}
           onValueChange={(v) => updateField("workPermitExpiry", v)}
@@ -234,23 +247,23 @@ export function FactoryWorkerFormFields({ model }: FactoryWorkersModelProps) {
         />
         <PersonField
           id="input-bankName"
-          label="Bank Name"
+          label={t("factory-staff.bankName")}
           value={formData.bankName}
           onValueChange={(v) => updateField("bankName", v)}
           data-test
         />
         <PersonField
           id="input-bankAccountNumber"
-          label="Bank Account No."
+          label={t("factory-staff.bankAccountNo")}
           value={formData.bankAccountNumber}
           onValueChange={(v) => updateField("bankAccountNumber", v)}
           data-test
         />
       </PersonFormSection>
       <div>
-        <h4 className="mb-3 text-sm font-semibold text-muted-foreground">Notes</h4>
+        <h4 className="mb-3 text-sm font-semibold text-muted-foreground">{t("factory-staff.notes")}</h4>
         <Textarea
-          aria-label="Notes"
+          aria-label={t("factory-staff.notes")}
           value={formData.notes}
           onChange={(e) => updateField("notes", e.target.value)}
           rows={3}

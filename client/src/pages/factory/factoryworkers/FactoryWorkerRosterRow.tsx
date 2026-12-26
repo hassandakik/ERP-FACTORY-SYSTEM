@@ -6,6 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { PeopleRowActions, PersonNameCell, PersonStatusBadge } from "../people/PeopleRoster";
 import type { useFactoryWorkersRosterPanelState } from "./useFactoryWorkersRosterPanelState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 type PanelState = ReturnType<typeof useFactoryWorkersRosterPanelState>;
 type RosterWorker = PanelState["filteredWorkers"][number];
@@ -50,28 +52,33 @@ const fmtDate = (s: string) =>
   new Date(s + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 function DueTodayBreakdown({ due }: { due: WorkerDue }) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const fmt = useDisplayUsdFormatter();
   return (
-    <PopoverContent aria-label="Due Today" className="w-64 p-3 text-sm" align="end" side="left">
-      <p className="font-semibold text-foreground mb-1">Due Today</p>
+    <PopoverContent aria-label={t("factory-staff.dueToday")} className="w-64 p-3 text-sm" align="end" side="left">
+      <p className="font-semibold text-foreground mb-1">{t("factory-staff.dueToday")}</p>
       <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-        Period: {fmtDate(due.periodStart)} → {fmtDate(due.periodEnd)}
-        {due.lastPaidThrough && <span className="block">Last paid through {fmtDate(due.lastPaidThrough)}</span>}
+        {tNode("factory-staff.period3", { fmtDate: fmtDate(due.periodStart), fmtDate2: fmtDate(due.periodEnd) })}
+        {due.lastPaidThrough && (
+          <span className="block">
+            {tNode("factory-staff.lastPaidThrough", { fmtDate: fmtDate(due.lastPaidThrough) })}
+          </span>
+        )}
       </p>
       <div className="space-y-1.5">
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Base salary</span>
+          <span className="text-muted-foreground">{t("factory-staff.baseSalary2")}</span>
           <span className="font-mono">{fmt(due.base)}</span>
         </div>
         {due.transport > 0 && (
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Transport</span>
+            <span className="text-muted-foreground">{t("factory-staff.transport")}</span>
             <span className="font-mono">+{fmt(due.transport)}</span>
           </div>
         )}
         {due.attendanceRecorded && (
           <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Paid days / absent days</span>
+            <span>{t("factory-staff.paidDaysAbsentDays")}</span>
             <span className="font-mono">
               {due.presentDays} / {due.absenceDays}
             </span>
@@ -79,18 +86,18 @@ function DueTodayBreakdown({ due }: { due: WorkerDue }) {
         )}
         {due.pendingDeductions > 0 && (
           <div className="flex justify-between text-destructive-soft-foreground">
-            <span>Other deductions</span>
+            <span>{t("factory-staff.otherDeductions")}</span>
             <span className="font-mono">−{fmt(due.pendingDeductions)}</span>
           </div>
         )}
         {due.advanceDeducted > 0 && (
           <div className="flex justify-between text-warning-soft-foreground">
-            <span>Advance deducted</span>
+            <span>{t("factory-staff.advanceDeducted")}</span>
             <span className="font-mono">−{fmt(due.advanceDeducted)}</span>
           </div>
         )}
         <div className="flex justify-between border-t pt-1.5 font-semibold">
-          <span>Net due</span>
+          <span>{t("factory-staff.netDue")}</span>
           <span className={`font-mono ${due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}>
             {fmt(due.net)}
           </span>
@@ -98,14 +105,15 @@ function DueTodayBreakdown({ due }: { due: WorkerDue }) {
       </div>
       <p className="text-[11px] text-muted-foreground/50 mt-2 leading-relaxed">
         {due.attendanceRecorded
-          ? "Payroll attendance and deductions"
-          : "Payroll default calculation (no attendance records)"}
+          ? t("factory-staff.payrollAttendanceAndDeductions")
+          : t("factory-staff.payrollDefaultCalculationNo")}
       </p>
     </PopoverContent>
   );
 }
 
 function WorkerDueTodayValue({ due }: { due: PanelState["amountDue"][number] }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const fmt = useDisplayUsdFormatter();
   if (!due) return <span className="text-muted-foreground/40">—</span>;
   return (
@@ -118,7 +126,7 @@ function WorkerDueTodayValue({ due }: { due: PanelState["amountDue"][number] }) 
             due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground/50",
           ].join(" ")}
         >
-          {due.net !== 0 ? fmt(due.net) : "Paid up"}
+          {due.net !== 0 ? fmt(due.net) : t("factory-staff.paidUp")}
           <Info className="h-3 w-3 opacity-50 shrink-0" />
         </button>
       </PopoverTrigger>
@@ -128,10 +136,15 @@ function WorkerDueTodayValue({ due }: { due: PanelState["amountDue"][number] }) 
 }
 
 function WorkerDocsDot({ worker, docCount }: { worker: RosterWorker; docCount: number | undefined }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <span
       className={`absolute bottom-0 end-0 h-2 w-2 rounded-full border-2 border-background ${(docCount ?? 0) > 0 ? "bg-emerald-500" : "bg-red-400"}`}
-      title={(docCount ?? 0) > 0 ? `${docCount} document(s) uploaded` : "No documents uploaded"}
+      title={
+        (docCount ?? 0) > 0
+          ? t("factory-staff.documentSUploaded", { docCount: String(docCount) })
+          : t("factory-staff.noDocumentsUploaded")
+      }
       data-testid={`dot-docs-${worker.id}`}
     />
   );

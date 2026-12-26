@@ -22,31 +22,31 @@ export function InvoiceSummaryBar({
   const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const buckets: Bucket[] = [
     {
-      label: "Pending Verification",
+      label: t("vouchers.pendingVerification"),
       color: "text-warning-soft-foreground",
       dotColor: "bg-yellow-400",
       orders: orders.filter((o) => o.status === "PENDING_VERIFICATION"),
     },
     {
-      label: "Verified",
+      label: t("vouchers.verified"),
       color: "text-success-soft-foreground",
       dotColor: "bg-green-500",
       orders: orders.filter((o) => o.status === "VERIFIED"),
     },
     {
-      label: "Loading",
+      label: t("vouchers.loading"),
       color: "text-blue-700 dark:text-blue-400",
       dotColor: "bg-blue-500",
       orders: orders.filter((o) => o.status === "LOADING"),
     },
     {
-      label: "Finalized",
+      label: t("vouchers.finalized"),
       color: "text-foreground",
       dotColor: "bg-primary",
       orders: orders.filter((o) => o.status === "FINALIZED"),
     },
     {
-      label: "Draft",
+      label: t("vouchers.draft"),
       color: "text-muted-foreground",
       dotColor: "bg-muted-foreground",
       orders: orders.filter((o) => o.status === "DRAFT"),

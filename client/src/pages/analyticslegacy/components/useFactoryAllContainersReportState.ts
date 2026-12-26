@@ -7,6 +7,8 @@ import { API } from "@/lib/api/endpoints";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { analyticsText, analyticsCatalog } from "@/i18n/catalog/analytics";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
 type ContainerRow = {
   id: number;
@@ -70,7 +72,7 @@ function supplierGroups(visible: ContainerRow[]) {
   for (const container of visible) {
     const key = String(container.supplierId ?? "none");
     const group = bySupplier.get(key) ?? {
-      name: container.supplierName || "No Supplier",
+      name: container.supplierName || analyticsText("analytics.noSupplier"),
       rows: [],
       weight: 0,
     };
@@ -88,11 +90,24 @@ function supplierGroups(visible: ContainerRow[]) {
  */
 export const allContainersColumns = defineLoadedTableColumns(
   ["container", "supplier", "status", "totalKg"] as const,
-  { container: "Container #", supplier: "Supplier", status: "Status", totalKg: "Total KG" },
+  {
+    get container() {
+      return analyticsText("analytics.container");
+    },
+    get supplier() {
+      return analyticsText("analytics.supplier");
+    },
+    get status() {
+      return analyticsText("analytics.status");
+    },
+    get totalKg() {
+      return analyticsText("analytics.totalKg");
+    },
+  },
   { container: "text", supplier: "text", status: "text", totalKg: "number" },
   {
     container: (c: ContainerRow) => c.containerNumber || null,
-    supplier: (c: ContainerRow) => c.supplierName || "No Supplier",
+    supplier: (c: ContainerRow) => c.supplierName || analyticsText("analytics.noSupplier"),
     status: (c: ContainerRow) => factoryReportStatus(c.status),
     totalKg: (c: ContainerRow) => {
       const kg = number(c.totalKg);
@@ -102,6 +117,7 @@ export const allContainersColumns = defineLoadedTableColumns(
 );
 
 export function useFactoryAllContainersReportState() {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const [period, setPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("all_time"));
   const [supplier, setSupplier] = useState("all");
   const [status, setStatus] = useState("all");
@@ -117,7 +133,7 @@ export function useFactoryAllContainersReportState() {
     queryKey: [API.factory.containers.path],
     queryFn: async () => {
       const response = await fetch(API.factory.containers.path, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load factory containers");
+      if (!response.ok) throw new Error(analyticsText("analytics.failedToLoadFactory"));
       return response.json() as Promise<ContainerRow[]>;
     },
     staleTime: 30_000,
@@ -131,15 +147,7 @@ export function useFactoryAllContainersReportState() {
     [containers]
   );
 
-  const suppliers = useMemo(
-    () =>
-      Array.from(
-        new Map(
-          reportContainers.map((c) => [String(c.supplierId ?? "none"), c.supplierName || "No Supplier"])
-        ).entries()
-      ).sort((a, b) => a[1].localeCompare(b[1])),
-    [reportContainers]
-  );
+  const suppliers = useMemo(() => supplierOptions(reportContainers), [reportContainers]);
 
   // Group report labels only; keep their original warehouse lifecycle statuses.
   const statuses = useMemo(
@@ -175,7 +183,7 @@ export function useFactoryAllContainersReportState() {
     allContainersColumns,
     String(selectedCompany?.id ?? ""),
     "factory-all-containers",
-    "Container column filters"
+    t("analytics.containerColumnFilters")
   );
   const visible = rules.filteredRows;
   const totals = useMemo(() => containerTotals(visible), [visible]);
@@ -201,4 +209,15 @@ export function useFactoryAllContainersReportState() {
     totals,
     groups,
   };
+}
+
+function supplierOptions(reportContainers: ContainerRow[]): [string, string][] {
+  return Array.from(
+    new Map(
+      reportContainers.map((c) => [
+        String(c.supplierId ?? "none"),
+        c.supplierName || analyticsText("analytics.noSupplier"),
+      ])
+    ).entries()
+  ).sort((a, b) => a[1].localeCompare(b[1]));
 }

@@ -73,56 +73,42 @@ export function RetailLineAdjustDialog({
     (mode === "fixed" && (!validNumber || numeric > line.price)) ||
     (mode === "override" && (!validNumber || numeric <= 0)) ||
     (needsReason && !reason.trim());
-  const renderNumericInput = () => <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                ["none", "No discount"],
-                ["percent", "Discount %"],
-                ["fixed", "Discount per unit"],
-                ["override", "Price override"],
-              ] as Array<[Mode, string]>
-            ).map(([key, label]) => (
-              <Button
-                key={key}
-                type="button"
-                variant={mode === key ? "default" : "outline"}
-                size="sm"
-                onClick={() => setMode(key)}
-                data-testid={`retail-line-adjust-${key}`}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-          {mode !== "none" && (
-            <div>
-              <Label htmlFor="retail-line-adjust-value">
-                {mode === "percent" ? "Discount percent" : mode === "fixed" ? "Discount per unit" : "New unit price"}
-              </Label>
-              <NumericInput
-                id="retail-line-adjust-value"
-                min="0"
-                step="0.01"
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-                data-testid="retail-line-adjust-value"
-              />
-            </div>
-          )}
-          {mode !== "none" && (
-            <div>
-              <Label htmlFor="retail-line-adjust-reason">{t("pos.retailLineAdjustDialog.reasonRequired")}</Label>
-              <Input
-                id="retail-line-adjust-reason"
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder={t("pos.retailLineAdjustDialog.whyThisDiscountIsGiven")}
-                data-testid="retail-line-adjust-reason"
-              />
-            </div>
-          )}
-        </div>;
+  const renderNumericInput = () => (
+    <div className="space-y-3">
+      <LineAdjustModeButtons mode={mode} setMode={setMode} />
+      {mode !== "none" && (
+        <div>
+          <Label htmlFor="retail-line-adjust-value">
+            {mode === "percent"
+              ? t("pos.discountPercent")
+              : mode === "fixed"
+                ? t("pos.discountPerUnit")
+                : t("pos.newUnitPrice")}
+          </Label>
+          <NumericInput
+            id="retail-line-adjust-value"
+            min="0"
+            step="0.01"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            data-testid="retail-line-adjust-value"
+          />
+        </div>
+      )}
+      {mode !== "none" && (
+        <div>
+          <Label htmlFor="retail-line-adjust-reason">{t("pos.retailLineAdjustDialog.reasonRequired")}</Label>
+          <Input
+            id="retail-line-adjust-reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            placeholder={t("pos.retailLineAdjustDialog.whyThisDiscountIsGiven")}
+            data-testid="retail-line-adjust-reason"
+          />
+        </div>
+      )}
+    </div>
+  );
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent data-testid="retail-line-adjust">
@@ -154,5 +140,31 @@ export function RetailLineAdjustDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function LineAdjustModeButtons({ mode, setMode }: { mode: Mode; setMode: React.Dispatch<React.SetStateAction<Mode>> }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {(
+        [
+          ["none", "No discount"],
+          ["percent", "Discount %"],
+          ["fixed", "Discount per unit"],
+          ["override", "Price override"],
+        ] as Array<[Mode, string]>
+      ).map(([key, label]) => (
+        <Button
+          key={key}
+          type="button"
+          variant={mode === key ? "default" : "outline"}
+          size="sm"
+          onClick={() => setMode(key)}
+          data-testid={`retail-line-adjust-${key}`}
+        >
+          {label}
+        </Button>
+      ))}
+    </div>
   );
 }

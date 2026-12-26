@@ -18,6 +18,8 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { formatDaybookDescription, VOUCHER_TX_TYPES } from "./daybookUtils";
 import type { DaybookEntry } from "./types";
 import type { FactoryDaybookModel } from "./useFactoryDaybookModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 const VOIDABLE_TX_TYPES = ["PAYMENT", "RECEIPT", "JOURNAL"];
 
@@ -39,6 +41,7 @@ function resolvePencilTarget(entry: DaybookEntry): string | null {
 }
 
 export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; model: FactoryDaybookModel }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const { isAdminOrOwner, showAmounts, navigate } = model;
   const isBaleTransfer = entry.txType === "BALE_TRANSFER";
   const isVoucherBacked = entry.referenceTable === "vouchers" && !!entry.referenceId;
@@ -52,8 +55,8 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       size="icon"
       variant="ghost"
       className="h-6 w-6"
-      title="View details"
-      aria-label="View details"
+      title={t("factory-books.viewDetails")}
+      aria-label={t("factory-books.viewDetails")}
       onClick={(e) => {
         e.stopPropagation();
         model.setViewEntry(entry);
@@ -69,8 +72,8 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       size="icon"
       variant="ghost"
       className="h-6 w-6"
-      title="Go to container"
-      aria-label="Go to container"
+      title={t("factory-books.goToContainer")}
+      aria-label={t("factory-books.goToContainer")}
       onClick={(e) => {
         e.stopPropagation();
         if (pencilTarget) navigate(pencilTarget);
@@ -80,22 +83,26 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       <Pencil className="h-3 w-3 text-warning-soft-foreground" />
     </Button>
   );
-  const renderButton = () => showAmounts && isAdminOrOwner && isVoucherBacked && VOIDABLE_TX_TYPES.includes(entry.txType) && (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-6 w-6"
-              title="Delete voucher and reverse accounting"
-              aria-label="Delete voucher and reverse accounting"
-              onClick={(e) => {
-                e.stopPropagation();
-                model.setVoidEntry(entry);
-              }}
-              data-testid={`button-void-voucher-${entry.id}`}
-            >
-              <Trash2 className="h-3 w-3" />
-            </Button>
-          );
+  const renderButton = () =>
+    showAmounts &&
+    isAdminOrOwner &&
+    isVoucherBacked &&
+    VOIDABLE_TX_TYPES.includes(entry.txType) && (
+      <Button
+        size="icon"
+        variant="ghost"
+        className="h-6 w-6"
+        title={t("factory-books.deleteVoucherAndReverse")}
+        aria-label={t("factory-books.deleteVoucherAndReverse")}
+        onClick={(e) => {
+          e.stopPropagation();
+          model.setVoidEntry(entry);
+        }}
+        data-testid={`button-void-voucher-${entry.id}`}
+      >
+        <Trash2 className="h-3 w-3" />
+      </Button>
+    );
   return (
     <TableRow
       data-testid={`row-expanded-${entry.id}`}
@@ -107,15 +114,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
           <span className="truncate text-sm" title={formatDaybookDescription(entry)}>
             {formatDaybookDescription(entry)}
           </span>
-          {entry.optional && (
-            <Badge
-              variant="outline"
-              className="shrink-0 text-xs text-muted-foreground"
-              data-testid={`badge-optional-${entry.id}`}
-            >
-              Optional
-            </Badge>
-          )}
+          {entry.optional && <OptionalSection entry={entry} />}
         </div>
       </TableCell>
       <TableCell />
@@ -130,8 +129,8 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
               size="icon"
               variant="ghost"
               className="h-6 w-6"
-              title="Edit"
-              aria-label="Edit"
+              title={t("factory-books.edit")}
+              aria-label={t("factory-books.edit")}
               onClick={(e) => {
                 e.stopPropagation();
                 model.editSourceRecord(entry);
@@ -151,13 +150,13 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
               className="h-6 w-6"
               title={
                 entry.txType.startsWith("PRODUCTION_TARGET_")
-                  ? "Remove bonus payment and reverse accounting"
-                  : "Delete entry"
+                  ? t("factory-books.removeBonusPaymentAnd2")
+                  : t("factory-books.deleteEntry2")
               }
               aria-label={
                 entry.txType.startsWith("PRODUCTION_TARGET_")
-                  ? "Remove bonus payment and reverse accounting"
-                  : "Delete entry"
+                  ? t("factory-books.removeBonusPaymentAnd2")
+                  : t("factory-books.deleteEntry2")
               }
               onClick={(e) => {
                 e.stopPropagation();
@@ -171,6 +170,19 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
         </div>
       </TableCell>
     </TableRow>
+  );
+}
+
+function OptionalSection({ entry }: { entry: DaybookEntry }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <Badge
+      variant="outline"
+      className="shrink-0 text-xs text-muted-foreground"
+      data-testid={`badge-optional-${entry.id}`}
+    >
+      {t("factory-books.optional")}
+    </Badge>
   );
 }
 

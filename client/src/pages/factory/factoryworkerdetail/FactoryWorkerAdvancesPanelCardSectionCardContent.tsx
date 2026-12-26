@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryWorkerAdvancesPanelCardSection.tsx
 import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
@@ -10,6 +11,8 @@ import { useFactoryWorkerAdvancesPanelState } from "./useFactoryWorkerAdvancesPa
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { WorkerAdvanceInputFields } from "./WorkerAdvanceInputFields";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 export function FactoryWorkerAdvancesPanelCardSectionCardContent({
   advanceAmount,
   advanceCashAccountId,
@@ -95,6 +98,7 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
   | "workerAdvances"
   | "wrapAdminAction"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const fmt = useDisplayUsdFormatter();
   return (
     <CardContent className="p-0">
@@ -105,22 +109,22 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
           />
           <div className="flex items-center gap-3 flex-wrap">
             <div className="space-y-1">
-              <Label className="text-xs">Repayment Type</Label>
+              <Label className="text-xs">{t("factory-staff.repaymentType")}</Label>
               <Select value={advanceRepaymentType} onValueChange={(v) => setAdvanceRepaymentType(v)}>
                 <SelectTrigger className="w-48" data-testid="select-advance-repayment-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="salary_deduction">Deduct from Salary</SelectItem>
-                  <SelectItem value="manual_repayment">Manual Repayment (Loan)</SelectItem>
+                  <SelectItem value="salary_deduction">{t("factory-staff.deductFromSalary")}</SelectItem>
+                  <SelectItem value="manual_repayment">{t("factory-staff.manualRepaymentLoan")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Cash Account (optional)</Label>
+              <Label className="text-xs">{t("factory-staff.cashAccountOptional")}</Label>
               <Select value={advanceCashAccountId} onValueChange={setAdvanceCashAccountId}>
                 <SelectTrigger className="w-48" data-testid="select-advance-cash-account">
-                  <SelectValue placeholder="None (no cash deduction)" />
+                  <SelectValue placeholder={t("factory-staff.noneNoCashDeduction")} />
                 </SelectTrigger>
                 <SelectContent>
                   {(cashAccounts || []).map((a) => (
@@ -144,22 +148,15 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
                         repaymentType: advanceRepaymentType,
                         ...(advanceCashAccountId ? { cashAccountId: parseInt(advanceCashAccountId) } : {}),
                       }),
-                    "Save Advance"
+                    t("factory-staff.saveAdvance")
                   )
                 }
                 disabled={!advanceAmount || parseFloat(advanceAmount) <= 0 || createAdvanceMutation.isPending}
                 data-testid="button-save-advance"
               >
-                {createAdvanceMutation.isPending ? "Saving..." : "Save"}
+                {createAdvanceMutation.isPending ? t("factory-staff.saving2") : t("factory-staff.save")}
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setShowAdvanceForm(false)}
-                data-testid="button-cancel-advance"
-              >
-                Cancel
-              </Button>
+              <CancelButton setShowAdvanceForm={setShowAdvanceForm} />
             </div>
           </div>
         </div>
@@ -170,7 +167,7 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
           {!workerAdvances || workerAdvances.length === 0 ? (
             <TableRow>
               <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
-                No advances recorded
+                {t("factory-staff.noAdvancesRecorded")}
               </TableCell>
             </TableRow>
           ) : (
@@ -212,7 +209,7 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
                           colSpan={8}
                           className="bg-muted/50 py-1.5 px-3 text-xs font-semibold text-muted-foreground"
                         >
-                          Salary Deduction Advances ({salaryAdvances.length})
+                          {tNode("factory-staff.salaryDeductionAdvances", { count: salaryAdvances.length })}
                         </TableCell>
                       </TableRow>
                       {renderRows(salaryAdvances, false)}
@@ -225,7 +222,7 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
                           colSpan={8}
                           className="bg-muted/50 py-1.5 px-3 text-xs font-semibold text-muted-foreground"
                         >
-                          Loan / Manual Repayment Advances ({loanAdvances.length})
+                          {tNode("factory-staff.loanManualRepaymentAdvances", { count: loanAdvances.length })}
                         </TableCell>
                       </TableRow>
                       {renderRows(loanAdvances, true)}
@@ -242,22 +239,32 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
 }
 
 function AdvancesTableHeader() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <TableHeader className="sticky top-0 z-30 bg-background">
       <TableRow>
         <TableHead className="w-8">
-          <span className="sr-only">Repayment History</span>
+          <span className="sr-only">{t("factory-staff.repaymentHistory")}</span>
         </TableHead>
-        <TableHead>Date</TableHead>
-        <TableHead className="text-end">Amount</TableHead>
-        <TableHead className="text-end">Remaining</TableHead>
-        <TableHead>Type</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead>Notes</TableHead>
+        <TableHead>{t("factory-staff.date2")}</TableHead>
+        <TableHead className="text-end">{t("factory-staff.amount")}</TableHead>
+        <TableHead className="text-end">{t("factory-staff.remaining2")}</TableHead>
+        <TableHead>{t("factory-staff.type")}</TableHead>
+        <TableHead>{t("factory-staff.status")}</TableHead>
+        <TableHead>{t("factory-staff.notes")}</TableHead>
         <TableHead className="w-24">
-          <span className="sr-only">Actions</span>
+          <span className="sr-only">{t("factory-staff.actions")}</span>
         </TableHead>
       </TableRow>
     </TableHeader>
+  );
+}
+
+function CancelButton({ setShowAdvanceForm }: { setShowAdvanceForm: Dispatch<SetStateAction<boolean>> }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <Button size="sm" variant="outline" onClick={() => setShowAdvanceForm(false)} data-testid="button-cancel-advance">
+      {t("factory-staff.cancel")}
+    </Button>
   );
 }

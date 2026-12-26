@@ -6,6 +6,7 @@
 
 import type { CartRow } from "./types";
 import { formatNumber } from "@/lib/format/numbers";
+import { factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export function emptyRow(id?: string): CartRow {
   return {
@@ -27,9 +28,33 @@ export function formatNum(v: string | number) {
 }
 
 export const COLUMNS = [
-  { key: "productName", label: "Description", width: "flex-1" },
-  { key: "quantity", label: "Qty", width: "w-20" },
-  { key: "unitPrice", label: "Price", width: "w-28" },
-  { key: "amount", label: "Amount", width: "w-28" },
+  {
+    key: "productName",
+    get label() {
+      return factorySalesText("factory-sales.description");
+    },
+    width: "flex-1",
+  },
+  {
+    key: "quantity",
+    get label() {
+      return factorySalesText("factory-sales.qty");
+    },
+    width: "w-20",
+  },
+  {
+    key: "unitPrice",
+    get label() {
+      return factorySalesText("factory-sales.price");
+    },
+    width: "w-28",
+  },
+  {
+    key: "amount",
+    get label() {
+      return factorySalesText("factory-sales.amount");
+    },
+    width: "w-28",
+  },
   { key: "delete", label: "", width: "w-10" },
 ];

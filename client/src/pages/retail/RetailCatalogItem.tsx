@@ -75,7 +75,7 @@ function CatalogItemMedia({
       />
       <div className="absolute start-2 top-2 z-20 rounded-md bg-background/95 p-1.5">
         <Checkbox
-          aria-label={t("retail.retailInventoryCatalog.selectVariantsOf", { name: String(product.name) })}
+          aria-label={t("retail.retailInventoryCatalog.selectVariantsOf", { name: product.name })}
           checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
           disabled={!ids.length || state.catalogPending}
           onCheckedChange={(checked) => state.toggleVariants(ids, checked === true)}
@@ -89,6 +89,7 @@ function CatalogItemMedia({
 }
 
 function CatalogStockBadge({ active, qty, low }: { active: boolean; qty: number; low: boolean }) {
+  const { t } = useModuleTranslation(retailCatalog);
   return (
     <span
       className={cn(
@@ -102,7 +103,13 @@ function CatalogStockBadge({ active, qty, low }: { active: boolean; qty: number;
               : "bg-success-soft text-success-soft-foreground"
       )}
     >
-      {!active ? "Archived" : qty <= 0 ? "Out of stock" : low ? "Low stock" : "In stock"}
+      {!active
+        ? t("retail.archived")
+        : qty <= 0
+          ? t("retail.outOfStock")
+          : low
+            ? t("retail.lowStock")
+            : t("retail.inStock")}
     </span>
   );
 }
@@ -142,7 +149,7 @@ function CatalogItemActions({
         className="h-10 w-10 shrink-0"
         disabled={!state.recordChanges.allowed}
         aria-label={t("retail.retailInventoryCatalog.editProduct")}
-        title={state.recordChanges.reason ?? "Edit product"}
+        title={state.recordChanges.reason ?? t("retail.editProduct")}
         onClick={() => state.openEditor(product)}
       >
         <Pencil className="h-4 w-4" />
@@ -152,8 +159,8 @@ function CatalogItemActions({
         size="icon"
         className="h-10 w-10 shrink-0"
         disabled={!state.recordChanges.allowed}
-        aria-label={product.active ? "Archive product" : "Restore product"}
-        title={state.recordChanges.reason ?? (product.active ? "Archive product" : "Restore product")}
+        aria-label={product.active ? t("retail.archiveProduct") : t("retail.restoreProduct")}
+        title={state.recordChanges.reason ?? (product.active ? t("retail.archiveProduct") : t("retail.restoreProduct"))}
         onClick={() => void state.setProductActive(product, !product.active)}
       >
         {product.active ? <Archive className="h-4 w-4" /> : <ArchiveRestore className="h-4 w-4" />}

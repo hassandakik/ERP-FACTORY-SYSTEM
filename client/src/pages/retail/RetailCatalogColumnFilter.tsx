@@ -7,15 +7,29 @@ import {
 } from "@shared/retailCatalogHeaderFilters";
 import type { HeaderSelection } from "@shared/columnHeaderFilters";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 type State = ReturnType<typeof useRetailInventoryState>;
 const labels: Record<RetailCatalogHeaderField, string> = {
-  product: "Product",
-  variants: "Variants",
-  units: "Units",
-  location: "Location",
-  minSellingPrice: "Min selling price",
-  maxSellingPrice: "Max selling price",
+  get product() {
+    return retailText("retail.product");
+  },
+  get variants() {
+    return retailText("retail.variants");
+  },
+  get units() {
+    return retailText("retail.units");
+  },
+  get location() {
+    return retailText("retail.location");
+  },
+  get minSellingPrice() {
+    return retailText("retail.minSellingPrice");
+  },
+  get maxSellingPrice() {
+    return retailText("retail.maxSellingPrice");
+  },
 };
 
 export function RetailCatalogColumnFilter({
@@ -27,10 +41,11 @@ export function RetailCatalogColumnFilter({
   field: RetailCatalogHeaderField;
   surface: "desktop" | "mobile";
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const headers =
     retailCatalogHeaderContract.parse(state.headerFilters || undefined) ?? retailCatalogHeaderContract.empty;
   function save(next: typeof headers) {
-    if (!retailCatalogHeaderContract.fits(next)) return "Too many selected values.";
+    if (!retailCatalogHeaderContract.fits(next)) return t("retail.tooManySelectedValues");
     state.setHeaderFilters(retailCatalogHeaderContract.encode(next) ?? "");
     state.setPage(1);
     state.setSelected(new Set());

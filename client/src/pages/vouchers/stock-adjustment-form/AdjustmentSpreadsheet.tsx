@@ -12,8 +12,11 @@ import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";
 import { AdjustmentItemCell } from "./AdjustmentItemCell";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormModel }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const {
     stockAdjustmentForm,
     adjustmentFields,
@@ -37,30 +40,7 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
   return (
     <div className="hidden sm:block overflow-x-auto">
       <div className="min-w-[400px]">
-        <div className="flex bg-muted/50 border-b sticky top-0 z-30">
-          <div className="w-10 sm:w-12 flex items-center justify-center border-e h-9 sm:h-10 font-medium text-xs">
-            #
-          </div>
-          <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
-            Type
-          </div>
-          <div className="flex-1 min-w-[120px] flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
-            Item
-          </div>
-          <div className="w-16 sm:w-20 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm text-muted-foreground">
-            Avail
-          </div>
-          <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
-            Qty
-          </div>
-          <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
-            Rate
-          </div>
-          <div className="w-20 sm:w-28 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm bg-muted/30">
-            Amt
-          </div>
-          <div className="w-10 sm:w-12 flex items-center justify-center h-9 sm:h-10" />
-        </div>
+        <AdjustmentColumnHeadings />
         <div className="max-h-(--workspace-side-list-max-height) overflow-y-auto">
           {adjustmentFields.map((field, index) => {
             const currentEntry = adjustmentEntries[index];
@@ -76,7 +56,11 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                   <input
                     type="text"
                     value={
-                      currentEntry?.type === "PRODUCE" ? "Produce" : currentEntry?.type === "CONSUME" ? "Consume" : ""
+                      currentEntry?.type === "PRODUCE"
+                        ? t("vouchers.produce2")
+                        : currentEntry?.type === "CONSUME"
+                          ? t("vouchers.consume2")
+                          : ""
                     }
                     onChange={(e) => {
                       const val = e.target.value.toLowerCase();
@@ -221,7 +205,7 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                       size="icon"
                       onClick={() => removeAdjustment(index)}
                       className="h-8 w-8"
-                      aria-label="Remove item"
+                      aria-label={t("vouchers.removeItem")}
                       data-testid={`button-remove-adjustment-${index}`}
                     >
                       <X className="h-4 w-4 text-destructive" />
@@ -233,6 +217,34 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+function AdjustmentColumnHeadings() {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <div className="flex bg-muted/50 border-b sticky top-0 z-30">
+      <div className="w-10 sm:w-12 flex items-center justify-center border-e h-9 sm:h-10 font-medium text-xs">#</div>
+      <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
+        {t("vouchers.type")}
+      </div>
+      <div className="flex-1 min-w-[120px] flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
+        {t("vouchers.item")}
+      </div>
+      <div className="w-16 sm:w-20 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm text-muted-foreground">
+        {t("vouchers.avail2")}
+      </div>
+      <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
+        {t("vouchers.qty")}
+      </div>
+      <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
+        {t("vouchers.rate")}
+      </div>
+      <div className="w-20 sm:w-28 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm bg-muted/30">
+        {t("vouchers.amt")}
+      </div>
+      <div className="w-10 sm:w-12 flex items-center justify-center h-9 sm:h-10" />
     </div>
   );
 }

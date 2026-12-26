@@ -1,11 +1,13 @@
 // Extracted from ./AccountMigration.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Company, LedgerAccount } from "@shared/schema";
 import type { ExecuteResult, PendingMigration, PreviewResult } from "./AccountMultiSelect";
+import { accountMigrationText as text } from "@/i18n/catalog/account-migration";
+import { doneToast, errorToast } from "@/lib/errorToast";
+import { isHandledGlobally, saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useAccountMigrationState() {
   const { toast } = useToast();
@@ -32,7 +34,7 @@ export function useAccountMigrationState() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || `Failed to load companies (${res.status})`);
+        throw new Error(body.message || text("account-migration.failedToLoadCompanies", { status: res.status }));
       }
       const body = await res.json();
       return Array.isArray(body) ? body : Array.isArray(body?.companies) ? body.companies : [];
@@ -55,7 +57,7 @@ export function useAccountMigrationState() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || `Failed to load accounts (${res.status})`);
+        throw new Error(body.message || text("account-migration.failedToLoadAccounts", { status: res.status }));
       }
       const body = await res.json();
       return Array.isArray(body) ? body : Array.isArray(body?.accounts) ? body.accounts : [];
@@ -77,7 +79,7 @@ export function useAccountMigrationState() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || `Failed to load active migrations (${res.status})`);
+        throw new Error(body.message || text("account-migration.failedToLoadActive", { status: res.status }));
       }
       // Keep only well-formed rows: a malformed payload must not crash the page.
       const data: unknown = await res.json();
@@ -101,7 +103,7 @@ export function useAccountMigrationState() {
       return res.json() as Promise<PreviewResult>;
     },
     onSuccess: (data) => matchesSelection(data, srcCompanyId, destCompanyId, selectedAccountIds) && setPreview(data),
-    onError: saveErrorToast(toast, { title: "Preview failed" }),
+    onError: saveErrorToast(toast, { title: text("account-migration.previewFailed") }),
   });
 
   const executeMutation = useMutation({
@@ -122,24 +124,18 @@ export function useAccountMigrationState() {
       setSrcCompanyId("");
       setDestCompanyId("");
       setFreightHandoverMode(false);
-      const count = data.accounts.length;
-      toast({
-        title: "Migration complete",
-        description: data.freightHandover
-          ? `Freight account carried to Properties. Audit #${data.auditEventId}, ${data.tradeIds?.length ?? 0} linked POs; original statements retained.`
-          : `${count} account${count === 1 ? "" : "s"} moved with ${data.totalEntries} entries.`,
-      });
+      toast(doneToast(text("account-migration.migrationComplete"), migrationSummary(data)));
     },
     onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
+      if (isHandledGlobally(err)) return;
       setConfirmOpen(false);
-      toast({ title: "Migration failed", description: err.message, variant: "destructive" });
+      toast(errorToast(text("account-migration.migrationFailed"), err.message));
     },
   });
 
   const undoMutation = useMutation({
     mutationFn: async () => {
-      if (!undoTarget) throw new Error("Select a migration to move back");
+      if (!undoTarget) throw new Error(text("account-migration.selectAMigrationTo"));
       const res = await apiRequest("POST", "/api/admin/account-migration/undo", {
         accounts: undoTarget.accounts.map((a) => ({
           accountId: a.accountId,
@@ -155,12 +151,14 @@ export function useAccountMigrationState() {
       const returnedCount = undoTarget?.accounts.length ?? 0;
       setUndoTarget(null);
       void refetchPendingMigrations();
-      toast({
-        title: "Account moved back",
-        description: `${returnedCount} account${returnedCount === 1 ? "" : "s"} returned to the original company.`,
-      });
+      toast(
+        doneToast(
+          text("account-migration.accountMovedBack"),
+          text("account-migration.accountsReturnedToThe", { count: returnedCount, returnedCount })
+        )
+      );
     },
-    onError: saveErrorToast(toast, { title: "Move back failed" }),
+    onError: saveErrorToast(toast, { title: text("account-migration.moveBackFailed") }),
   });
 
   const srcCompany = companies.find((c) => String(c.id) === srcCompanyId);
@@ -217,3 +215,13 @@ function matchesSelection(preview: PreviewResult, srcId: string, destId: string,
 
 const isPendingMigration = (row: unknown): row is PendingMigration =>
   !!row && typeof row === "object" && Array.isArray((row as PendingMigration).accounts);
+
+function migrationSummary(data: ExecuteResult): string {
+  if (data.freightHandover)
+    return text("account-migration.freightAccountCarriedTo", {
+      auditEventId: data.auditEventId,
+      count: String(data.tradeIds?.length ?? 0),
+    });
+  const count = data.accounts.length;
+  return text("account-migration.accountsMovedWithEntries", { count, count2: count, totalEntries: data.totalEntries });
+}

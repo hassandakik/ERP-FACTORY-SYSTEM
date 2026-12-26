@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
 import type { PreviewWorkerRow } from "@/pages/factory/factorypayrolltab/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function PayrollPreviewAdvancesSection({
   payroll,
@@ -15,6 +17,7 @@ export function PayrollPreviewAdvancesSection({
   r: PreviewWorkerRow;
   isExpanded: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="border-t bg-muted/30 px-3 py-2 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -33,12 +36,12 @@ export function PayrollPreviewAdvancesSection({
           data-testid={`button-expand-advances-${r.id}`}
         >
           {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />}
-          {r.pendingAdvances.length} outstanding advance{r.pendingAdvances.length !== 1 ? "s" : ""} · Total:{" "}
+          {tNode("factory-payroll.outstandingAdvancesTotal", { count: r.pendingAdvances.length })}{" "}
           <ViewUsd value={r.totalAdvanceBalance} />
         </Button>
         <div className="flex items-center gap-2 ms-auto">
           <label htmlFor={`input-advance-deduct-${r.id}`} className="text-xs text-muted-foreground">
-            Deduct:
+            {t("factory-payroll.deduct")}
           </label>
           <NumericInput
             id={`input-advance-deduct-${r.id}`}
@@ -62,17 +65,9 @@ export function PayrollPreviewAdvancesSection({
             }
             data-testid={`button-deduct-all-${r.id}`}
           >
-            All
+            {t("factory-payroll.all")}
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs"
-            onClick={() => payroll.setAdvanceOverrides((prev) => ({ ...prev, [r.id]: "0" }))}
-            data-testid={`button-deduct-none-${r.id}`}
-          >
-            None
-          </Button>
+          <NoneButton payroll={payroll} r={r} />
         </div>
       </div>
 
@@ -82,17 +77,34 @@ export function PayrollPreviewAdvancesSection({
   );
 }
 
+function NoneButton({ payroll, r }: { payroll: { payroll: FactoryPayrollState }["payroll"]; r: PreviewWorkerRow }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="h-7 text-xs"
+      onClick={() => payroll.setAdvanceOverrides((prev) => ({ ...prev, [r.id]: "0" }))}
+      data-testid={`button-deduct-none-${r.id}`}
+    >
+      {t("factory-payroll.none")}
+    </Button>
+  );
+}
+
 function AdvanceBreakdown({ r }: Pick<Parameters<typeof PayrollPreviewAdvancesSection>[0], "r">) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="space-y-1 pt-1">
       {r.pendingAdvances.map((adv) => (
         <div key={adv.id} className="flex flex-wrap items-center gap-2 text-xs py-1 border-t border-border/50">
           <span className="font-mono text-muted-foreground">{adv.advanceDate}</span>
           <span className="text-muted-foreground">
-            Original: <ViewUsdText className="font-mono" value={parseFloat(adv.amount)} />
+            {t("factory-payroll.original")} <ViewUsdText className="font-mono" value={parseFloat(adv.amount)} />
           </span>
           <span>
-            Remaining: <ViewUsdText className="font-mono font-medium" value={parseFloat(adv.remainingBalance)} />
+            {t("factory-payroll.remaining")}{" "}
+            <ViewUsdText className="font-mono font-medium" value={parseFloat(adv.remainingBalance)} />
           </span>
           {adv.notes && <span className="text-muted-foreground italic truncate max-w-[200px]">{adv.notes}</span>}
         </div>

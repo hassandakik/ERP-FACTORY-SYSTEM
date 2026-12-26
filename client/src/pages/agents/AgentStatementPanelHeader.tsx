@@ -51,14 +51,14 @@ export function AgentStatementPanelHeader({
           data-testid="button-agent-statement-actions"
           actions={[
             {
-              label: "Export Excel",
+              label: t("agents.exportExcel"),
               icon: FileDown,
               onSelect: onExportExcel,
               disabled: statementUnavailable || !hasTransactions,
               testId: "button-export-excel",
             },
             {
-              label: "Print",
+              label: t("agents.print"),
               icon: Printer,
               onSelect: () => handlePrint(),
               disabled: statementUnavailable,

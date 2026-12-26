@@ -6,6 +6,7 @@ import type { UseFieldArrayAppend, UseFormReturn } from "react-hook-form";
 import type { VoucherFormData } from "./voucherTypes";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 type ToastFn = ReturnType<typeof useToast>["toast"];
 
@@ -86,20 +87,13 @@ export function useVoucherHandlers({
       if (existingAccount) return existingAccount;
 
       const payload = { name: name.trim(), accountType: "Indirect Expense", companyId: selectedCompany.id };
-      const response = await fetch(API.ledgerAccounts.list.path, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(payload),
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create account");
-      }
-      const newAccount = await response.json();
+      const newAccount = await createLedgerAccount(payload);
       await queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar", selectedCompany.id] });
       await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path, selectedCompany.id] });
-      toast({ title: "Account created", description: `"${newAccount.name}" created as Indirect Expense.` });
+      toast({
+        title: vouchersText("vouchers.accountCreated"),
+        description: vouchersText("vouchers.createdAsIndirectExpense", { name: newAccount.name }),
+      });
       return {
         id: newAccount.id,
         name: newAccount.name,
@@ -110,8 +104,8 @@ export function useVoucherHandlers({
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Save failed",
-        description: getErrorDetails(error).message || "Failed to create account",
+        title: vouchersText("vouchers.saveFailed"),
+        description: getErrorDetails(error).message || vouchersText("vouchers.failedToCreateAccount"),
       });
       return null;
     } finally {
@@ -120,4 +114,18 @@ export function useVoucherHandlers({
   };
 
   return { handleSidebarAccountSelect, handleAmountCommit, handleAutoCreateAccount };
+}
+
+async function createLedgerAccount(payload: { name: string; accountType: string; companyId: number }) {
+  const response = await fetch(API.ledgerAccounts.list.path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || vouchersText("vouchers.failedToCreateAccount"));
+  }
+  return response.json();
 }

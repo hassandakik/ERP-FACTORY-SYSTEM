@@ -8,28 +8,22 @@ import { RefreshCw } from "lucide-react";
 import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netprofitdetailsCatalog } from "@/i18n/catalog/netprofitdetails";
+
 export function NetProfitDetailsPageHeaderSection({
   downloadExcel,
   fromDate,
   refetch,
   toDate,
 }: Pick<ReturnType<typeof useNetProfitDetailsState>, "downloadExcel" | "fromDate" | "refetch" | "toDate">) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
   return (
     <PageHeader
-      title="Net Position Details"
+      title={t("netprofitdetails.netPositionDetails")}
       backTarget="/settings"
       backButtonTestId="button-back-settings"
-      meta={
-        <span>
-          {fromDate && toDate
-            ? `${fromDate} — ${toDate} (change during period)`
-            : toDate
-              ? `Balances as of ${toDate}`
-              : fromDate
-                ? `From ${fromDate} — today (change during period)`
-                : "Current balances"}
-        </span>
-      }
+      meta={<PeriodLabel fromDate={fromDate} toDate={toDate} />}
     >
       <ReportExportMenu
         data-testid="button-actions-menu"
@@ -37,7 +31,7 @@ export function NetProfitDetailsPageHeaderSection({
           {
             id: "full",
             kind: "excel",
-            label: "Export Excel (Full)",
+            label: t("netprofitdetails.exportExcelFull"),
             testId: "button-export-excel",
             onSelect: () => {
               const params = new URLSearchParams();
@@ -58,7 +52,7 @@ export function NetProfitDetailsPageHeaderSection({
           {
             id: "monthly",
             kind: "excel",
-            label: "Export Excel (Monthly)",
+            label: t("netprofitdetails.exportExcelMonthly"),
             testId: "button-export-monthly-excel",
             onSelect: () => {
               const today = toIsoLocalDate(new Date());
@@ -80,9 +74,24 @@ export function NetProfitDetailsPageHeaderSection({
       />
       <Button variant="outline" data-testid="button-refresh" onClick={() => void refetch()}>
         <RefreshCw className="h-4 w-4" aria-hidden="true" />
-        Refresh
+        {t("netprofitdetails.refresh")}
       </Button>
     </PageHeader>
+  );
+}
+
+function PeriodLabel({ fromDate, toDate }: { fromDate: string; toDate: string }) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
+  return (
+    <span>
+      {fromDate && toDate
+        ? t("netprofitdetails.changeDuringPeriod", { fromDate, toDate })
+        : toDate
+          ? t("netprofitdetails.balancesAsOf", { toDate })
+          : fromDate
+            ? t("netprofitdetails.fromTodayChangeDuring", { fromDate })
+            : t("netprofitdetails.currentBalances")}
+    </span>
   );
 }
 
@@ -92,12 +101,18 @@ export function NetProfitDetailsSection({
   period,
   setPeriod,
 }: Pick<ReturnType<typeof useNetProfitDetailsState>, "clearDates" | "isFiltered" | "period" | "setPeriod">) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ReportPeriodFilter value={period} onChange={setPeriod} allTimeLabel="Current balances" maxDate={new Date()} />
+      <ReportPeriodFilter
+        value={period}
+        onChange={setPeriod}
+        allTimeLabel={t("netprofitdetails.currentBalances")}
+        maxDate={new Date()}
+      />
       {isFiltered && (
         <Button variant="ghost" onClick={clearDates} data-testid="button-clear-date">
-          Clear filters
+          {t("netprofitdetails.clearFilters")}
         </Button>
       )}
     </div>

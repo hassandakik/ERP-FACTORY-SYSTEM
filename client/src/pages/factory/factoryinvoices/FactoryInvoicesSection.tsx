@@ -6,38 +6,42 @@ import { InvoiceGroupRow } from "./InvoiceGroupRow";
 import { InvoiceOrderRow } from "./InvoiceOrderRow";
 import type { CustomerOrder } from "./types";
 import { useFactoryInvoicesState } from "./useFactoryInvoicesState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 export { useFactoryInvoicesState } from "./useFactoryInvoicesState";
 
 const HEAD_CLASS = "text-xs font-semibold text-muted-foreground uppercase tracking-wide";
 
 /** Header of the drag-handle column, named for screen readers. */
 function DragHandleHead() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <TableHead className="w-7 px-1">
-      <span className="sr-only">Drag to reorder</span>
+      <span className="sr-only">{t("factory-sales.dragToReorder")}</span>
     </TableHead>
   );
 }
 
-export function FactoryInvoicesSection(
-  props: Pick<
-    ReturnType<typeof useFactoryInvoicesState>,
-    | "colCount"
-    | "customerGroups"
-    | "dragIdxRef"
-    | "dropIdx"
-    | "expandedCustomers"
-    | "handleDragEnd"
-    | "handleDragOver"
-    | "handleDragStart"
-    | "handleDrop"
-    | "moveGroup"
-    | "isColumnVisible"
-    | "orderRowContext"
-    | "orderedCustomerGroups"
-    | "toggleCustomer"
-  > & { flatOrders?: readonly CustomerOrder[] }
-) {
+type FactoryInvoicesSectionProps = Pick<
+  ReturnType<typeof useFactoryInvoicesState>,
+  | "colCount"
+  | "customerGroups"
+  | "dragIdxRef"
+  | "dropIdx"
+  | "expandedCustomers"
+  | "handleDragEnd"
+  | "handleDragOver"
+  | "handleDragStart"
+  | "handleDrop"
+  | "moveGroup"
+  | "isColumnVisible"
+  | "orderRowContext"
+  | "orderedCustomerGroups"
+  | "toggleCustomer"
+> & { flatOrders?: readonly CustomerOrder[] };
+
+export function FactoryInvoicesSection(props: FactoryInvoicesSectionProps) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const renderInvoiceOrderRow = () =>
     (props.flatOrders ? props.flatOrders.length : props.customerGroups.length) === 0
       ? renderTextNoOrders(props.colCount, props.flatOrders)
@@ -121,12 +125,12 @@ export function FactoryInvoicesSection(
             </TableHead>
             {props.isColumnVisible("loading") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Loading #
+                {t("factory-sales.loading3")}
               </TableHead>
             )}
             {props.isColumnVisible("proforma") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Proforma
+                {t("factory-sales.proforma")}
               </TableHead>
             )}
             {props.isColumnVisible("container") && (
@@ -136,10 +140,10 @@ export function FactoryInvoicesSection(
             )}
             {props.isColumnVisible("bookingInfo") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Booking Info
+                {t("factory-sales.bookingInfo")}
               </TableHead>
             )}
-            {props.isColumnVisible("agent") && <TableHead className={HEAD_CLASS}>Agent</TableHead>}
+            {props.isColumnVisible("agent") && <TableHead className={HEAD_CLASS}>{t("factory-sales.agent")}</TableHead>}
             {props.isColumnVisible("destination") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 {uiLabel("destination")}
@@ -167,17 +171,17 @@ export function FactoryInvoicesSection(
             )}
             {props.isColumnVisible("weight") && (
               <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Weight
+                {t("factory-sales.weight")}
               </TableHead>
             )}
             {props.isColumnVisible("remaining") && (
               <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Remaining
+                {t("factory-sales.remaining2")}
               </TableHead>
             )}
             {props.isColumnVisible("extras") && (
               <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Extras
+                {t("factory-sales.extras")}
               </TableHead>
             )}
             {props.isColumnVisible("total") && (
@@ -202,7 +206,13 @@ function renderTextNoOrders(colCount: number, flatOrders: readonly CustomerOrder
       <TableCell colSpan={colCount} className="text-center text-muted-foreground py-8" data-testid="text-no-orders">
         <div className="flex flex-col items-center gap-2">
           <Package className="h-10 w-10 opacity-40" />
-          <p>{flatOrders ? "No invoices match the column filters" : "No invoices found"}</p>
+          <p>
+            {flatOrders ? (
+              <FactorySalesMessage k="factory-sales.noInvoicesMatchThe" />
+            ) : (
+              <FactorySalesMessage k="factory-sales.noInvoicesFound" />
+            )}
+          </p>
         </div>
       </TableCell>
     </TableRow>

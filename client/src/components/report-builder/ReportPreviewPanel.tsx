@@ -14,7 +14,7 @@ import type { DownloadedReport } from "./reportPanelWork";
 import { runHasReadableArtifact, usePreviewActions } from "./useReportPreviewActions";
 import { PreviewPageView, ReportingPeriodInputs } from "./ReportPreviewGrid";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { reportBuilderCatalog, reportBuilderText } from "@/i18n/catalog/report-builder";
 export interface ReportPreviewAdapter {
   generate(command: GenerateReportCommand): Promise<ReportGenerationResult>;
   readPage(command: ReportPreviewPageCommand): Promise<ReportPreviewPage>;
@@ -38,9 +38,11 @@ export interface ReportPreviewPanelProps {
   onPublished?: () => void;
 }
 function runStatusLabel(run: ReportGenerationResult) {
-  if (run.previewReady) return "Preview only — not approved for delivery";
-  if (run.state === "validated") return "Validated report";
-  return run.state === "blocked" ? "Generation blocked" : "Generation failed";
+  if (run.previewReady) return reportBuilderText("report-builder.previewOnlyNotApproved");
+  if (run.state === "validated") return reportBuilderText("report-builder.validatedReport");
+  return run.state === "blocked"
+    ? reportBuilderText("report-builder.generationBlocked")
+    : reportBuilderText("report-builder.generationFailed");
 }
 function PublishControls({
   warningCount,

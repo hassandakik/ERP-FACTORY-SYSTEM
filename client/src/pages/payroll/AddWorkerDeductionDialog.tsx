@@ -55,7 +55,7 @@ export function AddWorkerDeductionDialog({
       resetValues={emptyWorkerDeduction}
       onSubmit={onSubmit}
       pending={isPending}
-      submitLabel="Save Deduction"
+      submitLabel={t("payroll.saveDeduction")}
       otherErrors="caller"
       contentClassName="max-w-md"
       submitTestId="button-save-deduction"
@@ -91,7 +91,7 @@ export function AddWorkerDeductionDialog({
         name="reason"
         label={t("payroll.reasonOptional")}
         testId="textarea-deduction-reason"
-        textareaProps={{ placeholder: "e.g. Damage, absence, etc." }}
+        textareaProps={{ placeholder: t("payroll.eGDamageAbsence") }}
       />
     </FormDialog>
   );

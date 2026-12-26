@@ -1,5 +1,7 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { Contact } from "./useFactoryContactsStateModel";
+import { factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
 
@@ -12,7 +14,7 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const factoryContactColumns = defineLoadedTableColumns(
   ["name", "role", "notes"] as const,
-  { name: "Name", role: "Role", notes: "Notes" },
+  labelSet({ name: "factory-staff.name", role: "factory-staff.role", notes: "factory-staff.notes" }, factoryStaffText),
   { name: "text", role: "text", notes: "text" },
   {
     name: (row: Contact) => text(row.name),

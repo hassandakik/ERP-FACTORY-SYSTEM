@@ -1,6 +1,7 @@
 // Extracted from ./mixBatchCostExport.ts to keep that module under the source-size cap.
 import type ExcelJS from "exceljs";
 import type { MixBatchRow } from "./MixBatchList";
+import { factoryRawText } from "@/i18n/catalog/factory-raw";
 
 /**
  * Uses the persisted historical mix-batch weight and total cost (NOT today's
@@ -91,7 +92,12 @@ export function compileRows(batches: MixBatchRow[]): CostRow[] {
         kg,
         cost,
         status: textValue(batch.status || ""),
-        flag: kg <= 0 ? "CHECK WEIGHT" : cost <= 0 ? "CHECK COST" : "",
+        flag:
+          kg <= 0
+            ? factoryRawText("factory-raw.checkWeight")
+            : cost <= 0
+              ? factoryRawText("factory-raw.checkCost")
+              : "",
       };
     })
     .sort((a, b) => b.date.localeCompare(a.date) || b.code.localeCompare(a.code));
@@ -145,8 +151,8 @@ export function groupDailySupplierCosts(
   for (const source of sources) {
     const batch = batchById.get(Number(source.mixBatchId));
     if (!batch) continue;
-    const supplierName = textValue(source.supplierName || "Unassigned supplier");
-    const categoryName = textValue(source.categoryName || "Uncategorized");
+    const supplierName = textValue(source.supplierName || factoryRawText("factory-raw.unassignedSupplier"));
+    const categoryName = textValue(source.categoryName || factoryRawText("factory-raw.uncategorized"));
     const key = JSON.stringify([batch.date, source.supplierId ?? supplierName]);
     let value = map.get(key);
     if (!value) {
@@ -169,8 +175,9 @@ export function groupDailySupplierCosts(
     value.ids.add(batch.id);
     if (source.containerNumber) value.boxes.add(textValue(source.containerNumber));
     if (value.categoryName !== categoryName) value.categoryName = "Multiple categories";
-    if (numeric(source.weightKg) <= 0 || numeric(source.totalCost) <= 0) value.review = "CHECK SOURCE COST";
-    if (!source.supplierId && !source.sourceBatchId) value.review = "CHECK SUPPLIER";
+    if (numeric(source.weightKg) <= 0 || numeric(source.totalCost) <= 0)
+      value.review = factoryRawText("factory-raw.checkSourceCost");
+    if (!source.supplierId && !source.sourceBatchId) value.review = factoryRawText("factory-raw.checkSupplier");
   }
   const result: DailySupplierCostRow[] = [...map.values()].map((row) => ({
     date: row.date,
@@ -190,13 +197,13 @@ export function groupDailySupplierCosts(
     if (Math.abs(differenceKg) > 0.005 || Math.abs(differenceCost) > 0.01)
       result.push({
         date: day.key,
-        supplierName: "Unattributed / reconciliation",
-        categoryName: "Batch valuation",
+        supplierName: factoryRawText("factory-raw.unattributedReconciliation"),
+        categoryName: factoryRawText("factory-raw.batchValuation"),
         batches: day.count,
         kg: differenceKg,
         cost: differenceCost,
         containers: "",
-        review: "REVIEW SOURCE VS BATCH",
+        review: factoryRawText("factory-raw.reviewSourceVsBatch"),
       });
   }
   return result.sort((a, b) => b.date.localeCompare(a.date) || a.supplierName.localeCompare(b.supplierName));

@@ -3,6 +3,17 @@ import { useEffect } from "react";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useContainerVerificationData } from "./useContainerVerificationData";
 import { workspaceRoutePrefix } from "../daybook/voucherdetailsdialog/purchaseOrderLinks";
+import { containerverificationText as text } from "@/i18n/catalog/containerverification";
+import { doneToast, errorToast } from "@/lib/errorToast";
+
+const exportFailedToast = (error: unknown) =>
+  errorToast(
+    text("containerverification.exportFailed"),
+    error instanceof Error ? error.message : text("containerverification.pleaseTryAgain")
+  );
+
+const offlineExportToast = () =>
+  doneToast(text("containerverification.notAvailableOffline"), text("containerverification.exportsRequireAConnection"));
 
 export function useContainerVerificationComparison({
   autoCompare,
@@ -56,7 +67,7 @@ export function useContainerVerificationComparison({
   const exportToExcel = async () => {
     if (!selectedSupplierId || !selectedProformaId) return;
     if (!navigator.onLine) {
-      toast({ title: "Not available offline", description: "Exports require a connection" });
+      toast(offlineExportToast());
       return;
     }
     try {
@@ -65,18 +76,14 @@ export function useContainerVerificationComparison({
         { fileName: exportFileName(`container verification ${containerId}`, "xlsx") }
       );
     } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
+      toast(exportFailedToast(error));
     }
   };
 
   const exportSummaryExcel = async () => {
     if (!selectedSupplierId || !selectedProformaId) return;
     if (!navigator.onLine) {
-      toast({ title: "Not available offline", description: "Exports require a connection" });
+      toast(offlineExportToast());
       return;
     }
     try {
@@ -85,17 +92,18 @@ export function useContainerVerificationComparison({
         { fileName: exportFileName(`container verification summary ${containerId}`, "xlsx") }
       );
     } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
+      toast(exportFailedToast(error));
     }
   };
 
   const requestAutoPopulate = () => {
     if (!navigator.onLine) {
-      toast({ title: "Not available offline", description: "Refresh requires a connection" });
+      toast(
+        doneToast(
+          text("containerverification.notAvailableOffline"),
+          text("containerverification.refreshRequiresAConnection")
+        )
+      );
       return;
     }
     autoPopulateMutation.mutate(true);

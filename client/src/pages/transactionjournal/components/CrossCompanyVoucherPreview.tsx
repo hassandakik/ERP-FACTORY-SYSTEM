@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { VoucherNoteItem } from "@shared/voucherNoteItems";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -10,6 +10,8 @@ import { VoucherDetailsDialog } from "../../daybook/VoucherDetailsDialog";
 import type { DaybookVoucherTarget } from "../../daybook/DaybookVoucherPreview";
 import type { DaybookPurchaseOrderData, TransferDetailData, ViewVoucherEntry, Voucher } from "../../daybook/types";
 import type { VoucherRevision } from "../../daybook/voucherdetailsdialog/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transactionJournalCatalog } from "@/i18n/catalog/transaction-journal";
 
 interface Snapshot {
   voucher: Voucher & { companyId: number };
@@ -37,6 +39,7 @@ export function CrossCompanyVoucherPreview({
   onClose: () => void;
   onOpenOwnerDaybook: () => void;
 }) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   const { formatAmount, formatHistoricalBaseAmount } = useCurrencyContext();
   const { formatDisplayDate, formatDisplayTime } = useDateFormat();
   const [selectedDialogRow, setSelectedDialogRow] = useState<number | null>(null);
@@ -63,13 +66,8 @@ export function CrossCompanyVoucherPreview({
         }}
       >
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Voucher Details</DialogTitle>
-            <DialogDescription>
-              {query.isLoading ? "Loading voucher details…" : "Could not load the owning company’s voucher details."}
-            </DialogDescription>
-          </DialogHeader>
-          {!query.isLoading && <Button onClick={() => void query.refetch()}>Retry</Button>}
+          <VoucherDetailsHeader query={query} />
+          {!query.isLoading && <Button onClick={() => void query.refetch()}>{t("transaction-journal.retry")}</Button>}
         </DialogContent>
       </Dialog>
     );
@@ -109,5 +107,17 @@ export function CrossCompanyVoucherPreview({
         // Read-only cross-company preview: links must not leave the preview.
       }}
     />
+  );
+}
+
+function VoucherDetailsHeader({ query }: { query: UseQueryResult<Snapshot, Error> }) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>{t("transaction-journal.voucherDetails")}</DialogTitle>
+      <DialogDescription>
+        {query.isLoading ? t("transaction-journal.loadingVoucherDetails") : t("transaction-journal.couldNotLoadThe")}
+      </DialogDescription>
+    </DialogHeader>
   );
 }

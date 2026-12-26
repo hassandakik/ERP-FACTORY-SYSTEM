@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { MouseEvent } from "react";
 import { Pencil } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 /** The existing inline note PATCH workflow stays intact. */
 export function NotesCell({
@@ -16,6 +18,7 @@ export function NotesCell({
   /** Shows the note without the inline editor (read-only company roles). */
   readOnly?: boolean;
 }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const current = note ?? "";
@@ -44,7 +47,7 @@ export function NotesCell({
           if (e.key === "Escape") setEditing(false);
         }}
         className="h-8 min-w-[140px] rounded-lg text-xs"
-        aria-label="Notes"
+        aria-label={t("factory-containers.notes")}
         data-testid={"input-notes-" + containerId}
       />
     );
@@ -57,10 +60,14 @@ export function NotesCell({
       onClick={startEdit}
       disabled={readOnly}
       data-testid={"text-notes-" + containerId}
-      title={readOnly ? current || undefined : current || "Click to add a note"}
-      aria-label={readOnly ? undefined : "Edit note for container " + containerId}
+      title={readOnly ? current || undefined : current || t("factory-containers.clickToAddA")}
+      aria-label={
+        readOnly ? undefined : t("factory-containers.editNoteForContainer", { containerId: String(containerId) })
+      }
     >
-      <span className="min-w-0 flex-1 truncate">{readOnly ? current || "—" : current || "Add note..."}</span>
+      <span className="min-w-0 flex-1 truncate">
+        {readOnly ? current || "—" : current || t("factory-containers.addNote")}
+      </span>
       {!readOnly && <Pencil className="h-3 w-3 shrink-0 opacity-50" />}
     </button>
   );

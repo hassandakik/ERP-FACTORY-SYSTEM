@@ -19,8 +19,11 @@ import { AdjustmentSpreadsheet } from "./AdjustmentSpreadsheet";
 import { AdjustmentItemSidebar } from "./AdjustmentItemSidebar";
 import { VoucherActionBar, VoucherOptionalSwitch } from "../VoucherActionBar";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormModel }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const {
     locations,
     stockAdjustmentForm,
@@ -36,14 +39,17 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
     voucherIdToEdit,
   } = model;
   const totalQuantity = adjustmentEntries.reduce((sum, e) => sum + parseFloat(e.quantity || "0"), 0);
-  const adjustmentSummary = `Qty ${formatNumber(totalQuantity)} · Total ${formatAmount(displayAdjustmentTotal)}`;
+  const adjustmentSummary = t("vouchers.qtyTotal", {
+    totalQuantity: formatNumber(totalQuantity),
+    displayAdjustmentTotal: formatAmount(displayAdjustmentTotal),
+  });
 
   return (
     <div className="space-y-4">
       <Card>
         <div className="p-5 max-sm:p-3">
           <div className="flex items-center gap-2 mb-5">
-            <span className="text-sm font-semibold">Production / Consumption Voucher</span>
+            <span className="text-sm font-semibold">{t("vouchers.productionConsumptionVoucher")}</span>
           </div>
           <Form {...stockAdjustmentForm}>
             <form
@@ -58,14 +64,14 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
                   name="locationId"
                   render={({ field }) => (
                     <FormItem className="flex-1">
-                      <FormLabel>Location</FormLabel>
+                      <FormLabel>{t("vouchers.location")}</FormLabel>
                       <Select
                         value={field.value > 0 ? field.value.toString() : ""}
                         onValueChange={(v) => field.onChange(parseInt(v))}
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-adjustment-location">
-                            <SelectValue placeholder="Select location..." />
+                            <SelectValue placeholder={t("vouchers.selectLocation")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -87,7 +93,7 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
                   name="voucherDate"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Date</FormLabel>
+                      <FormLabel>{t("vouchers.date")}</FormLabel>
                       <FormControl>
                         <Input
                           type="date"
@@ -141,22 +147,22 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
                         data-testid="button-add-adjustment-row"
                       >
                         <Plus className="h-4 w-4 me-2" />
-                        Add Row
+                        {t("vouchers.addRow")}
                       </Button>
                       <div className="flex flex-wrap items-center gap-2 sm:gap-6">
-                        <div className="text-xs text-muted-foreground">Total Qty:</div>
+                        <div className="text-xs text-muted-foreground">{t("vouchers.totalQty")}</div>
                         <div className="text-xs font-mono font-medium">
                           {formatNumber(adjustmentEntries.reduce((sum, e) => sum + parseFloat(e.quantity || "0"), 0))}
                         </div>
-                        <div className="text-xs text-muted-foreground">Consume:</div>
+                        <div className="text-xs text-muted-foreground">{t("vouchers.consume")}</div>
                         <div className="text-xs font-mono font-medium text-destructive">
                           {formatAmount(consumptionTotal)}
                         </div>
-                        <div className="text-xs text-muted-foreground">Produce:</div>
+                        <div className="text-xs text-muted-foreground">{t("vouchers.produce")}</div>
                         <div className="text-xs font-mono font-medium text-success-soft-foreground">
                           {formatAmount(productionTotal)}
                         </div>
-                        <div className="text-sm font-semibold">Total:</div>
+                        <div className="text-sm font-semibold">{t("vouchers.total2")}</div>
                         <div className="text-sm font-bold font-mono" data-testid="text-adjustment-total">
                           {formatAmount(displayAdjustmentTotal)}
                         </div>
@@ -170,24 +176,7 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
               </div>
 
               {/* Notes */}
-              <FormField
-                control={stockAdjustmentForm.control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Notes</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        placeholder="Additional notes..."
-                        rows={3}
-                        data-testid="input-adjustment-notes"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <AdjustmentNotesField stockAdjustmentForm={stockAdjustmentForm} />
 
               <VoucherActionBar
                 isEditing={!!voucherIdToEdit}
@@ -231,6 +220,34 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
   );
 }
 
+function AdjustmentNotesField({
+  stockAdjustmentForm,
+}: {
+  stockAdjustmentForm: StockAdjustmentFormModel["stockAdjustmentForm"];
+}) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <FormField
+      control={stockAdjustmentForm.control}
+      name="notes"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t("vouchers.notes")}</FormLabel>
+          <FormControl>
+            <Textarea
+              {...field}
+              placeholder={t("vouchers.additionalNotes")}
+              rows={3}
+              data-testid="input-adjustment-notes"
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
 function ProductionConsumptionExportMenu({
   disabled,
   onExport,
@@ -238,21 +255,22 @@ function ProductionConsumptionExportMenu({
   disabled: boolean;
   onExport: (detailed: boolean) => Promise<void>;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="outline" disabled={disabled} data-testid="button-export-production-consumption">
           <FileDown className="h-4 w-4 me-2" />
-          Export
+          {t("vouchers.export")}
           <ChevronDown className="h-4 w-4 ms-1" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={voidAsync(() => onExport(false))} data-testid="export-prod-cons-summary">
-          Summary Export
+          {t("vouchers.summaryExport")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={voidAsync(() => onExport(true))} data-testid="export-prod-cons-detailed">
-          Detailed Export
+          {t("vouchers.detailedExport")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -2,10 +2,18 @@ import { useLocation } from "wouter";
 import { Boxes } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 /** Retail uses inventory as its only stock workspace; intake is handled by supplier-credit import. */
-export const RETAIL_NAV_LINKS = [{ href: "/retail/inventory", label: "Inventory", icon: Boxes }] as const;
+export const RETAIL_NAV_LINKS = [
+  {
+    href: "/retail/inventory",
+    get label() {
+      return retailText("retail.inventory");
+    },
+    icon: Boxes,
+  },
+] as const;
 
 /** Compact, scrollable switcher between the retail fashion workspaces (phone friendly). */
 export function RetailNav() {

@@ -17,6 +17,8 @@ import { Loader2, Wrench } from "lucide-react";
 import { confirmAction } from "@/components/ConfirmHost";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
 
 interface ChargeDrift {
   offloadId: number;
@@ -33,15 +35,64 @@ interface ChargeDrift {
 }
 
 const CHARGE_LABEL: Record<ChargeDrift["prefix"], string> = {
-  DUTY: "Duties",
-  OFFICE: "Office",
-  TRANS: "Transport",
-  XFER: "Transfer",
+  get DUTY() {
+    return settingsDataToolsText("settings-data-tools.duties");
+  },
+  get OFFICE() {
+    return settingsDataToolsText("settings-data-tools.office");
+  },
+  get TRANS() {
+    return settingsDataToolsText("settings-data-tools.transport");
+  },
+  get XFER() {
+    return settingsDataToolsText("settings-data-tools.transfer");
+  },
 };
 
 const ENDPOINT = "/api/admin/offload-charge-voucher-repair";
 
+/** Containers whose stored charge differs from their vouchers. */
+function OffloadChargeDriftTable({ drift }: { drift: ChargeDrift[] }) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
+  return (
+    <div className="max-h-80 overflow-auto rounded-md border">
+      <MobileCardsTable className="w-full text-xs tabular-nums">
+        <thead className="sticky top-0 bg-muted text-start">
+          <tr>
+            <th className="p-2">{t("settings-data-tools.container")}</th>
+            <th className="p-2">{t("settings-data-tools.charge")}</th>
+            <th className="p-2 text-end">{t("settings-data-tools.offload")}</th>
+            <th className="p-2 text-end">{t("settings-data-tools.voucher")}</th>
+            <th className="p-2 text-end">{t("settings-data-tools.perBale")}</th>
+            <th className="p-2 text-end">{t("settings-data-tools.inStock")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {drift.map((row) => (
+            <tr key={`${row.offloadId}-${row.prefix}`} className="border-t">
+              <td className="p-2">
+                <div className="font-medium">{row.containerNumber}</div>
+                <div className="text-muted-foreground">
+                  {row.locationName ?? "—"} · {row.offloadedAt}
+                </div>
+              </td>
+              <td className="p-2">{CHARGE_LABEL[row.prefix]}</td>
+              <td className="p-2 text-end">{row.stored}</td>
+              <td className="p-2 text-end">{row.vouchers}</td>
+              <td className="p-2 text-end whitespace-nowrap">
+                {row.oldCostPerBale} → {row.newCostPerBale}
+              </td>
+              <td className="p-2 text-end">{Number(row.balesOnHand)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </MobileCardsTable>
+    </div>
+  );
+}
+
 export function OffloadChargeRepairCard() {
+  const { t, tNode } = useModuleTranslation(settingsDataToolsCatalog);
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -56,7 +107,11 @@ export function OffloadChargeRepairCard() {
       const data = await res.json();
       setDrift(data.drift ?? []);
     } catch (err) {
-      toast({ title: "Preview failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("settings-data-tools.previewFailed"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -66,10 +121,10 @@ export function OffloadChargeRepairCard() {
     if (!drift || drift.length === 0) return;
     const containers = new Set(drift.map((row) => row.offloadId)).size;
     const confirmed = await confirmAction({
-      title: "Re-price these containers?",
-      description: "Their charges will be matched to their vouchers. This updates inventory costs.",
-      details: [{ label: "Containers", value: containers }],
-      confirmText: "Re-price",
+      title: t("settings-data-tools.rePriceTheseContainers"),
+      description: t("settings-data-tools.theirChargesWillBe"),
+      details: [{ label: t("settings-data-tools.containers"), value: containers }],
+      confirmText: t("settings-data-tools.rePrice"),
       tone: "warning",
     });
     if (!confirmed) return;
@@ -80,9 +135,13 @@ export function OffloadChargeRepairCard() {
       setRepairedCount(data.repaired?.length ?? 0);
       setDrift(null);
       invalidateContainerLandedCostQueries();
-      toast({ title: `Updated ${data.repaired?.length ?? 0} charge(s)` });
+      toast({ title: t("settings-data-tools.updatedChargeS", { count: String(data.repaired?.length ?? 0) }) });
     } catch (err) {
-      toast({ title: "Repair failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("settings-data-tools.repairFailed"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setApplying(false);
     }
@@ -93,59 +152,26 @@ export function OffloadChargeRepairCard() {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
           <Wrench className="h-4 w-4" />
-          Fix Offload Charge Costs
+          {t("settings-data-tools.fixOffloadChargeCosts")}
         </CardTitle>
-        <CardDescription className="text-xs">
-          Finds offloaded containers whose duty, transport, office or transfer voucher was edited without the cost per
-          bale updating, and re-prices the offload and the bales still in stock. Bales already sold keep their cost.
-        </CardDescription>
+        <CardDescription className="text-xs">{t("settings-data-tools.findsOffloadedContainersWhose")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {repairedCount !== null && (
           <Alert>
-            <AlertDescription className="text-sm">Updated {repairedCount} charge(s).</AlertDescription>
+            <AlertDescription className="text-sm">
+              {tNode("settings-data-tools.updatedChargeS2", { repairedCount })}
+            </AlertDescription>
           </Alert>
         )}
         {drift && drift.length === 0 && (
           <Alert>
-            <AlertDescription className="text-sm">Every offload already matches its vouchers.</AlertDescription>
+            <AlertDescription className="text-sm">
+              {t("settings-data-tools.everyOffloadAlreadyMatches")}
+            </AlertDescription>
           </Alert>
         )}
-        {drift && drift.length > 0 && (
-          <div className="max-h-80 overflow-auto rounded-md border">
-            <MobileCardsTable className="w-full text-xs tabular-nums">
-              <thead className="sticky top-0 bg-muted text-start">
-                <tr>
-                  <th className="p-2">Container</th>
-                  <th className="p-2">Charge</th>
-                  <th className="p-2 text-end">Offload</th>
-                  <th className="p-2 text-end">Voucher</th>
-                  <th className="p-2 text-end">Per bale</th>
-                  <th className="p-2 text-end">In stock</th>
-                </tr>
-              </thead>
-              <tbody>
-                {drift.map((row) => (
-                  <tr key={`${row.offloadId}-${row.prefix}`} className="border-t">
-                    <td className="p-2">
-                      <div className="font-medium">{row.containerNumber}</div>
-                      <div className="text-muted-foreground">
-                        {row.locationName ?? "—"} · {row.offloadedAt}
-                      </div>
-                    </td>
-                    <td className="p-2">{CHARGE_LABEL[row.prefix]}</td>
-                    <td className="p-2 text-end">{row.stored}</td>
-                    <td className="p-2 text-end">{row.vouchers}</td>
-                    <td className="p-2 text-end whitespace-nowrap">
-                      {row.oldCostPerBale} → {row.newCostPerBale}
-                    </td>
-                    <td className="p-2 text-end">{Number(row.balesOnHand)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </MobileCardsTable>
-          </div>
-        )}
+        {drift && drift.length > 0 && <OffloadChargeDriftTable drift={drift} />}
         <div className="flex gap-2">
           <Button
             variant="outline"
@@ -155,7 +181,7 @@ export function OffloadChargeRepairCard() {
             data-testid="button-preview-offload-charge-repair"
           >
             {loading && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
-            Preview
+            {t("settings-data-tools.preview")}
           </Button>
           <Button
             className="flex-1"
@@ -164,7 +190,7 @@ export function OffloadChargeRepairCard() {
             data-testid="button-apply-offload-charge-repair"
           >
             {applying && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
-            Apply
+            {t("settings-data-tools.apply2")}
           </Button>
         </div>
       </CardContent>

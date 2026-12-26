@@ -6,6 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { usd, type Method } from "./ProductionBonusCheckoutPanelSummarizeByWorker";
 import { useProductionBonusCheckoutPanelState } from "./useProductionBonusCheckoutPanelState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function ProductionBonusCheckoutPanelSection({
   accountId,
@@ -39,6 +41,7 @@ export function ProductionBonusCheckoutPanelSection({
   | "total"
   | "validRange"
 >) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 lg:flex-row lg:items-end lg:justify-between">
       <div>
@@ -46,10 +49,7 @@ export function ProductionBonusCheckoutPanelSection({
           {selectedGroups.length} {t("selected")}
         </div>
         <div className="text-2xl font-bold tabular-nums">{usd(total)}</div>
-        <div className="text-xs text-muted-foreground">
-          Daily total is calculated, not freely editable. Use Edit Rate on an eligible day to update an unpaid per-bale
-          bonus.
-        </div>
+        <div className="text-xs text-muted-foreground">{mt("factory-production.dailyTotalIsCalculated")}</div>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1 text-xs font-medium text-muted-foreground">
@@ -251,9 +251,10 @@ export function ProductionBonusCheckoutModeToggle({
   setManualMode,
   setShowAll,
 }: Pick<ReturnType<typeof useProductionBonusCheckoutPanelState>, "manualMode" | "setManualMode" | "setShowAll">) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3">
-      <span className="me-2 text-sm font-semibold">Payment type</span>
+      <span className="me-2 text-sm font-semibold">{mt("factory-production.paymentType")}</span>
       <Button
         type="button"
         size="sm"
@@ -263,7 +264,7 @@ export function ProductionBonusCheckoutModeToggle({
           setShowAll(true);
         }}
       >
-        Enter amount to pay
+        {mt("factory-production.enterAmountToPay")}
       </Button>
       <Button
         type="button"
@@ -271,12 +272,12 @@ export function ProductionBonusCheckoutModeToggle({
         variant={!manualMode ? "default" : "outline"}
         onClick={() => setManualMode(false)}
       >
-        Calculated daily bonus
+        {mt("factory-production.calculatedDailyBonus")}
       </Button>
       <span className="text-xs text-muted-foreground">
         {manualMode
-          ? "Select anyone in the sheet and enter a USD amount."
-          : "Only approved/eligible calculated daily bonuses can be selected."}
+          ? mt("factory-production.selectAnyoneInThe")
+          : mt("factory-production.onlyApprovedEligibleCalculated")}
       </span>
     </div>
   );

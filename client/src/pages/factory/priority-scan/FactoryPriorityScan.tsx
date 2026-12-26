@@ -6,8 +6,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PriorityScanColorLetter } from "./PriorityScanColorLetter";
 import { useFactoryPriorityScanState } from "./useFactoryPriorityScanState";
 import { FactoryPriorityScanSection } from "./FactoryPriorityScanSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export default function FactoryPriorityScan() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const {
     activeQueue,
     condensedSessionScans,
@@ -45,12 +48,7 @@ export default function FactoryPriorityScan() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold tracking-wide text-muted-foreground">{tr("thisSession")}</p>
-            <p
-              className="text-2xl font-bold tabular-nums text-success-soft-foreground"
-              data-testid="priority-scan-today-count"
-            >
-              {sessionScans.length.toLocaleString()}
-            </p>
+            <ScanTodayCountNote sessionScans={sessionScans} />
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-2xl border border-violet-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-violet-400/25 dark:bg-[hsl(var(--factory-hue)_35%_19%)] ">
@@ -169,7 +167,7 @@ export default function FactoryPriorityScan() {
           <div>
             <h3 className="font-bold">{tr("thisSession")}</h3>
             <p className="text-xs text-muted-foreground">
-              {historyView === "condensed" ? "Grouped by product name" : tr("referenceProductOnly")}
+              {historyView === "condensed" ? t("factory-loading.groupedByProductName") : tr("referenceProductOnly")}
             </p>
           </div>
           <div className="flex items-center gap-1 rounded-xl border border-border bg-white p-1 dark:bg-[hsl(var(--factory-hue)_74%_10%)]">
@@ -181,7 +179,7 @@ export default function FactoryPriorityScan() {
               onClick={() => setHistoryView("condensed")}
               data-testid="button-priority-history-condensed"
             >
-              Condensed
+              {t("factory-loading.condensed")}
             </Button>
             <Button
               type="button"
@@ -191,7 +189,7 @@ export default function FactoryPriorityScan() {
               onClick={() => setHistoryView("detailed")}
               data-testid="button-priority-history-detailed"
             >
-              Detailed
+              {t("factory-loading.detailed")}
             </Button>
           </div>
         </div>
@@ -249,7 +247,7 @@ export default function FactoryPriorityScan() {
               </div>
             )}
             <div className="flex items-center justify-between border-t border-border bg-slate-50/80 px-4 py-3 text-sm dark:bg-[hsl(var(--factory-hue)_60%_16%)]">
-              <span className="font-medium">Total scanned bales</span>
+              <span className="font-medium">{t("factory-loading.totalScannedBales")}</span>
               <Badge variant="secondary" data-testid="priority-scan-total">
                 {sessionScans.length}
               </Badge>
@@ -258,5 +256,17 @@ export default function FactoryPriorityScan() {
         )}
       </section>
     </div>
+  );
+}
+
+function ScanTodayCountNote({
+  sessionScans,
+}: {
+  sessionScans: ReturnType<typeof useFactoryPriorityScanState>["sessionScans"];
+}) {
+  return (
+    <p className="text-2xl font-bold tabular-nums text-success-soft-foreground" data-testid="priority-scan-today-count">
+      {sessionScans.length.toLocaleString()}
+    </p>
   );
 }

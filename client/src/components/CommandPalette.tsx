@@ -38,25 +38,47 @@ import {
   PROPERTIES_ADMIN_EXTRAS,
   PROPERTIES_DEVELOPER_EXTRAS,
   PROPERTIES_EXTRAS,
-  adminPages,
-  factoryAdminPages,
 } from "./commandPaletteHubTabs";
+import { adminPages, factoryAdminPages } from "./commandPaletteAdminPages";
 import { posPages } from "./CommandPalettePosPages";
 import { buildEntries, PaletteItem } from "./CommandPaletteParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { shellCatalog } from "@/i18n/catalog/shell";
+import { panelsCatalog, panelsText } from "@/i18n/catalog/panels";
 
 const intercompanyPages: PageEntry[] = [
   {
-    label: "Intercompany Requests",
-    description: "Review and approve intercompany payment notifications",
+    get label() {
+      return panelsText("panels.intercompanyRequests2");
+    },
+    get description() {
+      return panelsText("panels.reviewAndApproveIntercompany");
+    },
     path: "/intercompany-requests",
     icon: ArrowRight,
   },
 ];
 const retailPosPages: PageEntry[] = [
-  { label: "Retail POS", description: "Retail checkout", path: "/retail/pos", icon: ShoppingCart },
-  { label: "My Settings", description: "Personal preferences", path: "/my-settings", icon: Settings },
+  {
+    get label() {
+      return panelsText("panels.retailPos");
+    },
+    get description() {
+      return panelsText("panels.retailCheckout");
+    },
+    path: "/retail/pos",
+    icon: ShoppingCart,
+  },
+  {
+    get label() {
+      return panelsText("panels.mySettings");
+    },
+    get description() {
+      return panelsText("panels.personalPreferences");
+    },
+    path: "/my-settings",
+    icon: Settings,
+  },
 ];
 
 export function CommandPalette({
@@ -70,6 +92,7 @@ export function CommandPalette({
   hotkeyEnabled = true,
   user,
 }: CommandPaletteProps) {
+  const { t: mt } = useModuleTranslation(panelsCatalog);
   const { t } = useModuleTranslation(shellCatalog);
   const [internalOpen, setInternalOpen] = useState(false);
   const appMode = useAppMode();
@@ -143,7 +166,7 @@ export function CommandPalette({
         ]
       ).map((page) =>
         isRetailCompany && page.path === "/vouchers"
-          ? { ...page, description: "Payment and receipt vouchers; automatic journals are read-only" }
+          ? { ...page, description: panelsText("panels.paymentAndReceiptVouchers") }
           : page
       ),
     [erpSections, erpPinnedItems, erpUtilityItems, erpIsItemVisible, isRetailCompany, canSeeAdminCommands]
@@ -220,7 +243,7 @@ export function CommandPalette({
         {showErp && showFactory && <CommandSeparator />}
 
         {showFactory && (
-          <CommandGroup heading="Factory">
+          <CommandGroup heading={mt("panels.factory")}>
             {factoryPages.map((p) => (
               <PaletteItem key={p.path} page={p} onSelect={navigate} />
             ))}
@@ -229,7 +252,7 @@ export function CommandPalette({
         {renderCommandSeparator()}
 
         {showProperties && (
-          <CommandGroup heading="Properties">
+          <CommandGroup heading={mt("panels.properties")}>
             {propertiesPages.map((p) => (
               <PaletteItem key={p.path} page={p} onSelect={navigate} />
             ))}
@@ -239,7 +262,7 @@ export function CommandPalette({
         {showAdmin && <CommandSeparator />}
 
         {showAdmin && (
-          <CommandGroup heading="Admin & Settings">
+          <CommandGroup heading={mt("panels.adminSettings")}>
             {visibleAdminPages.map((p) => (
               <PaletteItem key={p.path} page={p} onSelect={navigate} />
             ))}
@@ -248,7 +271,7 @@ export function CommandPalette({
 
         {showIntercompany && <CommandSeparator />}
         {showIntercompany && (
-          <CommandGroup heading="Intercompany">
+          <CommandGroup heading={mt("panels.intercompany")}>
             {intercompanyPages.map((p) => (
               <PaletteItem key={p.path} page={p} onSelect={navigate} />
             ))}
@@ -256,20 +279,27 @@ export function CommandPalette({
         )}
 
         <CommandSeparator />
-        <CommandGroup heading="AI Assistant">
-          <CommandItem
-            onSelect={() => {
-              setOpen(false);
-              window.dispatchEvent(new CustomEvent("openAIChat", { detail: { prefill: "" } }));
-            }}
-            data-testid="command-ask-ai"
-          >
-            <Sparkles className="me-2 h-4 w-4 text-primary" />
-            <AskAiAssistantSection />
-          </CommandItem>
-        </CommandGroup>
+        <AskAssistantGroup setOpen={setOpen} />
       </CommandList>
     </CommandDialog>
+  );
+}
+
+function AskAssistantGroup({ setOpen }: { setOpen: (value: boolean) => void }) {
+  const { t: mt } = useModuleTranslation(panelsCatalog);
+  return (
+    <CommandGroup heading={mt("panels.aiAssistant")}>
+      <CommandItem
+        onSelect={() => {
+          setOpen(false);
+          window.dispatchEvent(new CustomEvent("openAIChat", { detail: { prefill: "" } }));
+        }}
+        data-testid="command-ask-ai"
+      >
+        <Sparkles className="me-2 h-4 w-4 text-primary" />
+        <AskAiAssistantSection />
+      </CommandItem>
+    </CommandGroup>
   );
 }
 

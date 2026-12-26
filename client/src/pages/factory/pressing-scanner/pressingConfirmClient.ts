@@ -5,6 +5,7 @@
  */
 import { apiRequest } from "@/lib/queryClient";
 import type { PressingQueuedScan, PressingServerReceipt, PressingPreviousScan } from "./pressingOfflineQueue";
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 
 export type PressingTransportResult =
   | { kind: "confirmed"; receipt: PressingServerReceipt; message: string }
@@ -59,12 +60,12 @@ export async function sendQueuedPressingScan(row: PressingQueuedScan): Promise<P
     const error = cause as ApiFailure;
     const status = typeof error.status === "number" ? error.status : 0;
     const code = error.code || "PRESSING_CONNECTION_UNCERTAIN";
-    const message = error.message || "Unable to verify pressing scan";
+    const message = error.message || factorySetupText("factory-setup.unableToVerifyPressing");
     if (status === 401 || code === "SESSION_EXPIRED" || code === "CSRF_TOKEN_MISMATCH") {
       return {
         kind: "retry",
         code: "PRESSING_AUTH_REQUIRED",
-        message: "Session expired. Reconnect as the original operator before syncing.",
+        message: factorySetupText("factory-setup.sessionExpiredReconnectAs"),
         needsAuth: true,
       };
     }
@@ -74,7 +75,9 @@ export async function sendQueuedPressingScan(row: PressingQueuedScan): Promise<P
       return {
         kind: "rejected",
         code,
-        message: scanner ? "Already scanned by " + scanner : "Already scanned — original user unavailable",
+        message: scanner
+          ? factorySetupText("factory-setup.alreadyScannedBy", { scanner: String(scanner) })
+          : factorySetupText("factory-setup.alreadyScannedOriginalUser"),
         previousScan,
       };
     }
@@ -82,7 +85,7 @@ export async function sendQueuedPressingScan(row: PressingQueuedScan): Promise<P
       return {
         kind: "retry",
         code,
-        message: "Connection or server unavailable. Scan remains saved locally for safe retry.",
+        message: factorySetupText("factory-setup.connectionOrServerUnavailable"),
       };
     }
     // 4xx errors (assignment revoked, bale invalid, voided, permission denied)
@@ -103,14 +106,14 @@ function validateReceipt(receipt: unknown, row: PressingQueuedScan): PressingTra
     return {
       kind: "retry",
       code: "PRESSING_BAD_RECEIPT",
-      message: "Server response could not be verified. Retrying with the same scan ID.",
+      message: factorySetupText("factory-setup.serverResponseCouldNot"),
     };
   }
   return {
     kind: "confirmed",
     receipt,
     message: receipt.replayed
-      ? "Original pressing confirmation recovered — not counted twice"
-      : "Pressing completed and saved",
+      ? factorySetupText("factory-setup.originalPressingConfirmationRe")
+      : factorySetupText("factory-setup.pressingCompletedAndSaved"),
   };
 }

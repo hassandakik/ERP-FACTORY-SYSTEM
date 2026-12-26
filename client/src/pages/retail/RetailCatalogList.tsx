@@ -148,8 +148,8 @@ function RetailStyleHeader({
         <Button
           size="icon"
           variant="ghost"
-          aria-label={changeDisabledReason ?? "Edit"}
-          title={changeDisabledReason ?? "Edit"}
+          aria-label={changeDisabledReason ?? t("retail.edit")}
+          title={changeDisabledReason ?? t("retail.edit")}
           disabled={!!changeDisabledReason}
           onClick={() => onEdit(product)}
         >
@@ -158,8 +158,8 @@ function RetailStyleHeader({
         <Button
           size="icon"
           variant="ghost"
-          aria-label={changeDisabledReason ?? (product.active ? "Archive style" : "Restore style")}
-          title={changeDisabledReason ?? (product.active ? "Archive style" : "Restore style")}
+          aria-label={changeDisabledReason ?? (product.active ? t("retail.archiveStyle") : t("retail.restoreStyle"))}
+          title={changeDisabledReason ?? (product.active ? t("retail.archiveStyle") : t("retail.restoreStyle"))}
           disabled={!!changeDisabledReason}
           onClick={() => onArchiveProduct(product, !product.active)}
         >

@@ -9,8 +9,11 @@ import { isShippingEtaOverdue } from "../factoryshippingcontainers/components/Sh
 import { type ShippingQuickSelection } from "../factoryshippingcontainers/components/ShippingStatusChips";
 import { useFactoryShippingContainersFilters } from "./useFactoryShippingContainersFilters";
 import { useFactoryShippingContainersData } from "./useFactoryShippingContainersData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function useFactoryShippingContainersModel() {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const filters = useFactoryShippingContainersFilters();
   const { setPage } = filters;
@@ -24,13 +27,7 @@ export function useFactoryShippingContainersModel() {
   });
 
   // ── Tracking map: containerNumber → {eta, grandTotal} ────────────────────────
-  const trackingMap = useMemo(() => {
-    const m = new Map<string, TrackingRow>();
-    for (const t of data.trackingData) {
-      if (t.containerNumber) m.set(t.containerNumber.trim().toUpperCase(), t);
-    }
-    return m;
-  }, [data.trackingData]);
+  const trackingMap = useTrackingMap({ data });
 
   // ── All display rows sorted by status ────────────────────────────────────────
   const allDisplayRows = useAllDisplayRows(data.activeRows, trackingMap);
@@ -129,7 +126,7 @@ export function useFactoryShippingContainersModel() {
       data.activeComplete,
     ]),
     "shipping-active",
-    "Shipping column filters",
+    mt("factory-production.shippingColumnFilters"),
     () => setPage(1)
   );
   const tableRows = data.activeComplete ? columnRules.filteredRows : filtered;
@@ -259,4 +256,14 @@ function useAllDisplayRows(
     });
     return display;
   }, [activeRows, trackingMap]);
+}
+
+function useTrackingMap({ data }: { data: ReturnType<typeof useFactoryShippingContainersData> }) {
+  return useMemo(() => {
+    const m = new Map<string, TrackingRow>();
+    for (const t of data.trackingData) {
+      if (t.containerNumber) m.set(t.containerNumber.trim().toUpperCase(), t);
+    }
+    return m;
+  }, [data.trackingData]);
 }

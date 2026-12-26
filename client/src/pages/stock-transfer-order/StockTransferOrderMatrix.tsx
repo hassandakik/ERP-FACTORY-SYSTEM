@@ -9,6 +9,8 @@ import { formatNumber } from "@/lib/formatNumber";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -90,6 +92,7 @@ function MatrixItemRow({ item, model }: { item: MatrixItem; model: Model }) {
 }
 
 export function StockTransferOrderMatrix({ model }: { model: Model }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const {
     selectedLocations,
     setLocationDialogOpen,
@@ -107,20 +110,18 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <MapPin className="h-5 w-5" />
-            <CardTitle className="text-base">Inventory Matrix</CardTitle>
+            <CardTitle className="text-base">{t("stock-transfer-order.inventoryMatrix")}</CardTitle>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Click to focus, then use arrow keys + spacebar to add / Enter to view history
-          </p>
+          <p className="text-xs text-muted-foreground">{t("stock-transfer-order.clickToFocusThen")}</p>
         </div>
       </CardHeader>
       <CardContent>
         {selectedLocations.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
             <MapPin className="w-12 h-12 mx-auto mb-3 opacity-50" />
-            <p>Select source locations to view inventory</p>
+            <p>{t("stock-transfer-order.selectSourceLocationsTo")}</p>
             <Button variant="outline" className="mt-4" onClick={() => setLocationDialogOpen(true)}>
-              Select Locations
+              {t("stock-transfer-order.selectLocations")}
             </Button>
           </div>
         ) : isLoading ? (
@@ -140,7 +141,7 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
               <thead className="[&_tr]:border-b sticky top-0 z-30">
                 <tr className="border-b">
                   <th className="h-12 px-4 text-start align-middle font-medium text-muted-foreground min-w-[200px] sticky top-0 start-0 bg-muted z-50 border-e shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
-                    Item
+                    {t("stock-transfer-order.item")}
                   </th>
                   {selectedLocations.map((location) => (
                     <th

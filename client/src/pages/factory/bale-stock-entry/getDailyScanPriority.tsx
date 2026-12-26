@@ -1,6 +1,8 @@
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
 import type { DayBale } from "./DailyScanTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export interface SavedScan {
   id: number;
@@ -18,22 +20,30 @@ export function StatusBadge({
   isInLoadingOrder: boolean;
   isDeleted: boolean;
 }) {
-  if (isDeleted) return <Badge className="daily-scan-status bg-destructive text-white border-0">Deleted</Badge>;
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  if (isDeleted)
+    return (
+      <Badge className="daily-scan-status bg-destructive text-white border-0">{t("factory-production.deleted")}</Badge>
+    );
   const s = (status || "").toUpperCase();
   if (isInLoadingOrder || s === "LOADING" || s === "LOADED")
     return (
       <Badge variant="warning" className="daily-scan-status border-0">
-        Pending Loading
+        {t("factory-production.pendingLoading")}
       </Badge>
     );
   if (s === "IN_STOCK")
     return (
       <Badge variant="success" className="daily-scan-status border-0">
-        In Stock
+        {t("factory-production.inStock")}
       </Badge>
     );
-  if (s === "SOLD") return <Badge className="daily-scan-status bg-destructive text-white border-0">Sold</Badge>;
-  if (s === "RESERVED_FOR_ORDER") return <Badge className="daily-scan-status border-0">Reserved</Badge>;
+  if (s === "SOLD")
+    return (
+      <Badge className="daily-scan-status bg-destructive text-white border-0">{t("factory-production.sold")}</Badge>
+    );
+  if (s === "RESERVED_FOR_ORDER")
+    return <Badge className="daily-scan-status border-0">{t("factory-production.reserved")}</Badge>;
   return <Badge variant="outline">{status || "—"}</Badge>;
 }
 

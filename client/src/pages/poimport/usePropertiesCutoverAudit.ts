@@ -4,6 +4,7 @@ import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import type { TestOtwReview, TestParentReview } from "./PropertiesTestCutoverPanel";
 import type { CutoverBaseline, CutoverMapping, CutoverPreview } from "./PropertiesCutoverAuditTypes";
+import { poimportText } from "@/i18n/catalog/poimport";
 
 type FrozenReview = { digest: string; data: unknown };
 
@@ -75,7 +76,7 @@ async function captureCutoverBaseline(companyId: number, erpCompanyId: number, a
     result.data.erpCompanyId !== erpCompanyId ||
     result.data.asOf !== asOf
   ) {
-    throw new Error("Company or audit date changed. Capture again.");
+    throw new Error(poimportText("poimport.companyOrAuditDate"));
   }
   return result;
 }
@@ -85,7 +86,7 @@ async function verifyCutoverMapping(
   baseline: CutoverBaseline | null,
   draft: Record<number, CutoverMapping>
 ) {
-  if (!baseline) throw new Error("Capture a baseline first");
+  if (!baseline) throw new Error(poimportText("poimport.captureABaselineFirst"));
   const response = await apiRequest("POST", `${API}/cutover-mapping-preview`, {
     erpCompanyId,
     asOf: baseline.data.asOf,
@@ -94,7 +95,7 @@ async function verifyCutoverMapping(
   });
   const result = (await response.json()) as CutoverPreview;
   if (result.data.baselineDigest !== baseline.digest || result.data.postingAuthorized !== false)
-    throw new Error("Unexpected preview");
+    throw new Error(poimportText("poimport.unexpectedPreview"));
   return result;
 }
 
@@ -106,7 +107,7 @@ async function freezePhase2Review(
   preview: CutoverPreview | null
 ) {
   if (!baseline || !reviewAttested || !preview || preview.data.unresolvedSourceSupplierIds.length)
-    throw new Error("Review every disposition before freezing");
+    throw new Error(poimportText("poimport.reviewEveryDispositionBefore"));
   const response = await apiRequest(
     "POST",
     `${API}/phase2-review-freeze`,
@@ -118,7 +119,7 @@ async function freezePhase2Review(
     result.data?.financialPostingAuthorized !== false ||
     result.data?.productionActivationAuthorized !== false
   )
-    throw new Error("Unexpected frozen review");
+    throw new Error(poimportText("poimport.unexpectedFrozenReview"));
   return result as FrozenReview;
 }
 

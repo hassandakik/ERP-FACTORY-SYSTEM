@@ -21,6 +21,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { visibleName } from "./FileStorageSections";
 import type { FileFolder, StoredFile } from "./FileStorageTabTypes";
 import { useArrivingDialogRequest, type DialogRequest } from "./useDialogRequest";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog, settingsExportsText } from "@/i18n/catalog/settings-exports";
 
 export type FileDialogRequest = { kind: "rename" | "move" | "delete"; file: StoredFile };
 
@@ -37,6 +39,7 @@ function useFileMutation<Variables>(
   successTitle: string,
   onDone: () => void
 ) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const { toast } = useToast();
   return useMutation({
     mutationFn,
@@ -46,7 +49,8 @@ function useFileMutation<Variables>(
       void queryClient.invalidateQueries({ queryKey: ["/api/files"] });
     },
     onError: (e: ClientErrorLike) => {
-      if (!e?._handledGlobally) toast({ title: "Failed", description: e.message, variant: "destructive" });
+      if (!e?._handledGlobally)
+        toast({ title: t("settings-exports.failed"), description: e.message, variant: "destructive" });
     },
   });
 }
@@ -63,6 +67,7 @@ export function FileStorageFileDialogs({ request, folders }: FileStorageFileDial
 }
 
 function RenameFileDialog({ request }: { request: FileRequest }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const [open, setOpen] = useState(false);
   const [fileId, setFileId] = useState<number | null>(null);
   const [name, setName] = useState("");
@@ -75,28 +80,29 @@ function RenameFileDialog({ request }: { request: FileRequest }) {
   const renameFileMutation = useFileMutation(
     async ({ id, displayName }: { id: number; displayName: string }) =>
       apiRequest("PATCH", `/api/files/${id}`, { displayName }),
-    "File renamed",
+    t("settings-exports.fileRenamed"),
     () => setOpen(false)
   );
   return (
     <FileStorageNameDialog
       open={open}
       onOpenChange={setOpen}
-      title="Rename File"
-      placeholder="Display name"
+      title={t("settings-exports.renameFile")}
+      placeholder={t("settings-exports.displayName")}
       value={name}
       onValueChange={setName}
       onSubmit={(displayName) => {
         if (fileId) renameFileMutation.mutate({ id: fileId, displayName });
       }}
       pending={renameFileMutation.isPending}
-      confirmLabel="Rename"
+      confirmLabel={t("settings-exports.rename")}
       testIds={{ input: "input-rename-file", confirm: "button-rename-file-confirm" }}
     />
   );
 }
 
 function MoveFileDialog({ request, folders }: { request: FileRequest; folders: FileFolder[] }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const [open, setOpen] = useState(false);
   const [fileId, setFileId] = useState<number | null>(null);
   const [target, setTarget] = useState<string>("unfiled");
@@ -109,21 +115,21 @@ function MoveFileDialog({ request, folders }: { request: FileRequest; folders: F
   const moveFileMutation = useFileMutation(
     async ({ id, folderId }: { id: number; folderId: number | null }) =>
       apiRequest("PATCH", `/api/files/${id}`, { folderId }),
-    "File moved",
+    t("settings-exports.fileMoved"),
     () => setOpen(false)
   );
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Move File</DialogTitle>
+          <DialogTitle>{t("settings-exports.moveFile")}</DialogTitle>
         </DialogHeader>
         <Select value={target} onValueChange={setTarget}>
-          <SelectTrigger aria-label="Select folder..." data-testid="select-move-destination">
-            <SelectValue placeholder="Select folder..." />
+          <SelectTrigger aria-label={t("settings-exports.selectFolder")} data-testid="select-move-destination">
+            <SelectValue placeholder={t("settings-exports.selectFolder")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="unfiled">Unfiled</SelectItem>
+            <SelectItem value="unfiled">{t("settings-exports.unfiled")}</SelectItem>
             {folders.map((f) => (
               <SelectItem key={f.id} value={String(f.id)}>
                 {f.name}
@@ -133,7 +139,7 @@ function MoveFileDialog({ request, folders }: { request: FileRequest; folders: F
         </Select>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
+            {t("settings-exports.cancel")}
           </Button>
           <Button
             disabled={moveFileMutation.isPending}
@@ -143,7 +149,11 @@ function MoveFileDialog({ request, folders }: { request: FileRequest; folders: F
             }}
             data-testid="button-move-file-confirm"
           >
-            {moveFileMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Move"}
+            {moveFileMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              settingsExportsText("settings-exports.move")
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -152,6 +162,7 @@ function MoveFileDialog({ request, folders }: { request: FileRequest; folders: F
 }
 
 function DeleteFileDialog({ request }: { request: FileRequest }) {
+  const { t, tNode } = useModuleTranslation(settingsExportsCatalog);
   const [fileId, setFileId] = useState<number | null>(null);
   const [name, setName] = useState("");
   const arrived = useArrivingDialogRequest(request);
@@ -161,7 +172,7 @@ function DeleteFileDialog({ request }: { request: FileRequest }) {
   }
   const deleteFileMutation = useFileMutation(
     async (id: number) => apiRequest("DELETE", `/api/files/${id}`),
-    "File deleted",
+    t("settings-exports.fileDeleted"),
     () => setFileId(null)
   );
   return (
@@ -173,11 +184,13 @@ function DeleteFileDialog({ request }: { request: FileRequest }) {
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete file?</AlertDialogTitle>
-          <AlertDialogDescription>"{name}" will be permanently deleted. This cannot be undone.</AlertDialogDescription>
+          <AlertDialogTitle>{t("settings-exports.deleteFile")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {tNode("settings-exports.willBePermanentlyDeleted", { name })}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("settings-exports.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground"
             onClick={() => {
@@ -185,7 +198,7 @@ function DeleteFileDialog({ request }: { request: FileRequest }) {
             }}
             data-testid="button-confirm-delete-file"
           >
-            Delete
+            {t("settings-exports.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -220,6 +233,7 @@ export function FileStorageNameDialog({
   confirmLabel,
   testIds,
 }: FileStorageNameDialogProps) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
@@ -239,7 +253,7 @@ export function FileStorageNameDialog({
         />
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("settings-exports.cancel")}
           </Button>
           <Button
             disabled={!value.trim() || pending}

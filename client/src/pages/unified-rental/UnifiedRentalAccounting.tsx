@@ -8,24 +8,42 @@ import { unifiedRentalPaymentColumns } from "./UnifiedRentalPaymentRow";
 import { DataTable } from "@/components/ui/data-table";
 import { UnifiedRentalExpenseRow } from "./UnifiedRentalExpenseRow";
 import { UnifiedRentalPeriodsCard } from "./UnifiedRentalPeriodsCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { unifiedRentalCatalog, unifiedRentalText } from "@/i18n/catalog/unified-rental";
 
 type RentalDetail = NonNullable<ReturnType<typeof useUnifiedRentalAccountingData>["detail"]["data"]>;
 
 /** Label and value of each rent total tile, in display order. */
 function rentalTotalsTiles(data: RentalDetail): Array<[string, string]> {
   return [
-    ["Due rent (native)", data.totals.expectedDue],
-    ["Posted rent applied (native)", data.totals.postedAgainstDue],
-    [data.perspective === "LANDLORD" ? "Rent receivable" : "Rent payable", data.totals.outstanding],
-    ["Advance / overpaid rent (native)", data.totals.advanceFuturePeriods],
-    ["Scheduled, not posted (native)", data.totals.scheduledNotPosted],
-    ["Property expenses allocated (USD)", data.totals.maintenanceExpensesBaseUsd],
-    ["Contract deposit pledge (native)", data.totals.depositPledgeNative],
-    ["Deposit book evidence (USD)", data.totals.depositBalanceEvidenceUsd],
+    [unifiedRentalText("unified-rental.dueRentNative"), data.totals.expectedDue],
+    [unifiedRentalText("unified-rental.postedRentApplied"), data.totals.postedAgainstDue],
+    [
+      data.perspective === "LANDLORD"
+        ? unifiedRentalText("unified-rental.rentReceivable")
+        : unifiedRentalText("unified-rental.rentPayable"),
+      data.totals.outstanding,
+    ],
+    [unifiedRentalText("unified-rental.advanceRent"), data.totals.advanceFuturePeriods],
+    [unifiedRentalText("unified-rental.scheduledNotPosted"), data.totals.scheduledNotPosted],
+    [unifiedRentalText("unified-rental.expensesAllocatedUsd"), data.totals.maintenanceExpensesBaseUsd],
+    [unifiedRentalText("unified-rental.depositPledge"), data.totals.depositPledgeNative],
+    [unifiedRentalText("unified-rental.depositBookEvidence"), data.totals.depositBalanceEvidenceUsd],
   ] as Array<[string, string]>;
 }
 
+/** Title of the posted payments. */
+function PostedPaymentsHeader() {
+  const { t } = useModuleTranslation(unifiedRentalCatalog);
+  return (
+    <CardHeader>
+      <CardTitle>{t("unified-rental.postedScheduledPaymentAllocati")}</CardTitle>
+    </CardHeader>
+  );
+}
+
 export default function UnifiedRentalAccounting() {
+  const { t, tNode } = useModuleTranslation(unifiedRentalCatalog);
   const unifiedRentalAccountingData = useUnifiedRentalAccountingData();
   const {
     amount,
@@ -72,7 +90,10 @@ export default function UnifiedRentalAccounting() {
               <CardTitle>
                 {detail.data.contract.locationGroup}/{detail.data.contract.unitNumber} ·{" "}
                 {detail.data.contract.tenantName} (
-                {detail.data.perspective === "TENANT" ? "Tenant payable" : "Landlord receivable"})
+                {detail.data.perspective === "TENANT"
+                  ? t("unified-rental.tenantPayable")
+                  : t("unified-rental.landlordReceivable")}
+                )
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -85,9 +106,13 @@ export default function UnifiedRentalAccounting() {
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                Contract currency: {detail.data.contract.currency} · Monthly rent: {detail.data.contract.monthlyRent} ·
-                Contract: {detail.data.contract.startDate} to {detail.data.contract.endDate ?? "ongoing"} · As-of:{" "}
-                {detail.data.asOfDate}
+                {tNode("unified-rental.contractCurrencyMonthlyRent", {
+                  currency: detail.data.contract.currency,
+                  monthlyRent: detail.data.contract.monthlyRent,
+                  startDate: detail.data.contract.startDate,
+                  endDate: detail.data.contract.endDate ?? t("unified-rental.ongoing"),
+                  asOfDate: detail.data.asOfDate,
+                })}
               </p>
               {detail.data.warnings.map((w, i) => (
                 <ErrorText role="alert" key={i} className="text-sm text-destructive">
@@ -102,12 +127,10 @@ export default function UnifiedRentalAccounting() {
             voucherLink={voucherLink}
           />
           <Card>
-            <CardHeader>
-              <CardTitle>Posted / scheduled payment allocations</CardTitle>
-            </CardHeader>
+            <PostedPaymentsHeader />
             <CardContent className="space-y-2">
               <Button variant="outline" size="sm" onClick={() => setShowPayments((x) => !x)}>
-                {showPayments ? "Hide payment details" : "View payments and historical rates"}
+                {showPayments ? t("unified-rental.hidePaymentDetails") : t("unified-rental.viewPaymentsAndHistorical")}
               </Button>
               {showPayments && (
                 <DataTable
@@ -122,18 +145,20 @@ export default function UnifiedRentalAccounting() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Guarantee / security deposit evidence</CardTitle>
+              <CardTitle>{t("unified-rental.guaranteeSecurityDepositEviden")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <p className="text-sm text-muted-foreground">
-                Pledged deposit in contract currency:
-                {" " + detail.data.guarantee.contractPledgeNative} {detail.data.contract.currency}. Posted deposit
-                asset/liability movements are shown in booked USD, without converting the original pledge at today's
-                rate.
+                {tNode("unified-rental.pledgedDepositInContract", {
+                  value: " " + detail.data.guarantee.contractPledgeNative,
+                  currency: detail.data.contract.currency,
+                })}
               </p>
               <p className="text-sm">
-                Deposit statement flag: {detail.data.guarantee.statementFlag ? "yes" : "no"} · Book evidence:{" "}
-                {detail.data.guarantee.ledgerEvidenceUsd} USD
+                {tNode("unified-rental.depositStatementFlagBook", {
+                  value: detail.data.guarantee.statementFlag ? t("unified-rental.yes") : t("unified-rental.no"),
+                  ledgerEvidenceUsd: detail.data.guarantee.ledgerEvidenceUsd,
+                })}
               </p>
               <div className="max-h-[230px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                 {detail.data.guarantee.vouchers.map((g, i) => (
@@ -151,14 +176,10 @@ export default function UnifiedRentalAccounting() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Maintenance / property expense attribution</CardTitle>
+              <CardTitle>{t("unified-rental.maintenancePropertyExpenseAttr")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Select an existing posted expense voucher and attribute only its expense debit to this rental contract.
-                Several units may share one voucher, but total allocations cannot exceed its booked USD expense. This
-                creates no new expense, bill, cash movement, or voucher.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("unified-rental.selectAnExistingPosted")}</p>
               <UnifiedRentalAccountingSection
                 amount={amount}
                 category={category}
@@ -180,13 +201,9 @@ export default function UnifiedRentalAccounting() {
                 }
                 onClick={() => post.mutate()}
               >
-                Attribute existing expense
+                {t("unified-rental.attributeExistingExpense")}
               </Button>
-              {asOf && (
-                <p className="text-xs text-muted-foreground">
-                  Historical as-of views are read-only. Clear the as-of date to attribute expenses.
-                </p>
-              )}
+              {asOf && <p className="text-xs text-muted-foreground">{t("unified-rental.historicalAsOfViews")}</p>}
               <div className="max-h-[360px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                 {detail.data.expenses.map((e) => (
                   <UnifiedRentalExpenseRow key={e.id} e={e} voucherLink={voucherLink} voidLink={voidLink} asOf={asOf} />
@@ -196,7 +213,7 @@ export default function UnifiedRentalAccounting() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Accounting treatment and limitations</CardTitle>
+              <CardTitle>{t("unified-rental.accountingTreatmentAndLimitati")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
               {Object.values(detail.data.limitations).map((v, i) => (

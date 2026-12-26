@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
@@ -17,6 +16,9 @@ import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
 import { useBalesHistoryBulkMutations } from "./useBalesHistoryBulkMutations";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useBalesHistoryRowActions({
   editingNameValue,
@@ -60,6 +62,7 @@ export function useBalesHistoryRowActions({
   | "updateProductName"
   | "wrapAdminAction"
 >) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const returnToStockMutation = useMutation({
     mutationFn: async (baleId: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
@@ -73,11 +76,14 @@ export function useBalesHistoryRowActions({
       void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       setReturnToStockBale(null);
       const invoiceMsg = data.invoiceNumber
-        ? ` Invoice ${data.invoiceNumber} updated to $${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+        ? ` ${t("factory-stock.invoiceUpdatedTo", { invoice: data.invoiceNumber, total: `$${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` })}`
         : "";
-      toast({ title: "Bale returned to stock", description: `Bale removed from order.${invoiceMsg}` });
+      toast({
+        title: t("factory-stock.baleReturnedToStock"),
+        description: t("factory-stock.baleRemovedFromOrder", { invoiceMsg: String(invoiceMsg) }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Remove failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.removeFailed") }),
   });
 
   const repackBale = useMutation({
@@ -89,7 +95,10 @@ export function useBalesHistoryRowActions({
       void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       setRepackConfirm(null);
       const data = await response.json();
-      toast({ title: "Bale repacked", description: `New reference: ${data.newRefNum}` });
+      toast({
+        title: t("factory-stock.baleRepacked"),
+        description: t("factory-stock.newReference", { newRefNum: String(data.newRefNum) }),
+      });
 
       const label: LabelData = {
         referenceNumber: data.newBale.referenceNumber || data.newRefNum,
@@ -102,7 +111,7 @@ export function useBalesHistoryRowActions({
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Error repacking bale", description: error.message, variant: "destructive" });
+      toast({ title: t("factory-stock.errorRepackingBale"), description: error.message, variant: "destructive" });
       setRepackConfirm(null);
     },
   });
@@ -129,7 +138,7 @@ export function useBalesHistoryRowActions({
     if (editingNameValue.trim()) {
       wrapAdminAction(
         () => updateProductName.mutate({ id: baleId, name: editingNameValue.trim() }),
-        "Update Bale Name"
+        t("factory-stock.updateBaleName")
       );
     } else {
       setEditingNameId(null);
@@ -158,14 +167,7 @@ export function useBalesHistoryRowActions({
   };
   const handleReprint = async (baleRow: BaleRow) => {
     if (!recordChanges.allowed) return;
-    const resolveLabel = () => ({
-      referenceNumber: baleRow.bale.referenceNumber || baleRow.bale.baleCode,
-      articleCode: baleRow.product?.articleCode || baleRow.bale.articleCode || baleRow.bale.category || "",
-      pieces: baleRow.bale.quantity || 1,
-      approxWeightKg: baleRow.bale.weightKg || "0",
-      productName: baleRow.bale.productName || baleRow.product?.name || baleRow.bale.category || "",
-      designColor: baleRow.product?.labelDesignColor || undefined,
-    });
+    const resolveLabel = createResolveLabel({ baleRow });
     const [label]: LabelData[] = withGermanGoodsBaleBrand([resolveLabel()], companyName);
 
     try {
@@ -181,7 +183,7 @@ export function useBalesHistoryRowActions({
       void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
     } catch (error) {
       toast({
-        title: "Reprint preparation failed",
+        title: t("factory-stock.reprintPreparationFailed"),
         description: getErrorDetails(error).message,
         variant: "destructive",
       });
@@ -192,10 +194,10 @@ export function useBalesHistoryRowActions({
       try {
         const zpl = buildZplBatch([label], true);
         await printRawZpl(zpl);
-        toast({ title: "Label sent to Zebra printer" });
+        toast({ title: t("factory-stock.labelSentToZebra") });
       } catch (err) {
         toast({
-          title: "Zebra print failed — falling back to browser",
+          title: t("factory-stock.zebraPrintFailedFalling"),
           description: getErrorDetails(err).message,
           variant: "destructive",
         });
@@ -204,8 +206,8 @@ export function useBalesHistoryRowActions({
     } else {
       if (isZebraMode())
         toast({
-          title: "Color labels use browser printing",
-          description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+          title: t("factory-stock.colorLabelsUseBrowser"),
+          description: t("factory-stock.zebraRawIsMonochrome"),
         });
       openBrowserReprint([label]);
     }
@@ -236,4 +238,15 @@ export function useBalesHistoryRowActions({
     toggleSelect,
     toggleSelectAll,
   };
+}
+
+function createResolveLabel({ baleRow }: { baleRow: BaleRow }) {
+  return () => ({
+    referenceNumber: baleRow.bale.referenceNumber || baleRow.bale.baleCode,
+    articleCode: baleRow.product?.articleCode || baleRow.bale.articleCode || baleRow.bale.category || "",
+    pieces: baleRow.bale.quantity || 1,
+    approxWeightKg: baleRow.bale.weightKg || "0",
+    productName: baleRow.bale.productName || baleRow.product?.name || baleRow.bale.category || "",
+    designColor: baleRow.product?.labelDesignColor || undefined,
+  });
 }

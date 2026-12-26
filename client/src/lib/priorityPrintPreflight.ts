@@ -1,5 +1,6 @@
 import { warmLabelPrintIntent } from "./baleLabelWarmup";
 import { resolvePriorityLabelColor, type LabelData } from "./labelHtml";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export const PRIORITY_PRINT_BATCH_URL = "/api/factory/customer-orders/loading-list/automatic-print-preflight-batch";
 
@@ -27,7 +28,7 @@ interface PriorityPrintRow {
 async function readPreflightChunk(response: Response): Promise<PriorityPrintRow[]> {
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new Error(typeof error?.message === "string" ? error.message : "Could not prepare priority labels");
+    throw new Error(typeof error?.message === "string" ? error.message : panelsText("panels.couldNotPreparePriority"));
   }
   const body = (await response.json()) as { results?: PriorityPrintRow[] };
   if (!Array.isArray(body.results)) throw new Error("Incomplete priority print response");
@@ -61,21 +62,21 @@ function applyPreparedPriority(label: LabelData, matched: PriorityPrintRow): Lab
   const assignment = matched.priorityAllocation;
   if (!assignment) {
     if (label.priorityColor) {
-      throw new Error(`Bale ${label.referenceNumber} is no longer allocated. Refresh before printing.`);
+      throw new Error(panelsText("panels.baleIsNoLonger", { referenceNumber: label.referenceNumber }));
     }
     return { ...label, priorityColor: undefined, priorityOrderId: null, priorityNumber: null };
   }
   if (assignment.baleId !== matched.baleId || !resolvePriorityLabelColor(assignment.color)) {
-    throw new Error(`Invalid priority assignment for ${label.referenceNumber}`);
+    throw new Error(panelsText("panels.invalidPriorityAssignmentFor", { referenceNumber: label.referenceNumber }));
   }
   if (label.priorityOrderId && label.priorityOrderId !== assignment.orderId) {
-    throw new Error(`Loading changed for ${label.referenceNumber}. Refresh before printing.`);
+    throw new Error(panelsText("panels.loadingChangedForRefresh", { referenceNumber: label.referenceNumber }));
   }
   if (
     label.priorityColor &&
     resolvePriorityLabelColor(label.priorityColor) !== resolvePriorityLabelColor(assignment.color)
   ) {
-    throw new Error(`Priority color changed for ${label.referenceNumber}. Refresh before printing.`);
+    throw new Error(panelsText("panels.priorityColorChangedFor", { referenceNumber: label.referenceNumber }));
   }
   return {
     ...label,
@@ -116,7 +117,7 @@ export async function preparePriorityPrintLabels(
     const byBaleId = baleId != null;
     const matched = baleId != null ? byId.get(baleId) : byRef.get(label.referenceNumber.toLowerCase());
     if (!matched || (!byBaleId && matched.referenceNumber.toLowerCase() !== label.referenceNumber.toLowerCase())) {
-      throw new Error(`Priority preparation missing bale ${label.referenceNumber}`);
+      throw new Error(panelsText("panels.priorityPreparationMissingBale", { referenceNumber: label.referenceNumber }));
     }
     return applyPreparedPriority(label, matched);
   });
@@ -163,13 +164,13 @@ export async function assertReprintMatchesPrepared(response: Response, label: La
     priorityAllocation?: { orderId?: number | null; color?: string | null } | null;
   } | null;
   if (!body || !Object.prototype.hasOwnProperty.call(body, "priorityAllocation")) {
-    throw new Error(`Incomplete priority reprint audit for ${label.referenceNumber}.`);
+    throw new Error(panelsText("panels.incompletePriorityReprintAudit", { referenceNumber: label.referenceNumber }));
   }
   const recordedOrderId = body.priorityAllocation?.orderId ?? null;
   if (recordedOrderId !== (label.priorityOrderId ?? null)) {
-    throw new Error(`Loading changed for ${label.referenceNumber}. Refresh before printing.`);
+    throw new Error(panelsText("panels.loadingChangedForRefresh", { referenceNumber: label.referenceNumber }));
   }
   if (!priorityColorsAgree(label.priorityColor, body.priorityAllocation?.color)) {
-    throw new Error(`Priority color changed for ${label.referenceNumber}. Refresh before printing.`);
+    throw new Error(panelsText("panels.priorityColorChangedFor", { referenceNumber: label.referenceNumber }));
   }
 }

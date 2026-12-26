@@ -12,8 +12,11 @@ import { JournalSummaryCards, JournalTypeChips } from "./components/JournalOverv
 import { JournalVoucherList } from "./components/JournalVoucherList";
 import { JournalDetailDialog } from "./components/JournalDetailDialog";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transactionJournalCatalog } from "@/i18n/catalog/transaction-journal";
 
 export default function TransactionJournal({ defaultCompanyId }: { defaultCompanyId?: number } = {}) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   const model = useTransactionJournalModel(defaultCompanyId);
 
   return (
@@ -21,10 +24,11 @@ export default function TransactionJournal({ defaultCompanyId }: { defaultCompan
       <PageHeader
         title={
           <>
-            <span className="sr-only">All Daybook — </span>Transaction Journal
+            <span className="sr-only">{t("transaction-journal.allDaybook")} </span>
+            {t("transaction-journal.transactionJournal")}
           </>
         }
-        subtitle="All transactions across companies, vouchers, and operations"
+        subtitle={t("transaction-journal.allTransactionsAcrossCompanies")}
         icon={<Layers3 className="h-5 w-5" aria-hidden="true" />}
       >
         <Button
@@ -39,7 +43,7 @@ export default function TransactionJournal({ defaultCompanyId }: { defaultCompan
             className={`h-4 w-4 ${model.isFetching ? "animate-spin" : ""}`}
             data-testid={model.isFetching ? "icon-refreshing" : undefined}
           />
-          Refresh
+          {t("transaction-journal.refresh")}
         </Button>
       </PageHeader>
 

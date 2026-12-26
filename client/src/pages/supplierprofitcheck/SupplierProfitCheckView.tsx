@@ -4,10 +4,13 @@ import { SupplierProfitCheckFilters } from "./SupplierProfitCheckFilters";
 import { SupplierProfitCheckSetup } from "./SupplierProfitCheckSetup";
 import { SupplierProfitCheckTable } from "./SupplierProfitCheckTable";
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierprofitcheckCatalog } from "@/i18n/catalog/supplierprofitcheck";
 
 type ProfitModel = ReturnType<typeof useSupplierProfitCheckModel>;
 
 export function SupplierProfitCheckView({ model, embedded = false }: { model: ProfitModel; embedded?: boolean }) {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
   return (
     <div className="h-full overflow-y-auto bg-background">
       <div className="max-w-full p-4 space-y-3">
@@ -20,17 +23,15 @@ export function SupplierProfitCheckView({ model, embedded = false }: { model: Pr
               <BarChart2 className="w-10 h-10 text-muted-foreground opacity-50" />
             </div>
             <div>
-              <p className="font-semibold text-base">Select a supplier to begin</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Choose a supplier from the panel above to load its items
-              </p>
+              <p className="font-semibold text-base">{t("supplierprofitcheck.selectASupplierTo")}</p>
+              <p className="text-sm text-muted-foreground mt-1">{t("supplierprofitcheck.chooseASupplierFrom")}</p>
             </div>
           </div>
         )}
         {model.isLoading && (
           <div className="flex flex-col items-center justify-center py-24 gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Calculating profitability…</p>
+            <p className="text-sm text-muted-foreground">{t("supplierprofitcheck.calculatingProfitability")}</p>
           </div>
         )}
       </div>

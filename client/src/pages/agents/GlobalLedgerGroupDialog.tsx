@@ -17,7 +17,7 @@ import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { GlobalLedgerGroup, GlobalLedgerGroupAction } from "@shared/globalLedgerPolicy";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { agentsCatalog } from "@/i18n/catalog/agents";
+import { agentsText, agentsCatalog } from "@/i18n/catalog/agents";
 
 interface Props {
   open: boolean;
@@ -30,7 +30,9 @@ interface Props {
 /** Which group the name dialog edits: `group` null adds a new one. */
 type Editing = { group: GlobalLedgerGroup | null } | null;
 
-const groupNameSchema = z.object({ name: requiredText().pipe(z.string().max(80, "Use 80 characters or fewer.")) });
+const groupNameSchema = z.object({
+  name: requiredText().pipe(z.string().max(80, { error: () => agentsText("agents.use80CharactersOrFewer") })),
+});
 
 function GroupNameDialog({
   editing,
@@ -60,8 +62,8 @@ function GroupNameDialog({
         onClose();
       }}
       pending={busy}
-      submitLabel={group ? "Save" : "Add group"}
-      pendingLabel="Saving…"
+      submitLabel={group ? t("agents.save") : t("agents.addGroup")}
+      pendingLabel={t("agents.saving")}
       submitTestId="button-save-global-ledger-group"
     >
       <FormTextField
@@ -70,7 +72,7 @@ function GroupNameDialog({
         label={group ? t("agents.groupName") : t("agents.newGroupName")}
         required
         testId="input-global-ledger-group-name"
-        inputProps={{ maxLength: 80, placeholder: "e.g. Transport agents", autoFocus: true }}
+        inputProps={{ maxLength: 80, placeholder: t("agents.eGTransportAgents"), autoFocus: true }}
       />
     </FormDialog>
   );
@@ -112,15 +114,15 @@ export function GlobalLedgerGroupDialog({ open, onOpenChange, groups, busy, onCh
                     variant="ghost"
                     size="icon"
                     disabled={busy}
-                    aria-label={"Rename " + group.name}
+                    aria-label={agentsText("agents.renameName", { name: group.name })}
                     onClick={() => setEditing({ group })}
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <ConfirmDialog
                     title={t("agents.removeAccountGroup")}
-                    description={"Remove " + group.name + " for all users? Its accounts will move to Ungrouped."}
-                    confirmText="Remove group"
+                    description={agentsText("agents.removeNameForAllUsers", { name: group.name })}
+                    confirmText={t("agents.removeGroup")}
                     onConfirm={() => onChangeGroup({ action: "remove", groupId: group.id })}
                     trigger={
                       <Button
@@ -128,7 +130,7 @@ export function GlobalLedgerGroupDialog({ open, onOpenChange, groups, busy, onCh
                         variant="ghost"
                         size="icon"
                         disabled={busy}
-                        aria-label={"Remove " + group.name}
+                        aria-label={agentsText("agents.removeName", { name: group.name })}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

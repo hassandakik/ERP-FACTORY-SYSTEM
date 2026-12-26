@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * DocumentsModal — extracted sub-component.
  *
@@ -14,6 +13,9 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import type { ShippingDocument } from "../types";
 import { LIST_KEY } from "../utils";
 import { DocumentsModalDialog } from "./DocumentsModalDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function DocumentsModal({
   open,
@@ -26,6 +28,7 @@ export function DocumentsModal({
   invoiceNumber: string;
   onClose: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -64,8 +67,8 @@ export function DocumentsModal({
         credentials: "include",
       });
       if (!resp.ok) {
-        const err = await resp.json().catch(() => ({ message: "Upload failed" }));
-        throw new Error(err.message || "Upload failed");
+        const err = await resp.json().catch(() => ({ message: t("factory-loading.uploadFailed") }));
+        throw new Error(err.message || t("factory-loading.uploadFailed"));
       }
       return resp.json() as Promise<ShippingDocument>;
     },
@@ -77,26 +80,15 @@ export function DocumentsModal({
       setPendingFile(null);
       setNewDocName("");
       if (fileInputRef.current) fileInputRef.current.value = "";
-      toast({ title: "Document uploaded", description: doc.displayName });
+      toast({ title: t("factory-loading.documentUploaded"), description: doc.displayName });
     },
-    onError: saveErrorToast(toast, { title: "Upload failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.uploadFailed") }),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (docId: number) => {
-      await apiRequest("DELETE", `${LIST_KEY}/${rowId}/documents/${docId}`, undefined).catch((error: unknown) => {
-        // Already deleted elsewhere: the result the user asked for.
-        if (!isApiError(error) || error.status !== 404) throw error;
-      });
-      return { deletedId: docId };
-    },
-    onSuccess: ({ deletedId }) => {
-      queryClient.setQueryData<ShippingDocument[]>(docsKey, (old = []) => old.filter((d) => d.id !== deletedId));
-      // Invalidate the main row list to refresh document counts, but NOT docsKey
-      void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
-      toast({ title: "Document removed" });
-    },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    mutationFn: createDeleteRequest({ rowId }),
+    onSuccess: createDeleteOnSuccess({ docsKey, toast, t }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.deleteFailed") }),
   });
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -120,10 +112,10 @@ export function DocumentsModal({
         const msg = isJson ? (await resp.json()).message : await resp.text();
         const isLegacyFile = resp.status === 404;
         toast({
-          title: isLegacyFile ? "File no longer available" : "File unavailable",
+          title: isLegacyFile ? t("factory-loading.fileNoLongerAvailable") : t("factory-loading.fileUnavailable"),
           description: isLegacyFile
-            ? "This file was uploaded before database storage was enabled and cannot be retrieved. Please delete it and re-upload."
-            : msg || `Server returned ${resp.status}`,
+            ? t("factory-loading.thisFileWasUploaded")
+            : msg || t("factory-loading.serverReturned", { status: String(resp.status) }),
           variant: "destructive",
         });
         return;
@@ -133,7 +125,11 @@ export function DocumentsModal({
       window.open(url, "_blank");
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
-      toast({ title: "Could not open file", description: "Network error", variant: "destructive" });
+      toast({
+        title: t("factory-loading.couldNotOpenFile"),
+        description: t("factory-loading.networkError"),
+        variant: "destructive",
+      });
     }
   }
 
@@ -145,8 +141,8 @@ export function DocumentsModal({
       });
     } catch (error) {
       toast({
-        title: "Could not download file",
-        description: error instanceof Error ? error.message : "Download failed",
+        title: t("factory-loading.couldNotDownloadFile"),
+        description: error instanceof Error ? error.message : t("factory-loading.downloadFailed"),
         variant: "destructive",
       });
     }
@@ -186,3 +182,30 @@ export function DocumentsModal({
 }
 
 // ─── WhatsApp Package Modal ────────────────────────────────────────────────────
+
+function createDeleteRequest({ rowId }: { rowId: number | null }) {
+  return async (docId: number) => {
+    await apiRequest("DELETE", `${LIST_KEY}/${rowId}/documents/${docId}`, undefined).catch((error: unknown) => {
+      // Already deleted elsewhere: the result the user asked for.
+      if (!isApiError(error) || error.status !== 404) throw error;
+    });
+    return { deletedId: docId };
+  };
+}
+
+function createDeleteOnSuccess({
+  docsKey,
+  toast,
+  t,
+}: {
+  docsKey: string[];
+  toast: ReturnType<typeof useToast>["toast"];
+  t: typeof factoryLoadingText;
+}) {
+  return ({ deletedId }: { deletedId: number }) => {
+    queryClient.setQueryData<ShippingDocument[]>(docsKey, (old = []) => old.filter((d) => d.id !== deletedId));
+    // Invalidate the main row list to refresh document counts, but NOT docsKey
+    void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
+    toast({ title: t("factory-loading.documentRemoved") });
+  };
+}

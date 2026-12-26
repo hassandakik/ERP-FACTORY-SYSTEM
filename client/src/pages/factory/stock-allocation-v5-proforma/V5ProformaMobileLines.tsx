@@ -8,6 +8,8 @@ import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageCo
 import { duoMobileText } from "@/i18n/iphoneDuoMobileTranslations";
 import { formatNumber } from "@/lib/format/numbers";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type PricingMode = "per_bale" | "per_kg";
 export type MobileProformaRow = {
@@ -77,9 +79,7 @@ export function V5ProformaMobileLines(props: Props) {
             {renderAvailableBalance(row, tx)}
             <div>
               <span className="block text-muted-foreground">{tx("totalWeight")}</span>
-              <strong className="tabular-nums">
-                {totalWeight ? `${formatNumber(totalWeight, { maximumFractionDigits: 1 })} kg` : "—"}
-              </strong>
+              <KgSection totalWeight={totalWeight} />
             </div>
             {multiplier > 1 ? (
               <div className="col-span-2">
@@ -253,4 +253,17 @@ function getTotalWeight(quantity: number, weight: number) {
 
 function isPerKg(mode: PricingMode, props: Props, row: MobileProformaRow) {
   return mode === "per_kg" ? (props.kgPrices[row.articleCode] ?? "") : (props.prices[row.articleCode] ?? "");
+}
+
+function KgSection({ totalWeight }: { totalWeight: number }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <strong className="tabular-nums">
+      {totalWeight
+        ? t("factory-sales.kg", {
+            totalWeight: String(formatNumber(totalWeight, { maximumFractionDigits: 1 })),
+          })
+        : "—"}
+    </strong>
+  );
 }

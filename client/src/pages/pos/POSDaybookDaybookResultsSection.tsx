@@ -19,7 +19,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatPostedSaleDisplay } from "@/lib/postedSalesDisplay";
 import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 export function POSDaybookDaybookResultsSection({
   currentUser,
   columnVouchers,
@@ -73,17 +73,19 @@ export function POSDaybookDaybookResultsSection({
   const isPhone = useErpPhoneLayout();
   const renderTableHead = () => (
     <TableRow>
-      <TableHead className="whitespace-nowrap">{isPhone ? "Time" : headerMenus.render("time", "desktop")}</TableHead>
       <TableHead className="whitespace-nowrap">
-        {isPhone ? "Receipt #" : headerMenus.render("receipt", "desktop")}
+        {isPhone ? t("pos.time") : headerMenus.render("time", "desktop")}
       </TableHead>
-      <TableHead>{isPhone ? "Type" : headerMenus.render("kind", "desktop")}</TableHead>
+      <TableHead className="whitespace-nowrap">
+        {isPhone ? t("pos.receipt") : headerMenus.render("receipt", "desktop")}
+      </TableHead>
+      <TableHead>{isPhone ? t("pos.type") : headerMenus.render("kind", "desktop")}</TableHead>
       <TableHead className="hidden sm:table-cell">
-        {isPhone ? "Location" : headerMenus.render("location", "desktop")}
+        {isPhone ? t("pos.location2") : headerMenus.render("location", "desktop")}
       </TableHead>
       <TableHead className="whitespace-nowrap text-end">
         {isPhone ? (
-          "Amount"
+          t("pos.amount")
         ) : (
           <span className="flex items-center justify-end gap-1">
             {tNode("pos.pOSDaybookDaybookResultsSection.amount", {
@@ -126,7 +128,7 @@ export function POSDaybookDaybookResultsSection({
             total={columnVouchers.length}
             pageSize={pagination.pageSize}
             onPageChange={pagination.setPage}
-            noun="transactions"
+            noun={t("pos.transactions")}
           />
         )
       }
@@ -137,12 +139,8 @@ export function POSDaybookDaybookResultsSection({
           errorMessage={receiptErrorMessage(isError, error)}
           onRetry={() => void refetch()}
           isEmpty={searchedVouchers.length === 0}
-          emptyTitle={visibleVouchers.length === 0 ? "No transactions found" : "No matching transactions"}
-          emptyDescription={
-            visibleVouchers.length === 0
-              ? "There are no visible POS sales or transfers for the selected date."
-              : "Try a different search term or transaction type."
-          }
+          emptyTitle={visibleVouchers.length === 0 ? t("pos.noTransactionsFound") : t("pos.noMatchingTransactions")}
+          emptyDescription={visibleVouchers.length === 0 ? t("pos.thereAreNoVisible") : t("pos.tryADifferentSearch2")}
           emptyAction={
             isPOS ? (
               <Button className="mt-3 rounded-xl shadow-sm" onClick={() => navigate("/pos")}>
@@ -153,7 +151,7 @@ export function POSDaybookDaybookResultsSection({
           }
         />
       ) : (
-        <ErpListTable pageKey="pos-daybook" scrollLabel="POS daybook">
+        <ErpListTable pageKey="pos-daybook" scrollLabel={t("pos.posDaybook")}>
           <TableHeader>{renderTableHead()}</TableHeader>
           <TableBody>
             {columnVouchers.length === 0 && (
@@ -179,7 +177,7 @@ export function POSDaybookDaybookResultsSection({
                         onClick={() => printReceipt(voucher.id)}
                         title={t("pos.pOSDaybookDaybookResultsSection.printReceipt")}
                         aria-label={t("pos.pOSDaybookDaybookResultsSection.printReceipt2", {
-                          voucherNumber: String(voucher.voucherNumber),
+                          voucherNumber: voucher.voucherNumber,
                         })}
                       >
                         <Printer className="h-4 w-4" />
@@ -193,7 +191,7 @@ export function POSDaybookDaybookResultsSection({
                           onClick={() => whatsappMutation.mutate(voucher)}
                           title={resendTooltip(canResend)}
                           aria-label={t("pos.pOSDaybookDaybookResultsSection.resendOnWhatsapp", {
-                            voucherNumber: String(voucher.voucherNumber),
+                            voucherNumber: voucher.voucherNumber,
                           })}
                         >
                           <MessageCircle className={`h-4 w-4 ${isSending ? "animate-pulse" : ""}`} />
@@ -208,7 +206,7 @@ export function POSDaybookDaybookResultsSection({
                     onClick={() => setSelectedVoucher(voucher)}
                     title={t("pos.pOSDaybookDaybookResultsSection.viewTransactionInPopup")}
                     aria-label={t("pos.pOSDaybookDaybookResultsSection.view", {
-                      voucherNumber: String(voucher.voucherNumber),
+                      voucherNumber: voucher.voucherNumber,
                     })}
                   >
                     <Eye className="h-4 w-4" />
@@ -225,8 +223,8 @@ export function POSDaybookDaybookResultsSection({
                         return next;
                       })
                     }
-                    title={isHidden ? "Unhide row" : "Hide row"}
-                    aria-label={`${isHidden ? "Unhide" : "Hide"} ${voucher.voucherNumber}`}
+                    title={isHidden ? t("pos.unhideRow") : t("pos.hideRow")}
+                    aria-label={`${isHidden ? t("pos.unhide") : t("pos.hide")} ${voucher.voucherNumber}`}
                   >
                     {isHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                   </Button>
@@ -285,9 +283,9 @@ function hiddenRowClass(isHidden: boolean, showHidden: boolean) {
 }
 
 function resendTooltip(canResend: boolean) {
-  return canResend ? "Resend receipt on WhatsApp" : "You can only resend your own sales";
+  return canResend ? posText("pos.resendReceiptOnWhatsapp") : posText("pos.youCanOnlyResend");
 }
 
 function receiptErrorMessage(isError: boolean, error: Error | null) {
-  return isError ? (error instanceof Error ? error.message : "Failed to load POS transactions") : null;
+  return isError ? (error instanceof Error ? error.message : posText("pos.failedToLoadPos")) : null;
 }

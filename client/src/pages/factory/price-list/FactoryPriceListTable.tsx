@@ -2,11 +2,13 @@
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
-import { Check,X,Pencil,RefreshCw } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Check, X, Pencil, RefreshCw } from "lucide-react";
 import { useFactoryPriceListState } from "./useFactoryPriceListState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryPriceListTable({
   categoryMap,
@@ -34,39 +36,32 @@ export function FactoryPriceListTable({
   | "setEditingCell"
   | "updatePriceMutation"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <Table mobileLayout="cards">
-      <TableHeader className="sticky top-0 z-30 bg-background">
-        <TableRow>
-          <TableHead className="hidden sm:table-cell">Article Code</TableHead>
-          <TableHead>Product</TableHead>
-          <TableHead className="hidden sm:table-cell">Category</TableHead>
-          <TableHead className="text-end hidden sm:table-cell">Kg / Bale</TableHead>
-          <TableHead className="text-end">Sell Price</TableHead>
-        </TableRow>
-      </TableHeader>
+      <ArticleCodeTableHeader />
       <TableBody>
         {filteredProducts.map((product) => {
           const sellingIsEditing = editingCell?.productId === product.id && editingCell.field === "sellingPrice";
           const sellingPrice = parseFloat(product.sellingPrice || "0");
-          const renderBadge = () => <div className="sm:hidden flex flex-wrap items-center gap-1.5 mt-0.5">
-            {(product.articleCode || product.code) && (
-              <span className="font-mono text-xs text-muted-foreground">
-                {product.articleCode || product.code}
-              </span>
-            )}
-            {product.categoryId && (
-              <Badge variant="outline" className="text-xs">
-                {categoryMap.get(product.categoryId) || "—"}
-              </Badge>
-            )}
-            {product.weightPerBaleKg && (
-              <span className="text-xs text-muted-foreground">
-                {parseFloat(product.weightPerBaleKg).toFixed(1)} kg/bale
-              </span>
-            )}
-          </div>;
+          const renderBadge = () => (
+            <div className="sm:hidden flex flex-wrap items-center gap-1.5 mt-0.5">
+              {(product.articleCode || product.code) && (
+                <span className="font-mono text-xs text-muted-foreground">{product.articleCode || product.code}</span>
+              )}
+              {product.categoryId && (
+                <Badge variant="outline" className="text-xs">
+                  {categoryMap.get(product.categoryId) || "—"}
+                </Badge>
+              )}
+              {product.weightPerBaleKg && (
+                <span className="text-xs text-muted-foreground">
+                  {parseFloat(product.weightPerBaleKg).toFixed(1)} kg/bale
+                </span>
+              )}
+            </div>
+          );
           return (
             <TableRow key={product.id} data-testid={`row-product-${product.id}`}>
               <TableCell
@@ -88,7 +83,9 @@ export function FactoryPriceListTable({
                 )}
               </TableCell>
               <TableCell className="text-end font-mono text-sm text-muted-foreground hidden sm:table-cell">
-                {product.weightPerBaleKg ? `${parseFloat(product.weightPerBaleKg).toFixed(1)} kg` : "—"}
+                {product.weightPerBaleKg
+                  ? t("factory-sales.kg14", { weightPerBaleKg: String(parseFloat(product.weightPerBaleKg).toFixed(1)) })
+                  : "—"}
               </TableCell>
 
               {/* Selling Price Cell */}
@@ -123,6 +120,21 @@ export function FactoryPriceListTable({
   );
 }
 
+function ArticleCodeTableHeader() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead className="hidden sm:table-cell">{t("factory-sales.articleCode")}</TableHead>
+        <TableHead>{t("factory-sales.product")}</TableHead>
+        <TableHead className="hidden sm:table-cell">{t("factory-sales.category")}</TableHead>
+        <TableHead className="text-end hidden sm:table-cell">{t("factory-sales.kgBale3")}</TableHead>
+        <TableHead className="text-end">{t("factory-sales.sellPrice")}</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 function ActivePriceInput({
   productId,
   variant,
@@ -140,6 +152,7 @@ function ActivePriceInput({
   variant: "selling" | "production";
   editingCell: NonNullable<ReturnType<typeof useFactoryPriceListState>["editingCell"]>;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="flex items-center justify-end gap-1">
       <span className="text-xs text-muted-foreground">USD</span>
@@ -152,11 +165,11 @@ function ActivePriceInput({
         onKeyDown={handleKeyDown}
         disabled={updatePriceMutation.isPending}
         className="w-24 text-end font-mono"
-        aria-label={`Selling price for product ${productId}`}
+        aria-label={t("factory-sales.sellingPriceForProduct", { productId: String(productId) })}
         data-testid={`input-${variant}-price-${productId}`}
       />
       <Button
-        aria-label="Save"
+        aria-label={t("factory-sales.save")}
         size="icon"
         variant="ghost"
         onClick={() => handleSave()}
@@ -170,7 +183,7 @@ function ActivePriceInput({
         )}
       </Button>
       <Button
-        aria-label="Cancel"
+        aria-label={t("factory-sales.cancel")}
         size="icon"
         variant="ghost"
         onClick={() => setEditingCell(null)}

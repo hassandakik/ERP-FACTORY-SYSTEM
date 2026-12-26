@@ -13,6 +13,8 @@ import { isTransferBaleUnit, previewTransferCharges, type StockTransferCharge } 
 import { StockTransferChargeCostPreview } from "./StockTransferChargeCostPreview";
 import { StockTransferChargeRow } from "./StockTransferChargeRow";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 type Account = { id: number; code: string; name: string; accountType: string; active?: boolean };
@@ -70,6 +72,7 @@ function ChargeNotices({
   model: Model;
   accounts: ReturnType<typeof useChargeAccounts>["accounts"];
 }) {
+  const { t: mt } = useModuleTranslation(stockTransferOrderCatalog);
   const t = useStockTransferChargeText();
   const { lifecycle, mayReverse, disabled } = chargeEditorState(model);
   return (
@@ -86,8 +89,7 @@ function ChargeNotices({
         )}
       {lifecycle === "reversed" && !disabled && (
         <p role="status" className="text-sm text-muted-foreground">
-          Stock was already returned. Add charges and save as Optional, or turn Optional off to transfer the bales
-          again.
+          {mt("stock-transfer-order.stockWasAlreadyReturned")}
         </p>
       )}
       {mayReverse && (
@@ -112,7 +114,7 @@ function ChargeNotices({
             if (model.existingTransfer) model.setCharges(savedChargesForEditing(model.existingTransfer));
           }}
         >
-          Restore saved charges
+          {mt("stock-transfer-order.restoreSavedCharges")}
         </Button>
       ) : null}
       {lifecycle === "draft" && <p className="text-sm text-muted-foreground">{t("draftTiming")}</p>}
@@ -147,6 +149,7 @@ function ChargeSummary({
   totalUsd: ReturnType<typeof previewTransferCharges>["totalUsd"];
   perBale: ReturnType<typeof previewTransferCharges>["perBale"];
 }) {
+  const { t: mt } = useModuleTranslation(stockTransferOrderCatalog);
   const t = useStockTransferChargeText();
   return (
     <>
@@ -168,8 +171,8 @@ function ChargeSummary({
       {model.charges.length > 0 && (
         <p role="status" className="text-sm text-muted-foreground">
           {model.existingTransfer?.inventoryApplied
-            ? "Keep the date, destination and items unchanged. Saving updates costs without moving stock again."
-            : "Save as Optional to keep a charged draft without posting. Finalizing posts inventory and the amount owed together."}
+            ? mt("stock-transfer-order.keepTheDateDestination")
+            : mt("stock-transfer-order.saveAsOptionalTo")}
           {autosaveNote(model.autosaveStatus)}
         </p>
       )}
@@ -198,6 +201,7 @@ function chargeEditing(setCharges: Model["setCharges"], defaultDebitAccountId: s
 }
 
 export function StockTransferOrderCharges({ model }: { model: Model }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(stockTransferOrderCatalog);
   const t = useStockTransferChargeText();
   const [expanded, setExpanded] = useState(model.charges.length > 0);
   const { charges, setCharges, totalBales } = model;
@@ -222,7 +226,10 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
         onClick={() => setExpanded((value) => !value)}
       >
         <span className="text-start">
-          Additional Charges ({charges.length}){lifecycle ? ` · ${lifecycle}` : ""}
+          {mtNode("stock-transfer-order.additionalCharges", {
+            count: charges.length,
+            value: lifecycle ? ` · ${lifecycle}` : "",
+          })}
         </span>
         <span className="flex items-center gap-2 tabular-nums">
           {formatUsd(preview.totalUsd)} <ChevronDown className={expanded ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
@@ -232,7 +239,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
         <div id="stock-transfer-charge-fields" className="space-y-3 border-t p-4">
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => add("Transportation")}>
-              <Plus className="me-1 h-4 w-4" /> Transportation
+              <Plus className="me-1 h-4 w-4" /> {mt("stock-transfer-order.transportation")}
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => add("")}>
               <Plus className="me-1 h-4 w-4" /> {t("addCharge")}

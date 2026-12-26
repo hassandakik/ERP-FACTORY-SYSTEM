@@ -40,7 +40,7 @@ export function PosMobileLayout({
   save,
   formatDisplayAmount,
 }: PosMobileLayoutProps) {
-  const { tNode } = useModuleTranslation(posCatalog);
+  const { tNode, t } = useModuleTranslation(posCatalog);
 
   const lockedPosEdit = Boolean(sale.posUser && sale.editVoucherId);
   const m = usePosMobileLayoutModel({ searchTerm, inventory, selectItem, ensureItemSellable, rows });
@@ -58,12 +58,7 @@ export function PosMobileLayout({
         inventory={inventory}
       />
 
-      <PosMobileCustomerSection
-        sale={sale}
-        lockedPosEdit={lockedPosEdit}
-        location={location}
-        settlement={settlement}
-      />
+      <PosMobileCustomerSection sale={sale} lockedPosEdit={lockedPosEdit} location={location} settlement={settlement} />
 
       <PosMobileCartLines
         m={m}
@@ -95,7 +90,7 @@ export function PosMobileLayout({
         <div className="mx-auto flex w-full max-w-3xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">
-              {m.validRows.length} {m.validRows.length === 1 ? "item" : "items"}{" "}
+              {m.validRows.length} {m.validRows.length === 1 ? t("pos.item") : t("pos.items2")}{" "}
               {tNode("pos.posMobileLayout.qty", { quantity: m.quantity.toFixed(0) })}
             </p>
             <p className="truncate font-mono text-xl font-bold tabular-nums sm:text-2xl">
@@ -109,8 +104,8 @@ export function PosMobileLayout({
             disabled={save.pending || !save.hasValidItems || save.blocked}
             data-testid="button-mobile-checkout"
             pending={save.pending}
-            pendingLabel="Saving…"
-            label={sale.editVoucherId ? "Update Sale" : "Checkout"}
+            pendingLabel={t("pos.saving")}
+            label={sale.editVoucherId ? t("pos.updateSale") : t("pos.checkout")}
             showIcon={false}
           />
         </div>

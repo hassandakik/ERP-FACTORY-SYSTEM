@@ -6,6 +6,7 @@ import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Row = {
   stockItemId?: number | null;
@@ -68,6 +69,7 @@ export function OfflineCombinedInventory({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { t, tNode } = useModuleTranslation(savedReportCatalog);
 
   const capture = reads
@@ -93,7 +95,7 @@ export function OfflineCombinedInventory({
           <ErpListTable
             companyId={companyId}
             pageKey={`offline-combined-inventory-${capture.cachedAt}`}
-            scrollLabel="Saved Combined Inventory"
+            scrollLabel={mt("offline-workspace.savedCombinedInventory")}
           >
             <TableHeader>
               <TableRow>
@@ -110,7 +112,7 @@ export function OfflineCombinedInventory({
                 <TableRow key={row.stockItemId ?? `${row.stockItemCode}:${row.stockItemName}`}>
                   <TableCell>{row.stockItemCode}</TableCell>
                   <TableCell>{row.stockItemName}</TableCell>
-                  <TableCell>{row.stockGroupName || "Unassigned"}</TableCell>
+                  <TableCell>{row.stockGroupName || mt("offline-workspace.unassigned")}</TableCell>
                   <TableCell>{qty(row.inHandQty)}</TableCell>
                   <TableCell>{qty(row.otwQty)}</TableCell>
                   <TableCell>{qty(row.totalQty)}</TableCell>

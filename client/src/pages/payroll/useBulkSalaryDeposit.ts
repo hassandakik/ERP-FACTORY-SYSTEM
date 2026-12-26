@@ -4,6 +4,7 @@ import { queryClient } from "@/lib/queryClient";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import type { PayrollActionEnv, PayrollEmployee, PayrollMutation } from "./payrollContracts";
+import { payrollText } from "@/i18n/catalog/payroll";
 
 /** The bulk salary deposit dialog: which employees are paid, and how much each. */
 export interface BulkSalaryDepositController {
@@ -22,6 +23,12 @@ export interface BulkSalaryDepositController {
   validSelectedEmployees: PayrollEmployee[];
   bulkDepositMutation: PayrollMutation;
 }
+
+/** How many employees were paid. */
+const depositSavedMessage = (validSelectedEmployees: PayrollEmployee[]) => ({
+  title: payrollText("payroll.saved"),
+  description: payrollText("payroll.depositedSalaryForEmployees", { count: String(validSelectedEmployees.length) }),
+});
 
 export function useBulkSalaryDeposit(
   env: PayrollActionEnv,
@@ -91,13 +98,13 @@ export function useBulkSalaryDeposit(
       });
     },
     onSuccess: () => {
-      env.toast({ title: "Saved", description: `Deposited salary for ${validSelectedEmployees.length} employees` });
+      env.toast(depositSavedMessage(validSelectedEmployees));
       void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
       setBulkDepositDialogOpen(false);
       setBulkDepositSelections({});
       setBulkDepositAmounts({});
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(payrollText("payroll.saveFailed")),
   });
 
   return {

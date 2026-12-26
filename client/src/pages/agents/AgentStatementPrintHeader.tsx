@@ -22,7 +22,7 @@ export function AgentStatementPrintHeader({
           {tNode("agents.eurUsdCurrentUsdEquivalentHistorical", {
             eur: fxWallet.state.eur,
             usd: fxWallet.state.usd,
-            currentUsd: fxWallet.currentUsd ?? "FX rate missing",
+            currentUsd: fxWallet.currentUsd ?? t("agents.fxRateMissing"),
           })}
         </div>
       )}

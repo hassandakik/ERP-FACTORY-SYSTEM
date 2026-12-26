@@ -163,7 +163,7 @@ function QuantityTable({
       columns={[
         {
           id: "item",
-          header: "Item",
+          header: t("retail.item"),
           cell: (v) => (
             <>
               {v.name}
@@ -173,14 +173,14 @@ function QuantityTable({
             </>
           ),
         },
-        { id: "receiving", header: "Receiving", cell: (v) => v.quantity },
-        { id: "cost", header: "Original remaining cost", cell: (v) => `USD ${v.value}` },
+        { id: "receiving", header: t("retail.receiving"), cell: (v) => v.quantity },
+        { id: "cost", header: t("retail.originalRemainingCost"), cell: (v) => `USD ${v.value}` },
         {
           id: "move",
-          header: "Move quantity",
+          header: t("retail.moveQuantity"),
           cell: (v) => (
             <Input
-              aria-label={t("retail.retailSackOffloadQuantities.moveQuantityFor", { name: String(v.name) })}
+              aria-label={t("retail.retailSackOffloadQuantities.moveQuantityFor", { name: v.name })}
               className="w-24"
               inputMode="numeric"
               disabled={disabled}
@@ -230,7 +230,9 @@ function SelectionHeader({
             priorQuantity: sack.priorQuantity.toLocaleString(),
             originalQuantity: sack.originalQuantity.toLocaleString(),
           })}
-          {sack.destinationLocationId ? ` · Main: ${locationName(sack.destinationLocationId)}` : ""}
+          {sack.destinationLocationId
+            ? ` ${t("retail.main", { locationName: locationName(sack.destinationLocationId) })}`
+            : ""}
         </p>
       </div>
       {!!sack.remainingQuantity && (

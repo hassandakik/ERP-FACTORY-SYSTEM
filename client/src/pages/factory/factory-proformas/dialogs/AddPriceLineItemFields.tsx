@@ -4,6 +4,8 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import type { CatalogStockItem } from "@/pages/factory/factoryproformas/types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function AddPriceLineItemFields({
   catalogSelectedItem,
@@ -22,6 +24,7 @@ export function AddPriceLineItemFields({
   newLine: { articleCode: string; productName: string; quantity: string; pricePerBale: string };
   priceListMap: { [k: string]: string };
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="space-y-4">
       {/* Selected item chip with change button */}
@@ -48,13 +51,13 @@ export function AddPriceLineItemFields({
           }}
           data-testid="button-change-item"
         >
-          Change
+          {t("factory-sales.change")}
         </Button>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="text-sm font-medium mb-1 block">Quantity</label>
+          <label className="text-sm font-medium mb-1 block">{t("factory-sales.quantity")}</label>
           <NumericInput
             placeholder="e.g. 10"
             value={newLine.quantity}
@@ -67,7 +70,7 @@ export function AddPriceLineItemFields({
           />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Price per Bale</label>
+          <label className="text-sm font-medium mb-1 block">{t("factory-sales.pricePerBale")}</label>
           <NumericInput
             step="0.01"
             placeholder="e.g. 45.00"
@@ -79,9 +82,7 @@ export function AddPriceLineItemFields({
             data-testid="input-line-price"
           />
           {catalogSelectedItem?.code && priceListMap[catalogSelectedItem.code] && (
-            <p className="text-xs text-success-soft-foreground mt-1">
-              Auto-filled from price list — you can override
-            </p>
+            <p className="text-xs text-success-soft-foreground mt-1">{t("factory-sales.autoFilledFromPrice")}</p>
           )}
         </div>
       </div>

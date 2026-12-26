@@ -1,5 +1,5 @@
 // Extracted from ./useCompanyCustomersState.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { defined } from "@shared/defined";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -19,10 +19,10 @@ import { z } from "zod";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { API } from "@/lib/api/endpoints";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
-import { partiesHubText as t } from "@/i18n/catalog/parties-hub";
+import { partiesHubText, partiesHubText as t } from "@/i18n/catalog/parties-hub";
 
 export const formSchema = insertCustomerSchema.extend({
-  legalName: z.string().min(1, "Legal name is required"),
+  legalName: z.string().min(1, { error: () => partiesHubText("parties-hub.legalNameIsRequired") }),
 });
 
 export function useCompanyCustomersData() {
@@ -121,12 +121,12 @@ export function useCompanyCustomersData() {
     },
   });
 
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async (data: Partial<z.infer<typeof formSchema>> & { id: number }) => {
       return await customersApi.update(data.id, data);
     },
-    onSuccess: () => {
-      toast({ title: t("parties-hub.updated"), description: t("parties-hub.customerUpdated") });
+    success: { title: t("parties-hub.updated"), description: t("parties-hub.customerUpdated") },
+    onSaved: () => {
       void invalidateErpDataFamilies(queryClient, [
         API.customers.list.path,
         API.accounts.all.path,
@@ -142,7 +142,7 @@ export function useCompanyCustomersData() {
         openingBalanceSide: "Dr",
       });
     },
-    onError: saveErrorToast(toast, { title: t("parties-hub.updateFailed") }),
+    errorTitle: t("parties-hub.updateFailed"),
   });
   return {
     selectedCompany,

@@ -7,8 +7,12 @@ import { ErrorState } from "@/components/ui/page-state";
 import { BarChart3, Loader2 } from "lucide-react";
 import { MONTH_NAMES, PERIODS, useNetProfitReportState, type Period } from "./useNetProfitReportState";
 import { NetProfitReportContent } from "./NetProfitReportContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netProfitReportCatalog } from "@/i18n/catalog/net-profit-report";
+import { type Dispatch, type SetStateAction } from "react";
 
 export default function NetProfitReport() {
+  const { t, tNode } = useModuleTranslation(netProfitReportCatalog);
   const {
     closingStock,
     customFromDate,
@@ -49,9 +53,9 @@ export default function NetProfitReport() {
       {/* Header */}
       <div className="shrink-0 space-y-3 sm:px-6 sm:pt-4">
         <PageHeader
-          title="Net Profit Report"
+          title={t("net-profit-report.netProfitReport")}
           icon={<BarChart3 className="h-5 w-5" />}
-          meta={<span>Income, expenses, and net profit — {periodLabel}</span>}
+          meta={<span>{tNode("net-profit-report.incomeExpensesAndNet", { periodLabel })}</span>}
         >
           <ExportButton
             onClick={() => void handleExport()}
@@ -61,7 +65,7 @@ export default function NetProfitReport() {
           />
         </PageHeader>
         <ErpMobileFilters
-          label="Net profit filters"
+          label={t("net-profit-report.netProfitFilters")}
           className="pb-3"
           activeCount={period !== "today" ? 1 : 0}
           onClear={() => {
@@ -74,18 +78,7 @@ export default function NetProfitReport() {
               className={layout === "sheet" ? "grid gap-3" : "flex items-center gap-2 flex-wrap pb-3"}
               data-erp-filter-bar="net-profit-report"
             >
-              <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
-                <SelectTrigger className="w-36" data-testid="select-period">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PERIODS.map((p) => (
-                    <SelectItem key={p.value} value={p.value} data-testid={`option-period-${p.value}`}>
-                      {p.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SelectPeriodSection period={period} setPeriod={setPeriod} />
               {period === "specific_month" && (
                 <>
                   <Select value={String(specificMonth)} onValueChange={(v) => setSpecificMonth(Number(v))}>
@@ -139,9 +132,9 @@ export default function NetProfitReport() {
 
         {isError && (
           <ErrorState
-            title="Net profit report unavailable"
-            description={error instanceof Error ? error.message : "The report could not be loaded."}
-            actionLabel="Retry report"
+            title={t("net-profit-report.netProfitReportUnavailable")}
+            description={error instanceof Error ? error.message : t("net-profit-report.theReportCouldNot")}
+            actionLabel={t("net-profit-report.retryReport")}
             onAction={() => void refetch()}
           />
         )}
@@ -166,5 +159,22 @@ export default function NetProfitReport() {
         )}
       </div>
     </div>
+  );
+}
+
+function SelectPeriodSection({ period, setPeriod }: { period: string; setPeriod: Dispatch<SetStateAction<Period>> }) {
+  return (
+    <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
+      <SelectTrigger className="w-36" data-testid="select-period">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {PERIODS.map((p) => (
+          <SelectItem key={p.value} value={p.value} data-testid={`option-period-${p.value}`}>
+            {p.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

@@ -1,5 +1,5 @@
-// Extracted from ./RemoteKeyboardControllerOverlay.tsx to keep that module under the source-size cap.
 import { ErrorText } from "@/components/error-help/ErrorText";
+// Extracted from ./RemoteKeyboardControllerOverlay.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { translateRemoteSupportPhase5Text } from "@/i18n/remoteSupportPhase5Translations";
@@ -19,8 +19,16 @@ import { RemoteKeyboardCaptureField } from "./RemoteKeyboardCaptureField";
 import { RemoteKeyboardSessionHeader } from "./RemoteKeyboardSessionHeader";
 import { RemoteKeyboardPasswordForm } from "./RemoteKeyboardPasswordForm";
 import { useRemoteKeyboardControlSession } from "./useRemoteKeyboardControlSession";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
+
+function executionStatusKey(status: string) {
+  if (status === "executed") return "panels.executed";
+  return status === "blocked" ? "panels.blocked" : "panels.ignored";
+}
 
 export function RemoteKeyboardControllerOverlay() {
+  const { t: mt } = useModuleTranslation(panelsCatalog);
   const remoteKeyboardControlSession = useRemoteKeyboardControlSession();
   const {
     language,
@@ -120,10 +128,8 @@ export function RemoteKeyboardControllerOverlay() {
   }, [keyboardActive, sessionId, t, setError, setLastResult]);
   if (!target || !session || !portalHost) return null;
 
-  const describeExecution = (status: string) =>
-    status === "executed" ? "Executed" : status === "blocked" ? "Blocked" : "Ignored";
   const statusLabel = lastResult
-    ? translateRemoteSupportPhase5Text(describeExecution(lastResult.status), language)
+    ? translateRemoteSupportPhase5Text(mt(executionStatusKey(lastResult.status)), language)
     : null;
 
   const keyboardCapture = keyboardActive ? (

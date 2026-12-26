@@ -1,13 +1,16 @@
 // Extracted from ./FactoryWorkerAttendanceReport.tsx to keep that module under the source-size cap.
+import { formatDatePattern } from "@/lib/format/dates";
 import { useCallback, useMemo } from "react";
 import type { WorkerReportRow } from "../factoryworkerattendancereport/types";
-import { CYCLE, MONTH_NAMES, workerCodeNum } from "../factoryworkerattendancereport/utils";
+import { CYCLE, workerCodeNum } from "../factoryworkerattendancereport/utils";
 import {
   type AttendanceAdminCredentials,
   attendancePastDates,
   attendanceToday,
 } from "../factoryattendance/attendanceEditPolicy";
 import { useFactoryWorkerAttendanceReportData } from "./useFactoryWorkerAttendanceReportData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 export function useFactoryWorkerAttendanceReportModel() {
   const factoryWorkerAttendanceReportData = useFactoryWorkerAttendanceReportData();
@@ -72,7 +75,7 @@ export function useFactoryWorkerAttendanceReportModel() {
   const cycleCell = useCallback(
     (workerId: number, date: string, currentStatus?: string) => {
       if (date > attendanceToday()) {
-        toast({ title: "Future dates cannot be edited", variant: "destructive" });
+        toast({ title: factoryStaffText("factory-staff.futureDatesCannotBe"), variant: "destructive" });
         return;
       }
       const key = `${workerId}|${date}`;
@@ -157,6 +160,7 @@ export function useFactoryWorkerAttendanceReportStats({
   Awaited<ReturnType<typeof useFactoryWorkerAttendanceReportModel>>,
   "customEnd" | "customStart" | "data" | "filter" | "hideFullAbsent" | "mode"
 >) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   /* Workers — sorted numerically by code */
   const sortedWorkers = useMemo(() => {
     if (!data) return [];
@@ -202,11 +206,11 @@ export function useFactoryWorkerAttendanceReportStats({
   /* Range label for display */
   const rangeLabel = useMemo(() => {
     if (!data) {
-      if (mode === "today") return "Today";
-      if (mode === "yesterday") return "Yesterday";
+      if (mode === "today") return t("factory-staff.today");
+      if (mode === "yesterday") return t("factory-staff.yesterday");
       if (mode === "thisMonth") {
         const n = new Date();
-        return `${MONTH_NAMES[n.getMonth()]} ${n.getFullYear()}`;
+        return formatDatePattern(n, "MMMM yyyy");
       }
       return `${customStart} → ${customEnd}`;
     }
@@ -215,13 +219,12 @@ export function useFactoryWorkerAttendanceReportStats({
       const s = data.dates[0];
       const e = data.dates[data.dates.length - 1];
       if (s.date.substring(0, 7) === e.date.substring(0, 7)) {
-        const [yr, mo] = s.date.split("-");
-        return `${MONTH_NAMES[parseInt(mo, 10) - 1]} ${yr}`;
+        return formatDatePattern(s.date, "MMMM yyyy");
       }
       return `${s.date} – ${e.date}`;
     }
     return `${data.startDate} – ${data.endDate}`;
-  }, [data, mode, customStart, customEnd]);
+  }, [data, mode, customStart, customEnd, t]);
   return {
     absentCount,
     filteredWorkers,

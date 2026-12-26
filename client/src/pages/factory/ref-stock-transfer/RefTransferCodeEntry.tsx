@@ -3,6 +3,8 @@ import { Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function RefTransferCodeEntry({
   text,
@@ -23,14 +25,15 @@ export function RefTransferCodeEntry({
   onTemplate: () => void;
   onValidate: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const [scan, setScan] = useState("");
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
-          <Upload className="h-4 w-4" /> Import Excel / CSV
+          <Upload className="h-4 w-4" /> {t("factory-stock.importExcelCsv")}
           <input
-            aria-label="Import Excel REF codes"
+            aria-label={t("factory-stock.importExcelRefCodes")}
             className="sr-only"
             type="file"
             accept=".xlsx,.csv"
@@ -42,15 +45,15 @@ export function RefTransferCodeEntry({
           />
         </label>
         <Button type="button" variant="outline" onClick={onTemplate}>
-          <Download className="me-2 h-4 w-4" /> Template
+          <Download className="me-2 h-4 w-4" /> {t("factory-stock.template")}
         </Button>
       </div>
       <label className="block space-y-1 text-sm">
-        Paste REF codes (one per row or first Excel column)
+        {t("factory-stock.pasteRefCodesOne")}
         <Textarea rows={8} value={text} onChange={(e) => onText(e.target.value)} placeholder="REF000001" />
       </label>
       <label className="block space-y-1 text-sm">
-        Scan individual REF barcode (press Enter)
+        {t("factory-stock.scanIndividualRefBarcode")}
         <Input
           value={scan}
           onChange={(e) => setScan(e.target.value)}
@@ -63,9 +66,11 @@ export function RefTransferCodeEntry({
         />
       </label>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm text-muted-foreground">{count.toLocaleString()} REF codes entered</span>
+        <span className="text-sm text-muted-foreground">
+          {tNode("factory-stock.refCodesEntered", { count: count.toLocaleString() })}
+        </span>
         <Button type="button" onClick={onValidate} disabled={!canValidate}>
-          Validate REF codes
+          {t("factory-stock.validateRefCodes")}
         </Button>
       </div>
     </>

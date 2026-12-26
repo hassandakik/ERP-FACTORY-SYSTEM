@@ -2,6 +2,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { rentalUnitTotals } from "@/hooks/rental/useRentalOverview";
 import type { Unit } from "./types";
+import { propertyRentalText } from "@/i18n/catalog/property-rental";
 
 export type RentalDisplayState = {
   selectedCurrency: string;
@@ -77,7 +78,7 @@ export function formatRentalViewingAmount(
   state: RentalDisplayState
 ): string {
   if (amount == null) return "—";
-  if (!currency?.trim()) return "Unverified currency";
+  if (!currency?.trim()) return propertyRentalText("property-rental.unverifiedCurrency");
   if (!isLocalRentalDisplay(state)) return formatMoneyDisplay(amount, { currency });
   const factor = rentalDisplayFactor(currency, state);
   if (factor === null) return formatMoneyDisplay(amount, { currency });

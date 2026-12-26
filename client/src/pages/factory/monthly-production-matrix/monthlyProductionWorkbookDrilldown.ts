@@ -12,6 +12,7 @@ import {
   textSheetLink,
   weightFormat,
 } from "./monthlyProductionWorkbookStyle";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export { numericSheetLink } from "./monthlyProductionWorkbookStyle";
 
@@ -56,6 +57,58 @@ function sumWeight(bales: MonthlyProductionExportBale[]): number {
   return bales.reduce((sum, bale) => sum + Number(bale.weightKg || 0), 0);
 }
 
+function prepareSheets(
+  workersSheet: ExcelJS.Worksheet,
+  dailySheet: ExcelJS.Worksheet,
+  referenceSheet: ExcelJS.Worksheet
+) {
+  initializeSheet(
+    workersSheet,
+    factoryProductionText("factory-production.productionByWorker"),
+    [
+      factoryProductionText("factory-production.worker"),
+      factoryProductionText("factory-production.bales8"),
+      factoryProductionText("factory-production.weightKg2"),
+      factoryProductionText("factory-production.article"),
+      factoryProductionText("factory-production.period"),
+      factoryProductionText("factory-production.openDailyList"),
+    ],
+    [33, 16, 18, 18, 25, 21]
+  );
+  initializeSheet(
+    dailySheet,
+    factoryProductionText("factory-production.dailyBaleProduction"),
+    [
+      factoryProductionText("factory-production.date"),
+      factoryProductionText("factory-production.productName2"),
+      factoryProductionText("factory-production.qty"),
+      factoryProductionText("factory-production.weightKg2"),
+      factoryProductionText("factory-production.month"),
+      factoryProductionText("factory-production.openReferences"),
+    ],
+    [18, 40, 14, 18, 18, 22]
+  );
+  initializeSheet(
+    referenceSheet,
+    factoryProductionText("factory-production.individualBaleReferences"),
+    [
+      factoryProductionText("factory-production.product"),
+      factoryProductionText("factory-production.worker"),
+      factoryProductionText("factory-production.month"),
+      factoryProductionText("factory-production.date"),
+      factoryProductionText("factory-production.referenceNumber2"),
+      factoryProductionText("factory-production.baleCode"),
+      factoryProductionText("factory-production.qty"),
+      factoryProductionText("factory-production.weightKg2"),
+      factoryProductionText("factory-production.status"),
+      factoryProductionText("factory-production.category"),
+      factoryProductionText("factory-production.grade"),
+      factoryProductionText("factory-production.location"),
+    ],
+    [37, 30, 15, 17, 21, 18, 9, 16, 19, 22, 18, 26]
+  );
+}
+
 export function buildProductionDrilldownSheets(
   workbook: ExcelJS.Workbook,
   products: MonthlyProductionExcelRow[],
@@ -66,37 +119,7 @@ export function buildProductionDrilldownSheets(
   const workersSheet = workbook.addWorksheet("Worker Breakdown");
   const dailySheet = workbook.addWorksheet("Daily Summary");
   const referenceSheet = workbook.addWorksheet("Bale References");
-  initializeSheet(
-    workersSheet,
-    "PRODUCTION BY WORKER",
-    ["Worker", "Bales", "Weight (kg)", "Article", "Period", "Open daily list"],
-    [33, 16, 18, 18, 25, 21]
-  );
-  initializeSheet(
-    dailySheet,
-    "DAILY BALE PRODUCTION",
-    ["Date", "Product name", "Qty", "Weight (kg)", "Month", "Open references"],
-    [18, 40, 14, 18, 18, 22]
-  );
-  initializeSheet(
-    referenceSheet,
-    "INDIVIDUAL BALE REFERENCES",
-    [
-      "Product",
-      "Worker",
-      "Month",
-      "Date",
-      "Reference number",
-      "Bale code",
-      "Qty",
-      "Weight (kg)",
-      "Status",
-      "Category",
-      "Grade",
-      "Location",
-    ],
-    [37, 30, 15, 17, 21, 18, 9, 16, 19, 22, 18, 26]
-  );
+  prepareSheets(workersSheet, dailySheet, referenceSheet);
 
   const productPositions = new Map(products.map((product, index) => [product.productId, index]));
   const sorted = [...bales].sort(
@@ -135,7 +158,9 @@ export function buildProductionDrilldownSheets(
               " • " +
               workerBales[0].workerName +
               " • " +
-              (period === ALL ? "All selected months" : monthLabels[months.indexOf(period)]),
+              (period === ALL
+                ? factoryProductionText("factory-production.allSelectedMonths")
+                : monthLabels[months.indexOf(period)]),
             7 + productIndex
           );
           dailyAnchors.set(key, anchor);
@@ -157,24 +182,35 @@ export function buildProductionDrilldownSheets(
         const matrixCellRow = 7 + productIndex;
         const anchor = section(
           workersSheet,
-          product.name + " • " + (period === ALL ? "All selected months" : monthLabels[months.indexOf(period)]),
+          product.name +
+            " • " +
+            (period === ALL
+              ? factoryProductionText("factory-production.allSelectedMonths")
+              : monthLabels[months.indexOf(period)]),
           matrixCellRow
         );
         matrixAnchors.set(matrixPeriodKey(product.productId, period), anchor);
         for (const [workerId, workerBales] of groupedByWorker(forPeriod)) {
           const destination = dailyAnchors.get(workerPeriodKey(product.productId, workerId, period));
-          if (destination == null) throw new Error("Missing worker daily summary");
+          if (destination == null)
+            throw new Error(factoryProductionText("factory-production.missingWorkerDailySummary"));
           const row = workersSheet.addRow([
             workerBales[0].workerName,
             workerBales.length,
             sumWeight(workerBales),
             product.articleCode,
-            period === ALL ? "All selected months" : monthLabels[months.indexOf(period)],
-            "View daily production",
+            period === ALL
+              ? factoryProductionText("factory-production.allSelectedMonths")
+              : monthLabels[months.indexOf(period)],
+            factoryProductionText("factory-production.viewDailyProduction"),
           ]);
           styleDataRow(workersSheet, row.number);
           row.getCell(2).value = numericSheetLink("Daily Summary", destination, workerBales.length);
-          row.getCell(6).value = textSheetLink("Daily Summary", destination, "View daily production");
+          row.getCell(6).value = textSheetLink(
+            "Daily Summary",
+            destination,
+            factoryProductionText("factory-production.viewDailyProduction")
+          );
           styleLink(row.getCell(2));
           styleLink(row.getCell(6));
           row.getCell(2).numFmt = numberFormat;
@@ -207,12 +243,24 @@ function buildDailySummary(
     daily.set(bale.date, items);
   }
   for (const [date, items] of [...daily.entries()].sort((a, b) => b[0].localeCompare(a[0]))) {
-    const row = dailySheet.addRow([date, product.name, items.length, sumWeight(items), items[0].month, "View bales"]);
+    const row = dailySheet.addRow([
+      date,
+      product.name,
+      items.length,
+      sumWeight(items),
+      items[0].month,
+      factoryProductionText("factory-production.viewBales"),
+    ]);
     styleDataRow(dailySheet, row.number);
     const refRow = baleReferenceAnchor.get(referenceDateKey(product.productId, workerId, date));
-    if (refRow == null) throw new Error("Unable to locate bale details for " + date);
+    if (refRow == null)
+      throw new Error(factoryProductionText("factory-production.unableToLocateBale", { date: String(date) }));
     row.getCell(3).value = numericSheetLink("Bale References", refRow, items.length);
-    row.getCell(6).value = textSheetLink("Bale References", refRow, "View references");
+    row.getCell(6).value = textSheetLink(
+      "Bale References",
+      refRow,
+      factoryProductionText("factory-production.viewReferences")
+    );
     styleLink(row.getCell(3));
     styleLink(row.getCell(6));
     row.getCell(3).numFmt = numberFormat;

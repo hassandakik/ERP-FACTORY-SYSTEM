@@ -1,10 +1,10 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { RefreshCw, Shield } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSessionsCatalog } from "@/i18n/catalog/settings-sessions";
 
 type RefreshTarget = "regular" | "privileged";
 
@@ -14,20 +14,21 @@ const REFRESH_ENDPOINTS: Record<RefreshTarget, string> = {
 };
 
 export function GlobalForceRefreshCard() {
-  const { toast } = useToast();
-  const mutation = useMutation({
+  const { t } = useModuleTranslation(settingsSessionsCatalog);
+  const mutation = useSaveAction({
     mutationFn: async (target: RefreshTarget) => {
       await apiRequest("POST", REFRESH_ENDPOINTS[target], {});
     },
-    onSuccess: (_data, target) => {
-      toast({
-        title: target === "regular" ? "Regular users refresh requested" : "Admin / Owner refresh requested",
-      });
+    success: (_data, target) =>
+      target === "regular"
+        ? t("settings-sessions.regularUsersRefreshRequested")
+        : t("settings-sessions.adminOwnerRefreshRequested"),
+    onSaved: (_data, target) => {
       if (target === "privileged") {
         window.dispatchEvent(new Event("erp:check-build-info"));
       }
     },
-    onError: saveErrorToast(toast, { title: "Could not force refresh" }),
+    errorTitle: t("settings-sessions.couldNotForceRefresh"),
   });
 
   return (
@@ -41,7 +42,9 @@ export function GlobalForceRefreshCard() {
           data-testid="button-force-refresh-all-users"
         >
           <RefreshCw className="me-2 h-4 w-4" />
-          {mutation.isPending && mutation.variables === "regular" ? "Sending…" : "Refresh Regular Users"}
+          {mutation.isPending && mutation.variables === "regular"
+            ? t("settings-sessions.sending")
+            : t("settings-sessions.refreshRegularUsers")}
         </Button>
         <Button
           className="h-10 justify-start"
@@ -51,7 +54,9 @@ export function GlobalForceRefreshCard() {
           data-testid="button-force-refresh-privileged-users"
         >
           <Shield className="me-2 h-4 w-4" />
-          {mutation.isPending && mutation.variables === "privileged" ? "Sending…" : "Refresh Admin / Owner Accounts"}
+          {mutation.isPending && mutation.variables === "privileged"
+            ? t("settings-sessions.sending")
+            : t("settings-sessions.refreshAdminOwnerAccounts")}
         </Button>
       </CardContent>
     </Card>

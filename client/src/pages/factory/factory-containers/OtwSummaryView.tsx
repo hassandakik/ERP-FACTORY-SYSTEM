@@ -2,11 +2,14 @@ import type { ReactNode } from "react";
 import { Ship, Building2, Package, Boxes, ChevronDown, Coins } from "lucide-react";
 import { EmptyState } from "@/components/ui/page-state";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { OtwNotes, OtwCurrencyInline } from "./ContainerBadges";
 import { otwContainerByCurrency, otwNum, otwFmtCcy, otwCcySymbol, OTW_STATUS_LABEL } from "./otwHelpers";
 import type { ContainerWithSupplier } from "./otwHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 interface OtwSupplierGroup {
   supplierId: number | null;
@@ -34,6 +37,7 @@ interface OtwSummaryViewProps {
 }
 
 function OtwGrandTotalBar({ otwGrandTotals, fmtOtwKg }: Pick<OtwSummaryViewProps, "otwGrandTotals" | "fmtOtwKg">) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   return (
     <div
       className="sticky bottom-0 z-20 overflow-hidden rounded-2xl border border-blue-500/20 bg-card/95 shadow-lg shadow-blue-950/5 backdrop-blur-xl dark:border-blue-300/15 dark:bg-slate-900/95"
@@ -46,7 +50,7 @@ function OtwGrandTotalBar({ otwGrandTotals, fmtOtwKg }: Pick<OtwSummaryViewProps
             <Package className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xs font-medium text-muted-foreground">Containers</p>
+            <p className="text-xs font-medium text-muted-foreground">{t("factory-containers.containers4")}</p>
             <p
               className="font-mono text-2xl font-bold tabular-nums tracking-tight"
               data-testid="text-otw-grand-containers"
@@ -60,7 +64,7 @@ function OtwGrandTotalBar({ otwGrandTotals, fmtOtwKg }: Pick<OtwSummaryViewProps
             <Boxes className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xs font-medium text-muted-foreground">Total KG</p>
+            <p className="text-xs font-medium text-muted-foreground">{t("factory-containers.totalKg2")}</p>
             <p className="font-mono text-2xl font-bold tabular-nums tracking-tight" data-testid="text-otw-grand-kg">
               {fmtOtwKg(otwGrandTotals.kg)}
             </p>
@@ -71,7 +75,9 @@ function OtwGrandTotalBar({ otwGrandTotals, fmtOtwKg }: Pick<OtwSummaryViewProps
             <Coins className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="mb-1 text-xs font-medium text-muted-foreground">Total Value by Currency</p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">
+              {t("factory-containers.totalValueByCurrency")}
+            </p>
             <div className="flex flex-wrap gap-x-6 gap-y-2" data-testid="text-otw-grand-totals">
               {Object.entries(otwGrandTotals.totalsByCurrency)
                 .filter(([, v]) => v > 0)
@@ -102,16 +108,17 @@ export function OtwSummaryView({
   onViewContainer,
   columnControls,
 }: OtwSummaryViewProps) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   return (
     <div className="space-y-5" data-testid="factory-containers-summary">
       <OtwNotes />
 
       {otwContainers.length === 0 ? (
-        <EmptyState icon={Ship} title="No containers currently on the way." />
+        <EmptyState icon={Ship} title={t("factory-containers.noContainersCurrentlyOn")} />
       ) : (
         <>
           {columnControls}
-          <div className="space-y-3" aria-label="Container suppliers">
+          <div className="space-y-3" aria-label={t("factory-containers.containerSuppliers")}>
             {otwSupplierGroups.map((group, idx) => {
               const key = String(group.supplierId ?? "none");
               const isOpen = openOtwGroups.has(key);
@@ -122,7 +129,10 @@ export function OtwSummaryView({
                       type="button"
                       className={`group flex w-full flex-wrap items-center gap-x-4 gap-y-3 border border-border/70 bg-card/90 px-4 py-4 text-start shadow-sm transition-all hover:border-blue-500/35 hover:bg-blue-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 dark:border-blue-200/10 dark:bg-slate-900/60 dark:hover:bg-slate-800/80 sm:flex-nowrap sm:px-5 ${isOpen ? "rounded-t-2xl border-b-0 bg-blue-500/5 dark:bg-slate-800/80" : "rounded-2xl"}`}
                       data-testid={`row-otw-supplier-${key}`}
-                      aria-label={`${group.supplierName}, ${group.containers.length} containers`}
+                      aria-label={t("factory-containers.containers3", {
+                        supplierName: String(group.supplierName),
+                        count: String(group.containers.length),
+                      })}
                     >
                       <span
                         className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${idx % 2 === 0 ? "bg-blue-500/10 text-blue-600 dark:text-blue-300" : "bg-violet-500/10 text-violet-600 dark:text-violet-300"}`}
@@ -136,10 +146,10 @@ export function OtwSummaryView({
                         variant="secondary"
                         className="shrink-0 rounded-full border border-border/60 px-2.5 py-1 text-xs font-semibold"
                       >
-                        {group.containers.length} ctr{group.containers.length !== 1 ? "s" : ""}
+                        {tNode("factory-containers.ctrs", { count: group.containers.length })}
                       </Badge>
                       <span className="hidden w-28 shrink-0 text-end font-mono text-sm tabular-nums text-muted-foreground sm:block">
-                        {fmtOtwKg(group.totalKg)} kg
+                        {tNode("factory-containers.kg4", { fmtOtwKg: fmtOtwKg(group.totalKg) })}
                       </span>
                       <span className="min-w-[110px] shrink-0 text-end text-foreground">
                         <OtwCurrencyInline amounts={group.totalsByCurrency} />
@@ -151,64 +161,56 @@ export function OtwSummaryView({
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <div className="overflow-x-auto rounded-b-2xl border border-t-0 border-border/70 bg-card/90 dark:border-blue-200/10 dark:bg-slate-900/60">
-                      <Table mobileLayout="cards">
-                        <TableHeader>
-                          <TableRow className="border-b border-border/60 bg-blue-500/5 hover:bg-blue-500/5 dark:bg-slate-800/60">
-                            <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2 ps-4">
-                              Container
-                            </TableHead>
-                            <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                              Origin
-                            </TableHead>
-                            <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                              KG
-                            </TableHead>
-                            <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                              Value
-                            </TableHead>
-                            <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                              Status
-                            </TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {group.containers.map((c) => {
-                            const byCurrency = otwContainerByCurrency(c);
-                            return (
-                              <TableRow
-                                key={c.id}
-                                className="cursor-pointer border-border/40 transition-colors hover:bg-blue-500/5 dark:hover:bg-blue-400/10"
-                                onClick={() => onViewContainer(c)}
-                                data-testid={`row-otw-container-${c.id}`}
-                              >
-                                <TableCell className="font-mono font-semibold">{c.containerNumber}</TableCell>
-                                <TableCell className="text-muted-foreground">{c.origin || "—"}</TableCell>
-                                <TableCell className="text-end font-mono">{fmtOtwKg(otwNum(c.totalKg))}</TableCell>
-                                <TableCell className="text-end">
-                                  <OtwCurrencyInline amounts={byCurrency} />
-                                </TableCell>
-                                <TableCell>
-                                  <Badge variant="outline">{OTW_STATUS_LABEL[c.status] || c.status}</Badge>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
-                        </TableBody>
-                        <tfoot>
-                          <TableRow className="border-t border-border/70 bg-blue-500/5 font-medium dark:bg-slate-800/50">
-                            <TableCell colSpan={2} className="text-muted-foreground">
-                              Supplier total
-                            </TableCell>
-                            <TableCell className="text-end font-mono font-semibold">
-                              {fmtOtwKg(group.totalKg)} kg
-                            </TableCell>
-                            <TableCell className="text-end">
-                              <OtwCurrencyInline amounts={group.totalsByCurrency} />
-                            </TableCell>
-                            <TableCell />
-                          </TableRow>
-                        </tfoot>
-                      </Table>
+                      <DataTable
+                        columns={[
+                          {
+                            id: "container",
+                            header: t("factory-containers.container2"),
+                            headerClassName: "ps-4",
+                            className: "font-mono font-semibold",
+                            cell: ({ c }) => c.containerNumber,
+                            footer: factoryContainersText("factory-containers.supplierTotal"),
+                            footerClassName: "text-muted-foreground",
+                          },
+                          {
+                            id: "origin",
+                            header: t("factory-containers.origin"),
+                            className: "text-muted-foreground",
+                            cell: ({ c }) => c.origin || "—",
+                          },
+                          {
+                            id: "kg",
+                            header: "KG",
+                            numeric: true,
+                            className: "font-mono",
+                            cell: ({ c }) => fmtOtwKg(otwNum(c.totalKg)),
+                            footer: <>{tNode("factory-containers.kg4", { fmtOtwKg: fmtOtwKg(group.totalKg) })}</>,
+                            footerClassName: "font-mono font-semibold",
+                          },
+                          {
+                            id: "value",
+                            header: t("factory-containers.value"),
+                            align: "end",
+                            cell: ({ byCurrency }) => <OtwCurrencyInline amounts={byCurrency} />,
+                            footer: <OtwCurrencyInline amounts={group.totalsByCurrency} />,
+                          },
+                          {
+                            id: "status",
+                            header: t("factory-containers.status"),
+                            cell: ({ c }) => <Badge variant="outline">{OTW_STATUS_LABEL[c.status] || c.status}</Badge>,
+                          },
+                        ]}
+                        rows={group.containers.map((c) => {
+                          const byCurrency = otwContainerByCurrency(c);
+                          return { c, byCurrency };
+                        })}
+                        rowKey={({ c }) => c.id}
+                        onRowClick={({ c }) => onViewContainer(c)}
+                        rowProps={({ c }) => ({
+                          className: "border-border/40 transition-colors hover:bg-blue-500/5 dark:hover:bg-blue-400/10",
+                          "data-testid": `row-otw-container-${c.id}`,
+                        })}
+                      />
                     </div>
                   </CollapsibleContent>
                 </Collapsible>

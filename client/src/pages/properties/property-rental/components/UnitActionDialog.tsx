@@ -6,21 +6,17 @@ import { API } from "@/lib/api/endpoints";
  */
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { LoadingState } from "@/components/ui/page-state";
-import { Plus, DollarSign, UserCog } from "lucide-react";
 import type { CashAccount, Unit } from "../types";
 import { useApiBase } from "../shared";
 import { useCompany } from "@/contexts/CompanyContext";
-import { VacantUnitInfoForm } from "./VacantUnitInfoForm";
-import { StartContractForm } from "./StartContractForm";
-import { PaymentForm } from "./PaymentForm";
-import { FormerTenantHistory } from "./FormerTenantHistory";
-import { LedgerView } from "./LedgerView";
-import { RentalUnitDocuments } from "./RentalUnitDocuments";
+import { InternalLeaseReference, SharedUnitTabs } from "./SharedUnitTabs";
+import { VacantUnitActionTabs } from "./VacantUnitActionTabs";
 import { UnitContractActionTabs, type UnitActionDetail } from "./UnitContractActionTabs";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
 
 function useUnitDetail(unit: Unit, apiBase: string, companyId: number | undefined) {
   // Source-module references can read their original contract when the same
@@ -35,16 +31,14 @@ function useUnitDetail(unit: Unit, apiBase: string, companyId: number | undefine
     enabled: canReadSourceDetail,
     queryFn: async () => {
       const res = await fetch(`${detailApiBase}/units/${unit.id}/detail`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load unit detail");
+      if (!res.ok) throw new Error(propertyRentalText("property-rental.failedToLoadUnit"));
       return res.json();
     },
   });
 }
 
-export // ──────────────────────────────────────────────────────────
-// UNIT ACTION DIALOG (4 tabs + ledger)
-// ──────────────────────────────────────────────────────────
-function UnitActionDialog({
+/** Everything that can be done with one rental unit, according to who rents and who owns it. */
+export function UnitActionDialog({
   unit,
   cashAccounts,
   onClose,
@@ -57,6 +51,7 @@ function UnitActionDialog({
   unitType: "WAREHOUSE" | "SHOP";
   testIdPrefix: string;
 }) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const apiBase = useApiBase();
   const { selectedCompany } = useCompany();
   // View Only and Create Only roles cannot change an existing unit or contract.
@@ -78,13 +73,19 @@ function UnitActionDialog({
           <DialogTitle className="flex items-center gap-2 flex-wrap">
             <Badge variant="outline">{unit.unitNumber}</Badge>
             {contract && <span className="text-base font-normal text-muted-foreground">— {contract.tenantName}</span>}
-            {!contract && <Badge variant="secondary">Vacant</Badge>}
+            {!contract && <Badge variant="secondary">{t("property-rental.vacant")}</Badge>}
             {unit.isInternalLeaseProjection ? (
               <Badge className="text-xs">
-                Internal {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease · read only
+                {tNode("property-rental.internalLeaseReadOnly", {
+                  value: unit.sourceModule === "ERP" ? "ERP" : t("property-rental.factory"),
+                })}
               </Badge>
             ) : isShared ? (
-              <Badge className="text-xs">Shared from {unit.ownerCompanyName ?? "another company"}</Badge>
+              <Badge className="text-xs">
+                {tNode("property-rental.sharedFrom", {
+                  ownerCompanyName: unit.ownerCompanyName ?? t("property-rental.anotherCompany"),
+                })}
+              </Badge>
             ) : null}
           </DialogTitle>
         </DialogHeader>
@@ -93,106 +94,33 @@ function UnitActionDialog({
           <LoadingState className="p-6" />
         ) : !contract ? (
           isShared ? (
-            <div className="p-6 text-center text-muted-foreground text-sm">This is a read-only shared unit.</div>
+            <div className="p-6 text-center text-muted-foreground text-sm">{t("property-rental.thisIsARead")}</div>
           ) : (
-            <Tabs defaultValue="contract" className="w-full">
-              <TabsList aria-label="Rental unit actions">
-                <TabsTrigger
-                  value="info"
-                  disabled={!recordChanges.allowed}
-                  title={recordChangeReason}
-                  data-testid={`tab-${testIdPrefix}-unit-info`}
-                >
-                  <UserCog className="h-4 w-4 me-1" />
-                  Edit Info
-                </TabsTrigger>
-                <TabsTrigger value="contract" data-testid={`tab-${testIdPrefix}-new-contract`}>
-                  <Plus className="h-4 w-4 me-1" />
-                  New Contract
-                </TabsTrigger>
-                <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
-                  Documents
-                </TabsTrigger>
-                {showFormerTenants && <TabsTrigger value="former-tenants">Former Tenants</TabsTrigger>}
-              </TabsList>
-              {showFormerTenants && selectedCompany?.id && (
-                <TabsContent value="former-tenants">
-                  <FormerTenantHistory
-                    key={`${selectedCompany.id}-${unit.id}`}
-                    unitId={unit.id}
-                    companyId={selectedCompany.id}
-                    contracts={detail?.pastContracts}
-                  />
-                </TabsContent>
-              )}
-              <TabsContent value="documents">
-                <RentalUnitDocuments
-                  key={`${selectedCompany?.id}-${apiBase}-${unit.id}`}
-                  apiBase={apiBase}
-                  unitId={unit.id}
-                  companyId={selectedCompany?.id}
-                />
-              </TabsContent>
-              <TabsContent value="info">
-                <VacantUnitInfoForm unit={unit} testIdPrefix={testIdPrefix} />
-              </TabsContent>
-              <TabsContent value="contract">
-                <StartContractForm unitId={unit.id} testIdPrefix={testIdPrefix} onClose={onClose} unitType={unitType} />
-              </TabsContent>
-            </Tabs>
+            <VacantUnitActionTabs
+              unit={unit}
+              detail={detail}
+              apiBase={apiBase}
+              companyId={selectedCompany?.id}
+              unitType={unitType}
+              testIdPrefix={testIdPrefix}
+              showFormerTenants={showFormerTenants}
+              recordChangesAllowed={recordChanges.allowed}
+              recordChangeReason={recordChangeReason}
+              onClose={onClose}
+            />
           )
         ) : unit.isInternalLeaseProjection ? (
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Reference-only {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease. Manage rent, payments and
-              accounting from {unit.sourceModule === "ERP" ? "ERP" : "Factory"} Rentals.
-            </p>
-            <LedgerView
-              ledger={detail?.ledger ?? []}
-              postedPayments={detail?.postedPayments ?? []}
-              scheduledPayments={detail?.scheduledPayments ?? []}
-              guaranteePayments={detail?.guaranteePayments ?? []}
-              contract={contract}
-              unitId={unit.id}
-              readOnly
-            />
-          </div>
+          <InternalLeaseReference unit={unit} contract={contract} detail={detail} />
         ) : isShared ? (
-          <Tabs defaultValue={contractTabDefault} className="w-full">
-            <TabsList aria-label="Rental unit actions">
-              {showPaymentTab && (
-                <TabsTrigger value="payment" data-testid={`tab-${testIdPrefix}-payment`}>
-                  <DollarSign className="h-4 w-4 me-1" />
-                  Payment
-                </TabsTrigger>
-              )}
-              <TabsTrigger value="ledger" data-testid={`tab-${testIdPrefix}-ledger`}>
-                Statement
-              </TabsTrigger>
-            </TabsList>
-            {showPaymentTab && (
-              <TabsContent value="payment">
-                <PaymentForm
-                  contract={contract}
-                  cashAccounts={cashAccounts}
-                  testIdPrefix={testIdPrefix}
-                  unitId={unit.id}
-                  ledger={detail?.ledger}
-                />
-              </TabsContent>
-            )}
-            <TabsContent value="ledger">
-              <LedgerView
-                ledger={detail?.ledger ?? []}
-                postedPayments={detail?.postedPayments ?? []}
-                scheduledPayments={detail?.scheduledPayments ?? []}
-                guaranteePayments={detail?.guaranteePayments ?? []}
-                contract={contract}
-                unitId={unit.id}
-                readOnly
-              />
-            </TabsContent>
-          </Tabs>
+          <SharedUnitTabs
+            unit={unit}
+            contract={contract}
+            detail={detail}
+            cashAccounts={cashAccounts}
+            testIdPrefix={testIdPrefix}
+            showPaymentTab={showPaymentTab}
+            contractTabDefault={contractTabDefault}
+          />
         ) : (
           <UnitContractActionTabs
             unit={unit}
@@ -215,7 +143,3 @@ function UnitActionDialog({
     </Dialog>
   );
 }
-
-// ──────────────────────────────────────────────────────────
-// START CONTRACT (vacant unit)
-// ──────────────────────────────────────────────────────────

@@ -9,6 +9,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useFactoryFxAgentWalletCardState } from "./useFactoryFxAgentWalletCardState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog, factoryBooksText } from "@/i18n/catalog/factory-books";
 
 export function FactoryFxAgentWalletForms({
   usdAmount,
@@ -45,22 +47,17 @@ export function FactoryFxAgentWalletForms({
   targetId: string;
   data: ReturnType<typeof useFactoryFxAgentWalletCardState>["data"];
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <section className="space-y-2 border rounded-lg p-3">
-        <h4 className="text-sm font-semibold">Convert agent USD balance to EUR</h4>
+        <h4 className="text-sm font-semibold">{t("factory-books.convertAgentUsdBalance")}</h4>
         <label className="text-xs" htmlFor="fx-agent-usd">
-          USD to convert
+          {t("factory-books.usdToConvert")}
         </label>
-        <NumericInput
-          id="fx-agent-usd"
-          min="0"
-          step="0.01"
-          value={usdAmount}
-          onChange={(e) => setUsdAmount(e.target.value)}
-        />
+        <NumericInputSection usdAmount={usdAmount} setUsdAmount={setUsdAmount} />
         <label className="text-xs" htmlFor="fx-agent-convert-rate">
-          Agreed rate: USD per 1 EUR
+          {t("factory-books.agreedRateUsdPer")}
         </label>
         <NumericInput
           id="fx-agent-convert-rate"
@@ -72,8 +69,8 @@ export function FactoryFxAgentWalletForms({
         />
         <p className="text-sm font-mono">
           {Number(convertRate) > 0 && Number(usdAmount) > 0
-            ? "EUR " + formatFixed(Number(usdAmount) / Number(convertRate))
-            : "Enter the conversion details"}
+            ? `EUR ${formatFixed(Number(usdAmount) / Number(convertRate))}`
+            : t("factory-books.enterTheConversionDetails")}
         </p>
         <Button
           size="sm"
@@ -90,13 +87,13 @@ export function FactoryFxAgentWalletForms({
             })
           }
         >
-          Convert USD → EUR
+          {t("factory-books.convertUsdEur")}
         </Button>
       </section>
       <section className="space-y-2 border rounded-lg p-3">
-        <h4 className="text-sm font-semibold">Pay a USD beneficiary from agent EUR</h4>
+        <h4 className="text-sm font-semibold">{t("factory-books.payAUsdBeneficiary")}</h4>
         <label className="text-xs" htmlFor="fx-agent-eur">
-          EUR to use
+          {t("factory-books.eurToUse")}
         </label>
         <NumericInput
           id="fx-agent-eur"
@@ -106,7 +103,7 @@ export function FactoryFxAgentWalletForms({
           onChange={(e) => setEurAmount(e.target.value)}
         />
         <label className="text-xs" htmlFor="fx-agent-settle-rate">
-          Agreed payment rate: USD per 1 EUR
+          {t("factory-books.agreedPaymentRateUsd")}
         </label>
         <NumericInput
           id="fx-agent-settle-rate"
@@ -118,8 +115,10 @@ export function FactoryFxAgentWalletForms({
         />
         <p className="text-sm font-mono">
           {Number(settleRate) > 0 && Number(eurAmount) > 0
-            ? "Supplier receives USD " + formatFixed(Number(eurAmount) * Number(settleRate))
-            : "Enter the payment details"}
+            ? t("factory-books.supplierReceivesUsd", {
+                value: String(formatFixed(Number(eurAmount) * Number(settleRate))),
+              })
+            : t("factory-books.enterThePaymentDetails")}
         </p>
         <Select
           value={targetKind}
@@ -128,25 +127,25 @@ export function FactoryFxAgentWalletForms({
             setTargetId("");
           }}
         >
-          <SelectTrigger className="w-full h-10 text-sm" aria-label="USD recipient type">
+          <SelectTrigger className="w-full h-10 text-sm" aria-label={t("factory-books.usdRecipientType")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="factorySupplier">Factory supplier</SelectItem>
-            <SelectItem value="ledger">Ledger account</SelectItem>
+            <SelectItem value="factorySupplier">{t("factory-books.factorySupplier")}</SelectItem>
+            <SelectItem value="ledger">{t("factory-books.ledgerAccount")}</SelectItem>
           </SelectContent>
         </Select>
         <UnifiedAccountPicker
           value={targetId || "__none__"}
           onChange={(v) => setTargetId(v === "__none__" ? "" : v)}
           options={[
-            { value: "__none__", name: "Choose USD recipient" },
+            { value: "__none__", name: factoryBooksText("factory-books.chooseUsdRecipient") },
             ...(targetKind === "factorySupplier" ? data?.factorySuppliers || [] : data?.candidates || [])
               .filter((a) => targetKind !== "ledger" || a.id !== active.wallet.ledgerAccountId)
               .map((a) => ({ value: String(a.id), name: a.name })),
           ]}
-          placeholder="Choose USD recipient"
-          ariaLabel="USD recipient"
+          placeholder={t("factory-books.chooseUsdRecipient")}
+          ariaLabel={t("factory-books.usdRecipient")}
           className="h-10"
         />
         <Button
@@ -161,9 +160,9 @@ export function FactoryFxAgentWalletForms({
           onClick={voidAsync(async () => {
             if (
               await confirmAction({
-                title: "Pay the selected USD beneficiary?",
-                description: "The quoted EUR and exchange rate will be used. This will post a journal.",
-                confirmText: "Pay and post",
+                title: t("factory-books.payTheSelectedUsd"),
+                description: t("factory-books.theQuotedEurAnd"),
+                confirmText: t("factory-books.payAndPost"),
                 tone: "warning",
               })
             ) {
@@ -181,9 +180,27 @@ export function FactoryFxAgentWalletForms({
             }
           })}
         >
-          Post USD payment
+          {t("factory-books.postUsdPayment")}
         </Button>
       </section>
     </div>
+  );
+}
+
+function NumericInputSection({
+  usdAmount,
+  setUsdAmount,
+}: {
+  usdAmount: string;
+  setUsdAmount: Dispatch<SetStateAction<string>>;
+}) {
+  return (
+    <NumericInput
+      id="fx-agent-usd"
+      min="0"
+      step="0.01"
+      value={usdAmount}
+      onChange={(e) => setUsdAmount(e.target.value)}
+    />
   );
 }

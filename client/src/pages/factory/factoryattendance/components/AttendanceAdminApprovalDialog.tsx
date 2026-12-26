@@ -6,6 +6,8 @@ import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { FORM_MESSAGES, requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { AttendanceAdminCredentials } from "../attendanceEditPolicy";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 const approvalSchema = z.object({
   adminUsername: requiredText(),
@@ -27,6 +29,7 @@ export function AttendanceAdminApprovalDialog({
   isPending: boolean;
   dates: string[];
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const form = useFormDialogForm(approvalSchema, EMPTY_APPROVAL);
   return (
     <FormDialog
@@ -35,18 +38,21 @@ export function AttendanceAdminApprovalDialog({
       form={form}
       title={
         <span className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5" /> Admin approval required
+          <ShieldCheck className="h-5 w-5" /> {t("factory-staff.adminApprovalRequired")}
         </span>
       }
       description={
         <>
-          Earlier attendance is locked. An active Admin for this factory company must enter their own username and
-          password to authorize this save.
+          {t("factory-staff.earlierAttendanceIsLocked")}
           {dates.length > 0 && (
             <span className="mt-2 block font-medium">
               {dates.length === 1
-                ? `Date: ${dates[0]}`
-                : `${dates.length} earlier dates (${dates[0]} to ${dates[dates.length - 1]})`}
+                ? t("factory-staff.date", { dates: String(dates[0]) })
+                : t("factory-staff.earlierDatesTo", {
+                    count: String(dates.length),
+                    dates: String(dates[0]),
+                    dates2: String(dates[dates.length - 1]),
+                  })}
             </span>
           )}
         </>
@@ -55,8 +61,8 @@ export function AttendanceAdminApprovalDialog({
       onSubmit={(values) => onApprove({ adminUsername: values.adminUsername, adminPassword: values.adminPassword })}
       pending={isPending}
       confirmDiscard={false}
-      submitLabel="Approve & save"
-      pendingLabel="Verifying and saving…"
+      submitLabel={t("factory-staff.approveSave")}
+      pendingLabel={t("factory-staff.verifyingAndSaving")}
       otherErrors="caller"
       contentClassName="sm:max-w-md"
       contentTestId="dialog-attendance-admin-approval"
@@ -65,7 +71,7 @@ export function AttendanceAdminApprovalDialog({
       <FormTextField
         control={form.control}
         name="adminUsername"
-        label="Admin username"
+        label={t("factory-staff.adminUsername")}
         required
         testId="input-attendance-admin-username"
         inputProps={{ autoComplete: "off", maxLength: 191 }}
@@ -73,7 +79,7 @@ export function AttendanceAdminApprovalDialog({
       <FormTextField
         control={form.control}
         name="adminPassword"
-        label="Admin password"
+        label={t("factory-staff.adminPassword")}
         required
         testId="input-attendance-admin-password"
         inputProps={{ type: "password", autoComplete: "off" }}

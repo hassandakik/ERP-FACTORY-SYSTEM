@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { BankAccount } from "./voucherTypes";
 import type { Account } from "@/components/AccountSidebar";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 interface BalanceTransaction {
   debitAmount?: string | number | null;
@@ -19,7 +20,7 @@ type AccountOpeningBalance = {
 async function readBalanceJson<T>(path: string): Promise<T> {
   const response = await fetch(path, { credentials: "include" });
   if (!response.ok) {
-    throw Object.assign(new Error("Could not load voucher account balance"), { status: response.status });
+    throw Object.assign(new Error(vouchersText("vouchers.couldNotLoadVoucher")), { status: response.status });
   }
   return response.json();
 }
@@ -33,7 +34,7 @@ async function readBalanceTransactions(path: string): Promise<BalanceTransaction
       : null;
   // Never turn an error payload or malformed statement into a zero balance.
   if (!Array.isArray(rows) || rows.some((row) => !row || typeof row !== "object" || Array.isArray(row))) {
-    throw new Error("Invalid voucher account statement response");
+    throw new Error(vouchersText("vouchers.invalidVoucherAccountStatement"));
   }
   return rows;
 }

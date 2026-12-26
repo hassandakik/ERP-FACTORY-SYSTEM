@@ -16,6 +16,8 @@ import {
 } from "@shared/stockEntryHistoryHeaders";
 import type { StockEntryHistoryModel } from "./StockEntryHistoryModel";
 import { formatDailyNum } from "./utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 function SummaryCard({ label, value, unit, tone }: { label: string; value: string; unit?: string; tone: string }) {
   return (
@@ -28,6 +30,7 @@ function SummaryCard({ label, value, unit, tone }: { label: string; value: strin
 }
 
 export function StockEntryHistorySummary({ seh }: { seh: StockEntryHistoryModel }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { state, overview } = seh.columnRules;
   const totals = overview ?? seh.firstPage;
   const shown = seh.firstPage?.total ?? seh.groups.length;
@@ -35,23 +38,23 @@ export function StockEntryHistorySummary({ seh }: { seh: StockEntryHistoryModel 
     <>
       <div className="flex items-center gap-2 flex-wrap">
         <SummaryCard
-          label="Groups"
+          label={t("stock-items.groups")}
           value={formatCount(totals?.total ?? seh.groups.length)}
           tone="bg-muted text-muted-foreground"
         />
         <SummaryCard
-          label="Bales"
+          label={t("stock-items.bales")}
           value={formatCount(totals?.totalBales ?? seh.totalBales)}
           tone="bg-success-soft border-success-soft-border text-success-soft-foreground"
         />
         <SummaryCard
-          label="Weight"
+          label={t("stock-items.weight")}
           value={formatDailyNum(totals?.totalWeight ?? seh.totalWeight)}
           unit="kg"
           tone="bg-primary/5 border-primary/20 text-primary"
         />
       </div>
-      <ColumnFilterToolbar testId="stock-entry-history-column-filters" label="Stock entry history column filters">
+      <ColumnFilterToolbar testId="stock-entry-history-column-filters" label={t("stock-items.stockEntryHistoryColumn")}>
         {stockEntryHistoryHeaderFields.map((field) => (
           <ServerHeaderFilterMenu
             key={field}
@@ -62,7 +65,7 @@ export function StockEntryHistorySummary({ seh }: { seh: StockEntryHistoryModel 
             state={state}
             testId={`stock-entry-history-filter-${field}`}
             facetKey="stock-entry-history-header-facet"
-            fallbackError="Could not load column values"
+            fallbackError={t("stock-items.couldNotLoadColumn")}
           />
         ))}
       </ColumnFilterToolbar>
@@ -72,9 +75,14 @@ export function StockEntryHistorySummary({ seh }: { seh: StockEntryHistoryModel 
           role="status"
           data-testid="stock-entry-history-filtered"
         >
-          <span>{`Showing ${formatCount(shown)} of ${formatCount(overview?.total ?? shown)} groups. The summary cards keep the list without column filters.`}</span>
+          <span>
+            {t("stock-items.showingOfGroupsThe", {
+              shown: formatCount(shown),
+              total: formatCount(overview?.total ?? shown),
+            })}
+          </span>
           <Button type="button" size="sm" variant="ghost" className="h-6 px-2" onClick={() => state.setQuery("")}>
-            Clear column filters
+            {t("stock-items.clearColumnFilters")}
           </Button>
         </div>
       )}

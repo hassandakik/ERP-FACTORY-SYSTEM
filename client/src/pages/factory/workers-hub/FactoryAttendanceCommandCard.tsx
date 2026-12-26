@@ -8,6 +8,8 @@ import { AttendanceActionsMenu } from "../factoryattendance/components/Attendanc
 import { attendanceToday } from "../factoryattendance/attendanceEditPolicy";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import type { useFactoryAttendanceState } from "./useFactoryAttendanceState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export type AttendanceControlsState = Pick<
   ReturnType<typeof useFactoryAttendanceState>,
@@ -47,6 +49,7 @@ export function AttendanceCommandCard({ state }: { state: AttendanceControlsStat
 }
 
 function AttendanceDateControls({ state }: { state: AttendanceControlsState }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { markAll, recordChanges, reset, selectedDate, setPrintDialog, setSelectedDate, workers } = state;
   return (
     <div className="space-y-3 xl:pe-5">
@@ -55,15 +58,15 @@ function AttendanceDateControls({ state }: { state: AttendanceControlsState }) {
           <CalendarDays className="h-4 w-4" />
         </div>
         <div>
-          <p className="text-sm font-semibold">Attendance Controls</p>
-          <p className="text-xs text-muted-foreground">Choose the date and manage the register.</p>
+          <p className="text-sm font-semibold">{t("factory-staff.attendanceControls")}</p>
+          <p className="text-xs text-muted-foreground">{t("factory-staff.chooseTheDateAnd")}</p>
         </div>
       </div>
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label htmlFor="attendance-date" className="text-xs text-muted-foreground">
-            Attendance Date
+            {t("factory-staff.attendanceDate")}
           </Label>
           <Input
             id="attendance-date"
@@ -93,6 +96,7 @@ function AttendanceDateControls({ state }: { state: AttendanceControlsState }) {
 }
 
 function AttendanceRangeExport({ state }: { state: AttendanceControlsState }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { isExportingRange, rangeEnd, rangeInvalid, rangeStart, setRangeEnd, setRangePrintDialog, setRangeStart } =
     state;
   return (
@@ -102,14 +106,16 @@ function AttendanceRangeExport({ state }: { state: AttendanceControlsState }) {
           <FileDown className="h-4 w-4" />
         </div>
         <div>
-          <p className="text-sm font-semibold">Range Export</p>
-          <p className="text-xs text-muted-foreground">Export or print attendance across any date range.</p>
+          <p className="text-sm font-semibold">{t("factory-staff.rangeExport")}</p>
+          <p className="text-xs text-muted-foreground">{t("factory-staff.exportOrPrintAttendance")}</p>
         </div>
       </div>
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
-          <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Period</Label>
+          <Label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            {t("factory-staff.period")}
+          </Label>
           <ReportPeriodFilter
             primary={false}
             value={{
@@ -142,12 +148,13 @@ function AttendanceRangeExport({ state }: { state: AttendanceControlsState }) {
           className="rounded-xl"
         />
       </div>
-      {rangeInvalid && <p className="text-xs font-medium text-destructive">From date cannot be after To date.</p>}
+      {rangeInvalid && <p className="text-xs font-medium text-destructive">{t("factory-staff.fromDateCannotBe")}</p>}
     </div>
   );
 }
 
 function AttendanceSaveButton({ state }: { state: AttendanceControlsState }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { handleSave, recordChanges, saveMutation, selectedDate, workers } = state;
   return (
     <Button
@@ -163,12 +170,13 @@ function AttendanceSaveButton({ state }: { state: AttendanceControlsState }) {
       ) : (
         <Save className="me-1.5 h-4 w-4" />
       )}
-      {saveMutation.isPending ? "Saving…" : "Save Attendance"}
+      {saveMutation.isPending ? t("factory-staff.saving") : t("factory-staff.saveAttendance")}
     </Button>
   );
 }
 
 function AttendanceWhatsappButton({ state }: { state: AttendanceControlsState }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { attendanceWaGroupId, isLoading, sendWhatsappImageMutation, workers } = state;
   return (
     <Button
@@ -184,7 +192,7 @@ function AttendanceWhatsappButton({ state }: { state: AttendanceControlsState })
       ) : (
         <MessageCircle className="me-1.5 h-4 w-4" />
       )}
-      {sendWhatsappImageMutation.isPending ? "Sending…" : "Send WhatsApp Image"}
+      {sendWhatsappImageMutation.isPending ? t("factory-staff.sending") : t("factory-staff.sendWhatsappImage")}
     </Button>
   );
 }

@@ -9,7 +9,7 @@ import {
   type HeaderOperator,
 } from "@shared/columnHeaderConditions";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { panelsCatalog } from "@/i18n/catalog/panels";
+import { panelsCatalog, panelsText } from "@/i18n/catalog/panels";
 
 export type ColumnFilterConditionProps = {
   kind: HeaderKind;
@@ -19,26 +19,58 @@ export type ColumnFilterConditionProps = {
 };
 
 const labels: Record<HeaderKind, Partial<Record<HeaderOperator, string>>> = {
-  text: { contains: "Contains", equals: "Equals" },
+  text: {
+    get contains() {
+      return panelsText("panels.contains");
+    },
+    get equals() {
+      return panelsText("panels.equals");
+    },
+  },
   number: {
-    equals: "Equals",
-    gte: "At least",
-    lte: "At most",
-    gt: "Greater than",
-    lt: "Less than",
-    between: "Between (inclusive)",
+    get equals() {
+      return panelsText("panels.equals");
+    },
+    get gte() {
+      return panelsText("panels.atLeast");
+    },
+    get lte() {
+      return panelsText("panels.atMost");
+    },
+    get gt() {
+      return panelsText("panels.greaterThan");
+    },
+    get lt() {
+      return panelsText("panels.lessThan");
+    },
+    get between() {
+      return panelsText("panels.betweenInclusive");
+    },
   },
   date: {
-    equals: "On",
-    gte: "On or after",
-    lte: "On or before",
-    gt: "After",
-    lt: "Before",
-    between: "Between (inclusive)",
+    get equals() {
+      return panelsText("panels.on");
+    },
+    get gte() {
+      return panelsText("panels.onOrAfter");
+    },
+    get lte() {
+      return panelsText("panels.onOrBefore");
+    },
+    get gt() {
+      return panelsText("panels.after");
+    },
+    get lt() {
+      return panelsText("panels.before");
+    },
+    get between() {
+      return panelsText("panels.betweenInclusive");
+    },
   },
 };
 
 export function ColumnFilterCondition({ kind, current, save, strictComparisons = false }: ColumnFilterConditionProps) {
+  const { t: mt } = useModuleTranslation(panelsCatalog);
   const { t } = useModuleTranslation(panelsCatalog);
   const operators = headerOperatorsFor(kind, strictComparisons);
   const [operator, setOperator] = useState(current?.operator ?? operators[0]);
@@ -92,7 +124,7 @@ export function ColumnFilterCondition({ kind, current, save, strictComparisons =
             { operator, value, end: operator === "between" ? end : undefined },
             strictComparisons
           );
-          if (!parsed) setError("Enter a valid value or range.");
+          if (!parsed) setError(mt("panels.enterAValidValue"));
           else setError(save(parsed) ?? "");
         }}
       >

@@ -1,4 +1,5 @@
 // Extracted from ./FactoryProductionAccounting.tsx
+import { labelSet } from "@/i18n/labelSet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -6,26 +7,42 @@ import { Label } from "@/components/ui/label";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { type Severity, type Container, type Invoice, type Audit } from "./FactoryProductionStockCostCard";
+import { factoryBooksText } from "@/i18n/catalog/factory-books";
 
 export function severityLabel(s: Severity) {
   return s === "clear"
-    ? "No flagged issues"
+    ? factoryBooksText("factory-books.noFlaggedIssues")
     : s === "critical"
-      ? "Critical review"
+      ? factoryBooksText("factory-books.criticalReview")
       : s === "review"
-        ? "Review required"
-        : "Expected";
+        ? factoryBooksText("factory-books.reviewRequired")
+        : factoryBooksText("factory-books.expected");
 }
 
+const STAT_LABELS: Readonly<Record<string, string>> = labelSet(
+  {
+    containers: "factory-books.containers",
+    invoices: "factory-books.invoices",
+    unfinalized: "factory-books.unfinalized",
+    missingFinalizedInvoices: "factory-books.missingFinalizedInvoices",
+    prematureCustomerPostings: "factory-books.prematureCustomerPostings",
+    unverifiedContainerCosts: "factory-books.unverifiedContainerCosts",
+    unvaluedStock: "factory-books.unvaluedStock",
+    critical: "factory-books.critical",
+    review: "factory-books.review",
+  },
+  factoryBooksText
+);
+
 function statLabel(s: string) {
-  return s.replace(/([A-Z])/g, " $1").trim();
+  return STAT_LABELS[s] ?? s.replace(/([A-Z])/g, " $1").trim();
 }
 
 function invoiceColumns(voucher: (id: number) => string): DataTableColumn<Invoice>[] {
   return [
     {
       id: "order",
-      header: "Order / container",
+      header: factoryBooksText("factory-books.orderContainer"),
       cell: (row) => (
         <>
           #{row.orderId}
@@ -35,7 +52,7 @@ function invoiceColumns(voucher: (id: number) => string): DataTableColumn<Invoic
     },
     {
       id: "status",
-      header: "Status / date",
+      header: factoryBooksText("factory-books.statusDate"),
       cell: (row) => (
         <>
           {row.status}
@@ -45,43 +62,47 @@ function invoiceColumns(voucher: (id: number) => string): DataTableColumn<Invoic
     },
     {
       id: "amount",
-      header: "Invoice amount",
+      header: factoryBooksText("factory-books.invoiceAmount"),
       numeric: true,
       cell: (row) => (
         <>
           {row.grandTotal}
           {row.status === "FINALIZED" && (
-            <div className="text-xs text-muted-foreground">Invoice net: {row.expectedReceivableNative}</div>
+            <div className="text-xs text-muted-foreground">
+              {factoryBooksText("factory-books.invoiceNet", { amount: row.expectedReceivableNative ?? "" })}
+            </div>
           )}
         </>
       ),
     },
     {
       id: "cost",
-      header: "Bale cost USD",
+      header: factoryBooksText("factory-books.baleCostUsd"),
       numeric: true,
       cell: (row) => (
         <>
           {row.costOfBalesUsd}
-          <div className="text-xs text-muted-foreground">{row.bales} bales</div>
+          <div className="text-xs text-muted-foreground">
+            {factoryBooksText("factory-books.bales", { count: row.bales })}
+          </div>
         </>
       ),
     },
     {
       id: "voucher",
-      header: "Voucher",
+      header: factoryBooksText("factory-books.voucher"),
       cell: (row) =>
         row.postedVoucherId ? (
           <a className="underline" href={voucher(row.postedVoucherId)}>
             #{row.postedVoucherId}
           </a>
         ) : (
-          <span className="text-xs text-muted-foreground">No GL invoice</span>
+          <span className="text-xs text-muted-foreground">{factoryBooksText("factory-books.noGlInvoice")}</span>
         ),
     },
     {
       id: "audit",
-      header: "Audit",
+      header: factoryBooksText("factory-books.audit"),
       cell: (row) => (
         <>
           <span className={row.severity === "critical" ? "text-destructive" : "text-muted-foreground"}>
@@ -98,10 +119,10 @@ function invoiceColumns(voucher: (id: number) => string): DataTableColumn<Invoic
   ];
 }
 
-const CONTAINER_COLUMNS: DataTableColumn<Container>[] = [
+const containerColumns = (): DataTableColumn<Container>[] => [
   {
     id: "container",
-    header: "Container",
+    header: factoryBooksText("factory-books.container2"),
     cell: (c) => (
       <>
         {c.number}
@@ -111,35 +132,46 @@ const CONTAINER_COLUMNS: DataTableColumn<Container>[] = [
   },
   {
     id: "fx",
-    header: "Native FX",
+    header: factoryBooksText("factory-books.nativeFx"),
     cell: (c) => (
       <>
         {c.currency}
-        <div className="text-xs">{c.rateConfirmed ? "Rate confirmed" : "Unconfirmed"}</div>
+        <div className="text-xs">
+          {c.rateConfirmed
+            ? factoryBooksText("factory-books.rateConfirmed")
+            : factoryBooksText("factory-books.unconfirmed")}
+        </div>
       </>
     ),
   },
   {
     id: "kg",
-    header: "Received KG",
+    header: factoryBooksText("factory-books.receivedKg"),
     numeric: true,
     cell: (c) => (
       <>
         {c.receiptKg}
-        <div className="text-xs text-muted-foreground">Raw {c.rawReceivedKg}</div>
+        <div className="text-xs text-muted-foreground">
+          {factoryBooksText("factory-books.raw", { kg: c.rawReceivedKg ?? "" })}
+        </div>
       </>
     ),
   },
-  { id: "receipt", header: "Receipt USD", numeric: true, cell: (c) => c.receiptsUsd ?? "Unverified" },
+  {
+    id: "receipt",
+    header: factoryBooksText("factory-books.receiptUsd"),
+    numeric: true,
+    cell: (c) => c.receiptsUsd ?? factoryBooksText("factory-books.unverified"),
+  },
   {
     id: "remaining",
-    header: "Raw remaining USD",
+    header: factoryBooksText("factory-books.rawRemainingUsd"),
     numeric: true,
-    cell: (c) => c.rawRemainingUsd ?? "Unverified",
+    cell: (c) => c.rawRemainingUsd ?? factoryBooksText("factory-books.unverified"),
   },
   {
     id: "audit",
-    header: "Audit",
+    header: factoryBooksText("factory-books.audit"),
     cell: (row) => (
       <>
         <span className={row.severity === "critical" ? "text-destructive" : "text-muted-foreground"}>
@@ -177,7 +209,7 @@ export function FactoryProductionSourceReviewCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Accounting source review</CardTitle>
+        <CardTitle>{factoryBooksText("factory-books.accountingSourceReview")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -191,34 +223,33 @@ export function FactoryProductionSourceReviewCard({
             ))}
         </div>
         {report.summary.truncated && (
-          <p className="text-sm text-destructive">
-            Only the latest 200 containers and orders are shown. Older source documents have not been reviewed in this
-            view.
-          </p>
+          <p className="text-sm text-destructive">{factoryBooksText("factory-books.onlyTheLatest200Containers")}</p>
         )}
         <div className="flex flex-wrap items-end gap-2">
           <div>
-            <Label>Source</Label>
+            <Label>{factoryBooksText("factory-books.source")}</Label>
             <Select value={section} onValueChange={(value) => setSection(value as "invoices" | "containers")}>
-              <SelectTrigger className="h-9 w-auto text-sm" aria-label="Source">
+              <SelectTrigger className="h-9 w-auto text-sm" aria-label={factoryBooksText("factory-books.source")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="invoices">Customer order invoices</SelectItem>
-                <SelectItem value="containers">Supplier containers and receipts</SelectItem>
+                <SelectItem value="invoices">{factoryBooksText("factory-books.customerOrderInvoices")}</SelectItem>
+                <SelectItem value="containers">
+                  {factoryBooksText("factory-books.supplierContainersAndReceipts")}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label>Review status</Label>
+            <Label>{factoryBooksText("factory-books.reviewStatus")}</Label>
             <Select value={show} onValueChange={(value) => setShow(value as "all" | "critical" | "review")}>
-              <SelectTrigger className="h-9 w-auto text-sm" aria-label="Review status">
+              <SelectTrigger className="h-9 w-auto text-sm" aria-label={factoryBooksText("factory-books.reviewStatus")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                <SelectItem value="critical">Critical review</SelectItem>
-                <SelectItem value="review">Needs review</SelectItem>
+                <SelectItem value="all">{factoryBooksText("factory-books.all")}</SelectItem>
+                <SelectItem value="critical">{factoryBooksText("factory-books.criticalReview")}</SelectItem>
+                <SelectItem value="review">{factoryBooksText("factory-books.needsReview")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -226,23 +257,29 @@ export function FactoryProductionSourceReviewCard({
         {section === "invoices" ? (
           <DataTable
             maxHeight="var(--workspace-table-max-height)"
-            emptyMessage="No orders match these filters."
+            emptyMessage={factoryBooksText("factory-books.noOrdersMatchTheseFilters")}
             columns={invoiceColumns(voucher)}
             rows={invoices}
             rowKey={(row) => row.orderId}
             rowProps={() => ({ className: "align-top" })}
           />
         ) : (
-          <DataTable
-            maxHeight="var(--workspace-table-max-height)"
-            emptyMessage="No containers match these filters."
-            columns={CONTAINER_COLUMNS}
-            rows={containers}
-            rowKey={(c) => c.id}
-            rowProps={() => ({ className: "align-top" })}
-          />
+          <DataTableTable containers={containers} />
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function DataTableTable({ containers }: { containers: Container[] }) {
+  return (
+    <DataTable
+      maxHeight="var(--workspace-table-max-height)"
+      emptyMessage={factoryBooksText("factory-books.noContainersMatchTheseFilters")}
+      columns={containerColumns()}
+      rows={containers}
+      rowKey={(c) => c.id}
+      rowProps={() => ({ className: "align-top" })}
+    />
   );
 }

@@ -6,6 +6,7 @@ import { factoryOwnedInventoryFields, useFactoryOwnedInventoryHeaders } from "./
 import { createFactoryLocationProductMetrics } from "./productMetrics";
 import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryProductView";
 import type { createFactoryLocationProductRenderers } from "./FactoryLocationInventoryProductRenderers";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export type Metrics = ReturnType<typeof createFactoryLocationProductMetrics>;
 export type Renderers = ReturnType<typeof createFactoryLocationProductRenderers>;
@@ -86,8 +87,8 @@ export function sectionTotals(view: InventoryView, section: "regular" | "special
 
 export function noProductsSuffix(inventory: FactoryLocationInventoryModel, headersActive: boolean) {
   return headersActive || inventory.productSearch || inventory.categoryFilter.length > 0
-    ? " matching your filters"
-    : " at this location";
+    ? ` ${factoryStockText("factory-stock.matchingYourFilters")}`
+    : ` ${factoryStockText("factory-stock.atThisLocation")}`;
 }
 
 export function HeaderFilterChips({

@@ -3,6 +3,9 @@ import { CardContent } from "@/components/ui/card";
 import type { useLocationMonthlySummaryState } from "./useLocationMonthlySummaryState";
 import { SummaryGrandTotal, SummaryMonthRow, SummaryTableHead } from "./LocationMonthlySummaryRows";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { monthlySummaryCatalog } from "@/i18n/catalog/monthly-summary";
+import { type AuthMe } from "@shared/apiTypes";
 
 export function LocationMonthlySummaryCardContentSection({
   data,
@@ -65,13 +68,7 @@ export function LocationMonthlySummaryCardContentSection({
       >
         <SummaryTableHead posUser={posUser} />
         <tbody>
-          {visibleRows.length === 0 && (
-            <tr>
-              <td colSpan={posUser ? 5 : 13} className="text-center py-12 text-muted-foreground">
-                No stock movement for this period
-              </td>
-            </tr>
-          )}
+          {visibleRows.length === 0 && <NoStockMovement posUser={posUser} />}
           {visibleRows.map((month, idx) => (
             <SummaryMonthRow key={month.month} month={month} idx={idx} state={rowState} />
           ))}
@@ -81,5 +78,16 @@ export function LocationMonthlySummaryCardContentSection({
         {data?.grandTotal && <SummaryGrandTotal grandTotal={data.grandTotal} posUser={posUser} fmt={fmt} />}
       </MobileCardsTable>
     </CardContent>
+  );
+}
+
+function NoStockMovement({ posUser }: { posUser: AuthMe | undefined }) {
+  const { t } = useModuleTranslation(monthlySummaryCatalog);
+  return (
+    <tr>
+      <td colSpan={posUser ? 5 : 13} className="text-center py-12 text-muted-foreground">
+        {t("monthly-summary.noStockMovementFor")}
+      </td>
+    </tr>
   );
 }

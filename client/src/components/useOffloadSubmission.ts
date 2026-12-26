@@ -19,7 +19,7 @@ import {
 
 import type { useLinkedOffloadCorrection } from "./useLinkedOffloadCorrection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { offloadCatalog } from "@/i18n/catalog/offload";
+import { offloadCatalog, offloadText } from "@/i18n/catalog/offload";
 
 function prepareOffloadSubmission(
   containerId: number,
@@ -40,7 +40,7 @@ function prepareOffloadSubmission(
     mutationFn: async () => {
       if (!form.recordChanges.allowed) throw new Error(form.recordChanges.reason ?? "");
       if (!form.locationId && !(linked.correcting && linked.correctionAction === "reverse"))
-        throw new Error("Please select a location");
+        throw new Error(offloadText("offload.pleaseSelectALocation"));
       if (linked.linkedTrade)
         return await submitLinkedOffloadReceipt({
           linkedTrade: linked.linkedTrade,
@@ -165,12 +165,14 @@ function queuedOffloadPayload(
 
 function offloadSuccessToast(correcting: boolean, correctionAction: string, containerNumber: string) {
   return {
-    title: correcting ? "Linked offload corrected" : "Container offloaded successfully",
+    title: correcting
+      ? offloadText("offload.linkedOffloadCorrected")
+      : offloadText("offload.containerOffloadedSuccessfully"),
     description: correcting
       ? correctionAction === "reverse"
-        ? "Original receipt compensated; container returned to OTW."
-        : "Original receipt compensated and replacement posted."
-      : `Container ${containerNumber} has been offloaded to the selected location.`,
+        ? offloadText("offload.originalReceiptCompensatedCont")
+        : offloadText("offload.originalReceiptCompensatedAnd")
+      : offloadText("offload.containerHasBeenOffloaded", { containerNumber }),
   };
 }
 
@@ -216,7 +218,7 @@ export function useOffloadSubmission(
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
         if (!canQueueOffload || !locationId || !receivingFingerprint)
-          throw new Error("This receipt needs live verification. Save a draft instead.");
+          throw new Error(offloadText("offload.thisReceiptNeedsLive"));
         return captureOfflineWriteForSignedInUser(
           user,
           "POST",

@@ -1,5 +1,4 @@
 // Extracted from ./FactoryContainerCreate.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -11,6 +10,9 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactorySupplier } from "@shared/schema";
 import type { ApiListRow } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type OtherChargeLine = { amount: string; currencyCode: string; ledgerAccountId: string };
 
@@ -21,6 +23,7 @@ async function fetchLatestFxRate(currencyCode: string) {
 }
 
 export function useFactoryContainerCreateState() {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const [, navigate] = useLocation();
   useEscapeToParent("/factory/containers");
   const { toast } = useToast();
@@ -149,55 +152,20 @@ export function useFactoryContainerCreateState() {
   const filteredSupplierList = activeSuppliers;
 
   const createMutation = useMutation({
-    mutationFn: async () => {
-      const payload = {
-        containerNumber: formData.containerNumber,
-        supplierId: formData.supplierId ? parseInt(formData.supplierId) : null,
-        notes: formData.notes || null,
-        status: "PENDING",
-        currencyCode: currency,
-        fxRateToUsd: currency === "USD" ? "1" : fxRate,
-        fxRateSource: "auto",
-        totalKg: totalKg || null,
-        ratePerKg: ratePerKg || null,
-        commissionAmount: formData.commissionAmount || "0",
-        commissionCurrencyCode: formData.commissionCurrencyCode || currency,
-        commissionSupplierId: formData.commissionSupplierId ? parseInt(formData.commissionSupplierId) : null,
-        commissionNotes: formData.commissionNotes || null,
-        freight: formData.freight || "0",
-        freightCurrencyCode: formData.freightCurrencyCode || currency,
-        freightAccountId: formData.freightAccountId ? parseInt(formData.freightAccountId) : null,
-        otherCharges: "0",
-        otherChargesAccountId: null,
-      };
-      const res = await factoryApiRequest("POST", API.factory.containers.path, payload);
-      const container = await res.json();
-      const validLines = otherChargeLines.filter((l) => parseFloat(l.amount || "0") > 0);
-      if (validLines.length > 0) {
-        await factoryApiRequest("POST", `/api/factory/containers/${container.id}/other-charges/sync`, {
-          charges: validLines.map((l) => ({
-            description: "Other Charge",
-            amount: l.amount,
-            currencyCode: l.currencyCode || currency,
-            ledgerAccountId: l.ledgerAccountId ? parseInt(l.ledgerAccountId) : null,
-          })),
-        });
-      }
-      return container;
-    },
+    mutationFn: createRequest({ formData, currency, fxRate, totalKg, ratePerKg, otherChargeLines, t }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
       void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       const hasCommission = parseFloat(formData.commissionAmount || "0") > 0;
       toast({
-        title: "Container created",
+        title: t("factory-containers.containerCreated"),
         description: hasCommission
-          ? "Container created and commission account set up automatically."
-          : "Container created successfully.",
+          ? t("factory-containers.containerCreatedAndCommission")
+          : t("factory-containers.containerCreatedSuccessfully"),
       });
       navigate("/factory/containers");
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.saveFailed") }),
   });
 
   const commissionCcy = (formData.commissionCurrencyCode || currency).toUpperCase();
@@ -237,5 +205,71 @@ export function useFactoryContainerCreateState() {
     setTotalKg,
     totalKg,
     updateOtherChargeLine,
+  };
+}
+
+function createRequest({
+  formData,
+  currency,
+  fxRate,
+  totalKg,
+  ratePerKg,
+  otherChargeLines,
+  t,
+}: {
+  formData: {
+    containerNumber: string;
+    supplierId: string;
+    notes: string;
+    commissionAmount: string;
+    commissionCurrencyCode: string;
+    commissionSupplierId: string;
+    commissionNotes: string;
+    freight: string;
+    freightAccountId: string;
+    freightCurrencyCode: string;
+  };
+  currency: string;
+  fxRate: string;
+  totalKg: string;
+  ratePerKg: string;
+  otherChargeLines: OtherChargeLine[];
+  t: typeof factoryContainersText;
+}) {
+  return async () => {
+    const payload = {
+      containerNumber: formData.containerNumber,
+      supplierId: formData.supplierId ? parseInt(formData.supplierId) : null,
+      notes: formData.notes || null,
+      status: "PENDING",
+      currencyCode: currency,
+      fxRateToUsd: currency === "USD" ? "1" : fxRate,
+      fxRateSource: "auto",
+      totalKg: totalKg || null,
+      ratePerKg: ratePerKg || null,
+      commissionAmount: formData.commissionAmount || "0",
+      commissionCurrencyCode: formData.commissionCurrencyCode || currency,
+      commissionSupplierId: formData.commissionSupplierId ? parseInt(formData.commissionSupplierId) : null,
+      commissionNotes: formData.commissionNotes || null,
+      freight: formData.freight || "0",
+      freightCurrencyCode: formData.freightCurrencyCode || currency,
+      freightAccountId: formData.freightAccountId ? parseInt(formData.freightAccountId) : null,
+      otherCharges: "0",
+      otherChargesAccountId: null,
+    };
+    const res = await factoryApiRequest("POST", API.factory.containers.path, payload);
+    const container = await res.json();
+    const validLines = otherChargeLines.filter((l) => parseFloat(l.amount || "0") > 0);
+    if (validLines.length > 0) {
+      await factoryApiRequest("POST", `/api/factory/containers/${container.id}/other-charges/sync`, {
+        charges: validLines.map((l) => ({
+          description: t("factory-containers.otherCharge"),
+          amount: l.amount,
+          currencyCode: l.currencyCode || currency,
+          ledgerAccountId: l.ledgerAccountId ? parseInt(l.ledgerAccountId) : null,
+        })),
+      });
+    }
+    return container;
   };
 }

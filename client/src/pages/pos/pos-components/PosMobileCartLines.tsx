@@ -35,7 +35,7 @@ export function PosMobileCartLines({
             {t("pos.posMobileCartLines.currentSale")}
           </h2>
           <p className="text-xs text-muted-foreground">
-            {m.validRows.length} {m.validRows.length === 1 ? "item" : "items"}{" "}
+            {m.validRows.length} {m.validRows.length === 1 ? t("pos.item") : t("pos.items2")}{" "}
             {tNode("pos.posMobileCartLines.qty", { quantity: m.quantity.toFixed(0) })}
           </p>
         </div>
@@ -63,7 +63,7 @@ export function PosMobileCartLines({
                   size="icon"
                   onClick={() => setRows((current) => current.filter((_, index) => index !== actualIndex))}
                   className="h-11 w-11 shrink-0 text-destructive hover:text-destructive"
-                  aria-label={t("pos.posMobileCartLines.remove", { itemName: String(row.itemName) })}
+                  aria-label={t("pos.posMobileCartLines.remove", { itemName: row.itemName })}
                   data-testid={`button-mobile-delete-${actualIndex}`}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -134,7 +134,7 @@ function PosMobileQuantityControl({
           size="icon"
           className="h-11 w-11"
           onClick={() => updateRow(actualIndex, "quantity", String(Math.max(0, Number(row.quantity || 0) - 1)))}
-          aria-label={t("pos.posMobileCartLines.decreaseQuantityFor", { itemName: String(row.itemName) })}
+          aria-label={t("pos.posMobileCartLines.decreaseQuantityFor", { itemName: row.itemName })}
         >
           <Minus className="h-4 w-4" />
         </Button>
@@ -159,7 +159,7 @@ function PosMobileQuantityControl({
           size="icon"
           className="h-11 w-11"
           onClick={() => updateRow(actualIndex, "quantity", String(Number(row.quantity || 0) + 1))}
-          aria-label={t("pos.posMobileCartLines.increaseQuantityFor", { itemName: String(row.itemName) })}
+          aria-label={t("pos.posMobileCartLines.increaseQuantityFor", { itemName: row.itemName })}
         >
           <Plus className="h-4 w-4" />
         </Button>

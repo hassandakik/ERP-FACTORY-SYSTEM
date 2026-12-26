@@ -10,9 +10,12 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
 export function FactoryStockAllocationV5Dialog5({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { restoreDialogOpen, setRestoreDialogOpen, cancelledContainersQuery, restoreContainerMut } = model;
   return (
     <Dialog
@@ -25,12 +28,9 @@ export function FactoryStockAllocationV5Dialog5({ model }: { model: Model }) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RotateCcw className="h-4 w-4 text-muted-foreground" />
-            Restore Cancelled Container
+            {t("factory-sales.restoreCancelledContainer")}
           </DialogTitle>
-          <DialogDescription>
-            Cancelled V5 containers from the last 30 days. Restoring puts the container back to its previous status. Any
-            bales that were scanned in will need to be re-scanned.
-          </DialogDescription>
+          <DialogDescription>{t("factory-sales.cancelledV5ContainersFrom")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-2 max-h-[400px] overflow-y-auto py-1 max-sm:max-h-none max-sm:overflow-visible">
@@ -39,10 +39,10 @@ export function FactoryStockAllocationV5Dialog5({ model }: { model: Model }) {
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : cancelledContainersQuery.isError ? (
-            <p className="text-sm text-destructive text-center py-4">Failed to load cancelled containers.</p>
+            <p className="text-sm text-destructive text-center py-4">{t("factory-sales.failedToLoadCancelled")}</p>
           ) : (cancelledContainersQuery.data?.orders ?? []).length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-6">
-              No recently cancelled containers found (last 30 days).
+              {t("factory-sales.noRecentlyCancelledContainers")}
             </p>
           ) : (
             (cancelledContainersQuery.data?.orders ?? []).map((order) => (
@@ -55,7 +55,7 @@ export function FactoryStockAllocationV5Dialog5({ model }: { model: Model }) {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium text-sm">{order.containerNumber}</span>
                     <Badge variant="outline" className="text-[11px] h-4 px-1">
-                      {order.wasLoading ? "Was Loading" : "Was Draft"}
+                      {order.wasLoading ? t("factory-sales.wasLoading") : t("factory-sales.wasDraft")}
                     </Badge>
                   </div>
                   <span className="text-xs text-muted-foreground truncate">
@@ -63,7 +63,9 @@ export function FactoryStockAllocationV5Dialog5({ model }: { model: Model }) {
                     {order.proformaName ? ` · ${order.proformaName}` : ""}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
-                    Cancelled {new Date(order.cancelledAt).toLocaleDateString()}
+                    {tNode("factory-sales.cancelled", {
+                      toLocaleDateString: new Date(order.cancelledAt).toLocaleDateString(),
+                    })}
                   </span>
                 </div>
                 <Button
@@ -78,7 +80,7 @@ export function FactoryStockAllocationV5Dialog5({ model }: { model: Model }) {
                   ) : (
                     <>
                       <RotateCcw className="h-3.5 w-3.5 me-1.5" />
-                      Restore
+                      {t("factory-sales.restore")}
                     </>
                   )}
                 </Button>
@@ -93,7 +95,7 @@ export function FactoryStockAllocationV5Dialog5({ model }: { model: Model }) {
             onClick={() => setRestoreDialogOpen(false)}
             data-testid="button-restore-dialog-close"
           >
-            Close
+            {t("factory-sales.close2")}
           </Button>
         </DialogFooter>
       </DialogContent>

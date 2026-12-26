@@ -1,5 +1,6 @@
 // Extracted from ./usePurchaseOrderEditState.ts
 import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
@@ -12,8 +13,9 @@ import { useEffect, useRef, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { LineItem, PurchaseOrder, StockItem } from "./types";
 import { API } from "@/lib/api/endpoints";
-import { useSaveErrorText } from "@/hooks/use-save-error-text";
 import { buildLinkedEditPayload, type PurchaseOrderUpdate } from "./purchaseOrderLinkedEdit";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { purchaseordereditCatalog, purchaseordereditText } from "@/i18n/catalog/purchaseorderedit";
 
 /** A linked edit changes both companies' orders, containers and accounts. */
 function invalidateLinkedTradeQueries() {
@@ -28,7 +30,21 @@ function invalidateLinkedTradeQueries() {
   void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/linked-trades"] });
 }
 
+/** Whether a parent voucher was found and what it now holds. */
+const parentSyncMessage = (data: { found?: boolean; intercoTotal?: unknown; message?: string } | undefined) => ({
+  title: data?.found
+    ? purchaseordereditText("purchaseorderedit.parentJvSynced")
+    : purchaseordereditText("purchaseorderedit.noParentJvFound"),
+  description:
+    data?.message ??
+    (data?.found
+      ? purchaseordereditText("purchaseorderedit.updatedTo", { intercoTotal: String(data?.intercoTotal) })
+      : purchaseordereditText("purchaseorderedit.noIntercoParentVoucher")),
+  variant: data?.found ? ("default" as const) : ("destructive" as const),
+});
+
 export function usePurchaseOrderEditData() {
+  const { t } = useModuleTranslation(purchaseordereditCatalog);
   const [, erpParams] = useRoute("/purchase-orders/:id/edit");
   const [, propertiesParams] = useRoute("/properties/purchase-orders/:id/edit");
   const params = erpParams ?? propertiesParams;
@@ -144,8 +160,7 @@ export function usePurchaseOrderEditData() {
     setFreightCreditorSelection("");
     setFreightCreditorConfirmed(false);
   }, [po]);
-  const saveErrorText = useSaveErrorText();
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async (data: PurchaseOrderUpdate) => {
       const linked = po?.linkedEdit;
       // The form is refilled whenever `po` changes, so its version is the one on screen.
@@ -155,7 +170,7 @@ export function usePurchaseOrderEditData() {
           ...(po?.editVersion ? { expectedVersion: po.editVersion } : {}),
         });
       if (!linked.editable || !po || (linked.originKind === "historical-po" && !adjustmentReason.trim()))
-        throw new Error("Verified open linked PO and adjustment evidence required");
+        throw new Error(purchaseordereditText("purchaseorderedit.verifiedOpenLinkedPo"));
       const payload = buildLinkedEditPayload(data, po, linked, {
         adjustmentReason,
         adjustmentReference,
@@ -174,12 +189,13 @@ export function usePurchaseOrderEditData() {
         180000
       );
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
+    invalidate: [[`/api/purchase-orders/${poId}`], [API.vouchers.root.path], [API.containers.list.path]],
+    success: {
+      title: t("purchaseorderedit.purchaseOrderUpdated"),
+      description: t("purchaseorderedit.thePurchaseOrderHas"),
+    },
+    onSaved: () => {
       if (po?.containerId) void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
-      toast({ title: "Purchase Order Updated", description: "The purchase order has been updated successfully." });
       if (po?.linkedEdit) {
         invalidateLinkedTradeQueries();
         navigate(
@@ -187,14 +203,8 @@ export function usePurchaseOrderEditData() {
         );
       } else navigate("/daybook");
     },
-    onError: (mutationError: ClientErrorLike) => {
-      if (mutationError?._handledGlobally) return;
-      toast({
-        title: "Update Failed",
-        description: saveErrorText(mutationError, "Failed to update purchase order"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("purchaseorderedit.updateFailed"),
+    errorFallback: t("purchaseorderedit.failedToUpdatePurchase"),
   });
 
   const syncParentJvMutation = useMutation({
@@ -210,20 +220,14 @@ export function usePurchaseOrderEditData() {
         void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
         void queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}/sync-voucher`] });
       }
-      toast({
-        title: data?.found ? "Parent JV Synced" : "No Parent JV Found",
-        description:
-          data?.message ??
-          (data?.found ? `Updated to ${data?.intercoTotal}` : "No INTERCO-PARENT voucher exists for this PO"),
-        variant: data?.found ? "default" : "destructive",
-      });
+      toast(parentSyncMessage(data));
     },
     onError: (mutationError: ClientErrorLike) => {
       if (mutationError?._handledGlobally) return;
       toast({
-        title: "Sync Failed",
-        description: mutationError.message || "Failed to sync parent journal voucher",
-        variant: "destructive",
+        title: t("purchaseorderedit.syncFailed"),
+        description: mutationError.message || t("purchaseorderedit.failedToSyncParent"),
+        variant: "destructive" as const,
       });
     },
   });

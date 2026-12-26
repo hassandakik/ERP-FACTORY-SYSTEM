@@ -1,12 +1,14 @@
+import { useAddLabelColor } from "./useAddLabelColor";
 // Extracted from ./useLabelBannersSettingsState.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { getErrorDetails } from "@shared/errorUtils";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export interface ColorRow {
   id: number;
@@ -26,10 +28,10 @@ async function fetchColors(): Promise<ColorRow[]> {
 }
 
 export function useLabelBannersSettingsData() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { toast } = useToast();
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
-  const addFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
   const [revertingSlot, setRevertingSlot] = useState<string | null>(null);
@@ -38,13 +40,6 @@ export function useLabelBannersSettingsData() {
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [editLabel, setEditLabel] = useState("");
   const [editColorHex, setEditColorHex] = useState("");
-
-  // Add form state
-  const [addOpen, setAddOpen] = useState(false);
-  const [addLabel, setAddLabel] = useState("");
-  const [addColorHex, setAddColorHex] = useState("#3B82F6");
-  const [addFile, setAddFile] = useState<File | null>(null);
-  const [addingColor, setAddingColor] = useState(false);
 
   const {
     data: rawColors,
@@ -74,14 +69,14 @@ export function useLabelBannersSettingsData() {
         credentials: "include",
         body: form,
       });
-      if (!res.ok) throw new Error((await res.json()).message ?? "Upload failed");
+      if (!res.ok) throw new Error((await res.json()).message ?? t("factory-stock.uploadFailed"));
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Banner image updated" });
+      toast({ title: t("factory-stock.bannerImageUpdated") });
       invalidate();
     },
-    onError: saveErrorToast(toast, { title: "Upload failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.uploadFailed") }),
     onSettled: () => setUploadingSlot(null),
   });
 
@@ -90,14 +85,14 @@ export function useLabelBannersSettingsData() {
     mutationFn: async (slug: string) => {
       setRevertingSlot(slug);
       const res = await fetch(`/api/factory/label-banners/${slug}`, { method: "DELETE", credentials: "include" });
-      if (!res.ok) throw new Error((await res.json()).message ?? "Remove image failed");
+      if (!res.ok) throw new Error((await res.json()).message ?? t("factory-stock.removeImageFailed"));
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Banner image removed" });
+      toast({ title: t("factory-stock.bannerImageRemoved") });
       invalidate();
     },
-    onError: saveErrorToast(toast, { title: "Remove image failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.removeImageFailed") }),
     onSettled: () => setRevertingSlot(null),
   });
 
@@ -110,15 +105,15 @@ export function useLabelBannersSettingsData() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ label, colorHex }),
       });
-      if (!res.ok) throw new Error((await res.json()).message ?? "Update failed");
+      if (!res.ok) throw new Error((await res.json()).message ?? t("factory-stock.updateFailed"));
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Color updated" });
+      toast({ title: t("factory-stock.colorUpdated") });
       setEditingSlug(null);
       invalidate();
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.updateFailed") }),
   });
 
   // ── Delete custom color ─────────────────────────────────────────────────────
@@ -128,49 +123,22 @@ export function useLabelBannersSettingsData() {
         method: "DELETE",
         credentials: "include",
       });
-      if (!res.ok) throw new Error((await res.json()).message ?? "Delete failed");
+      if (!res.ok) throw new Error((await res.json()).message ?? t("factory-stock.deleteFailed"));
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Color deleted" });
+      toast({ title: t("factory-stock.colorDeleted") });
       invalidate();
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.deleteFailed") }),
   });
 
-  // ── Add new color ───────────────────────────────────────────────────────────
-  const handleAddSubmit = async () => {
-    if (!addLabel.trim()) return toast({ title: "Please enter a color name", variant: "destructive" });
-    setAddingColor(true);
-    try {
-      const form = new FormData();
-      form.append("label", addLabel.trim());
-      form.append("colorHex", addColorHex);
-      if (addFile) form.append("image", addFile);
-      const res = await fetch("/api/factory/label-design-colors", {
-        method: "POST",
-        credentials: "include",
-        body: form,
-      });
-      if (!res.ok) throw new Error((await res.json()).message ?? "Failed to add color");
-      toast({ title: "Color added" });
-      setAddLabel("");
-      setAddColorHex("#3B82F6");
-      setAddFile(null);
-      if (addFileInputRef.current) addFileInputRef.current.value = "";
-      setAddOpen(false);
-      invalidate();
-    } catch (e) {
-      toast({ title: "Failed to add color", description: getErrorDetails(e).message, variant: "destructive" });
-    } finally {
-      setAddingColor(false);
-    }
-  };
+  const newColor = useAddLabelColor(invalidate);
   return {
+    ...newColor,
     loadFailed: isError && !rawColors,
     refetch,
     fileInputRefs,
-    addFileInputRef,
     uploadingSlot,
     revertingSlot,
     editingSlug,
@@ -179,21 +147,11 @@ export function useLabelBannersSettingsData() {
     setEditLabel,
     editColorHex,
     setEditColorHex,
-    addOpen,
-    setAddOpen,
-    addLabel,
-    setAddLabel,
-    addColorHex,
-    setAddColorHex,
-    addFile,
-    setAddFile,
-    addingColor,
     isLoading,
     colors,
     uploadMutation,
     revertMutation,
     editMutation,
     deleteMutation,
-    handleAddSubmit,
   };
 }

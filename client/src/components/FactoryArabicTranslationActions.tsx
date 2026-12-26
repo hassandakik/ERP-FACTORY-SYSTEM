@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { FileSpreadsheet, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
@@ -14,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   useFactoryArabicTranslationActionsState,
   type FactoryArabicImportMode,
+  type TranslationPreviewRow,
 } from "./useFactoryArabicTranslationActionsState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -187,19 +189,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
 
                 {rejectedRows && rejectedRows.length > 0 && (
                   <div className="max-h-44 overflow-auto rounded-md border">
-                    <table className="w-full text-xs">
-                      <RowSection />
-                      <tbody>
-                        {rejectedRows.slice(0, 50).map((row) => (
-                          <tr key={`${row.rowNumber}-${row.articleCode}`} className="border-b last:border-0">
-                            <td className="p-2">{row.rowNumber}</td>
-                            <td className="p-2 font-mono">{row.articleCode || "—"}</td>
-                            <td className="p-2">{row.status}</td>
-                            <td className="p-2">{row.reasons.join("; ")}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <RejectedRowsTable rows={rejectedRows} />
                   </div>
                 )}
               </div>
@@ -225,20 +215,6 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-function RowSection() {
-  const { t } = useModuleTranslation(productNamesCatalog);
-  return (
-    <thead className="sticky top-0 bg-background">
-      <tr className="border-b">
-        <th className="p-2 text-start">{t("product-names.row")}</th>
-        <th className="p-2 text-start">{t("product-names.articleCode")}</th>
-        <th className="p-2 text-start">{t("product-names.status")}</th>
-        <th className="p-2 text-start">{t("product-names.reason")}</th>
-      </tr>
-    </thead>
   );
 }
 function renderExport(canExport: boolean, exportTemplate: () => Promise<void>, exporting: boolean) {
@@ -281,5 +257,48 @@ function ImportDialogHeader() {
       <DialogTitle>{t("product-names.importArabicProduct")}</DialogTitle>
       <DialogDescription>{t("product-names.productsMatchedOnly")}</DialogDescription>
     </DialogHeader>
+  );
+}
+
+function RejectedRowsTable({ rows }: { rows: TranslationPreviewRow[] }) {
+  const { t } = useModuleTranslation(productNamesCatalog);
+  return (
+    <DataTable
+      mobileLayout="scroll"
+      rows={rows.slice(0, 50)}
+      rowKey={(row) => `${row.rowNumber}-${row.articleCode}`}
+      rowProps={() => ({ className: "border-b last:border-0" })}
+      className={"w-full text-xs"}
+      columns={[
+        {
+          id: "row",
+          header: t("product-names.row"),
+          className: "p-2",
+          headerClassName: "p-2",
+          cell: (row) => row.rowNumber,
+        },
+        {
+          id: "articleCode",
+          header: t("product-names.articleCode"),
+          className: "p-2 font-mono",
+          headerClassName: "p-2",
+          cell: (row) => row.articleCode || "—",
+        },
+        {
+          id: "status",
+          header: t("product-names.status"),
+          className: "p-2",
+          headerClassName: "p-2",
+          cell: (row) => row.status,
+        },
+        {
+          id: "reason",
+          header: t("product-names.reason"),
+          className: "p-2",
+          headerClassName: "p-2",
+          cell: (row) => row.reasons.join("; "),
+        },
+      ]}
+    />
   );
 }

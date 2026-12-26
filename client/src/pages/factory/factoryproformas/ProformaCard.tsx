@@ -26,6 +26,8 @@ import type { FactoryRecordChangeAccess } from "../invoice-detail-bilingual/fact
 import { ProformaCardDetails, type ProformaMutationLike } from "./ProformaCardDetails";
 import { ghostIcon } from "@/pages/factory/shared/proformaA11y";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 
 interface ProformaCardProps {
   /** View Only / Create Only access: hides or disables proforma changes. */
@@ -70,6 +72,7 @@ interface ProformaCardProps {
 }
 
 export function ProformaCard(props: ProformaCardProps) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { toast } = useToast();
   const {
     proforma,
@@ -112,64 +115,66 @@ export function ProformaCard(props: ProformaCardProps) {
   const lineCount = detailProforma ? displayLines.length : Number(proforma.lineCount || 0);
   const d = formatProformaDate(proforma.createdAt, proforma.updatedAt);
 
-  const renderFactoryDocumentCompareButton = () => <div className="ms-auto flex shrink-0 items-center gap-0.5">
-          {!hideProformaPrice && <FactoryDocumentCompareButton kind="proforma" id={proforma.id} />}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 rounded-lg hover:bg-warning-soft"
-            onClick={() => toggleActiveMutation.mutate({ id: proforma.id, isActive: !proforma.isActive })}
-            disabled={toggleActiveMutation.isPending || !recordChanges.allowed}
-            data-testid={`button-toggle-active-proforma-${proforma.id}`}
-            title={recordChanges.reason ?? (proforma.isActive ? "Deactivate" : "Set active")}
-          >
-            <Star
-              className={
-                proforma.isActive
-                  ? "h-4 w-4 fill-yellow-400 text-warning-soft-foreground"
-                  : "h-4 w-4 text-muted-foreground"
-              }
-            />
-          </Button>
-          {canEdit && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  {...ghostIcon("Actions")}
-                  className="h-8 w-8 rounded-lg hover:bg-violet-500/10"
-                  data-testid={`button-proforma-menu-${proforma.id}`}
-                >
-                  <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onClick={() => renameProforma(proforma, proforma.name)}
-                  data-testid={`button-rename-proforma-${proforma.id}`}
-                >
-                  <Pencil className="h-3.5 w-3.5 me-2" />
-                  Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => transferProforma(proforma)}
-                  data-testid={`button-transfer-proforma-${proforma.id}`}
-                >
-                  <ArrowRightLeft className="h-3.5 w-3.5 me-2" />
-                  Transfer customer
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onClick={() => setPendingDelete(() => () => deleteProformaMutation.mutate(proforma.id))}
-                  data-testid={`button-delete-proforma-${proforma.id}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5 me-2" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>;
+  const renderFactoryDocumentCompareButton = () => (
+    <div className="ms-auto flex shrink-0 items-center gap-0.5">
+      {!hideProformaPrice && <FactoryDocumentCompareButton kind="proforma" id={proforma.id} />}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8 rounded-lg hover:bg-warning-soft"
+        onClick={() => toggleActiveMutation.mutate({ id: proforma.id, isActive: !proforma.isActive })}
+        disabled={toggleActiveMutation.isPending || !recordChanges.allowed}
+        data-testid={`button-toggle-active-proforma-${proforma.id}`}
+        title={
+          recordChanges.reason ?? (proforma.isActive ? t("factory-sales.deactivate") : t("factory-sales.setActive"))
+        }
+      >
+        <Star
+          className={
+            proforma.isActive ? "h-4 w-4 fill-yellow-400 text-warning-soft-foreground" : "h-4 w-4 text-muted-foreground"
+          }
+        />
+      </Button>
+      {canEdit && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              {...ghostIcon(t("factory-sales.actions"))}
+              className="h-8 w-8 rounded-lg hover:bg-violet-500/10"
+              data-testid={`button-proforma-menu-${proforma.id}`}
+            >
+              <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onClick={() => renameProforma(proforma, proforma.name)}
+              data-testid={`button-rename-proforma-${proforma.id}`}
+            >
+              <Pencil className="h-3.5 w-3.5 me-2" />
+              {t("factory-sales.rename")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => transferProforma(proforma)}
+              data-testid={`button-transfer-proforma-${proforma.id}`}
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5 me-2" />
+              {t("factory-sales.transferCustomer")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              onClick={() => setPendingDelete(() => () => deleteProformaMutation.mutate(proforma.id))}
+              data-testid={`button-delete-proforma-${proforma.id}`}
+            >
+              <Trash2 className="h-3.5 w-3.5 me-2" />
+              {t("factory-sales.delete")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
   return (
     <div
       data-testid={`card-proforma-${proforma.id}`}
@@ -190,30 +195,25 @@ export function ProformaCard(props: ProformaCardProps) {
           )}
           <span className="truncate text-base font-bold tracking-tight sm:text-lg">{proforma.name}</span>
           {renderBadge(proforma)}
-          {proforma.isActive && (
-            <Badge
-              className="border-transparent bg-success-soft text-success-soft-foreground shrink-0 rounded-full border-success-soft-border px-2.5 text-white no-default-hover-elevate no-default-active-elevate"
-              data-testid={`badge-active-${proforma.id}`}
-            >
-              Active
-            </Badge>
-          )}
+          {proforma.isActive && <ActiveSection proforma={proforma} />}
         </button>
 
         {/* Stats chips (hidden on tiny screens) */}
         <div className="order-3 hidden w-full flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground sm:flex lg:order-none lg:w-auto lg:shrink-0">
           <span data-testid={`badge-lines-count-${proforma.id}`} className="flex items-center gap-1 font-medium">
             <Package className="h-3 w-3" />
-            {lineCount} lines
+            {tNode("factory-sales.lines", { lineCount })}
           </span>
           {totalQty > 0 && (
             <span data-testid={`text-total-qty-${proforma.id}`} className="font-mono">
-              {totalQty.toLocaleString()} bales
+              {tNode("factory-sales.bales", { totalQty: totalQty.toLocaleString() })}
             </span>
           )}
           {totalWeight > 0 && (
             <span data-testid={`text-total-weight-${proforma.id}`} className="font-mono">
-              {formatNumber(totalWeight, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} kg
+              {tNode("factory-sales.kg", {
+                totalWeight: formatNumber(totalWeight, { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+              })}
             </span>
           )}
           {!hideProformaPrice && totalAmount > 0 && (
@@ -274,7 +274,11 @@ export function ProformaCard(props: ProformaCardProps) {
 function renderBadge(proforma: Proforma) {
   return (
     <Badge variant="outline" className="shrink-0 text-xs" data-testid={`badge-proforma-destination-${proforma.id}`}>
-      {proforma.destination ? `Destination: ${proforma.destination}` : "Destination not linked"}
+      {proforma.destination ? (
+        <FactorySalesMessage k="factory-sales.destination" params={{ destination: String(proforma.destination) }} />
+      ) : (
+        <FactorySalesMessage k="factory-sales.destinationNotLinked" />
+      )}
     </Badge>
   );
 }
@@ -289,4 +293,16 @@ function summarizeProforma(detailProforma: { lines: ProformaLine[] } | undefined
     ? displayLines.reduce((s, l) => s + l.quantity * effectivePricePerBale(l), 0)
     : Number(proforma.totalAmount || 0);
   return { displayLines, totalQty, totalWeight, totalAmount };
+}
+
+function ActiveSection({ proforma }: { proforma: Proforma }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Badge
+      className="border-transparent bg-success-soft text-success-soft-foreground shrink-0 rounded-full border-success-soft-border px-2.5 text-white no-default-hover-elevate no-default-active-elevate"
+      data-testid={`badge-active-${proforma.id}`}
+    >
+      {t("factory-sales.active")}
+    </Badge>
+  );
 }

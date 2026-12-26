@@ -6,8 +6,15 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { Consolidation } from "@/pages/group-consolidation/GroupConsolidationAccountingTypes";
 import type { useGroupConsolidationAccountingState } from "./useGroupConsolidationAccountingState";
 import type { TransferReport } from "@/pages/group-consolidation/GroupConsolidationAccountingTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { groupConsolidationCatalog, groupConsolidationText } from "@/i18n/catalog/group-consolidation";
 
-const kind = (value: string | undefined) => (value === "supplier" ? "Supplier" : "Ledger");
+const EXPORT_BUTTON = { resource: "erp.accounts", "data-testid": "button-export-consolidation" } as const;
+
+const kind = (value: string | undefined) =>
+  value === "supplier"
+    ? groupConsolidationText("group-consolidation.supplier")
+    : groupConsolidationText("group-consolidation.ledger");
 
 export function GroupConsolidationAccountingHeader({
   report,
@@ -28,95 +35,119 @@ export function GroupConsolidationAccountingHeader({
   transfers: UseQueryResult<TransferReport, Error>;
   companyName: (id: number) => string;
 }) {
+  const { t: mt } = useModuleTranslation(groupConsolidationCatalog);
   return (
     <PageHeader
-      title="Intercompany & Consolidation"
-      subtitle="USD ledger workpaper across authorized companies: trial balances, paired intercompany receivables/payables, reconciliation and hypothetical elimination entries. Source vouchers remain unchanged."
+      title={mt("group-consolidation.intercompanyConsolidation")}
+      subtitle={mt("group-consolidation.usdLedgerWorkpaperAcross")}
     >
       {report.data && tab === "pairs" && (
         <RowsExportMenu
-          title="Intercompany Pairs"
+          title={mt("group-consolidation.intercompanyPairs2")}
           period={{ from, to: asOf }}
           rows={report.data.pairs.filter((p) => !onlyIssues || p.status !== "matched" || p.reason)}
           columns={[
-            { header: "Companies", value: (p) => p.companyNames.join(" ↔ ") },
-            { header: "Receivable USD", value: (p) => p.receivables, type: "number" },
-            { header: "Payable USD", value: (p) => p.payables, type: "number" },
-            { header: "Matched USD", value: (p) => p.matchedUsd, type: "number" },
-            { header: "Applied USD", value: (p) => p.appliedUsd, type: "number" },
-            { header: "Residual USD", value: (p) => p.differenceUsd, type: "number" },
-            { header: "Review", value: (p) => [label(p.status), p.reason].filter(Boolean).join(" — ") },
+            { header: mt("group-consolidation.companies"), value: (p) => p.companyNames.join(" ↔ ") },
+            { header: mt("group-consolidation.receivableUsd"), value: (p) => p.receivables, type: "number" },
+            { header: mt("group-consolidation.payableUsd"), value: (p) => p.payables, type: "number" },
+            { header: mt("group-consolidation.matchedUsd"), value: (p) => p.matchedUsd, type: "number" },
+            { header: mt("group-consolidation.appliedUsd"), value: (p) => p.appliedUsd, type: "number" },
+            { header: mt("group-consolidation.residualUsd"), value: (p) => p.differenceUsd, type: "number" },
+            {
+              header: mt("group-consolidation.review"),
+              value: (p) => [label(p.status), p.reason].filter(Boolean).join(" — "),
+            },
           ]}
-          resource="erp.accounts"
-          data-testid="button-export-consolidation"
+          {...EXPORT_BUTTON}
         />
       )}
       {report.data && tab === "trial" && (
         <RowsExportMenu
-          title="Consolidated Trial Balance"
+          title={mt("group-consolidation.consolidatedTrialBalance")}
           period={{ from, to: asOf }}
           rows={financialRows}
           columns={[
-            { header: "Company", value: (r) => r.companyName },
-            { header: "Account", value: (r) => `${r.code ?? r.accountKind}: ${r.name}` },
-            { header: "Class", value: (r) => r.financialClass },
-            { header: "Booked USD", value: (r) => r.bookedUsd, type: "number" },
-            { header: "Period movement", value: (r) => r.periodMovementUsd, type: "number" },
-            { header: "Elimination", value: (r) => r.eliminationUsd, type: "number" },
-            { header: "Adjusted USD", value: (r) => r.adjustedUsd, type: "number" },
+            { header: mt("group-consolidation.company"), value: (r) => r.companyName },
+            { header: mt("group-consolidation.account"), value: (r) => `${r.code ?? r.accountKind}: ${r.name}` },
+            { header: mt("group-consolidation.class"), value: (r) => r.financialClass },
+            { header: mt("group-consolidation.bookedUsd"), value: (r) => r.bookedUsd, type: "number" },
+            { header: mt("group-consolidation.periodMovement"), value: (r) => r.periodMovementUsd, type: "number" },
+            { header: mt("group-consolidation.elimination"), value: (r) => r.eliminationUsd, type: "number" },
+            { header: mt("group-consolidation.adjustedUsd"), value: (r) => r.adjustedUsd, type: "number" },
           ]}
-          resource="erp.accounts"
-          data-testid="button-export-consolidation"
+          {...EXPORT_BUTTON}
         />
       )}
       {transfers.data && tab === "transfers" && (
         <RowsExportMenu
-          title="Intercompany Transfers"
+          title={mt("group-consolidation.intercompanyTransfers")}
           period={{ from, to: asOf }}
           rows={transfers.data.rows.filter((t) => !onlyIssues || t.status !== "matched")}
-          columns={[
-            { header: "Transfer", value: (t) => `#${t.transferId} · ${t.type}` },
-            { header: "Date", value: (t) => t.transferDate },
-            { header: "From company", value: (t) => companyName(t.fromCompanyId) },
-            { header: "To company", value: (t) => companyName(t.toCompanyId) },
-            { header: "Source USD", value: (t) => t.amountSourceUsd, type: "number" },
-            {
-              header: "From voucher",
-              value: (t) => (t.fromVoucherId ? (t.fromVoucherNumber ?? "#" + t.fromVoucherId) : "Missing"),
-            },
-            { header: "From interco GL", value: (t) => t.sourceSideUsd ?? "Missing" },
-            {
-              header: "To voucher",
-              value: (t) => (t.toVoucherId ? (t.toVoucherNumber ?? "#" + t.toVoucherId) : "Missing"),
-            },
-            { header: "To interco GL", value: (t) => t.destinationSideUsd ?? "Missing" },
-            { header: "Status", value: (t) => label(t.status) },
-            { header: "Explanation", value: (t) => t.explanation },
-          ]}
-          resource="erp.accounts"
-          data-testid="button-export-consolidation"
+          columns={transferColumns(companyName)}
+          {...EXPORT_BUTTON}
         />
       )}
       {report.data && tab === "workpaper" && (
         <RowsExportMenu
-          title="Elimination Workpaper"
+          title={mt("group-consolidation.eliminationWorkpaper2")}
           period={{ from, to: asOf }}
           rows={report.data.eliminations}
           columns={[
             {
-              header: "Debit — internal payable",
+              header: mt("group-consolidation.debitInternalPayable"),
               value: (e) => `${companyName(e.debitCompanyId)} · ${kind(e.debitAccountKind)} #${e.debitAccountId}`,
             },
             {
-              header: "Credit — internal receivable",
+              header: mt("group-consolidation.creditInternalReceivable"),
               value: (e) => `${companyName(e.creditCompanyId)} · ${kind(e.creditAccountKind)} #${e.creditAccountId}`,
             },
-            { header: "USD each side", value: (item) => item.amountUsd, type: "number" },
+            { header: mt("group-consolidation.usdEachSide"), value: (item) => item.amountUsd, type: "number" },
           ]}
-          resource="erp.accounts"
-          data-testid="button-export-consolidation"
+          {...EXPORT_BUTTON}
         />
       )}
     </PageHeader>
   );
+}
+
+function transferColumns(
+  companyName: (id: number) => string
+): readonly import("@/components/export/RowsExportMenu").RowsExportColumn<
+  import("./GroupConsolidationAccountingTypes").Transfer
+>[] {
+  return [
+    { header: groupConsolidationText("group-consolidation.transfer"), value: (t) => `#${t.transferId} · ${t.type}` },
+    { header: groupConsolidationText("group-consolidation.date"), value: (t) => t.transferDate },
+    { header: groupConsolidationText("group-consolidation.fromCompany"), value: (t) => companyName(t.fromCompanyId) },
+    { header: groupConsolidationText("group-consolidation.toCompany"), value: (t) => companyName(t.toCompanyId) },
+    {
+      header: groupConsolidationText("group-consolidation.sourceUsd"),
+      value: (t) => t.amountSourceUsd,
+      type: "number",
+    },
+    {
+      header: groupConsolidationText("group-consolidation.fromVoucher"),
+      value: (t) =>
+        t.fromVoucherId
+          ? (t.fromVoucherNumber ?? "#" + t.fromVoucherId)
+          : groupConsolidationText("group-consolidation.missing"),
+    },
+    {
+      header: groupConsolidationText("group-consolidation.fromIntercoGl"),
+      value: (t) => t.sourceSideUsd ?? groupConsolidationText("group-consolidation.missing"),
+    },
+    {
+      header: groupConsolidationText("group-consolidation.toVoucher"),
+      value: (t) =>
+        t.toVoucherId
+          ? (t.toVoucherNumber ?? "#" + t.toVoucherId)
+          : groupConsolidationText("group-consolidation.missing"),
+    },
+    {
+      header: groupConsolidationText("group-consolidation.toIntercoGl"),
+      value: (t) => t.destinationSideUsd ?? groupConsolidationText("group-consolidation.missing"),
+    },
+    { header: groupConsolidationText("group-consolidation.status"), value: (t) => label(t.status) },
+    { header: groupConsolidationText("group-consolidation.explanation"), value: (t) => t.explanation },
+  ];
 }

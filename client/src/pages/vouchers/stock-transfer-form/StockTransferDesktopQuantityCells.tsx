@@ -1,14 +1,18 @@
 import { focusScopedTestId } from "@/lib/scopedFocus";
+import { typedTransferQuantity } from "./typedTransferQuantity";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 const focusInput = (id: string, delay = 50, anchor?: Element | null) =>
   focusScopedTestId(id, { select: true, delay, anchor });
 
 export function StockTransferDesktopQuantityCells({ model, index }: { model: StockTransferFormModel; index: number }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const m = model;
-  const entry = m.transferEntries[index];
+  const entry = m.lines.transferEntries[index];
   const appendAndFocus = (anchor?: Element | null) => {
-    m.appendTransfer({
+    m.lines.appendTransfer({
       sourceLocationId: 0,
       sourceLocationName: "",
       stockItemId: 0,
@@ -23,7 +27,7 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return false;
     event.preventDefault();
     const next = index + (event.key === "ArrowUp" ? -1 : 1);
-    if (next >= 0 && next < m.transferFields.length) {
+    if (next >= 0 && next < m.lines.transferFields.length) {
       focusInput(`input-transfer-${column}-${next}`, 50, event.currentTarget);
     }
     return true;
@@ -34,36 +38,29 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
         <input
           type="text"
           inputMode="decimal"
-          value={m.transferQtyDraft[index] !== undefined ? m.transferQtyDraft[index] : entry?.quantity || ""}
-          onFocus={() => m.setTransferQtyDraft((draft) => ({ ...draft, [index]: entry?.quantity || "" }))}
+          value={
+            m.lookup.transferQtyDraft[index] !== undefined ? m.lookup.transferQtyDraft[index] : entry?.quantity || ""
+          }
+          onFocus={() => m.lookup.setTransferQtyDraft((draft) => ({ ...draft, [index]: entry?.quantity || "" }))}
           onChange={(event) => {
             const raw = event.target.value;
-            m.setTransferQtyDraft((draft) => ({ ...draft, [index]: raw }));
+            m.lookup.setTransferQtyDraft((draft) => ({ ...draft, [index]: raw }));
             if (!raw.startsWith("+") && !raw.startsWith("-"))
-              m.stockTransferForm.setValue(`entries.${index}.quantity`, raw);
+              m.lines.stockTransferForm.setValue(`entries.${index}.quantity`, raw);
           }}
           onBlur={(event) => {
-            const raw = (m.transferQtyDraft[index] ?? event.target.value).trim();
-            m.setTransferQtyDraft((draft) => {
+            const raw = (m.lookup.transferQtyDraft[index] ?? event.target.value).trim();
+            m.lookup.setTransferQtyDraft((draft) => {
               const next = { ...draft };
               delete next[index];
               return next;
             });
-            const delta = parseFloat(raw.startsWith("+") ? raw.slice(1) : raw);
-            if (isNaN(delta)) return;
-            if (m.voucherIdToEdit && m.stockTransferToEdit?.items) {
-              const current = m.stockTransferForm.getValues(`entries.${index}`);
-              const original = (
-                m.stockTransferToEdit.items as { stockItemId: number; sourceLocationId: number; quantity: string }[]
-              ).find(
-                (item) => item.stockItemId === current.stockItemId && item.sourceLocationId === current.sourceLocationId
-              );
-              const originalQuantity = original ? parseFloat(original.quantity) || 0 : 0;
-              m.stockTransferForm.setValue(
-                `entries.${index}.quantity`,
-                Math.max(0, originalQuantity + delta).toString()
-              );
-            } else m.stockTransferForm.setValue(`entries.${index}.quantity`, Math.max(0, delta).toString());
+            const quantity = typedTransferQuantity(
+              raw,
+              m.lines.stockTransferForm.getValues(`entries.${index}`),
+              m.voucherIdToEdit ? m.stockTransferToEdit?.items : undefined
+            );
+            if (quantity !== null) m.lines.stockTransferForm.setValue(`entries.${index}.quantity`, quantity);
           }}
           onKeyDown={(event) => {
             const anchor = event.currentTarget;
@@ -83,14 +80,15 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
               if (event.key === "Tab" && !event.shiftKey) {
                 event.preventDefault();
                 if (!m.isPOS) focusInput(`input-transfer-rate-${index}`, 50, anchor);
-                else if (index < m.transferFields.length - 1) focusInput(`input-item-name-${index + 1}`, 50, anchor);
+                else if (index < m.lines.transferFields.length - 1)
+                  focusInput(`input-item-name-${index + 1}`, 50, anchor);
               } else if (event.key === "Enter") {
                 event.preventDefault();
-                if (index === m.transferFields.length - 1) appendAndFocus(anchor);
+                if (index === m.lines.transferFields.length - 1) appendAndFocus(anchor);
               }
             }
           }}
-          placeholder={m.voucherIdToEdit ? "-1 to reduce, 2 to add" : "0"}
+          placeholder={m.voucherIdToEdit ? t("vouchers.t1ToReduce2") : "0"}
           className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-end"
           data-testid={`input-transfer-quantity-${index}`}
         />
@@ -102,7 +100,7 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
               type="number"
               step="0.01"
               value={entry?.rate || ""}
-              onChange={(event) => m.stockTransferForm.setValue(`entries.${index}.rate`, event.target.value)}
+              onChange={(event) => m.lines.stockTransferForm.setValue(`entries.${index}.rate`, event.target.value)}
               onKeyDown={(event) => {
                 const anchor = event.currentTarget;
                 if (moveRow(event, "rate")) return;
@@ -111,10 +109,10 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
                   focusInput(`input-transfer-quantity-${index}`, 50, anchor);
                 } else if (event.key === "Tab" && !event.shiftKey) {
                   event.preventDefault();
-                  if (index < m.transferFields.length - 1) focusInput(`input-item-name-${index + 1}`, 50, anchor);
+                  if (index < m.lines.transferFields.length - 1) focusInput(`input-item-name-${index + 1}`, 50, anchor);
                 } else if (event.key === "Enter") {
                   event.preventDefault();
-                  if (index === m.transferFields.length - 1) appendAndFocus(anchor);
+                  if (index === m.lines.transferFields.length - 1) appendAndFocus(anchor);
                 }
               }}
               placeholder="0"

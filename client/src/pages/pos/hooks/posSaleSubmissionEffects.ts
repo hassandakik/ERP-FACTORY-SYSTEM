@@ -58,7 +58,10 @@ export function announceClosedPeriodCorrection(
   if (data.closedPeriodCorrection !== true) return false;
   toast({
     title: posText("pos.saleNotice.closedPeriodCorrectionSaved"),
-    description: data.message + " Difference: USD " + data.correctionAmount,
+    description: posText("pos.messageDifferenceUsdCorrectionamount", {
+      message: data.message,
+      correctionAmount: String(data.correctionAmount),
+    }),
   });
   onCorrectionSaved?.();
   return true;

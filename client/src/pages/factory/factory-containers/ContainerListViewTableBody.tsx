@@ -1,3 +1,4 @@
+import { useLocation } from "wouter";
 // Extracted from ./ContainerListView.tsx
 import { Building2, ChevronDown, ChevronRight, ArrowDown, PlusCircle, RotateCcw, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,12 @@ import { formatNumber } from "@/lib/formatNumber";
 import { ContainerStatusBadge } from "./ContainerBadges";
 import { containerTotalValue, type ContainerListViewProps } from "./ContainerListViewHelpers";
 import { useContainerListViewState } from "./useContainerListViewState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  factoryContainersCatalog,
+  factoryContainersText,
+  FactoryContainersMessage,
+} from "@/i18n/catalog/factory-containers";
 
 /** A row checkbox is named after its container. */
 const rowCheckbox = (c: { id: number; containerNumber: string }) => ({
@@ -21,7 +28,6 @@ export function ContainerListViewTableBody({
   groups,
   onDelete,
   onEdit,
-  onNavigateOffload,
   onPostOffload,
   onReverseOffload,
   onView,
@@ -35,7 +41,6 @@ export function ContainerListViewTableBody({
   | "expandedSuppliers"
   | "onDelete"
   | "onEdit"
-  | "onNavigateOffload"
   | "onPostOffload"
   | "onReverseOffload"
   | "onView"
@@ -46,6 +51,8 @@ export function ContainerListViewTableBody({
     ReturnType<typeof useContainerListViewState>,
     "groups" | "recordChangeReason" | "recordChanges" | "toggleSupplier"
   >) {
+  const [, navigate] = useLocation();
+  const openRawStock = () => navigate("/factory/raw-stock");
   return (
     <TableBody>
       {groups.map(({ supplierKey, supplierName, containers: groupContainers }) => {
@@ -71,15 +78,7 @@ export function ContainerListViewTableBody({
               )}
             </TableCell>
             <TableCell colSpan={2} className="py-3.5">
-              <div className="flex items-center gap-2.5">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
-                  <Building2 className="h-4 w-4" />
-                </span>
-                <span className="text-sm font-semibold tracking-tight">{supplierName}</span>
-                <Badge variant="secondary" className="rounded-full border border-border/60 px-2.5 py-0.5 text-xs">
-                  {count} container{count !== 1 ? "s" : ""}
-                </Badge>
-              </div>
+              <ContainersSection supplierName={supplierName} count={count} />
             </TableCell>
             <TableCell className="py-3.5 text-end font-mono text-sm font-semibold tabular-nums">
               {(() => {
@@ -161,13 +160,13 @@ export function ContainerListViewTableBody({
                     </TableCell>
                     {renderContainerActions({
                       c,
-                      onNavigateOffload,
                       recordChanges,
                       recordChangeReason,
                       onPostOffload,
                       onReverseOffload,
                       onEdit,
                       onDelete,
+                      openRawStock,
                     })}
                   </TableRow>
                 );
@@ -181,23 +180,20 @@ export function ContainerListViewTableBody({
 
 function renderContainerActions({
   c,
-  onNavigateOffload,
   recordChanges,
   recordChangeReason,
   onPostOffload,
   onReverseOffload,
   onEdit,
   onDelete,
+  openRawStock,
 }: Pick<
   Parameters<typeof ContainerListViewTableBody>[0],
-  | "onNavigateOffload"
-  | "recordChanges"
-  | "recordChangeReason"
-  | "onPostOffload"
-  | "onReverseOffload"
-  | "onEdit"
-  | "onDelete"
-> & { c: Parameters<typeof ContainerListViewTableBody>[0]["groups"][number]["containers"][number] }) {
+  "recordChanges" | "recordChangeReason" | "onPostOffload" | "onReverseOffload" | "onEdit" | "onDelete"
+> & {
+  c: Parameters<typeof ContainerListViewTableBody>[0]["groups"][number]["containers"][number];
+  openRawStock: () => void;
+}) {
   return (
     <TableCell>
       <div className="flex items-center gap-1">
@@ -207,16 +203,18 @@ function renderContainerActions({
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={onNavigateOffload}
+                onClick={openRawStock}
                 disabled={!recordChanges.allowed}
                 title={recordChangeReason}
-                aria-label={recordChanges.reason ?? "Offload to Production"}
+                aria-label={recordChanges.reason ?? factoryContainersText("factory-containers.offloadToProduction")}
                 data-testid={`button-offload-container-${c.id}`}
               >
                 <ArrowDown className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Offload to Production</TooltipContent>
+            <TooltipContent>
+              <FactoryContainersMessage k="factory-containers.offloadToProduction" />
+            </TooltipContent>
           </Tooltip>
         )}
         {(c.status === "OFFLOADED" || c.status === "PARTIALLY_RECEIVED") && (
@@ -229,13 +227,15 @@ function renderContainerActions({
                   onClick={() => onPostOffload(c)}
                   disabled={!recordChanges.allowed}
                   title={recordChangeReason}
-                  aria-label={recordChanges.reason ?? "Add Post-Offload Charges"}
+                  aria-label={recordChanges.reason ?? factoryContainersText("factory-containers.addPostOffloadCharges")}
                   data-testid={`button-post-offload-charges-${c.id}`}
                 >
                   <PlusCircle className="h-4 w-4 text-blue-500" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Add Post-Offload Charges</TooltipContent>
+              <TooltipContent>
+                <FactoryContainersMessage k="factory-containers.addPostOffloadCharges" />
+              </TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -245,13 +245,15 @@ function renderContainerActions({
                   onClick={() => onReverseOffload(c)}
                   disabled={!recordChanges.allowed}
                   title={recordChangeReason}
-                  aria-label={recordChanges.reason ?? "Reverse Offload"}
+                  aria-label={recordChanges.reason ?? factoryContainersText("factory-containers.reverseOffload")}
                   data-testid={`button-reverse-offload-${c.id}`}
                 >
                   <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Reverse Offload</TooltipContent>
+              <TooltipContent>
+                <FactoryContainersMessage k="factory-containers.reverseOffload" />
+              </TooltipContent>
             </Tooltip>
           </>
         )}
@@ -261,7 +263,7 @@ function renderContainerActions({
           onClick={() => onEdit(c)}
           disabled={!recordChanges.allowed}
           title={recordChangeReason}
-          aria-label={recordChanges.reason ?? "Edit container"}
+          aria-label={recordChanges.reason ?? factoryContainersText("factory-containers.editContainer2")}
           data-testid={`button-edit-container-${c.id}`}
         >
           <Pencil className="h-4 w-4" />
@@ -272,12 +274,27 @@ function renderContainerActions({
           onClick={() => onDelete(c.id)}
           disabled={!recordChanges.allowed}
           title={recordChangeReason}
-          aria-label={recordChanges.reason ?? "Delete container"}
+          aria-label={recordChanges.reason ?? factoryContainersText("factory-containers.deleteContainer")}
           data-testid={`button-delete-container-${c.id}`}
         >
           <Trash2 className="h-4 w-4 text-destructive" />
         </Button>
       </div>
     </TableCell>
+  );
+}
+
+function ContainersSection({ supplierName, count }: { supplierName: string; count: number }) {
+  const { tNode } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
+        <Building2 className="h-4 w-4" />
+      </span>
+      <span className="text-sm font-semibold tracking-tight">{supplierName}</span>
+      <Badge variant="secondary" className="rounded-full border border-border/60 px-2.5 py-0.5 text-xs">
+        {tNode("factory-containers.containers2", { count: Number(count), count2: count })}
+      </Badge>
+    </div>
   );
 }

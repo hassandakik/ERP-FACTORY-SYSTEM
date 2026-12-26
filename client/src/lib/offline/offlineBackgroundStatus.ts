@@ -11,6 +11,7 @@ import {
 } from "./offlinePageSnapshots";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 import { type Seeds, type ActivePreparation } from "./offlineBackgroundPreparation";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export const BACKGROUND_STATUS_EVENT = "erp:offline-background-status";
 export const BACKGROUND_REFRESH_EVENT = "erp:offline-background-refresh";
@@ -115,7 +116,7 @@ export async function downloadPreparedPages({
       break;
     }
     headers.set("X-ERP-Offline-Read", "1");
-    notify("refreshing", "Downloading authorized screen data…", progress.completed, progress.total);
+    notify("refreshing", panelsText("panels.downloadingAuthorizedScreenDat"), progress.completed, progress.total);
     try {
       const response = await transport(recipe.url, {
         method: "GET",

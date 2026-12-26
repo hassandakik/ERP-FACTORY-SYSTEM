@@ -1,9 +1,8 @@
 // Extracted from ./IntercompanyLifecycle.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useState } from "react";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { propertiesContainerIntercompanyText } from "@/i18n/propertiesContainerIntercompanyTranslations";
@@ -11,6 +10,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { API, newKey, dateNow, load } from "./useIntercompanyLifecycleContentStateHelpers";
+import { intercompanyText } from "@/i18n/catalog/intercompany";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export { newKey } from "./useIntercompanyLifecycleContentStateHelpers";
 
 function refreshIntercompanyQueries(companyId: number, physicalContainerId: number | undefined) {
@@ -102,25 +103,12 @@ export function useIntercompanyLifecycleContentState({
   }, [physicalContainerId, query.data]);
   const refresh = () => refreshIntercompanyQueries(companyId, physicalContainerId);
   const receive = useMutation({
-    mutationFn: async () => {
-      if (!trade) throw new Error("Select a linked container");
-      const response = await apiRequest("POST", API + "/" + trade.tradeId + "/receive", {
-        expectedVersion: trade.version,
-        requestKey: receiptKey,
-        postingDate: date,
-        locationId: Number(locationId),
-        inventoryAccountId: Number(receivingOptions.data?.inventoryAccountId),
-        arrivalEvidence: evidence.trim(),
-        reason: "Receive linked trade into destination inventory",
-        confirmPhysicalArrival: arrivalVerified,
-        confirmNoAdditionalUnpostedCharges: costVerified,
-      });
-      return response.json();
-    },
+    mutationFn: async () =>
+      sendReceipt({ trade, receiptKey, date, locationId, receivingOptions, evidence, arrivalVerified, costVerified }),
     onSuccess: () => {
       toast({
-        title: "Destination ERP inventory received",
-        description: "One GIT-to-INVENTORY voucher and canonical stock evidence were posted together.",
+        title: intercompanyText("intercompany.destinationErpInventoryReceive"),
+        description: intercompanyText("intercompany.oneGitToInventory"),
       });
       setReceiptKey(newKey());
       setSelectedTradeId(null);
@@ -129,30 +117,16 @@ export function useIntercompanyLifecycleContentState({
       setCostVerified(false);
       refresh();
     },
-    onError: saveErrorToast(toast, { title: "Receipt not posted" }),
+    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.receiptNotPosted") }),
   });
   const cancel = useMutation({
-    mutationFn: async () => {
-      if (!trade) throw new Error("Select a linked container");
-      const response = await apiRequest("POST", API + "/" + trade.tradeId + "/cancel", {
-        expectedVersion: trade.version,
-        requestKey: cancelKey,
-        postingDate: date,
-        cancellationEvidence: evidence.trim(),
-        reason: "Cancel unreceived linked trade",
-        sharedChargeDecision: trade.hasSharedInvoices ? "redistributed" : "none",
-        confirmGoodsNotReceived: goodsNotReceived,
-        confirmNoRealCashReversal: cashUnchanged,
-      });
-      return response.json() as Promise<{ releasedCredit: string }>;
-    },
+    mutationFn: async () => sendCancellation({ trade, cancelKey, date, evidence, goodsNotReceived, cashUnchanged }),
     onSuccess: (result) => {
       toast({
-        title: "Unreceived internal trade canceled",
-        description:
-          "Original purchases and cash retained; " +
-          formatUsd(result.releasedCredit) +
-          " returned to same-pair credit.",
+        title: intercompanyText("intercompany.unreceivedInternalTradeCancele"),
+        description: intercompanyText("intercompany.originalPurchasesAndCashRetained", {
+          releasedCredit: formatUsd(result.releasedCredit),
+        }),
       });
       setCancelKey(newKey());
       setSelectedTradeId(null);
@@ -162,11 +136,12 @@ export function useIntercompanyLifecycleContentState({
       setRedistributed(false);
       refresh();
     },
-    onError: saveErrorToast(toast, { title: "Cancellation refused" }),
+    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.cancellationRefused") }),
   });
   const normalizeInternalProfit = useMutation({
     mutationFn: async () => {
-      if (!trade || !profitNettingConfirmed) throw new Error("Confirm the accounting normalization");
+      if (!trade || !profitNettingConfirmed)
+        throw new Error(intercompanyText("intercompany.confirmTheAccountingNormalizat"));
       const response = await apiRequest("POST", API + "/" + trade.tradeId + "/normalize-internal-profit", {
         expectedVersion: trade.version,
         postingDate: date,
@@ -176,21 +151,23 @@ export function useIntercompanyLifecycleContentState({
     },
     onSuccess: (result) => {
       toast({
-        title: result.alreadyNetted ? "Already reconciled" : "Intercompany accounts normalized",
+        title: result.alreadyNetted
+          ? intercompanyText("intercompany.alreadyReconciled")
+          : intercompanyText("intercompany.intercompanyAccountsNormalized"),
         description: result.alreadyNetted
-          ? "The technical Sales and COGS balances have already been eliminated."
-          : "Internal Sales and COGS were netted without changing cash, stock or supplier balances.",
+          ? intercompanyText("intercompany.theTechnicalSalesAnd")
+          : intercompanyText("intercompany.internalSalesAndCogs"),
       });
       setProfitNettingConfirmed(false);
       refresh();
       void queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
     },
-    onError: saveErrorToast(toast, { title: "Accounting normalization refused" }),
+    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.accountingNormalizationRefused") }),
   });
   const deleteLinked = useMutation({
     mutationFn: async () => {
-      if (!trade || !deleteBothConfirmed) throw new Error("Confirm deletion of both company POs");
+      if (!trade || !deleteBothConfirmed) throw new Error(intercompanyText("intercompany.confirmDeletionOfBoth"));
       const response = await apiRequest("POST", API + "/" + trade.tradeId + "/delete-linked", {
         expectedVersion: trade.version,
         confirmDeleteBothCompanies: true,
@@ -199,12 +176,11 @@ export function useIntercompanyLifecycleContentState({
     },
     onSuccess: (result) => {
       toast({
-        title: "Linked purchase orders deleted in both companies",
-        description:
-          result.poIds.length +
-          " POs and " +
-          result.voucherIds.length +
-          " original vouchers removed. No reversal vouchers created.",
+        title: intercompanyText("intercompany.linkedPurchaseOrdersDeleted"),
+        description: intercompanyText("intercompany.countPosAndCount2Original", {
+          count: result.poIds.length,
+          count2: result.voucherIds.length,
+        }),
       });
       setSelectedTradeId(null);
       setDeleteBothConfirmed(false);
@@ -213,7 +189,7 @@ export function useIntercompanyLifecycleContentState({
       void queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
     },
-    onError: saveErrorToast(toast, { title: "Linked deletion refused" }),
+    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.linkedDeletionRefused") }),
   });
   const activeTradeState = () =>
     trade &&
@@ -275,4 +251,111 @@ export function useIntercompanyLifecycleContentState({
     trade,
     visibleTrades,
   };
+}
+
+async function sendCancellation({
+  trade,
+  cancelKey,
+  date,
+  evidence,
+  goodsNotReceived,
+  cashUnchanged,
+}: {
+  trade:
+    | {
+        tradeId: number;
+        physicalContainerId: number;
+        relationshipId: number;
+        sourceCompanyId: number;
+        destinationCompanyId: number;
+        version: number;
+        state: string;
+        containerNumber: string;
+        physicalStatus: string;
+        landedCost: string;
+        received: null | { id: number; date: string; locationId: number; voucherId: number };
+        canceled: null | { id: number; date: string; releasedCredit: string };
+        hasSharedInvoices: boolean;
+        pendingSharedAllocation: boolean;
+        accountingNetted: boolean;
+      }
+    | undefined;
+  cancelKey: string;
+  date: string;
+  evidence: string;
+  goodsNotReceived: boolean;
+  cashUnchanged: boolean;
+}) {
+  if (!trade) throw new Error(intercompanyText("intercompany.selectALinkedContainer"));
+  const response = await apiRequest("POST", API + "/" + trade.tradeId + "/cancel", {
+    expectedVersion: trade.version,
+    requestKey: cancelKey,
+    postingDate: date,
+    cancellationEvidence: evidence.trim(),
+    reason: "Cancel unreceived linked trade",
+    sharedChargeDecision: trade.hasSharedInvoices ? "redistributed" : "none",
+    confirmGoodsNotReceived: goodsNotReceived,
+    confirmNoRealCashReversal: cashUnchanged,
+  });
+  return response.json() as Promise<{ releasedCredit: string }>;
+}
+
+async function sendReceipt({
+  trade,
+  receiptKey,
+  date,
+  locationId,
+  receivingOptions,
+  evidence,
+  arrivalVerified,
+  costVerified,
+}: {
+  trade:
+    | {
+        tradeId: number;
+        physicalContainerId: number;
+        relationshipId: number;
+        sourceCompanyId: number;
+        destinationCompanyId: number;
+        version: number;
+        state: string;
+        containerNumber: string;
+        physicalStatus: string;
+        landedCost: string;
+        received: null | { id: number; date: string; locationId: number; voucherId: number };
+        canceled: null | { id: number; date: string; releasedCredit: string };
+        hasSharedInvoices: boolean;
+        pendingSharedAllocation: boolean;
+        accountingNetted: boolean;
+      }
+    | undefined;
+  receiptKey: string;
+  date: string;
+  locationId: string;
+  receivingOptions: UseQueryResult<
+    {
+      destinationCompanyId: number;
+      locations: Array<{ id: number; name: string }>;
+      inventoryAccountId: number | null;
+      inventoryAccountStatus: "ready" | "ambiguous" | "missing";
+    },
+    Error
+  >;
+  evidence: string;
+  arrivalVerified: boolean;
+  costVerified: boolean;
+}) {
+  if (!trade) throw new Error(intercompanyText("intercompany.selectALinkedContainer"));
+  const response = await apiRequest("POST", API + "/" + trade.tradeId + "/receive", {
+    expectedVersion: trade.version,
+    requestKey: receiptKey,
+    postingDate: date,
+    locationId: Number(locationId),
+    inventoryAccountId: Number(receivingOptions.data?.inventoryAccountId),
+    arrivalEvidence: evidence.trim(),
+    reason: "Receive linked trade into destination inventory",
+    confirmPhysicalArrival: arrivalVerified,
+    confirmNoAdditionalUnpostedCharges: costVerified,
+  });
+  return response.json();
 }

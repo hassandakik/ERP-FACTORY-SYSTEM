@@ -8,15 +8,22 @@ import { useToast } from "@/hooks/use-toast";
 import type { OffloadDetailData } from "./OffloadDetailChargeRow";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
+import { offloadDetailText, offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 const schema = z.object({
-  voucher: z.string().min(1, "Select the original charge voucher."),
-  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Enter the exact corrected amount."),
-  reason: z.string().trim().min(3, "Enter at least 3 characters."),
+  voucher: z.string().min(1, { error: () => offloadDetailText("offload-detail.selectTheOriginalChargeVoucher") }),
+  amount: z
+    .string()
+    .regex(/^\d+(\.\d{1,2})?$/, { error: () => offloadDetailText("offload-detail.enterTheExactCorrectedAmount") }),
+  reason: z
+    .string()
+    .trim()
+    .min(3, { error: () => offloadDetailText("offload-detail.enterAtLeast3Characters") }),
   // A box left empty counts as none remaining.
   quantities: z.record(z.string(), z.string().optional()),
-  reviewed: z.boolean().refine((v) => v, "Confirm the verified quantities."),
+  reviewed: z
+    .boolean()
+    .refine((v) => v, { error: () => offloadDetailText("offload-detail.confirmTheVerifiedQuantities") }),
 });
 type Values = z.infer<typeof schema>;
 const empty: Values = { voucher: "", amount: "", reason: "", quantities: {}, reviewed: false };
@@ -26,7 +33,7 @@ type CorrectionStock = NonNullable<CorrectionData>["stock"];
 
 function buildCorrectionBody(data: CorrectionData, stock: CorrectionStock, values: Values) {
   const selected = data?.charges.find((c) => String(c.id) === values.voucher);
-  if (!selected) throw Error("Select the original charge voucher.");
+  if (!selected) throw Error(offloadDetailText("offload-detail.selectTheOriginalCharge"));
   return {
     managementCostCorrection: {
       voucherId: selected.id,
@@ -63,7 +70,7 @@ export function useClosedOffloadCostCorrection(offload: OffloadDetailData) {
       toast({
         title: r.changed ? t("offload-detail.landedCostCorrection") : t("offload-detail.noCostChange"),
         description: r.changed
-          ? t("offload-detail.stockUsdSoldCost", { stockDelta: String(r.stockDelta), soldDelta: String(r.soldDelta) })
+          ? t("offload-detail.stockUsdSoldCost", { stockDelta: r.stockDelta, soldDelta: r.soldDelta })
           : t("offload-detail.noVoucherCreated"),
       });
     },

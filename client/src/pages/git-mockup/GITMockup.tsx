@@ -14,11 +14,14 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { TabDetail } from "./TabDetail";
 import { TabTruckLocation } from "./TabTruckLocation";
 import { TabAgentDuty } from "./TabAgentDuty";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
 
 const GIT_TABS = ["detail", "trucks", "agents"] as const;
 type GitTab = (typeof GIT_TABS)[number];
 
 export default function GITMockup({ embedded = false }: { embedded?: boolean } = {}) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const [tab, setTab] = useHubQueryState<GitTab>({
     key: "tab",
     allowedValues: GIT_TABS,
@@ -28,19 +31,19 @@ export default function GITMockup({ embedded = false }: { embedded?: boolean } =
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {!embedded && <PageHeader title="GIT" subtitle="Daily goods-in-transit workbook — spreadsheet replacement" />}
+      {!embedded && <PageHeader title="GIT" subtitle={t("git-mockup.dailyGoodsInTransit")} />}
 
       <div className="flex-1 overflow-y-auto px-3 pb-5 pt-2 sm:px-4">
         <Tabs value={tab} onValueChange={(value) => setTab(value as GitTab)} className="min-w-0">
-          <TabsList aria-label="GIT tracking sections">
+          <TabsList aria-label={t("git-mockup.gitTrackingSections")}>
             <TabsTrigger value="detail" data-testid="tab-git-detail">
-              Detail
+              {t("git-mockup.detail")}
             </TabsTrigger>
             <TabsTrigger value="trucks" data-testid="tab-git-trucks">
-              Truck / Location
+              {t("git-mockup.truckLocation")}
             </TabsTrigger>
             <TabsTrigger value="agents" data-testid="tab-git-agents">
-              Agent / Duty
+              {t("git-mockup.agentDuty")}
             </TabsTrigger>
           </TabsList>
 

@@ -74,7 +74,7 @@ function StockGroupForm({
           </div>
 
           <p className="text-xs text-muted-foreground">{t("accountingcreate.stockGroupCodeMatch")}</p>
-          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create group" />
+          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel={t("accountingcreate.createGroup")} />
         </form>
       </Form>
     </CreateFormShell>

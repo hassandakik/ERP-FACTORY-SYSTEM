@@ -107,31 +107,7 @@ export function useRawStockRecalculateQueries({
     enabled: activeTab === "audit",
   });
 
-  // ── Undo log ──────────────────────────────────────────────────────────────
-  const {
-    data: undoLog,
-    error: undoLogError,
-    isLoading: undoLogLoading,
-    refetch: refetchUndoLog,
-  } = useQuery<UndoLogRow[]>({
-    queryKey: ["/api/factory/raw-stock/recalc/undo-log"],
-    queryFn: () => readRecalc(modeApiRequest, "recalc/undo-log"),
-    enabled: activeTab === "history",
-  });
-
-  // ── Rate recompute audit (what did "Recompute Supplier Rates" overwrite?) ──
-  const {
-    data: rateAuditRows,
-    error: rateAuditError,
-    isLoading: rateAuditLoading,
-    refetch: refetchRateAudit,
-  } = useQuery<SupplierRateAuditRow[]>({
-    queryKey: ["/api/factory/raw-stock/supplier-rate/recompute-audit"],
-    queryFn: () => readRecalc(modeApiRequest, "supplier-rate/recompute-audit"),
-    enabled: activeTab === "history",
-  });
-
-  const restorableRows = useMemo(() => (rateAuditRows || []).filter((r) => r.canRestore), [rateAuditRows]);
+  const { historyError, ...history } = useRecalculationHistory(modeApiRequest, activeTab === "history");
 
   // ── Historical Cost Replay ────────────────────────────────────────────────
   const {
@@ -153,9 +129,10 @@ export function useRawStockRecalculateQueries({
     recalc: batchesError,
     sources: sourcesError,
     audit: auditError,
-    history: undoLogError ?? rateAuditError,
+    history: historyError,
   };
   return {
+    ...history,
     tabError: errorOfTab(tabErrors, activeTab),
     fxUnresolvedRows,
     unchangedCount,
@@ -174,6 +151,43 @@ export function useRawStockRecalculateQueries({
     fullAudit,
     auditLoading,
     refetchAudit,
+    replayPreview,
+    replayLoading,
+    isReplayError,
+    replayErrorMsg,
+    refetchReplay,
+  };
+}
+
+/** What earlier recalculations changed, and which of them can be taken back. */
+function useRecalculationHistory(modeApiRequest: ModeApiRequest, enabled: boolean) {
+  // ── Undo log ──────────────────────────────────────────────────────────────
+  const {
+    data: undoLog,
+    error: undoLogError,
+    isLoading: undoLogLoading,
+    refetch: refetchUndoLog,
+  } = useQuery<UndoLogRow[]>({
+    queryKey: ["/api/factory/raw-stock/recalc/undo-log"],
+    queryFn: () => readRecalc(modeApiRequest, "recalc/undo-log"),
+    enabled: enabled,
+  });
+
+  // ── Rate recompute audit (what did "Recompute Supplier Rates" overwrite?) ──
+  const {
+    data: rateAuditRows,
+    error: rateAuditError,
+    isLoading: rateAuditLoading,
+    refetch: refetchRateAudit,
+  } = useQuery<SupplierRateAuditRow[]>({
+    queryKey: ["/api/factory/raw-stock/supplier-rate/recompute-audit"],
+    queryFn: () => readRecalc(modeApiRequest, "supplier-rate/recompute-audit"),
+    enabled: enabled,
+  });
+
+  const restorableRows = useMemo(() => (rateAuditRows || []).filter((r) => r.canRestore), [rateAuditRows]);
+  return {
+    historyError: undoLogError ?? rateAuditError,
     undoLog,
     undoLogLoading,
     refetchUndoLog,
@@ -181,10 +195,5 @@ export function useRawStockRecalculateQueries({
     rateAuditLoading,
     refetchRateAudit,
     restorableRows,
-    replayPreview,
-    replayLoading,
-    isReplayError,
-    replayErrorMsg,
-    refetchReplay,
   };
 }

@@ -1,5 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
+import { locationInventoryText, LocationInventoryMessage } from "@/i18n/catalog/location-inventory";
 
 export function renderStockGroup(
   allStockGroupFilter: string,
@@ -11,11 +12,17 @@ export function renderStockGroup(
       value={allStockGroupFilter || "__all__"}
       onValueChange={(v) => setAllStockGroupFilter(v === "__all__" ? "" : v)}
     >
-      <SelectTrigger className="w-full sm:w-48" aria-label="Stock Group" data-testid="select-all-stock-group">
-        <SelectValue placeholder="All Groups" />
+      <SelectTrigger
+        className="w-full sm:w-48"
+        aria-label={locationInventoryText("location-inventory.stockGroup2")}
+        data-testid="select-all-stock-group"
+      >
+        <SelectValue placeholder={locationInventoryText("location-inventory.allGroups")} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="__all__">All Groups</SelectItem>
+        <SelectItem value="__all__">
+          <LocationInventoryMessage k="location-inventory.allGroups" />
+        </SelectItem>
         {allInventoryGroups.map((g) => (
           <SelectItem key={String(g.id)} value={g.id === null ? "null" : String(g.id)}>
             {g.name}

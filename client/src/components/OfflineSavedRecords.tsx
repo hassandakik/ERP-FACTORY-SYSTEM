@@ -18,7 +18,7 @@ interface Props {
 }
 export function OfflineSavedRecords({ companyId, reads, index, setIndex, search, setSearch, now }: Props) {
   const { t: mt } = useModuleTranslation(panelsCatalog);
-  const { tNode } = useModuleTranslation(offlineWorkspaceCatalog);
+  const { tNode, t } = useModuleTranslation(offlineWorkspaceCatalog);
   const read = reads[index];
   let rows: Record<string, unknown>[] = [];
   let raw = "";
@@ -54,15 +54,14 @@ export function OfflineSavedRecords({ companyId, reads, index, setIndex, search,
       {read && <p>{tNode("offline.records.savedAt", { cachedAt: formatDateTime(read.cachedAt) })}</p>}
       {rows.length > 0 && (
         <>
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label={browserText("searchRecords")}
-            placeholder={browserText("searchRecords")}
-          />
+          <SavedRecordsSearch search={search} setSearch={setSearch} />
           <p>{tNode("offline.records.matches", { count: filtered.length })}</p>
           <div className="overflow-auto">
-            <ErpListTable companyId={companyId} pageKey="offline-saved-records" scrollLabel="Saved records">
+            <ErpListTable
+              companyId={companyId}
+              pageKey="offline-saved-records"
+              scrollLabel={t("offline-workspace.savedRecords")}
+            >
               <TableHeader>
                 <TableRow>
                   {columns.map((key) => (
@@ -89,5 +88,16 @@ export function OfflineSavedRecords({ companyId, reads, index, setIndex, search,
       )}
       {raw && <pre className="overflow-auto whitespace-pre-wrap text-xs">{raw}</pre>}
     </>
+  );
+}
+
+function SavedRecordsSearch({ search, setSearch }: { search: string; setSearch: (query: string) => void }) {
+  return (
+    <Input
+      value={search}
+      onChange={(e) => setSearch(e.target.value)}
+      aria-label={browserText("searchRecords")}
+      placeholder={browserText("searchRecords")}
+    />
   );
 }

@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Ship } from "lucide-react";
 import { useFactoryPendingInvoiceVerifyState } from "./FactoryPendingInvoiceVerifyPageHeaderSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryPendingInvoiceContainerForm({
   assignContainerMutation,
@@ -36,60 +38,56 @@ export function FactoryPendingInvoiceContainerForm({
   | "setShippingCompany"
   | "shippingCompany"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <Card className="mb-6">
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Ship className="h-5 w-5" />
-          Container / Shipping
-        </CardTitle>
-      </CardHeader>
+      <ContainerShippingCardHeader />
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-sm font-medium mb-1 block">Container Number</label>
+            <label className="text-sm font-medium mb-1 block">{t("factory-sales.containerNumber")}</label>
             <Input
               value={containerNumber}
               onChange={(e) => setContainerNumber(e.target.value)}
-              placeholder="e.g. MSCU1234567"
+              placeholder={t("factory-sales.eGMscu1234567")}
               data-testid="input-container-number"
             />
           </div>
           <div>
-            <label className="text-sm font-medium mb-1 block">Shipping Company</label>
+            <label className="text-sm font-medium mb-1 block">{t("factory-sales.shippingCompany")}</label>
             <Input
               value={shippingCompany}
               onChange={(e) => setShippingCompany(e.target.value)}
-              placeholder="e.g. MSC, Maersk"
+              placeholder={t("factory-sales.eGMscMaersk")}
               data-testid="input-shipping-company"
             />
           </div>
           <div>
-            <label className="text-sm font-medium mb-1 block">Destination</label>
+            <label className="text-sm font-medium mb-1 block">{t("factory-sales.destination2")}</label>
             <Input
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              placeholder="e.g. Rotterdam, UK"
+              placeholder={t("factory-sales.eGRotterdamUk")}
               data-testid="input-destination"
             />
           </div>
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Booking Info</label>
+          <label className="text-sm font-medium mb-1 block">{t("factory-sales.bookingInfo")}</label>
           <Input
             type="text"
             value={bookingInfo}
             onChange={(e) => setBookingInfo(e.target.value)}
-            placeholder="Quotation price or booking details..."
+            placeholder={t("factory-sales.quotationPriceOrBooking")}
             data-testid="input-booking-info"
           />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1 block">Container Notes</label>
+          <label className="text-sm font-medium mb-1 block">{t("factory-sales.containerNotes")}</label>
           <Textarea
             value={containerNotes}
             onChange={(e) => setContainerNotes(e.target.value)}
-            placeholder="Additional notes..."
+            placeholder={t("factory-sales.additionalNotes")}
             data-testid="input-container-notes"
           />
         </div>
@@ -109,9 +107,21 @@ export function FactoryPendingInvoiceContainerForm({
           data-testid="button-save-container"
         >
           <Ship className="me-2 h-4 w-4" />
-          Save Container Info
+          {t("factory-sales.saveContainerInfo")}
         </Button>
       </CardContent>
     </Card>
+  );
+}
+
+function ContainerShippingCardHeader() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <CardHeader>
+      <CardTitle className="text-lg flex items-center gap-2">
+        <Ship className="h-5 w-5" />
+        {t("factory-sales.containerShipping")}
+      </CardTitle>
+    </CardHeader>
   );
 }

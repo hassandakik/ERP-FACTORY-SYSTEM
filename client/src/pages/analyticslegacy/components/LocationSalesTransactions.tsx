@@ -12,13 +12,29 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatSalesDetailsAmount, formatSalesDetailsTotal } from "../salesDetailsAmounts";
 import type { POSTransaction } from "../types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { analyticsCatalog } from "@/i18n/catalog/analytics";
+import { analyticsCatalog, analyticsText } from "@/i18n/catalog/analytics";
 
 const paymentAccount = (t: POSTransaction) => t.paymentAccountName || t.cashAccountName || null;
 
 export const locationSalesTransactionColumns = defineLoadedTableColumns(
   ["date", "customer", "paymentAccount", "items", "quantity"] as const,
-  { date: "Date", customer: "Customer", paymentAccount: "Payment Account", items: "Items", quantity: "Quantity" },
+  {
+    get date() {
+      return analyticsText("analytics.date");
+    },
+    get customer() {
+      return analyticsText("analytics.customer");
+    },
+    get paymentAccount() {
+      return analyticsText("analytics.paymentAccount");
+    },
+    get items() {
+      return analyticsText("analytics.items");
+    },
+    get quantity() {
+      return analyticsText("analytics.quantity");
+    },
+  },
   { date: "date", customer: "text", paymentAccount: "text", items: "number", quantity: "number" },
   {
     date: (t: POSTransaction) => t.voucherDate?.slice(0, 10) || null,
@@ -41,7 +57,7 @@ function transactionColumns({ currency, formatDisplayDate, onOpenDay }: Transact
   return [
     {
       id: "date",
-      header: "Date",
+      header: analyticsText("analytics.date"),
       phone: "title",
       cell: (t) => (
         <button
@@ -53,18 +69,23 @@ function transactionColumns({ currency, formatDisplayDate, onOpenDay }: Transact
         </button>
       ),
     },
-    { id: "customer", header: "Customer", className: "text-muted-foreground", value: (t) => t.customerName || "—" },
+    {
+      id: "customer",
+      header: analyticsText("analytics.customer"),
+      className: "text-muted-foreground",
+      value: (t) => t.customerName || "—",
+    },
     {
       id: "paymentAccount",
-      header: "Payment Account",
+      header: analyticsText("analytics.paymentAccount"),
       className: "text-muted-foreground text-sm",
       value: (t) => paymentAccount(t) || "—",
     },
-    { id: "items", header: "Items", numeric: true, value: (t) => t.itemCount },
-    { id: "quantity", header: "Quantity", numeric: true, value: (t) => t.totalQuantity },
+    { id: "items", header: analyticsText("analytics.items"), numeric: true, value: (t) => t.itemCount },
+    { id: "quantity", header: analyticsText("analytics.quantity"), numeric: true, value: (t) => t.totalQuantity },
     {
       id: "amount",
-      header: "Amount",
+      header: analyticsText("analytics.amount"),
       numeric: true,
       className: "font-mono",
       value: (t) => t.totalAmount,
@@ -109,7 +130,7 @@ export function LocationSalesTransactions({
     locationSalesTransactionColumns,
     scope,
     "location-sales-transactions",
-    "Sales transaction column filters"
+    mt("analytics.salesTransactionColumnFilters")
   );
   const visible = rules.filteredRows;
   const currency = useCurrencyContext();
@@ -123,7 +144,7 @@ export function LocationSalesTransactions({
           rows={visible}
           rowKey={(t) => t.id}
           rowProps={(t) => ({ "data-testid": `location-sales-transaction-${t.id}` })}
-          emptyMessage="No transactions match the column filters."
+          emptyMessage={mt("analytics.noTransactionsMatchThe")}
           aria-label={mt("analytics.salesTransactions")}
         />
       </div>

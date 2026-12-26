@@ -8,7 +8,7 @@ import type { useBarcodeLookupApi } from "./useBarcodeLookupApi";
 import { readError } from "./useBarcodeLookupScanActions";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 import { API } from "@/lib/api/endpoints";
-import { barcodelookupText as t } from "@/i18n/catalog/barcodelookup";
+import { barcodelookupText as t, barcodelookupText } from "@/i18n/catalog/barcodelookup";
 
 interface RestoreRequest {
   baleId: number;
@@ -53,7 +53,7 @@ export function useBarcodeLookupBaleCorrections(
         `/api/lookup/reference/${encodeURIComponent(refNum)}/change-product`,
         { newProductId }
       );
-      if (!response.ok) throw await readError(response, "Failed to change product");
+      if (!response.ok) throw await readError(response, barcodelookupText("barcodelookup.failedToChangeProduct"));
       return response.json();
     },
     onSuccess: (_data, { refNum }) => {
@@ -81,7 +81,7 @@ export function useBarcodeLookupBaleCorrections(
         ...(recoverRecordOnly ? { recoverRecordOnly: true } : {}),
         ...(legacyReconstruction ? { legacyReconstruction } : {}),
       });
-      if (!response.ok) throw await readError(response, "Failed to restore bale and stock");
+      if (!response.ok) throw await readError(response, barcodelookupText("barcodelookup.failedToRestoreBale"));
       const result = (await response.json()) as { legacy?: boolean; outcome?: string };
       return { legacy: result.legacy === true, recovered: result.outcome === "recovered" };
     },
@@ -122,7 +122,7 @@ export function useBarcodeLookupBaleCorrections(
     queryKey: [API.factory.bales.path, returnableBaleId, "order-info"],
     queryFn: async () => {
       const response = await modeApiRequest("GET", `/api/factory/bales/${returnableBaleId}/order-info`);
-      if (!response.ok) throw await readError(response, "Request failed");
+      if (!response.ok) throw await readError(response, barcodelookupText("barcodelookup.requestFailed"));
       return (await response.json()) as ReturnToStockOrderInfo;
     },
     enabled: !!returnableBaleId,

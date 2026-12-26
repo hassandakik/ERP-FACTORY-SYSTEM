@@ -1,6 +1,6 @@
 // Extracted from ./OrphanedRecords.tsx: state, queries and handlers for OrphanedRecordsPage.
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { useQuery, useMutation, useQueryClient, type Query } from "@tanstack/react-query";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -12,6 +12,9 @@ import { API } from "@/lib/api/endpoints";
 import { apiGetFresh } from "@/lib/api/request";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { orphanedRecordsCatalog, orphanedRecordsText } from "@/i18n/catalog/orphaned-records";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const isOpenArchiveRow = (row: StockGroupArchive | null, companyId: number) =>
   !!row &&
@@ -25,20 +28,22 @@ async function loadStockGroupArchives(companyId: number, signal: AbortSignal): P
   const snapshot = captureCompanyReadSnapshot();
   const payload = await apiGetFresh<StockGroupArchive[]>(
     API.stockGroupArchives.root.path,
-    "Unable to load stock archives",
+    orphanedRecordsText("orphaned-records.unableToLoadStock"),
     {
       signal,
     }
   );
   assertCompanyReadSnapshot(snapshot);
   if (!Array.isArray(payload) || !payload.every((row) => isOpenArchiveRow(row, companyId))) {
-    throw new Error("Invalid archive company or row scope");
+    throw new Error(orphanedRecordsText("orphaned-records.invalidArchiveCompanyOr"));
   }
-  if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate archive rows");
+  if (new Set(payload.map((row) => row.id)).size !== payload.length)
+    throw new Error(orphanedRecordsText("orphaned-records.duplicateArchiveRows"));
   return payload;
 }
 
 export function useOrphanedRecordsPageModel() {
+  const { t } = useModuleTranslation(orphanedRecordsCatalog);
   const appMode = useAppMode();
   const companyContext = useOptionalCompany();
   const company = companyContext?.selectedCompany;
@@ -85,28 +90,22 @@ export function useOrphanedRecordsPageModel() {
       ? archiveQuery.data
       : [];
 
-  const restoreArchiveMutation = useMutation({
+  const restoreArchiveMutation = useSaveAction({
     mutationFn: async (archiveId: number) => {
       return modeApiRequest("POST", `/api/stock-group-archives/${archiveId}/restore`);
     },
-    onSuccess: () => {
-      toast({ title: "Restored", description: "Stock group inventory restored successfully" });
-      void queryClient.invalidateQueries({ queryKey: [API.stockGroupArchives.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-    },
-    onError: saveErrorToast(toast, { title: "Restore failed" }),
+    invalidate: [[API.stockGroupArchives.root.path], [API.stockItems.list.path], [API.stockItems.light.path]],
+    success: { title: t("orphaned-records.restored"), description: t("orphaned-records.stockGroupInventoryRestored") },
+    errorTitle: t("orphaned-records.restoreFailed"),
   });
 
-  const deleteArchiveMutation = useMutation({
+  const deleteArchiveMutation = useSaveAction({
     mutationFn: async ({ archiveId, permanent }: { archiveId: number; permanent: boolean }) => {
       return modeApiRequest("DELETE", `/api/stock-group-archives/${archiveId}?permanent=${permanent}`);
     },
-    onSuccess: () => {
-      toast({ title: "Deleted", description: "Archive deleted successfully" });
-      void queryClient.invalidateQueries({ queryKey: [API.stockGroupArchives.root.path] });
-    },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    invalidate: [[API.stockGroupArchives.root.path]],
+    success: { title: t("orphaned-records.deleted"), description: t("orphaned-records.archiveDeletedSuccessfully") },
+    errorTitle: t("orphaned-records.deleteFailed"),
   });
 
   const reassignMutation = useReassignMutation(
@@ -117,30 +116,26 @@ export function useOrphanedRecordsPageModel() {
     setSelectedLocation
   );
 
-  const deleteAllMutation = useMutation({
+  const deleteAllMutation = useSaveAction({
     mutationFn: async () => {
       const res = await modeApiRequest("DELETE", "/api/orphaned-records/delete-all");
       return res.json();
     },
-    onSuccess: (data) => {
-      toast({
-        title: "Deleted",
-        description: `${data.deleted} orphaned vouchers permanently deleted`,
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/orphaned-records"] });
-      void queryClient.invalidateQueries({
-        predicate: (query) => {
-          const key = query.queryKey[0];
-          return (
-            typeof key === "string" &&
-            (key.startsWith("/api/sales-report") || key.startsWith("/api/dashboard/sales-report"))
-          );
-        },
+    invalidate: [
+      ["/api/orphaned-records"],
+      {
+        predicate: (query) => showsMovedRecords(query),
         refetchType: "active",
-      });
+      },
+    ],
+    success: (data) => ({
+      title: t("orphaned-records.deleted"),
+      description: t("orphaned-records.orphanedVouchersPermanentlyDel", { deleted: String(data.deleted) }),
+    }),
+    onSaved: () => {
       setSelectedVouchers([]);
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    errorTitle: t("orphaned-records.deleteFailed"),
   });
 
   const handleSelectAll = () => {
@@ -157,11 +152,19 @@ export function useOrphanedRecordsPageModel() {
 
   const handleReassign = () => {
     if (selectedVouchers.length === 0) {
-      toast({ title: "Missing information", description: "Please select records to reassign", variant: "destructive" });
+      toast({
+        title: t("orphaned-records.missingInformation"),
+        description: t("orphaned-records.pleaseSelectRecordsTo"),
+        variant: "destructive",
+      });
       return;
     }
     if (!selectedLocation) {
-      toast({ title: "Missing information", description: "Please select a location", variant: "destructive" });
+      toast({
+        title: t("orphaned-records.missingInformation"),
+        description: t("orphaned-records.pleaseSelectALocation"),
+        variant: "destructive",
+      });
       return;
     }
     reassignMutation.mutate({
@@ -199,6 +202,13 @@ export function useOrphanedRecordsPageModel() {
 
 export type OrphanedRecordsPageModel = ReturnType<typeof useOrphanedRecordsPageModel>;
 
+function showsMovedRecords(query: Query<unknown, Error, unknown, readonly unknown[]>) {
+  const key = query.queryKey[0];
+  return (
+    typeof key === "string" && (key.startsWith("/api/sales-report") || key.startsWith("/api/dashboard/sales-report"))
+  );
+}
+
 function useReassignMutation(
   modeApiRequest: import("../../lib/factoryApiHelpers").RequestDelegate,
   toast: ReturnType<typeof useToast>["toast"],
@@ -206,6 +216,7 @@ function useReassignMutation(
   setSelectedVouchers: React.Dispatch<React.SetStateAction<number[]>>,
   setSelectedLocation: React.Dispatch<React.SetStateAction<string>>
 ) {
+  const { t } = useModuleTranslation(orphanedRecordsCatalog);
   return useMutation({
     mutationFn: async (data: { voucherIds: number[]; newLocationId: number }) => {
       return modeApiRequest("POST", "/api/orphaned-records/reassign", data);
@@ -213,8 +224,11 @@ function useReassignMutation(
     onSuccess: async (res) => {
       const data = (await res.json()) as { updated: number; newLocationName: string };
       toast({
-        title: "Updated",
-        description: `${data.updated} records reassigned to ${data.newLocationName}`,
+        title: t("orphaned-records.updated"),
+        description: t("orphaned-records.recordsReassignedTo", {
+          updated: String(data.updated),
+          newLocationName: String(data.newLocationName),
+        }),
       });
       void queryClient.invalidateQueries({ queryKey: ["/api/orphaned-records"] });
       void queryClient.invalidateQueries({
@@ -230,6 +244,6 @@ function useReassignMutation(
       setSelectedVouchers([]);
       setSelectedLocation("");
     },
-    onError: saveErrorToast(toast, { title: "Reassign failed" }),
+    onError: saveErrorToast(toast, { title: t("orphaned-records.reassignFailed") }),
   });
 }

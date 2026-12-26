@@ -6,23 +6,108 @@
 
 import type { ColVisibility } from "./types";
 import { formatNumber } from "@/lib/format/numbers";
+import { supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
 
 export // ─── Column definitions ───────────────────────────────────────────────────────
 const ALL_COLUMNS = [
-  { key: "code", label: "Code", default: true },
-  { key: "name", label: "Name", default: true },
-  { key: "salesQty", label: "Sales Qty", default: true },
-  { key: "avgSell", label: "Avg Sell", default: true },
-  { key: "dubaiPrice", label: "Dubai Price", default: true },
-  { key: "extraPerBale", label: "Extra / Bale", default: true },
-  { key: "landingCost", label: "Landing Cost", default: true },
-  { key: "costProfit", label: "Cost Profit", default: true },
-  { key: "status", label: "Status", default: true },
-  { key: "qtyToOrder", label: "Qty to Order", default: true },
-  { key: "inventoryAvgCost", label: "Inventory Avg Cost", default: false },
-  { key: "hassanPrice", label: "Hassan Price", default: false },
-  { key: "hassanProfit", label: "Hassan Profit", default: false },
-  { key: "currentStock", label: "Current Stock", default: false },
+  {
+    key: "code",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.code");
+    },
+    default: true,
+  },
+  {
+    key: "name",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.name");
+    },
+    default: true,
+  },
+  {
+    key: "salesQty",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.salesQty");
+    },
+    default: true,
+  },
+  {
+    key: "avgSell",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.avgSell");
+    },
+    default: true,
+  },
+  {
+    key: "dubaiPrice",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.dubaiPrice");
+    },
+    default: true,
+  },
+  {
+    key: "extraPerBale",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.extraBale");
+    },
+    default: true,
+  },
+  {
+    key: "landingCost",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.landingCost");
+    },
+    default: true,
+  },
+  {
+    key: "costProfit",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.costProfit");
+    },
+    default: true,
+  },
+  {
+    key: "status",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.status");
+    },
+    default: true,
+  },
+  {
+    key: "qtyToOrder",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.qtyToOrder");
+    },
+    default: true,
+  },
+  {
+    key: "inventoryAvgCost",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.inventoryAvgCost");
+    },
+    default: false,
+  },
+  {
+    key: "hassanPrice",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.hassanPrice");
+    },
+    default: false,
+  },
+  {
+    key: "hassanProfit",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.hassanProfit");
+    },
+    default: false,
+  },
+  {
+    key: "currentStock",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.currentStock");
+    },
+    default: false,
+  },
 ] as const;
 
 export const DEFAULT_COL_VISIBILITY: ColVisibility = Object.fromEntries(
@@ -45,11 +130,41 @@ export function loadColVisibility(): ColVisibility {
 
 export // ─── Status options ───────────────────────────────────────────────────────────
 const STATUS_OPTIONS = [
-  { value: "gaining", label: "Gaining", dot: "bg-emerald-500" },
-  { value: "losing", label: "Losing", dot: "bg-destructive" },
-  { value: "break_even", label: "Break Even", dot: "bg-blue-500" },
-  { value: "no_sales_data", label: "No Data", dot: "bg-amber-500" },
-  { value: "missing_po", label: "Missing PO Price", dot: "bg-orange-500" },
+  {
+    value: "gaining",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.gaining");
+    },
+    dot: "bg-emerald-500",
+  },
+  {
+    value: "losing",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.losing");
+    },
+    dot: "bg-destructive",
+  },
+  {
+    value: "break_even",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.breakEven");
+    },
+    dot: "bg-blue-500",
+  },
+  {
+    value: "no_sales_data",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.noData2");
+    },
+    dot: "bg-amber-500",
+  },
+  {
+    value: "missing_po",
+    get label() {
+      return supplierprofitcheckText("supplierprofitcheck.missingPoPrice");
+    },
+    dot: "bg-orange-500",
+  },
 ];
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────

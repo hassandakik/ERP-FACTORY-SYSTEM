@@ -5,6 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Transporter } from "./types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transporterstatementCatalog } from "@/i18n/catalog/transporterstatement";
 
 export function TransporterStatementTransporterSelect({
   loadingTransporters,
@@ -17,10 +19,11 @@ export function TransporterStatementTransporterSelect({
   setSelectedAccountId: Dispatch<SetStateAction<string>>;
   transporters: Transporter[];
 }) {
+  const { t: mt } = useModuleTranslation(transporterstatementCatalog);
   return (
     <div className="flex w-full flex-col gap-1 sm:w-auto sm:min-w-[220px]">
       <Label htmlFor="transporter-statement-account" className="text-xs text-muted-foreground">
-        Transporter Account
+        {mt("transporterstatement.transporterAccount")}
       </Label>
       {loadingTransporters ? (
         <Skeleton className="h-9 w-[220px]" />
@@ -31,12 +34,12 @@ export function TransporterStatementTransporterSelect({
             className="w-full sm:w-[220px]"
             data-testid="trigger-transporter"
           >
-            <SelectValue placeholder="Select transporter…" />
+            <SelectValue placeholder={mt("transporterstatement.selectTransporter")} />
           </SelectTrigger>
           <SelectContent>
             {transporters.length === 0 && (
               <SelectItem value="__none__" disabled>
-                No active OTW transporters with matching accounts
+                {mt("transporterstatement.noActiveOtwTransporters")}
               </SelectItem>
             )}
             {transporters.map((t) => (

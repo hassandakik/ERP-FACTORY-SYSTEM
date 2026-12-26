@@ -1,4 +1,5 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { stockLedgerText } from "@/i18n/catalog/stock-ledger";
 
 type Balance = { quantity: number; rate: number; value: number };
 type ClosingRow = { name: string; code?: string; closing: Balance };
@@ -19,13 +20,27 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
 export const openingClosingColumns = defineLoadedTableColumns(
   ["name", "openingQty", "openingRate", "openingValue", "closingQty", "closingRate", "closingValue"] as const,
   {
-    name: "Particulars",
-    openingQty: "Opening Qty",
-    openingRate: "Opening Rate",
-    openingValue: "Opening Value",
-    closingQty: "Closing Qty",
-    closingRate: "Closing Rate",
-    closingValue: "Closing Value",
+    get name() {
+      return stockLedgerText("stock-ledger.particulars");
+    },
+    get openingQty() {
+      return stockLedgerText("stock-ledger.openingQty");
+    },
+    get openingRate() {
+      return stockLedgerText("stock-ledger.openingRate");
+    },
+    get openingValue() {
+      return stockLedgerText("stock-ledger.openingValue");
+    },
+    get closingQty() {
+      return stockLedgerText("stock-ledger.closingQty");
+    },
+    get closingRate() {
+      return stockLedgerText("stock-ledger.closingRate");
+    },
+    get closingValue() {
+      return stockLedgerText("stock-ledger.closingValue");
+    },
   },
   {
     name: "text",
@@ -49,7 +64,23 @@ export const openingClosingColumns = defineLoadedTableColumns(
 
 export const closingColumns = defineLoadedTableColumns(
   ["name", "code", "closingQty", "closingRate", "closingValue"] as const,
-  { name: "Particulars", code: "Code", closingQty: "Quantity", closingRate: "Rate", closingValue: "Value" },
+  {
+    get name() {
+      return stockLedgerText("stock-ledger.particulars");
+    },
+    get code() {
+      return stockLedgerText("stock-ledger.code");
+    },
+    get closingQty() {
+      return stockLedgerText("stock-ledger.quantity");
+    },
+    get closingRate() {
+      return stockLedgerText("stock-ledger.rate");
+    },
+    get closingValue() {
+      return stockLedgerText("stock-ledger.value");
+    },
+  },
   { name: "text", code: "text", closingQty: "number", closingRate: "number", closingValue: "number" },
   {
     name: (row: ClosingRow) => text(row.name),

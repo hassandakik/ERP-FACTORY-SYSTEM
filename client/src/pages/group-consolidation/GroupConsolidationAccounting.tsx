@@ -2,7 +2,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { DataTable } from "@/components/ui/data-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { label } from "./GroupConsolidationAccountingTypes";
+import { type Consolidation, label } from "./GroupConsolidationAccountingTypes";
 import {
   GroupConsolidationAccountingCardSection,
   useGroupConsolidationAccountingState,
@@ -11,6 +11,10 @@ import { GroupConsolidationMemberTrialBalanceCard } from "./GroupConsolidationMe
 import { GroupConsolidationAccountingHeader } from "./GroupConsolidationAccountingHeader";
 import { GroupConsolidationScopeCard } from "./GroupConsolidationScopeCard";
 import { ConsolidatedLedgerCard } from "./ConsolidatedLedgerCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { groupConsolidationCatalog } from "@/i18n/catalog/group-consolidation";
+
+import { type QueryObserverSuccessResult, type QueryObserverPlaceholderResult } from "@tanstack/react-query";
 
 /** Company selection and period of the report; a change starts the trial balance with no column rules. */
 function trialScope(chosen: number[], from: string, asOf: string) {
@@ -18,6 +22,7 @@ function trialScope(chosen: number[], from: string, asOf: string) {
 }
 
 export default function GroupConsolidationAccounting() {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(groupConsolidationCatalog);
   const {
     asOf,
     available,
@@ -77,29 +82,29 @@ export default function GroupConsolidationAccounting() {
       />
       {report.isError && (
         <ErrorState
-          title="Could not load consolidation report"
+          title={mt("group-consolidation.couldNotLoadConsolidation")}
           description={report.error.message}
-          actionLabel="Retry"
+          actionLabel={mt("group-consolidation.retry")}
           onAction={() => void report.refetch()}
         />
       )}
-      {report.isLoading && <LoadingState title="Reading member company accounting" />}
+      {report.isLoading && <LoadingState title={mt("group-consolidation.readingMemberCompanyAccounting")} />}
       {companies.isSuccess && available.length > 0 && !chosen.length && (
-        <EmptyState title="Select companies to view the report" />
+        <EmptyState title={mt("group-consolidation.selectCompaniesToView")} />
       )}
       {!report.isError && ready && report.data && (
         <>
           <ConsolidatedLedgerCard report={{ data: report.data }} />
-          <TabsList aria-label="Consolidation views">
+          <TabsList aria-label={mt("group-consolidation.consolidationViews")}>
             {(["pairs", "trial", "transfers", "workpaper"] as const).map((t) => (
               <TabsTrigger key={t} value={t}>
                 {t === "pairs"
-                  ? "Intercompany pairs"
+                  ? mt("group-consolidation.intercompanyPairs")
                   : t === "trial"
-                    ? "Trial balance"
+                    ? mt("group-consolidation.trialBalance")
                     : t === "transfers"
-                      ? "Transfer integrity"
-                      : "Elimination workpaper"}
+                      ? mt("group-consolidation.transferIntegrity")
+                      : mt("group-consolidation.eliminationWorkpaper")}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -107,13 +112,10 @@ export default function GroupConsolidationAccounting() {
             <TabsContent value="pairs">
               <Card>
                 <CardHeader>
-                  <CardTitle>Paired intercompany balances</CardTitle>
+                  <CardTitle>{mt("group-consolidation.pairedIntercompanyBalances")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    Two-way unmatched amounts stay visible. Shared accounts involving several counterparties are not
-                    arbitrarily allocated to one company.
-                  </p>
+                  <p className="text-sm text-muted-foreground">{mt("group-consolidation.twoWayUnmatchedAmounts")}</p>
                   <DataTable
                     maxHeight="var(--workspace-table-max-height)"
                     emptyMessage=""
@@ -123,7 +125,7 @@ export default function GroupConsolidationAccounting() {
                     columns={[
                       {
                         id: "companies",
-                        header: "Companies",
+                        header: mt("group-consolidation.companies"),
                         phone: "title",
                         cell: (p) => (
                           <>
@@ -136,23 +138,40 @@ export default function GroupConsolidationAccounting() {
                           </>
                         ),
                       },
-                      { id: "receivable", header: "Receivable USD", numeric: true, cell: (p) => p.receivables },
-                      { id: "payable", header: "Payable USD", numeric: true, cell: (p) => p.payables },
+                      {
+                        id: "receivable",
+                        header: mt("group-consolidation.receivableUsd"),
+                        numeric: true,
+                        cell: (p) => p.receivables,
+                      },
+                      {
+                        id: "payable",
+                        header: mt("group-consolidation.payableUsd"),
+                        numeric: true,
+                        cell: (p) => p.payables,
+                      },
                       {
                         id: "matched",
-                        header: "Matched USD",
+                        header: mt("group-consolidation.matchedUsd"),
                         numeric: true,
                         cell: (p) => (
                           <>
                             {p.matchedUsd}
-                            <div className="text-xs text-muted-foreground">Applied: {p.appliedUsd}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {mtNode("group-consolidation.applied", { appliedUsd: p.appliedUsd })}
+                            </div>
                           </>
                         ),
                       },
-                      { id: "residual", header: "Residual USD", numeric: true, cell: (p) => p.differenceUsd },
+                      {
+                        id: "residual",
+                        header: mt("group-consolidation.residualUsd"),
+                        numeric: true,
+                        cell: (p) => p.differenceUsd,
+                      },
                       {
                         id: "review",
-                        header: "Review",
+                        header: mt("group-consolidation.review"),
                         cell: (p) => (
                           <>
                             {label(p.status)}
@@ -163,10 +182,10 @@ export default function GroupConsolidationAccounting() {
                     ]}
                   />
                   {report.data.pairs.filter((pair) => !onlyIssues || pair.status !== "matched" || pair.reason)
-                    .length === 0 && <EmptyState title="No matching intercompany balances" />}
+                    .length === 0 && <EmptyState title={mt("group-consolidation.noMatchingIntercompanyBalances")} />}
                   <label className="text-sm flex gap-2 items-center">
                     <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} />
-                    Show mismatches or blocked pairs only
+                    {mt("group-consolidation.showMismatchesOrBlocked")}
                   </label>
                 </CardContent>
               </Card>
@@ -194,55 +213,22 @@ export default function GroupConsolidationAccounting() {
             <TabsContent value="workpaper">
               <Card>
                 <CardHeader>
-                  <CardTitle>Balanced presentation-only eliminations</CardTitle>
+                  <CardTitle>{mt("group-consolidation.balancedPresentationOnlyElimin")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    These debits and credits exist only in this consolidated report. They are not accounting vouchers,
-                    cannot be posted from this page and do not alter the selected companies.
-                  </p>
-                  <DataTable
-                    maxHeight="var(--workspace-table-max-height)"
-                    emptyMessage=""
-                    rows={report.data.eliminations}
-                    rowKey={(_item, i) => i}
-                    columns={[
-                      {
-                        id: "debit",
-                        header: "Debit — internal payable",
-                        cell: (item) => (
-                          <>
-                            {companyName(item.debitCompanyId)} ·{" "}
-                            {item.debitAccountKind === "supplier" ? "Supplier" : "Ledger"} #{item.debitAccountId}
-                          </>
-                        ),
-                      },
-                      {
-                        id: "credit",
-                        header: "Credit — internal receivable",
-                        cell: (item) => (
-                          <>
-                            {companyName(item.creditCompanyId)} ·{" "}
-                            {item.creditAccountKind === "supplier" ? "Supplier" : "Ledger"} #{item.creditAccountId}
-                          </>
-                        ),
-                      },
-                      { id: "usd", header: "USD each side", numeric: true, cell: (item) => item.amountUsd },
-                    ]}
-                  />
+                  <p className="text-sm text-muted-foreground">{mt("group-consolidation.theseDebitsAndCredits")}</p>
+                  <DebitInternalPayableTable report={report} companyName={companyName} />
                   {!report.data.eliminations.length && (
-                    <p className="text-sm text-muted-foreground">
-                      No source-verified two-company matching adjustments could be produced for this selection.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{mt("group-consolidation.noSourceVerifiedTwo")}</p>
                   )}
-                  <p className="text-sm font-semibold">Source postings changed: zero.</p>
+                  <p className="text-sm font-semibold">{mt("group-consolidation.sourcePostingsChangedZero")}</p>
                 </CardContent>
               </Card>
             </TabsContent>
           )}
           <Card>
             <CardHeader>
-              <CardTitle>Consolidation accounting limits</CardTitle>
+              <CardTitle>{mt("group-consolidation.consolidationAccountingLimits")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
               {Object.values(report.data.policy).map((v, i) => (
@@ -253,5 +239,57 @@ export default function GroupConsolidationAccounting() {
         </>
       )}
     </Tabs>
+  );
+}
+
+function DebitInternalPayableTable({
+  report,
+  companyName,
+}: {
+  report: QueryObserverSuccessResult<Consolidation, Error> | QueryObserverPlaceholderResult<Consolidation, Error>;
+  companyName: (id: number) => string;
+}) {
+  const { t: mt } = useModuleTranslation(groupConsolidationCatalog);
+  return (
+    <DataTable
+      maxHeight="var(--workspace-table-max-height)"
+      emptyMessage=""
+      rows={report.data.eliminations}
+      rowKey={(_item, i) => i}
+      columns={[
+        {
+          id: "debit",
+          header: mt("group-consolidation.debitInternalPayable"),
+          cell: (item) => (
+            <>
+              {companyName(item.debitCompanyId)} ·{" "}
+              {item.debitAccountKind === "supplier"
+                ? mt("group-consolidation.supplier")
+                : mt("group-consolidation.ledger")}{" "}
+              #{item.debitAccountId}
+            </>
+          ),
+        },
+        {
+          id: "credit",
+          header: mt("group-consolidation.creditInternalReceivable"),
+          cell: (item) => (
+            <>
+              {companyName(item.creditCompanyId)} ·{" "}
+              {item.creditAccountKind === "supplier"
+                ? mt("group-consolidation.supplier")
+                : mt("group-consolidation.ledger")}{" "}
+              #{item.creditAccountId}
+            </>
+          ),
+        },
+        {
+          id: "usd",
+          header: mt("group-consolidation.usdEachSide"),
+          numeric: true,
+          cell: (item) => item.amountUsd,
+        },
+      ]}
+    />
   );
 }

@@ -69,7 +69,7 @@ export default function DeletedItems() {
     <div className="space-y-4 sm:p-4 md:space-y-6 md:p-6">
       <PageHeader
         title={<span data-testid="title-deleted-items">{t("deleted-items.deletedItems")}</span>}
-        subtitle="View and manage deleted records. You can restore items or permanently delete them."
+        subtitle={t("deleted-items.viewAndManageDeleted")}
         icon={<Trash2 className="h-5 w-5" />}
       >
         <RowsExportMenu

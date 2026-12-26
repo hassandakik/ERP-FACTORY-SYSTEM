@@ -7,6 +7,8 @@ import { API } from "@/lib/api/endpoints";
 import { LocationGrid } from "./LocationGrid";
 import type { LocationDirectory, LocationRecordActions, LocationSelection } from "./locationInventoryFeatureTypes";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export interface LocationInventoryOverviewProps {
   posUser: AuthMe | undefined;
@@ -35,6 +37,7 @@ export function LocationInventoryOverview({
   actions,
   openCreateLocation,
 }: LocationInventoryOverviewProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const { canCreate } = useExistingRecordChangeAccess();
   const { showNegativeStock, setShowNegativeStock } = selection;
   const canChange = actions.canChangeExistingRecords;
@@ -42,8 +45,10 @@ export function LocationInventoryOverview({
     <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 border-s-4 border-violet-500 ps-3">
-          <SectionHeading>Locations</SectionHeading>
-          <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">Your inventory locations</p>
+          <SectionHeading>{t("location-inventory.locations")}</SectionHeading>
+          <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+            {t("location-inventory.yourInventoryLocations")}
+          </p>
         </div>
         {!posUser && (
           <div className="flex flex-wrap items-center gap-2">
@@ -54,7 +59,7 @@ export function LocationInventoryOverview({
               onClick={() => setShowNegativeStock(!showNegativeStock)}
               data-testid="button-negative-stock"
             >
-              <AlertCircle className="h-4 w-4" /> Negative Stock
+              <AlertCircle className="h-4 w-4" /> {t("location-inventory.negativeStock")}
             </Button>
             <Button
               variant="outline"
@@ -63,7 +68,7 @@ export function LocationInventoryOverview({
               onClick={() => selection.setShowAllStock(true)}
               data-testid="button-view-all-stock"
             >
-              <Globe className="h-4 w-4" /> View All Stock
+              <Globe className="h-4 w-4" /> {t("location-inventory.viewAllStock")}
             </Button>
             {canCreate("POST", API.locations.list.path) && (
               <Button
@@ -72,7 +77,7 @@ export function LocationInventoryOverview({
                 onClick={openCreateLocation}
                 data-testid="button-create-location"
               >
-                <Plus className="h-4 w-4" /> Add Location
+                <Plus className="h-4 w-4" /> {t("location-inventory.addLocation")}
               </Button>
             )}
           </div>

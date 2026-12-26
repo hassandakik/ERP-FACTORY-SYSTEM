@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -5,15 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { confirmAction } from "@/components/ConfirmHost";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { useHistoricalReplayPreview } from "./useHistoricalReplayPreview";
+import { type FinancialImpact, useHistoricalReplayPreview } from "./useHistoricalReplayPreview";
 import { HistoricalReplayGateGrid } from "./HistoricalReplayGateGrid";
 import { formatNumber } from "@/lib/format/numbers";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { inventoryRepairCatalog } from "@/i18n/catalog/inventory-repair";
+import { inventoryRepairCatalog, inventoryRepairText } from "@/i18n/catalog/inventory-repair";
 
 function money(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return "Unavailable";
+  if (value == null || !Number.isFinite(value)) return inventoryRepairText("inventory-repair.unavailable");
   const sign = value < 0 ? "-" : "";
   return `${sign}${formatUsd(Math.abs(value), 2)}`;
 }
@@ -62,16 +63,16 @@ export function HistoricalReplaySafetyPanel() {
   }
 
   const gateEntries: Array<[string, number | boolean]> = [
-    ["Unresolved inventory owners", impact.safetyGateDetails.unresolvedInventorySupplierSources],
-    ["Unclassified valued additions", impact.safetyGateDetails.unclassifiedValuedAdjustments],
-    ["Unresolved FX", impact.safetyGateDetails.unresolvedFx],
-    ["Missing dates", impact.safetyGateDetails.missingDates],
-    ["Quantity mismatches", impact.safetyGateDetails.quantityTimelineMismatches],
-    ["Ambiguous ordering", impact.safetyGateDetails.ambiguousEventOrdering],
-    ["Incomplete mixed-batch scopes", impact.safetyGateDetails.incompleteMixedBatchSupplierScopes],
-    ["Missing supplier timelines", impact.safetyGateDetails.missingSupplierTimelines],
-    ["Blocked batches", impact.safetyGateDetails.blockedBatches],
-    ["Scan coverage error", impact.safetyGateDetails.scanCoverageError],
+    [t("inventory-repair.unresolvedInventoryOwners"), impact.safetyGateDetails.unresolvedInventorySupplierSources],
+    [t("inventory-repair.unclassifiedValuedAdditions"), impact.safetyGateDetails.unclassifiedValuedAdjustments],
+    [t("inventory-repair.unresolvedFx"), impact.safetyGateDetails.unresolvedFx],
+    [t("inventory-repair.missingDates"), impact.safetyGateDetails.missingDates],
+    [t("inventory-repair.quantityMismatches"), impact.safetyGateDetails.quantityTimelineMismatches],
+    [t("inventory-repair.ambiguousOrdering"), impact.safetyGateDetails.ambiguousEventOrdering],
+    [t("inventory-repair.incompleteMixedBatchScopes"), impact.safetyGateDetails.incompleteMixedBatchSupplierScopes],
+    [t("inventory-repair.missingSupplierTimelines"), impact.safetyGateDetails.missingSupplierTimelines],
+    [t("inventory-repair.blockedBatches"), impact.safetyGateDetails.blockedBatches],
+    [t("inventory-repair.scanCoverageError"), impact.safetyGateDetails.scanCoverageError],
   ];
 
   return (
@@ -102,11 +103,11 @@ export function HistoricalReplaySafetyPanel() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {[
-          ["Current raw material", money(impact.currentRawMaterialAsset)],
-          ["Projected raw material", money(impact.projectedRawMaterialAsset)],
-          ["Raw-material change", money(impact.rawMaterialDifference)],
-          ["Current net position", money(impact.currentNetPosition)],
-          ["Projected net position", money(impact.projectedNetPosition)],
+          [t("inventory-repair.currentRawMaterial"), money(impact.currentRawMaterialAsset)],
+          [t("inventory-repair.projectedRawMaterial"), money(impact.projectedRawMaterialAsset)],
+          [t("inventory-repair.rawMaterialChange"), money(impact.rawMaterialDifference)],
+          [t("inventory-repair.currentNetPosition"), money(impact.currentNetPosition)],
+          [t("inventory-repair.projectedNetPosition2"), money(impact.projectedNetPosition)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-lg border bg-muted/20 p-3">
             <div className="text-xs text-muted-foreground">{label}</div>
@@ -162,7 +163,7 @@ export function HistoricalReplaySafetyPanel() {
                       <div className="text-xs text-muted-foreground">
                         {row.reference ||
                           row.notes ||
-                          t("inventory-repair.adjustment", { adjustmentId: String(row.adjustmentId) })}
+                          t("inventory-repair.adjustment", { adjustmentId: row.adjustmentId })}
                       </div>
                     </TableCell>
                     <TableCell>{row.date}</TableCell>
@@ -185,7 +186,7 @@ export function HistoricalReplaySafetyPanel() {
                           maxLength={1000}
                           placeholder={t("inventory-repair.datedDocument")}
                           aria-label={t("inventory-repair.evidenceAdjustment", {
-                            adjustmentId: String(row.adjustmentId),
+                            adjustmentId: row.adjustmentId,
                           })}
                           data-testid={`input-replay-adjustment-evidence-${row.adjustmentId}`}
                         />
@@ -203,7 +204,10 @@ export function HistoricalReplaySafetyPanel() {
                                 const readable = basis.replaceAll("_", " ").toLowerCase();
                                 if (
                                   !(await confirmAction({
-                                    title: `Classify adjustment #${row.adjustmentId} as ${readable}?`,
+                                    title: t("inventory-repair.classifyAdjustmentAs", {
+                                      adjustmentId: row.adjustmentId,
+                                      readable,
+                                    }),
                                   }))
                                 )
                                   return;
@@ -252,36 +256,7 @@ export function HistoricalReplaySafetyPanel() {
       )}
 
       <div className="overflow-x-auto rounded-lg border">
-        <Table mobileLayout="cards" data-mobile-card-density="compact">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("inventory-repair.supplier")}</TableHead>
-              <TableHead className="text-end">{t("inventory-repair.remainingKg")}</TableHead>
-              <TableHead className="text-end">{t("inventory-repair.currentRate")}</TableHead>
-              <TableHead className="text-end">{t("inventory-repair.replayRate")}</TableHead>
-              <TableHead className="text-end">{t("inventory-repair.currentValue")}</TableHead>
-              <TableHead className="text-end">{t("inventory-repair.projectedValue")}</TableHead>
-              <TableHead className="text-end">{t("inventory-repair.change")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {impact.supplierImpacts.map((row) => (
-              <TableRow key={row.supplierId}>
-                <TableCell className="font-medium">{row.supplierName}</TableCell>
-                <TableCell className="text-end tabular-nums">{number(row.replayRemainingKg)}</TableCell>
-                <TableCell className="text-end font-mono">{formatUsd(row.currentStoredRate, 8)}</TableCell>
-                <TableCell className="text-end font-mono">{formatUsd(row.endingExpectedRate, 8)}</TableCell>
-                <TableCell className="text-end tabular-nums">{money(row.currentValue)}</TableCell>
-                <TableCell className="text-end tabular-nums">{money(row.projectedValue)}</TableCell>
-                <TableCell
-                  className={`text-end font-semibold tabular-nums ${row.valueDifference < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
-                >
-                  {money(row.valueDifference)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <SupplierImpactTable rows={impact.supplierImpacts} />
       </div>
 
       <div className="text-xs text-muted-foreground">
@@ -308,5 +283,66 @@ function SupplierReferenceTableHeader() {
         <TableHead className="text-end">{t("inventory-repair.classify")}</TableHead>
       </TableRow>
     </TableHeader>
+  );
+}
+
+function SupplierImpactTable({ rows }: { rows: FinancialImpact["supplierImpacts"] }) {
+  const { t } = useModuleTranslation(inventoryRepairCatalog);
+  return (
+    <DataTable
+      rows={rows}
+      rowKey={(row) => row.supplierId}
+      columns={[
+        {
+          id: "supplier",
+          header: t("inventory-repair.supplier"),
+          className: "font-medium",
+          cell: (row) => row.supplierName,
+        },
+        {
+          id: "remainingKg",
+          header: t("inventory-repair.remainingKg"),
+          align: "end",
+          className: "tabular-nums",
+          cell: (row) => number(row.replayRemainingKg),
+        },
+        {
+          id: "currentRate",
+          header: t("inventory-repair.currentRate"),
+          align: "end",
+          className: "font-mono",
+          cell: (row) => formatUsd(row.currentStoredRate, 8),
+        },
+        {
+          id: "replayRate",
+          header: t("inventory-repair.replayRate"),
+          align: "end",
+          className: "font-mono",
+          cell: (row) => formatUsd(row.endingExpectedRate, 8),
+        },
+        {
+          id: "currentValue",
+          header: t("inventory-repair.currentValue"),
+          align: "end",
+          className: "tabular-nums",
+          cell: (row) => money(row.currentValue),
+        },
+        {
+          id: "projectedValue",
+          header: t("inventory-repair.projectedValue"),
+          align: "end",
+          className: "tabular-nums",
+          cell: (row) => money(row.projectedValue),
+        },
+        {
+          id: "change",
+          header: t("inventory-repair.change"),
+          align: "end",
+          className: (row) =>
+            `font-semibold tabular-nums ${row.valueDifference < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`,
+          cell: (row) => money(row.valueDifference),
+        },
+      ]}
+    />
   );
 }

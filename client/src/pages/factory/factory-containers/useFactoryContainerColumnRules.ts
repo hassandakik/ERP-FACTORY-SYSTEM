@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { searchAny } from "@shared/searchNormalization";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { factoryContainersText } from "@/i18n/catalog/factory-containers";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import {
   type ContainerWithSupplier,
@@ -18,11 +19,27 @@ import {
  */
 export const factoryContainerColumns = defineLoadedTableColumns(
   ["container", "supplier", "origin", "weight", "status"] as const,
-  { container: "Container #", supplier: "Supplier", origin: "Origin", weight: "Weight (kg)", status: "Status" },
+  {
+    get container() {
+      return factoryContainersText("factory-containers.container");
+    },
+    get supplier() {
+      return factoryContainersText("factory-containers.supplier");
+    },
+    get origin() {
+      return factoryContainersText("factory-containers.origin");
+    },
+    get weight() {
+      return factoryContainersText("factory-containers.weightKg");
+    },
+    get status() {
+      return factoryContainersText("factory-containers.status");
+    },
+  },
   { container: "text", supplier: "text", origin: "text", weight: "number", status: "text" },
   {
     container: (c: ContainerWithSupplier) => c.containerNumber || null,
-    supplier: (c: ContainerWithSupplier) => c.supplierName || "No Supplier",
+    supplier: (c: ContainerWithSupplier) => c.supplierName || factoryContainersText("factory-containers.noSupplier"),
     origin: (c: ContainerWithSupplier) => c.origin || null,
     weight: (c: ContainerWithSupplier) => (c.totalKg ? String(Number(c.totalKg)) : null),
     status: (c: ContainerWithSupplier) => getContainerStatusLabel(c.status),
@@ -47,7 +64,7 @@ function groupOtwBySupplier(otwContainers: ContainerWithSupplier[]) {
     if (!group) {
       group = {
         supplierId: c.supplierId ?? null,
-        supplierName: c.supplierName || "No Supplier",
+        supplierName: c.supplierName || factoryContainersText("factory-containers.noSupplier"),
         containers: [],
         totalKg: 0,
         totalsByCurrency: {},
@@ -110,7 +127,7 @@ export function useFactoryContainerColumnRules(
     [all, toolbar.searchQuery, toolbar.statusFilter]
   );
   const scope = String(companyId ?? "");
-  const label = "Container column filters";
+  const label = factoryContainersText("factory-containers.containerColumnFilters");
   const otw = useToolbarColumnRules(otwRows, factoryContainerColumns, scope, "factory-otw-containers", label);
   const list = useToolbarColumnRules(
     listRows,

@@ -1,4 +1,5 @@
 import { SafeAgentRejection } from "./hmdPrintAgentClient";
+import { panelsText } from "@/i18n/catalog/panels";
 import type { LabelPrintRequest, PixelPrintFormat } from "./zebraPrint";
 
 export type LabelPrintJob = { format: PixelPrintFormat; render: () => string };
@@ -24,7 +25,7 @@ export function directLabelFailure(
     sent,
     pending: jobs.filter((job) => !sent.includes(job)),
     uncertain: jobs.some((job) => started.has(job) && !sent.includes(job)),
-    error: error instanceof Error ? error.message : "QZ Tray could not print.",
+    error: error instanceof Error ? error.message : panelsText("panels.qzTrayCouldNot"),
   };
 }
 
@@ -95,7 +96,7 @@ export async function submitLabelBatch<Output, Request>(
       const reason: unknown = result ? result.reason : new Error("QZ Tray did not acknowledge every label.");
       // The agent confirmed that nothing reached the printer, so a normal reprint is safe.
       if (reason instanceof SafeAgentRejection) started.delete(item.job);
-      firstError ??= reason ?? new Error("QZ Tray could not print.");
+      firstError ??= reason ?? new Error(panelsText("panels.qzTrayCouldNot"));
     }
     return sent.length === jobs.length
       ? { sent, pending: [], uncertain: false }

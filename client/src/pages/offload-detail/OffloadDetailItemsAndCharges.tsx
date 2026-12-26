@@ -13,11 +13,18 @@ import type { OffloadItem } from "./OffloadDetailChargeRow";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { OffloadGrandSummary, OffloadChargeSummaryRows } from "./OffloadSummaryRows";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
+import { offloadDetailCatalog, offloadDetailText } from "@/i18n/catalog/offload-detail";
 
 const offloadItemColumns = defineLoadedTableColumns(
   ["item", "quantity"] as const,
-  { item: "Item", quantity: "Quantity" },
+  {
+    get item() {
+      return offloadDetailText("offload-detail.item");
+    },
+    get quantity() {
+      return offloadDetailText("offload-detail.quantity");
+    },
+  },
   { item: "text", quantity: "number" },
   {
     item: (row: OffloadItem) => offloadItemDisplayName(row),
@@ -169,30 +176,28 @@ export function OffloadDetailItemsAndCharges({
             </thead>
             <tbody>
               {/* ── Landing / Local Charges ── */}
-              <tr className="bg-muted/20">
-                <td
-                  colSpan={2}
-                  className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide"
-                >
-                  {uiLabel("landingCharges")}
-                </td>
-              </tr>
+              <LandingChargesHeading />
               {[
-                { label: "Duties", display: displayDuties, original: storedDuties, live: live?.duties },
                 {
-                  label: "Office Charges",
+                  label: t("offload-detail.duties"),
+                  display: displayDuties,
+                  original: storedDuties,
+                  live: live?.duties,
+                },
+                {
+                  label: t("offload-detail.officeCharges"),
                   display: displayOfficeCharges,
                   original: storedOfficeCharges,
                   live: live?.officeCharges,
                 },
                 {
-                  label: "Transfer Charges",
+                  label: t("offload-detail.transferCharges"),
                   display: displayTransferCharges,
                   original: storedTransferCharges,
                   live: live?.transferCharges,
                 },
                 {
-                  label: "Transport Fees",
+                  label: t("offload-detail.transportFees"),
                   display: displayTransportFees,
                   original: storedTransportFees,
                   live: live?.transportFees,
@@ -241,6 +246,16 @@ export function OffloadDetailItemsAndCharges({
 
       <OffloadGrandSummary {...{ offload, copy, itemsTotal, navigate }} />
     </>
+  );
+}
+
+function LandingChargesHeading() {
+  return (
+    <tr className="bg-muted/20">
+      <td colSpan={2} className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        {uiLabel("landingCharges")}
+      </td>
+    </tr>
   );
 }
 

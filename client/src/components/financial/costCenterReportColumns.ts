@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { Summary } from "./useCostCenterReportsStateHelpers";
+import { financialText } from "@/i18n/catalog/financial";
 
 type CenterRow = Summary["centers"][number];
 type DepartmentRow = Summary["departments"][number];
@@ -17,19 +18,42 @@ const count = (value: number | undefined) => (value === undefined ? null : Strin
  */
 export const costCenterCenterColumns = defineLoadedTableColumns(
   ["company", "center", "status", "entries"] as const,
-  { company: "Company", center: "Center", status: "Status", entries: "Entries" },
+  {
+    get company() {
+      return financialText("financial.company");
+    },
+    get center() {
+      return financialText("financial.center");
+    },
+    get status() {
+      return financialText("financial.status");
+    },
+    get entries() {
+      return financialText("financial.entries");
+    },
+  },
   { company: "text", center: "text", status: "text", entries: "number" },
   {
     company: (r: CenterRow) => r.companyName || null,
     center: (r: CenterRow) => centerLabel(r),
-    status: (r: CenterRow) => (r.active ? "Active" : "Archived"),
+    status: (r: CenterRow) => (r.active ? financialText("financial.active") : financialText("financial.archived2")),
     entries: (r: CenterRow) => count(r.entries),
   }
 );
 
 export const costCenterDepartmentColumns = defineLoadedTableColumns(
   ["company", "department", "members"] as const,
-  { company: "Company", department: "Department", members: "Members" },
+  {
+    get company() {
+      return financialText("financial.company");
+    },
+    get department() {
+      return financialText("financial.department");
+    },
+    get members() {
+      return financialText("financial.members");
+    },
+  },
   { company: "text", department: "text", members: "number" },
   {
     company: (r: DepartmentRow) => r.companyName || null,
@@ -40,14 +64,25 @@ export const costCenterDepartmentColumns = defineLoadedTableColumns(
 
 export const costCenterMonthColumns = defineLoadedTableColumns(
   ["month"] as const,
-  { month: "Month" },
+  {
+    get month() {
+      return financialText("financial.month");
+    },
+  },
   { month: "text" },
   { month: (r: MonthRow) => r.month || null }
 );
 
 export const costCenterAccountColumns = defineLoadedTableColumns(
   ["account", "entries"] as const,
-  { account: "Account", entries: "Entries" },
+  {
+    get account() {
+      return financialText("financial.account");
+    },
+    get entries() {
+      return financialText("financial.entries");
+    },
+  },
   { account: "text", entries: "number" },
   {
     account: (r: AccountRow) => r.accountName || null,

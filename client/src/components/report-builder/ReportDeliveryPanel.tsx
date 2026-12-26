@@ -17,7 +17,7 @@ import {
   type ReportDeliveryUiAdapter,
 } from "./useReportDeliveryData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { reportBuilderText, reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 export type { ReportDeliveryUiAdapter } from "./useReportDeliveryData";
 
@@ -60,7 +60,7 @@ function RecipientRow({
       {!allowlist && (
         <input
           type="checkbox"
-          aria-label={"Select " + row.name}
+          aria-label={reportBuilderText("report-builder.selectName", { name: row.name })}
           disabled={!data.loaded || !row.enabled || selectionLocked}
           checked={data.selected.includes(row.id)}
           onChange={(e) => toggle(e.target.checked)}
@@ -98,7 +98,7 @@ function CreateRecipientForm({
       if (panel.alive.current) {
         setName("");
         setChat("");
-        panel.setNotice("Recipient created disabled.");
+        panel.setNotice(t("report-builder.recipientCreatedDisabled"));
       }
       await data.list();
     });
@@ -205,17 +205,20 @@ function DeliveryStatus({ props, data, panel }: { props: Props; data: DeliveryDa
 }
 
 const titles = {
-  allowlist: "Approved WhatsApp recipients",
-  schedule: "Schedule recipients",
-  manual: "WhatsApp report delivery",
+  get allowlist() {
+    return reportBuilderText("report-builder.approvedWhatsappRecipients");
+  },
+  get schedule() {
+    return reportBuilderText("report-builder.scheduleRecipients");
+  },
+  get manual() {
+    return reportBuilderText("report-builder.whatsappReportDelivery");
+  },
 } as const;
 
 export function ReportDeliveryPanel(props: Props) {
   const { t, tNode } = useModuleTranslation(reportBuilderCatalog);
-  const panel = useReportPanelWork(
-    props.disabled,
-    "Request failed. Refresh permissions and current records before retrying."
-  );
+  const panel = useReportPanelWork(props.disabled, t("report-builder.requestFailedRefreshPermission"));
   const data = useDeliveryData(props, panel);
   const { target, adapter } = props;
   return (

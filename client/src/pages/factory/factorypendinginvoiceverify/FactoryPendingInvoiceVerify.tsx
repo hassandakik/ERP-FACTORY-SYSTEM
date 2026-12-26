@@ -23,8 +23,11 @@ import {
 import { FactoryPendingInvoiceOrderLinesFallback } from "./FactoryPendingInvoiceOrderLinesFallback";
 import { FactoryPendingInvoiceVerifyActions } from "./FactoryPendingInvoiceVerifyActions";
 import { FactoryPendingInvoiceProformaDialog } from "./FactoryPendingInvoiceProformaDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export default function FactoryPendingInvoiceVerify() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const {
     addChargeMutation,
     applyProformaMutation,
@@ -123,12 +126,8 @@ export default function FactoryPendingInvoiceVerify() {
         <div className="flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-warning-soft-foreground mt-0.5 shrink-0" />
           <div>
-            <p className="text-sm font-medium text-warning-soft-foreground">No bale records found for this order</p>
-            <p className="text-xs text-warning-soft-foreground mt-0.5">
-              Bale scans may have failed while the database columns were missing. If you have the bale reference
-              numbers, use <strong>Recover Bales</strong> to re-link them. Otherwise use{" "}
-              <strong>Return to Loading</strong> to re-scan.
-            </p>
+            <p className="text-sm font-medium text-warning-soft-foreground">{t("factory-sales.noBaleRecordsFound")}</p>
+            <BaleScansMayHaveNote />
           </div>
         </div>
         <Button
@@ -138,7 +137,7 @@ export default function FactoryPendingInvoiceVerify() {
           data-testid="button-recover-bales"
         >
           <RefreshCw className="me-2 h-4 w-4" />
-          Recover Bales
+          {t("factory-sales.recoverBales")}
         </Button>
       </div>
     );
@@ -258,7 +257,7 @@ export default function FactoryPendingInvoiceVerify() {
         const activeProformaName =
           viewedMasterProforma?.name ??
           proformas.find((p) => p.id === activeProformaId)?.name ??
-          (activeProformaId ? `Proforma #${activeProformaId}` : null);
+          (activeProformaId ? factorySalesText("factory-sales.proforma3", { activeProformaId }) : null);
         const proformaLines = viewedMasterProforma?.lines ?? [];
         return (
           <FactoryPendingInvoiceProformaDialog
@@ -276,5 +275,17 @@ export default function FactoryPendingInvoiceVerify() {
 
       <FactoryPendingInvoiceVerifyDialog7 model={model} />
     </div>
+  );
+}
+
+function BaleScansMayHaveNote() {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <p className="text-xs text-warning-soft-foreground mt-0.5">
+      {tNode("factory-sales.baleScansMayHave", {
+        strong: <strong>{t("factory-sales.recoverBales")}</strong>,
+        strong2: <strong>{t("factory-sales.returnToLoading")}</strong>,
+      })}
+    </p>
   );
 }

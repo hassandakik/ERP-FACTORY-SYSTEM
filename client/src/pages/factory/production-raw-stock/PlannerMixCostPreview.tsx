@@ -3,6 +3,8 @@ import { buildPlannerMixDraft } from "./plannerMixBatchSources";
 import type { FixedProductionPlanRow } from "./fixedProductionPlannerCalculations";
 import type { FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
 import type { useFixedProductionPlannerDialogState } from "./useFixedProductionPlannerDialogState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 type Props = Pick<FixedProductionPlannerDialogProps, "rawStock" | "suppliers"> & {
   id: string;
@@ -12,6 +14,7 @@ type Props = Pick<FixedProductionPlannerDialogProps, "rawStock" | "suppliers"> &
 };
 
 export function PlannerMixCostPreview({ id, rows, tons, rawStock, suppliers, tr }: Props) {
+  const { tNode } = useModuleTranslation(factoryRawCatalog);
   const draft = buildPlannerMixDraft(rows, tons, rawStock, suppliers);
   return (
     <section
@@ -30,7 +33,11 @@ export function PlannerMixCostPreview({ id, rows, tons, rawStock, suppliers, tr 
           <ul className="text-muted-foreground">
             {draft.sources.map((source) => (
               <li key={source.supplierId}>
-                {source.category} · {source.supplierName} · {formatNumber(Number(source.weightKg), 3)} kg
+                {tNode("factory-raw.kg12", {
+                  category: source.category,
+                  supplierName: source.supplierName,
+                  weightKg: formatNumber(Number(source.weightKg), 3),
+                })}
               </li>
             ))}
           </ul>

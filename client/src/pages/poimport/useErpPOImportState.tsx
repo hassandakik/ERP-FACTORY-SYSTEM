@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle, FileSpreadsheet, Upload } from "lucide-react";
 import { useErpPOImportData } from "./useErpPOImportData";
 import { useErpPOImportActions } from "./useErpPOImportActions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
 
 export function useErpPOImportState() {
   const {
@@ -123,6 +125,16 @@ export function useErpPOImportState() {
     validationResult,
   };
 }
+/** Leaves the import. */
+function CancelImportButton({ handleCancel }: { handleCancel: () => void }) {
+  const { t } = useModuleTranslation(poimportCatalog);
+  return (
+    <Button variant="outline" onClick={handleCancel} data-testid="button-cancel">
+      {t("poimport.cancel")}
+    </Button>
+  );
+}
+
 export function ErpPOImportSection({
   containerNumber,
   handleCancel,
@@ -153,6 +165,7 @@ export function ErpPOImportSection({
   | "suppliersLoading"
   | "validateMutation"
 >) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const resolveDisabled = () =>
     validateMutation.isPending ||
     suppliersLoading ||
@@ -162,9 +175,7 @@ export function ErpPOImportSection({
     (requiresImportCurrency && !importCurrency);
   return (
     <div className="flex flex-wrap gap-2 justify-end mt-4">
-      <Button variant="outline" onClick={handleCancel} data-testid="button-cancel">
-        Cancel
-      </Button>
+      <CancelImportButton handleCancel={handleCancel} />
       <Button
         onClick={handleValidate}
         disabled={resolveDisabled()}
@@ -172,7 +183,7 @@ export function ErpPOImportSection({
         data-testid="button-validate"
       >
         {validateMutation.isPending ? (
-          "Validating..."
+          t("poimport.validating")
         ) : (
           <>
             {isValidated && !hasValidationErrors ? (
@@ -180,7 +191,7 @@ export function ErpPOImportSection({
             ) : (
               <FileSpreadsheet className="w-4 h-4 me-2" />
             )}
-            {isValidated ? "Re-validate" : "Validate"}
+            {isValidated ? t("poimport.reValidate") : t("poimport.validate")}
           </>
         )}
       </Button>
@@ -190,11 +201,11 @@ export function ErpPOImportSection({
         data-testid="button-import"
       >
         {importMutation.isPending ? (
-          "Importing..."
+          t("poimport.importing")
         ) : (
           <>
             <Upload className="w-4 h-4 me-2" />
-            Import
+            {t("poimport.import")}
           </>
         )}
       </Button>

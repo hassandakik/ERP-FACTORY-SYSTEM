@@ -61,7 +61,7 @@ export function RetailSackSubmissionReview(props: SubmissionProps) {
           if (open) void preview.refetch();
         }}
       >
-        {preview.isFetching ? "Calculating…" : "Review saved allocation"}
+        {preview.isFetching ? t("retail.calculating") : t("retail.reviewSavedAllocation")}
       </Button>
       {open && preview.isError && (
         <ErrorText role="alert" className="text-sm text-destructive">
@@ -84,6 +84,7 @@ export function RetailSackSubmissionReview(props: SubmissionProps) {
 }
 
 function useSubmission({ companyId, record, canPost, disabled, onBusyChange }: SubmissionProps) {
+  const { t } = useModuleTranslation(retailCatalog);
   const { selectedCompany } = useCompany();
   const active = selectedCompany?.id === companyId;
   const [open, setOpen] = useState(false);
@@ -105,7 +106,7 @@ function useSubmission({ companyId, record, canPost, disabled, onBusyChange }: S
         record.status !== "pending" ||
         plan.version !== record.version
       )
-        throw Error("Submission unavailable or sack changed; review the current contents");
+        throw Error(t("retail.submissionUnavailableOrSack"));
       return (
         await apiRequest("POST", base + "/submit", {
           expectedVersion: plan.version,
@@ -180,11 +181,15 @@ function AllocationBreakdown({
       </div>
       <DataTable
         columns={[
-          { id: "item", header: "Item", cell: (line) => names.get(line.rowNumber) ?? `Row #${line.rowNumber}` },
-          { id: "qty", header: "Qty", cell: (line) => line.quantity },
-          { id: "base", header: "Base unit cost", cell: (line) => line.unitCostFloor },
-          { id: "extra", header: "Extra micro-units", cell: (line) => line.higherCostQuantity },
-          { id: "total", header: "Exact line cost", cell: (line) => line.totalCost },
+          {
+            id: "item",
+            header: t("retail.item"),
+            cell: (line) => names.get(line.rowNumber) ?? `Row #${line.rowNumber}`,
+          },
+          { id: "qty", header: t("retail.qty"), cell: (line) => line.quantity },
+          { id: "base", header: t("retail.baseUnitCost"), cell: (line) => line.unitCostFloor },
+          { id: "extra", header: t("retail.extraMicroUnits"), cell: (line) => line.higherCostQuantity },
+          { id: "total", header: t("retail.exactLineCost"), cell: (line) => line.totalCost },
         ]}
         rows={plan.allocation.lines.slice(pageIndex * 50, pageIndex * 50 + 50)}
         rowKey={(line) => line.rowNumber}
@@ -216,6 +221,7 @@ function AllocationBreakdown({
 }
 
 function ReviewedAllocation({ props, view }: { props: SubmissionProps; view: ReturnType<typeof useSubmission> }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const { canPost, record } = props;
   const { open, plan, pageIndex, setPage, busy, preview, submit, reviewIsCurrent } = view;
   if (!open || !plan) return null;
@@ -228,9 +234,12 @@ function ReviewedAllocation({ props, view }: { props: SubmissionProps; view: Ret
           onClick={voidAsync(async () => {
             if (
               (await confirmAction({
-                title: "Submit this counted sack to receiving inventory?",
-                description: `Confirm the physical count of ${plan.quantity} pieces. USD ${plan.ledgerValue} moves from pending inventory to receiving inventory. No new supplier credit is created.`,
-                confirmText: "Submit sack",
+                title: t("retail.submitThisCountedSack"),
+                description: t("retail.confirmThePhysicalCount", {
+                  quantity: plan.quantity,
+                  ledgerValue: plan.ledgerValue,
+                }),
+                confirmText: t("retail.submitSack"),
                 tone: "warning",
               })) &&
               (await reviewIsCurrent())
@@ -238,7 +247,7 @@ function ReviewedAllocation({ props, view }: { props: SubmissionProps; view: Ret
               submit.mutate(plan);
           })}
         >
-          {submit.isPending ? "Submitting…" : "Submit sack"}
+          {submit.isPending ? t("retail.submitting") : t("retail.submitSack")}
         </Button>
       )}
     </>

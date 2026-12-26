@@ -1,5 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchFinance.tsx to keep that module under the source-size cap.
-import type { FormEvent } from "react";
+import type { FormEvent, Dispatch, SetStateAction } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useFactoryLoadingDispatchFinanceState, type Kind } from "./useFactoryLoadingDispatchFinanceState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import { FactoryLoadingDispatchLedgerAccountPicker } from "./FactoryLoadingDispatchLedgerAccountPicker";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function FactoryLoadingDispatchFinanceDispatchTripChargeForm({
   busy,
@@ -33,6 +35,7 @@ export function FactoryLoadingDispatchFinanceDispatchTripChargeForm({
   | "setFormOpen"
   | "validForm"
 >) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <form
       onSubmit={(event: FormEvent<HTMLFormElement>) => {
@@ -42,9 +45,11 @@ export function FactoryLoadingDispatchFinanceDispatchTripChargeForm({
       className="space-y-3 rounded-lg border p-3"
       data-testid="dispatch-trip-charge-form"
     >
-      <p className="text-sm font-semibold">{editingId ? "Edit charge" : "Add charge"}</p>
+      <p className="text-sm font-semibold">
+        {editingId ? t("factory-loading.editCharge") : t("factory-loading.addCharge")}
+      </p>
       <div className="space-y-1">
-        <Label htmlFor="dispatch-charge-kind">Charge type</Label>
+        <Label htmlFor="dispatch-charge-kind">{t("factory-loading.chargeType")}</Label>
         <Select
           value={form.kind}
           onValueChange={(v) =>
@@ -60,25 +65,25 @@ export function FactoryLoadingDispatchFinanceDispatchTripChargeForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="BILLABLE">Customer-billable charge</SelectItem>
-            <SelectItem value="INTERNAL">Internal expense (not billed)</SelectItem>
-            <SelectItem value="DISCOUNT">Customer discount</SelectItem>
+            <SelectItem value="BILLABLE">{t("factory-loading.customerBillableCharge")}</SelectItem>
+            <SelectItem value="INTERNAL">{t("factory-loading.internalExpenseNotBilled")}</SelectItem>
+            <SelectItem value="DISCOUNT">{t("factory-loading.customerDiscount")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="dispatch-charge-name">Charge name</Label>
+        <Label htmlFor="dispatch-charge-name">{t("factory-loading.chargeName")}</Label>
         <Input
           id="dispatch-charge-name"
           maxLength={160}
           required
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
-          placeholder="Transport, freight, handling…"
+          placeholder={t("factory-loading.transportFreightHandling")}
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="dispatch-charge-amount">Amount (USD)</Label>
+        <Label htmlFor="dispatch-charge-amount">{t("factory-loading.amountUsd")}</Label>
         <Input
           id="dispatch-charge-amount"
           required
@@ -89,7 +94,7 @@ export function FactoryLoadingDispatchFinanceDispatchTripChargeForm({
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="dispatch-charge-account">Ledger account</Label>
+        <Label htmlFor="dispatch-charge-account">{t("factory-loading.ledgerAccount")}</Label>
         <FactoryLoadingDispatchLedgerAccountPicker
           id="dispatch-charge-account"
           accounts={mainAccounts}
@@ -99,18 +104,18 @@ export function FactoryLoadingDispatchFinanceDispatchTripChargeForm({
       </div>
       {form.kind === "INTERNAL" && (
         <div className="space-y-1">
-          <Label htmlFor="dispatch-charge-offset">Payable / offset account</Label>
+          <Label htmlFor="dispatch-charge-offset">{t("factory-loading.payableOffsetAccount")}</Label>
           <FactoryLoadingDispatchLedgerAccountPicker
             id="dispatch-charge-offset"
             accounts={offsetAccounts.filter((account) => String(account.id) !== form.ledgerAccountId)}
             value={form.offsetLedgerAccountId}
             onChange={(value) => setForm({ ...form, offsetLedgerAccountId: value })}
-            placeholder="Search offset account"
+            placeholder={t("factory-loading.searchOffsetAccount")}
           />
         </div>
       )}
       <div className="space-y-1">
-        <Label htmlFor="dispatch-charge-notes">Notes (optional)</Label>
+        <Label htmlFor="dispatch-charge-notes">{t("factory-loading.notesOptional")}</Label>
         <Textarea
           id="dispatch-charge-notes"
           rows={2}
@@ -120,23 +125,38 @@ export function FactoryLoadingDispatchFinanceDispatchTripChargeForm({
         />
       </div>
       <div className="flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          onClick={() => {
-            setFormOpen(false);
-            setEditingId(null);
-          }}
-        >
-          Cancel
-        </Button>
+        <CancelButton busy={busy} setFormOpen={setFormOpen} setEditingId={setEditingId} />
         <Button type="submit" size="sm" disabled={!validForm || busy}>
           {save.isPending && <Loader2 className="me-1 h-4 w-4 animate-spin" />}
-          Save charge
+          {t("factory-loading.saveCharge")}
         </Button>
       </div>
     </form>
+  );
+}
+
+function CancelButton({
+  busy,
+  setFormOpen,
+  setEditingId,
+}: {
+  busy: boolean;
+  setFormOpen: Dispatch<SetStateAction<boolean>>;
+  setEditingId: Dispatch<SetStateAction<number | null>>;
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={busy}
+      onClick={() => {
+        setFormOpen(false);
+        setEditingId(null);
+      }}
+    >
+      {t("factory-loading.cancel")}
+    </Button>
   );
 }

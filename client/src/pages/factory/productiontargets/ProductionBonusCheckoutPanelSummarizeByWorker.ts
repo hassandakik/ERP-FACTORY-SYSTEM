@@ -1,5 +1,6 @@
 // Extracted from ./ProductionBonusCheckoutPanel.tsx to keep that module under the source-size cap.
 import { factoryApiRequest } from "@/lib/factoryApi";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export type Method = "standard" | "category";
 
@@ -139,6 +140,6 @@ export const usd = (amount: string | number) =>
 export async function request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   const response = await factoryApiRequest(method, path, body);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || "Bonus request failed");
+  if (!response.ok) throw new Error(data.message || factoryProductionText("factory-production.bonusRequestFailed"));
   return data as T;
 }

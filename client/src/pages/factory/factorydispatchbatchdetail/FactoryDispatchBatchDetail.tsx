@@ -26,8 +26,11 @@ import {
 } from "./FactoryDispatchBatchDetailModel";
 import { FactoryDispatchBatchDetailBody } from "./FactoryDispatchBatchDetailBody";
 import { FactoryDispatchInvoicePreviewDialog } from "./FactoryDispatchInvoicePreviewDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export default function FactoryDispatchBatchDetail() {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const bd = useFactoryDispatchBatchDetailModel();
 
   if (!bd.batchId) return null;
@@ -35,7 +38,7 @@ export default function FactoryDispatchBatchDetail() {
   if (bd.me && !bd.isDeveloper) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-3 text-muted-foreground">
-        <p className="text-sm">Dispatch Batches is only available in Developer mode.</p>
+        <p className="text-sm">{t("factory-loading.dispatchBatchesIsOnly")}</p>
       </div>
     );
   }
@@ -57,13 +60,7 @@ export default function FactoryDispatchBatchDetail() {
   if (bd.isError || !bd.data) {
     return (
       <div className="p-6">
-        <div className="flex flex-col items-center gap-3 py-16 text-muted-foreground">
-          <AlertTriangle className="w-8 h-8" />
-          <p>{bd.error?.message || "Failed to load dispatch batch"}</p>
-          <Button variant="outline" onClick={() => bd.navigate("/factory/dispatch-batches")}>
-            <ArrowLeft className="w-4 h-4 me-1 rtl:-scale-x-100" /> Back to list
-          </Button>
-        </div>
+        <FailedToLoadDispatchSection bd={bd} />
       </div>
     );
   }
@@ -80,14 +77,14 @@ export default function FactoryDispatchBatchDetail() {
             data-testid="button-toggle-bales"
           >
             <Package className="w-4 h-4 text-muted-foreground" />
-            Scanned Bales
+            {t("factory-loading.scannedBales2")}
             {bd.data &&
               (() => {
                 const tb = (bd.data.articleTotals || []).reduce((s, a) => s + parseInt(String(a.scannedQty || 0)), 0);
                 const tw = (bd.data.articleTotals || []).reduce((s, a) => s + parseFloat(a.scannedWeightKg || "0"), 0);
                 return (
                   <span className="text-xs text-muted-foreground font-normal ms-1">
-                    ({tb} bales · {fmt(tw)} kg)
+                    {tNode("factory-loading.balesKg4", { tb, fmt: fmt(tw) })}
                   </span>
                 );
               })()}
@@ -99,49 +96,52 @@ export default function FactoryDispatchBatchDetail() {
         </CardContent>
       </Card>
     );
-  const renderExternalLink = () => <PageHeader
-        title={
-          <span className="flex items-center gap-2">
-            <span className="font-mono">{view.batch.batchNumber}</span>
-            <Badge className={view.batchCfg.className}>{view.batchCfg.label}</Badge>
-          </span>
-        }
-        subtitle={`${view.customerName || "—"} · ${bd.formatDisplayDate(view.batch.batchDate)}${view.batch.destination ? ` · ${view.batch.destination}` : ""}`}
-      >
-        <div className="flex flex-wrap gap-2">
-          {!view.isReadOnly && (
-            <>
-              {view.canChangeBatch && (
-                <Button variant="outline" onClick={() => bd.setAddRideOpen(true)} data-testid="button-add-truck-ride">
-                  <Plus className="w-4 h-4 me-1" /> Add Truck Ride
-                </Button>
-              )}
-              <Button variant="outline" onClick={() => bd.setPreviewOpen(true)} data-testid="button-preview-invoice">
-                <Eye className="w-4 h-4 me-1" /> Preview Invoice
+  const renderExternalLink = () => (
+    <PageHeader
+      title={
+        <span className="flex items-center gap-2">
+          <span className="font-mono">{view.batch.batchNumber}</span>
+          <Badge className={view.batchCfg.className}>{view.batchCfg.label}</Badge>
+        </span>
+      }
+      subtitle={`${view.customerName || "—"} · ${bd.formatDisplayDate(view.batch.batchDate)}${view.batch.destination ? ` · ${view.batch.destination}` : ""}`}
+    >
+      <div className="flex flex-wrap gap-2">
+        {!view.isReadOnly && (
+          <>
+            {view.canChangeBatch && (
+              <Button variant="outline" onClick={() => bd.setAddRideOpen(true)} data-testid="button-add-truck-ride">
+                <Plus className="w-4 h-4 me-1" /> {t("factory-loading.addTruckRide")}
               </Button>
-              {view.canChangeBatch && (
-                <Button
-                  variant="outline"
-                  className="text-destructive"
-                  onClick={() => bd.setCancelOpen(true)}
-                  data-testid="button-cancel-batch"
-                >
-                  Cancel Batch
-                </Button>
-              )}
-            </>
-          )}
-          {view.batch.status === "INVOICED" && finalInvoice && (
-            <Button
-              variant="outline"
-              onClick={() => bd.navigate(`/factory/sales/invoices/${finalInvoice.id}`)}
-              data-testid="button-view-invoice"
-            >
-              <ExternalLink className="w-4 h-4 me-1" /> View Invoice {finalInvoice.invoiceNumber}
+            )}
+            <Button variant="outline" onClick={() => bd.setPreviewOpen(true)} data-testid="button-preview-invoice">
+              <Eye className="w-4 h-4 me-1" /> {t("factory-loading.previewInvoice")}
             </Button>
-          )}
-        </div>
-      </PageHeader>;
+            {view.canChangeBatch && (
+              <Button
+                variant="outline"
+                className="text-destructive"
+                onClick={() => bd.setCancelOpen(true)}
+                data-testid="button-cancel-batch"
+              >
+                {t("factory-loading.cancelBatch")}
+              </Button>
+            )}
+          </>
+        )}
+        {view.batch.status === "INVOICED" && finalInvoice && (
+          <Button
+            variant="outline"
+            onClick={() => bd.navigate(`/factory/sales/invoices/${finalInvoice.id}`)}
+            data-testid="button-view-invoice"
+          >
+            <ExternalLink className="w-4 h-4 me-1" />{" "}
+            {tNode("factory-loading.viewInvoice", { invoiceNumber: finalInvoice.invoiceNumber })}
+          </Button>
+        )}
+      </div>
+    </PageHeader>
+  );
   return (
     <div className="flex flex-col h-full">
       {renderExternalLink()}
@@ -164,23 +164,32 @@ export default function FactoryDispatchBatchDetail() {
       <AlertDialog open={bd.generateOpen} onOpenChange={bd.setGenerateOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Generate Final Invoice?</AlertDialogTitle>
+            <AlertDialogTitle>{t("factory-loading.generateFinalInvoice")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will create an invoice for <strong>{bd.preview?.totals?.totalBales || 0} bales</strong> totalling{" "}
-              <strong>
-                {view.batch.currency} {fmt(bd.preview?.totals?.grandTotal || 0)}
-              </strong>
-              . All scanned bales will be marked as SOLD. This action cannot be undone.
+              {tNode("factory-loading.thisWillCreateAn", {
+                strong: (
+                  <strong>
+                    {tNode("factory-loading.bales2", { totalBales: bd.preview?.totals?.totalBales || 0 })}
+                  </strong>
+                ),
+                currency: (
+                  <strong>
+                    {view.batch.currency} {fmt(bd.preview?.totals?.grandTotal || 0)}
+                  </strong>
+                ),
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("factory-loading.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => bd.generateMutation.mutate()}
               disabled={bd.generateMutation.isPending}
               data-testid="button-confirm-generate-invoice"
             >
-              {bd.generateMutation.isPending ? "Generating..." : "Yes, Generate Invoice"}
+              {bd.generateMutation.isPending
+                ? t("factory-loading.generating")
+                : t("factory-loading.yesGenerateInvoice")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -189,22 +198,10 @@ export default function FactoryDispatchBatchDetail() {
       <AlertDialog open={bd.cancelOpen} onOpenChange={bd.setCancelOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel Dispatch Batch?</AlertDialogTitle>
-            <AlertDialogDescription>
-              All scanned bales will be returned to IN_STOCK. All truck rides will be cancelled. This cannot be undone.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("factory-loading.cancelDispatchBatch")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("factory-loading.allScannedBalesWill")}</AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep Batch</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => bd.cancelMutation.mutate()}
-              disabled={bd.cancelMutation.isPending}
-              className="bg-destructive text-destructive-foreground"
-              data-testid="button-confirm-cancel-batch"
-            >
-              {bd.cancelMutation.isPending ? "Cancelling..." : "Cancel Batch"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
+          <KeepBatchAlertDialogFooter bd={bd} />
         </AlertDialogContent>
       </AlertDialog>
 
@@ -214,5 +211,35 @@ export default function FactoryDispatchBatchDetail() {
         setReopenRideId={bd.setReopenRideId}
       />
     </div>
+  );
+}
+
+function FailedToLoadDispatchSection({ bd }: { bd: ReturnType<typeof useFactoryDispatchBatchDetailModel> }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div className="flex flex-col items-center gap-3 py-16 text-muted-foreground">
+      <AlertTriangle className="w-8 h-8" />
+      <p>{bd.error?.message || t("factory-loading.failedToLoadDispatch")}</p>
+      <Button variant="outline" onClick={() => bd.navigate("/factory/dispatch-batches")}>
+        <ArrowLeft className="w-4 h-4 me-1 rtl:-scale-x-100" /> {t("factory-loading.backToList")}
+      </Button>
+    </div>
+  );
+}
+
+function KeepBatchAlertDialogFooter({ bd }: { bd: ReturnType<typeof useFactoryDispatchBatchDetailModel> }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <AlertDialogFooter>
+      <AlertDialogCancel>{t("factory-loading.keepBatch")}</AlertDialogCancel>
+      <AlertDialogAction
+        onClick={() => bd.cancelMutation.mutate()}
+        disabled={bd.cancelMutation.isPending}
+        className="bg-destructive text-destructive-foreground"
+        data-testid="button-confirm-cancel-batch"
+      >
+        {bd.cancelMutation.isPending ? t("factory-loading.cancelling") : t("factory-loading.cancelBatch")}
+      </AlertDialogAction>
+    </AlertDialogFooter>
   );
 }

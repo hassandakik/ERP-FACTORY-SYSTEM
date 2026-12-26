@@ -1,4 +1,5 @@
 import type { FactoryBaleProduct } from "./types";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 interface CatalogBaleProduct {
   id: number;
@@ -48,7 +49,9 @@ export function buildActiveInventoryData({
       articleCode: product.articleCode || "",
       productName: product.name,
       productNameAr: product.nameAr || null,
-      category: product.categoryId ? (categoryNameById.get(product.categoryId) ?? "Uncategorized") : "Uncategorized",
+      category: product.categoryId
+        ? (categoryNameById.get(product.categoryId) ?? factoryStockText("factory-stock.uncategorized"))
+        : factoryStockText("factory-stock.uncategorized"),
       categoryId: product.categoryId,
       quantity: 0,
       totalWeight: 0,

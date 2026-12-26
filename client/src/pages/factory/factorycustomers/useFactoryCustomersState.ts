@@ -1,9 +1,8 @@
 // Extracted from ./FactoryCustomers.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { downloadBlob } from "@/lib/downloadBlob";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
@@ -22,8 +21,11 @@ import { loadCompleteStructuredList, type CompleteStructuredList } from "@/lib/c
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { factoryCustomerColumns } from "./factoryCustomerColumns";
 import { useCreateMutation } from "./useFactoryCustomerCreation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export function useFactoryCustomersState() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { toast } = useToast();
   const { execute: executeSave, pending: saving } = useSingleFlightAction();
   const { formatCashAmount } = useCurrencyContext();
@@ -74,7 +76,7 @@ export function useFactoryCustomersState() {
 
   const createMutation = useCreateMutation(toast, setIsCreateOpen, () => resetForm());
 
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async ({
       id,
       data,
@@ -84,27 +86,23 @@ export function useFactoryCustomersState() {
     }) => {
       return await factoryApiRequest("PUT", `/api/factory/customers/${id}`, data);
     },
-    onSuccess: () => {
-      toast({ title: "Updated", description: "Customer updated" });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+    invalidate: [[API.factory.customers.path]],
+    success: { title: t("factory-sales.updated"), description: t("factory-sales.customerUpdated") },
+    onSaved: () => {
       setEditingCustomer(null);
       resetForm();
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    errorTitle: t("factory-sales.updateFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       return await factoryApiRequest("DELETE", `/api/factory/customers/${id}`, {});
     },
-    onSuccess: () => {
-      toast({ title: "Customer deleted", description: "You can restore them from the deleted customers list." });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customers/deleted"] });
-      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-      setDeletingCustomer(null);
-    },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    invalidate: [[API.factory.customers.path], ["/api/factory/customers/deleted"], [API.accounts.all.path]],
+    success: { title: t("factory-sales.customerDeleted"), description: t("factory-sales.youCanRestoreThem") },
+    onSaved: () => setDeletingCustomer(null),
+    errorTitle: t("factory-sales.deleteFailed"),
   });
 
   const { data: deletedCustomers = [] } = useQuery<Customer[]>({
@@ -112,17 +110,13 @@ export function useFactoryCustomersState() {
     enabled: Boolean(selectedCompany?.id) && showDeleted,
   });
 
-  const restoreMutation = useMutation({
+  const restoreMutation = useSaveAction({
     mutationFn: async (id: number) => {
       return await factoryApiRequest("POST", `/api/factory/customers/${id}/restore`, {});
     },
-    onSuccess: () => {
-      toast({ title: "Customer restored", description: "The customer is now active again." });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customers/deleted"] });
-      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-    },
-    onError: saveErrorToast(toast, { title: "Restore failed" }),
+    invalidate: [[API.factory.customers.path], ["/api/factory/customers/deleted"], [API.accounts.all.path]],
+    success: { title: t("factory-sales.customerRestored"), description: t("factory-sales.theCustomerIsNow") },
+    errorTitle: t("factory-sales.restoreFailed"),
   });
 
   const resetForm = () => {
@@ -190,7 +184,7 @@ export function useFactoryCustomersState() {
     factoryCustomerColumns,
     `factory-customers:${selectedCompany?.id ?? "none"}`,
     "factory-customers",
-    "Customers"
+    t("factory-sales.customers2")
   );
   const shownCustomers = customersComplete ? columnRules.filteredRows : visibleCustomers;
   const { page: safePage, setPage, totalPages, paginate } = useClientTablePagination(shownCustomers.length, pageSize);
@@ -206,16 +200,22 @@ export function useFactoryCustomersState() {
       return `"${safe.replace(/"/g, '""')}"`;
     };
     const rows = [
-      ["Customer Name", "Code", "Phone", "Balance", "Balance Type"],
+      [
+        factorySalesText("factory-sales.customerName2"),
+        factorySalesText("factory-sales.code"),
+        factorySalesText("factory-sales.phone"),
+        factorySalesText("factory-sales.balance"),
+        factorySalesText("factory-sales.balanceType"),
+      ],
       ...shownCustomers.map((customer) => [
         customer.legalName,
         customer.code,
         customer.phone ?? "",
         customer.balance == null ? "" : String(customer.balance),
         customer.balanceSide?.toUpperCase() === "CR"
-          ? "Credit"
+          ? factorySalesText("factory-sales.credit")
           : customer.balanceSide?.toUpperCase() === "DR"
-            ? "Debit"
+            ? factorySalesText("factory-sales.debit2")
             : "",
       ]),
     ];

@@ -11,6 +11,8 @@ import type { SetStateAction } from "react";
 import type { Readiness } from "@/pages/fiscal-close-review/FiscalCloseReviewTypes";
 import type { useFiscalCloseReviewState } from "./useFiscalCloseReviewState";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { fiscalCloseReviewCatalog } from "@/i18n/catalog/fiscal-close-review";
 
 // Phase 15 never authorizes new GL posting; certification is separate.
 const UNIFIED_FINANCIAL_POSTING_CERTIFIED = false;
@@ -56,36 +58,33 @@ export function FiscalCloseReviewAuthorizationCard({
   setConfirmText: Dispatch<SetStateAction<string>>;
   closeMutation: UseMutationResult<{ closingVoucherId: number }, Error, void, unknown>;
 }) {
+  const { t } = useModuleTranslation(fiscalCloseReviewCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Separate Accounting and Owner authorization</CardTitle>
+        <CardTitle>{t("fiscal-close-review.separateAccountingAndOwner")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm">
-          Accounting reviewers must use an Admin or Developer account. Final ownership review must be signed by a
-          different user with the Owner role. Changing the posted evidence invalidates the prior fingerprint. A valid
-          signoff is not itself a closing journal.
-        </p>
+        <p className="text-sm">{t("fiscal-close-review.accountingReviewersMustUse")}</p>
         <div className="grid sm:grid-cols-3 gap-3">
           <div>
-            <Label>Review capacity</Label>
+            <Label>{t("fiscal-close-review.reviewCapacity")}</Label>
             <Select value={reviewKind} onValueChange={(value) => setReviewKind(value as ReviewKind)}>
-              <SelectTrigger className="h-10 w-full" aria-label="Review capacity">
+              <SelectTrigger className="h-10 w-full" aria-label={t("fiscal-close-review.reviewCapacity")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ACCOUNTING">Accounting review (Admin/Developer)</SelectItem>
-                <SelectItem value="OWNER">Owner approval (Owner)</SelectItem>
+                <SelectItem value="ACCOUNTING">{t("fiscal-close-review.accountingReviewAdminDeveloper")}</SelectItem>
+                <SelectItem value="OWNER">{t("fiscal-close-review.ownerApprovalOwner")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <LabelledInput
             wrapperClassName="sm:col-span-2"
-            label="Review evidence / explanation"
+            label={t("fiscal-close-review.reviewEvidenceExplanation")}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Describe reviewed balances and outstanding cautions"
+            placeholder={t("fiscal-close-review.describeReviewedBalancesAnd")}
           />
         </div>
         <Button
@@ -97,7 +96,7 @@ export function FiscalCloseReviewAuthorizationCard({
           }
           onClick={() => signoff.mutate()}
         >
-          Sign current source fingerprint
+          {t("fiscal-close-review.signCurrentSourceFingerprint")}
         </Button>
         {data.signoffs.map((item) => (
           <div key={item.id} className="border-b pb-3 space-y-1">
@@ -105,7 +104,9 @@ export function FiscalCloseReviewAuthorizationCard({
               {item.kind} · {item.reviewerName} ({item.reviewedAt})
             </div>
             <div className="text-xs text-muted-foreground">
-              {item.current ? "Valid for current source hash" : "Revoked or superseded by changed source evidence"}
+              {item.current
+                ? t("fiscal-close-review.validForCurrentSource")
+                : t("fiscal-close-review.revokedOrSupersededBy")}
             </div>
             <p className="text-sm">{item.note}</p>
             {item.current && (
@@ -114,8 +115,8 @@ export function FiscalCloseReviewAuthorizationCard({
                   className="max-w-xs"
                   value={archiveReason}
                   onChange={(e) => setArchiveReason(e.target.value)}
-                  aria-label="Reason to revoke signed review (Owner only)"
-                  placeholder="Reason to revoke signed review (Owner only)"
+                  aria-label={t("fiscal-close-review.reasonToRevokeSigned")}
+                  placeholder={t("fiscal-close-review.reasonToRevokeSigned")}
                 />
                 <Button
                   size="sm"
@@ -123,36 +124,30 @@ export function FiscalCloseReviewAuthorizationCard({
                   disabled={archiveReason.trim().length < 10 || revoke.isPending}
                   onClick={() => revoke.mutate(item.id)}
                 >
-                  Revoke signoff
+                  {t("fiscal-close-review.revokeSignoff")}
                 </Button>
               </div>
             )}
           </div>
         ))}
         <div className="border-t pt-4 space-y-3">
-          <p className="font-semibold">Owner-confirmed reviewed fiscal close</p>
-          <p className="text-sm text-muted-foreground">
-            This is a real posting action, not a preview. It invokes the existing fiscal-period closing engine in the
-            same transaction as its review evidence. It requires all readiness checks and two distinct current signoffs.
-          </p>
+          <p className="font-semibold">{t("fiscal-close-review.ownerConfirmedReviewedFiscal")}</p>
+          <p className="text-sm text-muted-foreground">{t("fiscal-close-review.thisIsAReal")}</p>
           <LabelledInput
             wrapperClassName=""
-            label="Optional closing journal note"
+            label={t("fiscal-close-review.optionalClosingJournalNote")}
             value={closeNote}
             onChange={(e) => setCloseNote(e.target.value)}
-            placeholder="Financial closing reference"
+            placeholder={t("fiscal-close-review.financialClosingReference")}
           />
           <LabelledInput
             wrapperClassName=""
-            label={`Type CLOSE ${data.periodEndDate} to confirm`}
+            label={t("fiscal-close-review.typeCloseToConfirm", { periodEndDate: data.periodEndDate })}
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}
             placeholder={"CLOSE " + data.periodEndDate}
           />
-          <p className="text-sm text-destructive">
-            Phase 15 safety lock: this new reviewed fiscal journal-posting path remains disabled until independent
-            Claude and finance certification. Readiness and approvals alone do not unlock voucher posting.
-          </p>
+          <p className="text-sm text-destructive">{t("fiscal-close-review.phase15SafetyLock")}</p>
           <Button
             disabled={
               !UNIFIED_FINANCIAL_POSTING_CERTIFIED ||
@@ -162,12 +157,9 @@ export function FiscalCloseReviewAuthorizationCard({
             }
             onClick={() => closeMutation.mutate()}
           >
-            Reviewed closing locked — pending certification
+            {t("fiscal-close-review.reviewedClosingLockedPending")}
           </Button>
-          <p className="text-xs text-muted-foreground">
-            This reviewed path does not reopen closed periods and does not replace the separately authorized legacy
-            fiscal close/reopen screens.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("fiscal-close-review.thisReviewedPathDoes")}</p>
         </div>
       </CardContent>
     </Card>

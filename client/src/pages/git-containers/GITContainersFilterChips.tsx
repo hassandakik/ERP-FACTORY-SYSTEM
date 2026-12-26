@@ -2,42 +2,42 @@
 import { X } from "lucide-react";
 import type { useGITContainersState } from "./useGITContainersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
+import { gitContainersCatalog, gitContainersText } from "@/i18n/catalog/git-containers";
 
 type GITContainersState = ReturnType<typeof useGITContainersState>;
 
+type FilterChipsState = Pick<
+  GITContainersState,
+  | "companyFilter"
+  | "containerFilters"
+  | "supplierFilters"
+  | "transporterFilters"
+  | "agentFilters"
+  | "truckFilters"
+  | "locationFilters"
+  | "docsFilter"
+  | "delayedFilter"
+  | "freightFilter"
+  | "etaFilter"
+  | "notesFilter"
+  | "sortOrder"
+  | "setCompanyFilter"
+  | "setContainerFilters"
+  | "setSupplierFilters"
+  | "setTransporterFilters"
+  | "setAgentFilters"
+  | "setTruckFilters"
+  | "setLocationFilters"
+  | "setDocsFilter"
+  | "setDelayedFilter"
+  | "setFreightFilter"
+  | "setEtaFilter"
+  | "setNotesFilter"
+  | "setSortOrder"
+>;
+
 /** The removable "active filter" chips shown under the Containers OTW toolbar. */
-export function buildGITContainersFilterChips(
-  state: Pick<
-    GITContainersState,
-    | "companyFilter"
-    | "containerFilters"
-    | "supplierFilters"
-    | "transporterFilters"
-    | "agentFilters"
-    | "truckFilters"
-    | "locationFilters"
-    | "docsFilter"
-    | "delayedFilter"
-    | "freightFilter"
-    | "etaFilter"
-    | "notesFilter"
-    | "sortOrder"
-    | "setCompanyFilter"
-    | "setContainerFilters"
-    | "setSupplierFilters"
-    | "setTransporterFilters"
-    | "setAgentFilters"
-    | "setTruckFilters"
-    | "setLocationFilters"
-    | "setDocsFilter"
-    | "setDelayedFilter"
-    | "setFreightFilter"
-    | "setEtaFilter"
-    | "setNotesFilter"
-    | "setSortOrder"
-  >
-) {
+export function buildGITContainersFilterChips(state: FilterChipsState) {
   const {
     companyFilter,
     containerFilters,
@@ -68,50 +68,71 @@ export function buildGITContainersFilterChips(
   } = state;
 
   const activeFilterChips: Array<{ key: string; label: string; clear: () => void }> = [];
-  if (companyFilter !== "ALL")
-    activeFilterChips.push({
-      key: "company",
-      label: `Company: ${companyFilter}`,
-      clear: () => setCompanyFilter("ALL"),
-    });
-  const multiChip = (key: string, title: string, selected: string[], reset: () => void) => {
-    if (selected.length)
-      activeFilterChips.push({
-        key,
-        label: `${title}: ${selected.length === 1 ? selected[0] : `${selected.length} selected`}`,
-        clear: reset,
-      });
+  const addChip = (active: boolean, key: string, label: string, clear: () => void) => {
+    if (active) activeFilterChips.push({ key, label, clear });
   };
-  multiChip("container", "Container", containerFilters, () => setContainerFilters([]));
-  multiChip("supplier", "Supplier", supplierFilters, () => setSupplierFilters([]));
-  multiChip("transporter", "Transporter", transporterFilters, () => setTransporterFilters([]));
-  multiChip("agent", "Agent", agentFilters, () => setAgentFilters([]));
-  multiChip("truck", "Truck", truckFilters, () => setTruckFilters([]));
-  multiChip("location", "Location", locationFilters, () => setLocationFilters([]));
-  if (docsFilter !== "ALL")
-    activeFilterChips.push({ key: "docs", label: `Docs: ${docsFilter}`, clear: () => setDocsFilter("ALL") });
-  if (delayedFilter !== "ALL")
-    activeFilterChips.push({
-      key: "delayed",
-      label: `Delayed: ${delayedFilter}`,
-      clear: () => setDelayedFilter("ALL"),
-    });
-  if (freightFilter !== "ALL")
-    activeFilterChips.push({
-      key: "freight",
-      label: `Freight: ${freightFilter}`,
-      clear: () => setFreightFilter("ALL"),
-    });
-  if (etaFilter !== "ALL")
-    activeFilterChips.push({ key: "eta", label: "ETA: Custom", clear: () => setEtaFilter("ALL") });
-  if (notesFilter !== "ALL")
-    activeFilterChips.push({ key: "notes", label: `Notes: ${notesFilter}`, clear: () => setNotesFilter("ALL") });
-  if (sortOrder !== "DEFAULT")
-    activeFilterChips.push({
-      key: "sort",
-      label: `Sort: ${sortOrder === "ETA_ASC" ? "Earliest ETA" : "Latest ETA"}`,
-      clear: () => setSortOrder("DEFAULT"),
-    });
+  addChip(
+    companyFilter !== "ALL",
+    "company",
+    gitContainersText("git-containers.company2", { companyFilter: String(companyFilter) }),
+    () => setCompanyFilter("ALL")
+  );
+  const multiChip = (key: string, title: string, selected: string[], reset: () => void) =>
+    addChip(
+      selected.length > 0,
+      key,
+      selected.length === 1
+        ? `${title}: ${selected[0]}`
+        : gitContainersText("git-containers.selectedCount", { title, count: selected.length }),
+      reset
+    );
+  multiChip("container", gitContainersText("git-containers.container2"), containerFilters, () =>
+    setContainerFilters([])
+  );
+  multiChip("supplier", gitContainersText("git-containers.supplier"), supplierFilters, () => setSupplierFilters([]));
+  multiChip("transporter", gitContainersText("git-containers.transporter"), transporterFilters, () =>
+    setTransporterFilters([])
+  );
+  multiChip("agent", gitContainersText("git-containers.agent"), agentFilters, () => setAgentFilters([]));
+  multiChip("truck", gitContainersText("git-containers.truck"), truckFilters, () => setTruckFilters([]));
+  multiChip("location", gitContainersText("git-containers.location"), locationFilters, () => setLocationFilters([]));
+  addChip(
+    docsFilter !== "ALL",
+    "docs",
+    gitContainersText("git-containers.docs2", { docsFilter: String(docsFilter) }),
+    () => setDocsFilter("ALL")
+  );
+  addChip(
+    delayedFilter !== "ALL",
+    "delayed",
+    gitContainersText("git-containers.delayed2", { delayedFilter: String(delayedFilter) }),
+    () => setDelayedFilter("ALL")
+  );
+  addChip(
+    freightFilter !== "ALL",
+    "freight",
+    gitContainersText("git-containers.freight2", { freightFilter: String(freightFilter) }),
+    () => setFreightFilter("ALL")
+  );
+  addChip(etaFilter !== "ALL", "eta", gitContainersText("git-containers.etaCustom"), () => setEtaFilter("ALL"));
+  addChip(
+    notesFilter !== "ALL",
+    "notes",
+    gitContainersText("git-containers.notes2", { notesFilter: String(notesFilter) }),
+    () => setNotesFilter("ALL")
+  );
+  addChip(
+    sortOrder !== "DEFAULT",
+    "sort",
+    gitContainersText("git-containers.sort2", {
+      value: String(
+        sortOrder === "ETA_ASC"
+          ? gitContainersText("git-containers.earliestEta")
+          : gitContainersText("git-containers.latestEta")
+      ),
+    }),
+    () => setSortOrder("DEFAULT")
+  );
 
   return activeFilterChips;
 }

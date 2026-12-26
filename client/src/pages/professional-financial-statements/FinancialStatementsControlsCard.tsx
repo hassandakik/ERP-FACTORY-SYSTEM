@@ -2,6 +2,8 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import type { Package } from "@/pages/professional-financial-statements/ProfessionalFinancialStatementsExportedCsv";
 import type { useProfessionalFinancialStatementsQuery } from "./useProfessionalFinancialStatementsQuery";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { professionalFinancialStatementsCatalog } from "@/i18n/catalog/professional-financial-statements";
 
 export function FinancialStatementsControlsCard({
   pkg,
@@ -12,35 +14,38 @@ export function FinancialStatementsControlsCard({
   now: NonNullable<ReturnType<typeof useProfessionalFinancialStatementsQuery>["now"]>;
   prior: ReturnType<typeof useProfessionalFinancialStatementsQuery>["prior"];
 }) {
+  const { t, tNode } = useModuleTranslation(professionalFinancialStatementsCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Financial statement controls and disclosures</CardTitle>
+        <CardTitle>{t("professional-financial-statements.financialStatementControlsAnd")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm font-semibold">Financial certification has not been granted.</p>
+        <p className="text-sm font-semibold">{t("professional-financial-statements.financialCertificationHasNot")}</p>
         <p className="text-sm">
-          Current-period historical FX:
-          {pkg.historicalFx.legacyCompatibilityMode
-            ? " legacy compatibility only (not validated)"
-            : pkg.historicalFx.ready
-              ? " ready (not certification)"
-              : " unresolved records detected"}
-          . Entries flagged: {pkg.historicalFx.unresolvedEntryCount}, vouchers flagged:{" "}
-          {pkg.historicalFx.unresolvedVoucherCount}.
+          {tNode("professional-financial-statements.currentPeriodHistoricalFx", {
+            value: pkg.historicalFx.legacyCompatibilityMode
+              ? ` ${t("professional-financial-statements.legacyCompatibilityOnlyNot")}`
+              : pkg.historicalFx.ready
+                ? ` ${t("professional-financial-statements.readyNotCertification")}`
+                : ` ${t("professional-financial-statements.unresolvedRecordsDetected")}`,
+            unresolvedEntryCount: pkg.historicalFx.unresolvedEntryCount,
+            unresolvedVoucherCount: pkg.historicalFx.unresolvedVoucherCount,
+          })}
         </p>
         <p className="text-xs text-muted-foreground">{pkg.historicalFx.caveat}</p>
         {pkg.comparisonHistoricalFx && (
           <>
             <p className="text-sm">
-              Comparison-period historical FX:
-              {pkg.comparisonHistoricalFx.legacyCompatibilityMode
-                ? " legacy compatibility only (not validated)"
-                : pkg.comparisonHistoricalFx.ready
-                  ? " ready (not certification)"
-                  : " unresolved records detected"}
-              . Entries flagged: {pkg.comparisonHistoricalFx.unresolvedEntryCount}, vouchers flagged:{" "}
-              {pkg.comparisonHistoricalFx.unresolvedVoucherCount}.
+              {tNode("professional-financial-statements.comparisonPeriodHistoricalFx", {
+                value: pkg.comparisonHistoricalFx.legacyCompatibilityMode
+                  ? ` ${t("professional-financial-statements.legacyCompatibilityOnlyNot")}`
+                  : pkg.comparisonHistoricalFx.ready
+                    ? ` ${t("professional-financial-statements.readyNotCertification")}`
+                    : ` ${t("professional-financial-statements.unresolvedRecordsDetected")}`,
+                unresolvedEntryCount: pkg.comparisonHistoricalFx.unresolvedEntryCount,
+                unresolvedVoucherCount: pkg.comparisonHistoricalFx.unresolvedVoucherCount,
+              })}
             </p>
             <p className="text-xs text-muted-foreground">{pkg.comparisonHistoricalFx.caveat}</p>
           </>
@@ -57,12 +62,12 @@ export function FinancialStatementsControlsCard({
         ))}
         {prior?.controls.blockers.map((text, i) => (
           <p key={`comparison-blocker-${i}`} className="text-sm text-destructive">
-            Comparison: {text}
+            {tNode("professional-financial-statements.comparison", { text })}
           </p>
         ))}
         {prior?.controls.warnings.map((text, i) => (
           <p key={`comparison-warning-${i}`} className="text-sm">
-            Comparison: {text}
+            {tNode("professional-financial-statements.comparison", { text })}
           </p>
         ))}
         {Object.entries(pkg.disclosure).map(([key, value]) => (

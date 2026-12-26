@@ -1,10 +1,13 @@
-import { stockItemEditPayload, stockItemRequiredTextError } from "@/lib/stockItemEditPayload";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { stockItemEditPayload } from "@/lib/stockItemEditPayload";
+import { missingStockItemText } from "@/lib/stockItemRequiredText";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 
 import type { StockItemDetailsDialogProps } from "./types";
 import { useStockItemDetailsEditState } from "./useStockItemDetailsEditState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
 
 export function useStockItemDetailsDialog({
   open,
@@ -12,6 +15,7 @@ export function useStockItemDetailsDialog({
   stockItemId,
   stockItemName,
 }: StockItemDetailsDialogProps) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const stockItemDetailsEditState = useStockItemDetailsEditState(stockItemId, open);
   const {
     toast,
@@ -61,49 +65,35 @@ export function useStockItemDetailsDialog({
     deleteAliasMutation,
   } = stockItemDetailsEditState;
 
-  const upsertLocationPriceMutation = useMutation({
+  const upsertLocationPriceMutation = useSaveAction({
     mutationFn: async (data: { locationId: number; sellingPrice: string }) => {
       return apiRequest("POST", `/api/stock-items/${stockItemId}/location-prices`, data);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/location-prices`] });
+    invalidate: [[`/api/stock-items/${stockItemId}/location-prices`]],
+    success: {
+      title: t("stock-items.saved"),
+      description: t("stock-items.locationPriceSavedSuccessfully"),
+    },
+    onSaved: () => {
       setNewLocationId("");
       setNewLocationPrice("");
       setEditingLocationPriceId(null);
-      toast({
-        title: "Saved",
-        description: "Location price saved successfully",
-      });
     },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Failed",
-        description: error.message || "Failed to save location price",
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("stock-items.failed"),
+    errorFallback: t("stock-items.failedToSaveLocation"),
   });
 
-  const deleteLocationPriceMutation = useMutation({
+  const deleteLocationPriceMutation = useSaveAction({
     mutationFn: async (priceId: number) => {
       await apiRequest("DELETE", `/api/stock-item-location-prices/${priceId}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/location-prices`] });
-      toast({
-        title: "Deleted",
-        description: "Location price deleted successfully",
-      });
+    invalidate: [[`/api/stock-items/${stockItemId}/location-prices`]],
+    success: {
+      title: t("stock-items.deleted"),
+      description: t("stock-items.locationPriceDeletedSuccessful"),
     },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Deletion Failed",
-        description: error.message || "Failed to delete location price",
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("stock-items.deletionFailed"),
+    errorFallback: t("stock-items.failedToDeleteLocation"),
   });
 
   const handleEditDetails = () => {
@@ -120,9 +110,9 @@ export function useStockItemDetailsDialog({
   };
 
   const handleSaveDetails = () => {
-    const description = stockItemRequiredTextError(editedCode, editedName, editedUom);
+    const description = missingStockItemText(editedCode, editedName, editedUom);
     if (description) {
-      toast({ title: "Validation Error", description, variant: "destructive" });
+      toast({ title: stockItemsText("stock-items.validationError"), description, variant: "destructive" });
       return;
     }
     if (!stockItem) return;
@@ -142,7 +132,11 @@ export function useStockItemDetailsDialog({
 
   const handleAddAlias = () => {
     if (!newAliasCode || newAliasCode.trim() === "") {
-      toast({ title: "Validation Error", description: "Alias code is required", variant: "destructive" });
+      toast({
+        title: stockItemsText("stock-items.validationError"),
+        description: stockItemsText("stock-items.aliasCodeIsRequired"),
+        variant: "destructive",
+      });
       return;
     }
 

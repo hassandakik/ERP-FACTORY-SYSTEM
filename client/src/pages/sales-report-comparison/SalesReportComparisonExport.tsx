@@ -1,6 +1,8 @@
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { getAiResult, type Company, type ItemRow } from "./salesReportComparisonModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
 /** Excel export of the company comparison table: per company qty sold, average price and profit. */
 export function SalesReportComparisonExport({
@@ -14,18 +16,19 @@ export function SalesReportComparisonExport({
   from: string;
   to: string;
 }) {
+  const { t } = useModuleTranslation(salesReportCatalog);
   const projection = useUsdReportProjection();
   return (
     <RowsExportMenu
-      title="Company Sales Comparison"
+      title={t("sales-report.companySalesComparison")}
       period={{ from, to }}
       rows={rows}
       columns={[
-        { header: "Item", value: (row) => row.stockItemName },
-        { header: "Group", value: (row) => row.stockGroupName },
+        { header: t("sales-report.item"), value: (row) => row.stockItemName },
+        { header: t("sales-report.group"), value: (row) => row.stockGroupName },
         ...companies.flatMap((c) => [
           {
-            header: `${c.name} Qty Sold`,
+            header: t("sales-report.qtySold3", { name: c.name }),
             value: (row: ItemRow) => row.byCompany[c.code]?.totalQty ?? null,
             type: "number" as const,
           },
@@ -45,7 +48,7 @@ export function SalesReportComparisonExport({
             numberFormatOptions: { currencyCode: projection.currencyCode },
           },
         ]),
-        { header: "AI Result", value: (row) => getAiResult(row, companies) },
+        { header: t("sales-report.aiResult"), value: (row) => getAiResult(row, companies) },
       ]}
       resource="erp.sales"
       data-testid="button-export-sales-comparison"

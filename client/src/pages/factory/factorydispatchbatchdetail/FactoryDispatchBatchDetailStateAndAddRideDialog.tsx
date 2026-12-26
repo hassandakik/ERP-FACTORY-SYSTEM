@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useAuditScans } from "./useAuditScans";
 // Extracted from ./useFactoryDispatchBatchDetailState.tsx
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -23,19 +22,28 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const TRUCK_PLATE_FIELD = {
-  placeholder: "e.g. LEB-1234",
+  get placeholder() {
+    return factoryLoadingText("factory-loading.eGLeb1234");
+  },
   id: "ride-truck-plate",
   "data-testid": "input-truck-plate",
 } as const;
 const DRIVER_NAME_FIELD = {
-  placeholder: "Driver name",
+  get placeholder() {
+    return factoryLoadingText("factory-loading.driverName");
+  },
   id: "ride-driver-name",
   "data-testid": "input-driver-name",
 } as const;
 const DESTINATION_FIELD = {
-  placeholder: "Destination",
+  get placeholder() {
+    return factoryLoadingText("factory-loading.destination");
+  },
   id: "ride-destination",
   "data-testid": "input-ride-destination",
 } as const;
@@ -44,6 +52,7 @@ const NOTES_FIELD = { rows: 2, id: "ride-notes", "data-testid": "textarea-ride-n
 const NO_SCANS: AuditScan[] = [];
 
 export function useFactoryDispatchBatchDetailState() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
   const [, params] = useRoute("/factory/dispatch-batches/:id");
@@ -73,11 +82,7 @@ export function useFactoryDispatchBatchDetailState() {
 
   const { data, isLoading, isError, error, refetch } = useQuery<BatchDetail>({
     queryKey: companyQueryKey(`/api/factory/dispatch-batches/${batchId}`, selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/dispatch-batches/${batchId}`, { credentials: "include" });
-      if (!res.ok) throw new Error((await res.json()).message);
-      return res.json();
-    },
+    queryFn: createQueryFn({ batchId }),
     enabled: Boolean(selectedCompany?.id) && !!batchId,
     refetchInterval: visibleTabInterval(30_000),
   });
@@ -96,23 +101,18 @@ export function useFactoryDispatchBatchDetailState() {
   const { data: auditScans = NO_SCANS } = useAuditScans(batchId, selectedCompany, me, showBales, isDeveloper);
 
   const addRideMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", `/api/factory/dispatch-batches/${batchId}/truck-rides`, {
-        truckPlate: rideForm.truckPlate || undefined,
-        driverName: rideForm.driverName || undefined,
-        destination: rideForm.destination || undefined,
-        notes: rideForm.notes || undefined,
-      });
-      return res.json();
-    },
+    mutationFn: createAddRideRequest({ batchId, rideForm }),
     onSuccess: (d) => {
       void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      toast({ title: "Truck ride added", description: `Ride #${d.rideNumber} added.` });
+      toast({
+        title: t("factory-loading.truckRideAdded"),
+        description: t("factory-loading.rideAdded", { rideNumber: String(d.rideNumber) }),
+      });
       setAddRideOpen(false);
       setRideForm({ truckPlate: "", driverName: "", destination: "", notes: "" });
       if (d.id) navigate(`/factory/dispatch-batches/${batchId}/rides/${d.id}/scan`);
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.saveFailed") }),
   });
 
   const cancelMutation = useMutation({
@@ -123,10 +123,10 @@ export function useFactoryDispatchBatchDetailState() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/dispatch-batches"] });
       void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      toast({ title: "Batch cancelled", description: "All bales have been returned to stock." });
+      toast({ title: t("factory-loading.batchCancelled"), description: t("factory-loading.allBalesHaveBeen") });
       setCancelOpen(false);
     },
-    onError: saveErrorToast(toast, { title: "Cancel failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.cancelFailed") }),
   });
 
   const generateMutation = useMutation({
@@ -140,14 +140,19 @@ export function useFactoryDispatchBatchDetailState() {
       void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/dispatch-batches"] });
       toast({
-        title: "Invoice generated!",
-        description: `Invoice ${d.invoiceNumber} — ${d.totalBales} bales — ${data?.batch.currency} ${fmt(d.grandTotal)}`,
+        title: t("factory-loading.invoiceGenerated"),
+        description: t("factory-loading.invoiceBales", {
+          invoiceNumber: String(d.invoiceNumber),
+          totalBales: String(d.totalBales),
+          currency: String(data?.batch.currency),
+          fmt: String(fmt(d.grandTotal)),
+        }),
       });
       setGenerateOpen(false);
       setPreviewOpen(false);
       void refetch();
     },
-    onError: saveErrorToast(toast, { title: "Generation failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.generationFailed") }),
   });
 
   const reopenRideMutation = useMutation({
@@ -157,11 +162,11 @@ export function useFactoryDispatchBatchDetailState() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      toast({ title: "Ride reopened", description: "The truck ride is now back to LOADING status." });
+      toast({ title: t("factory-loading.rideReopened"), description: t("factory-loading.theTruckRideIs") });
       setReopenRideId(null);
       setReopenReason("");
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.updateFailed") }),
   });
   return {
     addRideMutation,
@@ -218,15 +223,16 @@ export function FactoryDispatchAddRideDialog({
     "addRideMutation" | "addRideOpen" | "rideForm" | "setAddRideOpen" | "setRideForm"
   >["addRideMutation"];
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <Dialog open={addRideOpen} onOpenChange={setAddRideOpen}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Truck Ride</DialogTitle>
+          <DialogTitle>{t("factory-loading.addTruckRide")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor={TRUCK_PLATE_FIELD.id}>Truck Plate</Label>
+            <Label htmlFor={TRUCK_PLATE_FIELD.id}>{t("factory-loading.truckPlate")}</Label>
             <Input
               {...TRUCK_PLATE_FIELD}
               value={rideForm.truckPlate}
@@ -234,7 +240,7 @@ export function FactoryDispatchAddRideDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={DRIVER_NAME_FIELD.id}>Driver Name</Label>
+            <Label htmlFor={DRIVER_NAME_FIELD.id}>{t("factory-loading.driverName2")}</Label>
             <Input
               {...DRIVER_NAME_FIELD}
               value={rideForm.driverName}
@@ -242,7 +248,7 @@ export function FactoryDispatchAddRideDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={DESTINATION_FIELD.id}>Destination</Label>
+            <Label htmlFor={DESTINATION_FIELD.id}>{t("factory-loading.destination")}</Label>
             <Input
               {...DESTINATION_FIELD}
               value={rideForm.destination}
@@ -250,7 +256,7 @@ export function FactoryDispatchAddRideDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={NOTES_FIELD.id}>Notes</Label>
+            <Label htmlFor={NOTES_FIELD.id}>{t("factory-loading.notes")}</Label>
             <Textarea
               {...NOTES_FIELD}
               value={rideForm.notes}
@@ -260,17 +266,43 @@ export function FactoryDispatchAddRideDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setAddRideOpen(false)}>
-            Cancel
+            {t("factory-loading.cancel")}
           </Button>
           <Button
             onClick={() => addRideMutation.mutate()}
             disabled={addRideMutation.isPending}
             data-testid="button-add-ride-submit"
           >
-            {addRideMutation.isPending ? "Adding..." : "Add & Open Scanner"}
+            {addRideMutation.isPending ? t("factory-loading.adding") : t("factory-loading.addOpenScanner")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
+}
+
+function createAddRideRequest({
+  batchId,
+  rideForm,
+}: {
+  batchId: number | null;
+  rideForm: { truckPlate: string; driverName: string; destination: string; notes: string };
+}) {
+  return async () => {
+    const res = await apiRequest("POST", `/api/factory/dispatch-batches/${batchId}/truck-rides`, {
+      truckPlate: rideForm.truckPlate || undefined,
+      driverName: rideForm.driverName || undefined,
+      destination: rideForm.destination || undefined,
+      notes: rideForm.notes || undefined,
+    });
+    return res.json();
+  };
+}
+
+function createQueryFn({ batchId }: { batchId: number | null }) {
+  return async () => {
+    const res = await fetch(`/api/factory/dispatch-batches/${batchId}`, { credentials: "include" });
+    if (!res.ok) throw new Error((await res.json()).message);
+    return res.json();
+  };
 }

@@ -1,3 +1,4 @@
+import { productNamesText } from "@/i18n/catalog/product-names";
 // Extracted from ./FactoryFrenchCatalogManager.tsx
 
 export interface FrenchCatalogRow {
@@ -29,6 +30,7 @@ export interface PreviewRow {
 export async function jsonRequest(url: string, init?: RequestInit) {
   const response = await fetch(url, { credentials: "include", ...init });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload?.message || `Request failed (${response.status})`);
+  if (!response.ok)
+    throw new Error(payload?.message || productNamesText("product-names.requestFailed", { status: response.status }));
   return payload;
 }

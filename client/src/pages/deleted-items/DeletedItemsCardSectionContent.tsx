@@ -1,4 +1,5 @@
 // Extracted from ./DeletedItemsCardSection.tsx
+import type { DeletedItem } from "./useDeletedItemsStateModel";
 import { format } from "date-fns";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,6 +10,30 @@ import { Eye, Package, RotateCcw, Trash2 } from "lucide-react";
 import { typeIcons, typeLabels, useDeletedItemsState } from "./useDeletedItemsState";
 import { ViewUsd } from "@/components/ViewUsd";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { deletedItemsCatalog } from "@/i18n/catalog/deleted-items";
+
+/** Name of a deleted record with what helps to recognise it. */
+function DeletedItemNameCell({ item }: { item: DeletedItem }) {
+  return (
+    <TableCell>
+      <div className="flex flex-col">
+        <span>{item.name}</span>
+        {item.accountType && <span className="text-xs text-muted-foreground">{item.accountType}</span>}
+        {item.type === "orphanedPosSale" && (
+          <span className="text-xs text-muted-foreground">
+            {item.locationName} | <ViewUsd value={item.amount ?? 0} precision={[0, 3]} />
+          </span>
+        )}
+        {item.type === "voucher" && (
+          <span className="text-xs text-muted-foreground">
+            {item.voucherType} | <ViewUsd value={item.amount ?? 0} precision={[0, 3]} />
+          </span>
+        )}
+      </div>
+    </TableCell>
+  );
+}
 
 export function DeletedItemsCardSectionContent({
   formatDisplayDate,
@@ -54,6 +79,7 @@ export function DeletedItemsCardSectionContent({
   | "toggleAll"
   | "toggleItem"
 >) {
+  const { t } = useModuleTranslation(deletedItemsCatalog);
   return (
     <>
       <div className="hidden md:block phone-land:hidden">
@@ -64,15 +90,15 @@ export function DeletedItemsCardSectionContent({
                 <Checkbox
                   checked={items.length > 0 && items.every((item) => selectedItems.has(itemKey(item)))}
                   onCheckedChange={() => toggleAll(items)}
-                  aria-label="Select all"
+                  aria-label={t("deleted-items.selectAll")}
                   data-testid="checkbox-select-all"
                 />
               </TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Code</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Deleted At</TableHead>
-              <TableHead className="text-end">Actions</TableHead>
+              <TableHead>{t("deleted-items.type")}</TableHead>
+              <TableHead>{t("deleted-items.code")}</TableHead>
+              <TableHead>{t("deleted-items.name")}</TableHead>
+              <TableHead>{t("deleted-items.deletedAt")}</TableHead>
+              <TableHead className="text-end">{t("deleted-items.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -95,22 +121,7 @@ export function DeletedItemsCardSectionContent({
                     </div>
                   </TableCell>
                   <TableCell className="font-mono text-sm">{item.code || "-"}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span>{item.name}</span>
-                      {item.accountType && <span className="text-xs text-muted-foreground">{item.accountType}</span>}
-                      {item.type === "orphanedPosSale" && (
-                        <span className="text-xs text-muted-foreground">
-                          {item.locationName} | <ViewUsd value={item.amount ?? 0} precision={[0, 3]} />
-                        </span>
-                      )}
-                      {item.type === "voucher" && (
-                        <span className="text-xs text-muted-foreground">
-                          {item.voucherType} | <ViewUsd value={item.amount ?? 0} precision={[0, 3]} />
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
+                  <DeletedItemNameCell item={item} />
                   <TableCell>
                     {item.deletedAt
                       ? `${formatDisplayDate(item.deletedAt)} ${format(new Date(item.deletedAt), "h:mm a")}`
@@ -119,7 +130,7 @@ export function DeletedItemsCardSectionContent({
                   <TableCell className="text-end">
                     <div className="flex items-center justify-end gap-2">
                       <Button
-                        aria-label="View"
+                        aria-label={t("deleted-items.view")}
                         variant="ghost"
                         size="icon"
                         onClick={(e) => {
@@ -144,7 +155,7 @@ export function DeletedItemsCardSectionContent({
                           data-testid={`button-restore-${item.type}-${item.id}`}
                         >
                           <RotateCcw className="h-4 w-4 me-1" />
-                          Restore
+                          {t("deleted-items.restore")}
                         </Button>
                       )}
                       <Button
@@ -158,7 +169,7 @@ export function DeletedItemsCardSectionContent({
                         data-testid={`button-delete-permanent-${item.type}-${item.id}`}
                       >
                         <Trash2 className="h-4 w-4 me-1" />
-                        Delete Forever
+                        {t("deleted-items.deleteForever")}
                       </Button>
                     </div>
                   </TableCell>
@@ -207,7 +218,7 @@ export function DeletedItemsCardSectionContent({
                     disabled={restoreMutation.isPending || permanentDeleteMutation.isPending}
                   >
                     <RotateCcw className="h-4 w-4 me-1" />
-                    Restore
+                    {t("deleted-items.restore")}
                   </Button>
                 )}
                 <Button
@@ -220,7 +231,7 @@ export function DeletedItemsCardSectionContent({
                   disabled={restoreMutation.isPending || permanentDeleteMutation.isPending}
                 >
                   <Trash2 className="h-4 w-4 me-1" />
-                  Delete
+                  {t("deleted-items.delete")}
                 </Button>
               </div>
             </Card>
@@ -244,11 +255,12 @@ function SelectItemBox({
   item: Item;
   kind: "item" | "card";
 }) {
+  const { t } = useModuleTranslation(deletedItemsCatalog);
   return (
     <Checkbox
       checked={selectedItems.has(itemKey(item))}
       onCheckedChange={() => toggleItem(item)}
-      aria-label={`Select ${item.name}`}
+      aria-label={t("deleted-items.select", { name: String(item.name) })}
       data-testid={`checkbox-${kind}-${item.type}-${item.id}`}
     />
   );

@@ -9,6 +9,8 @@ import type { SetStateAction } from "react";
 import type { CustomerOrder } from "@/pages/factory/factoryinvoices/types";
 import type { Customer } from "@/pages/factory/factoryinvoices/types";
 import { labelled } from "../shared/factoryA11yProps";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryInvoicesFilterTabs({
   statusFilters,
@@ -31,6 +33,7 @@ export function FactoryInvoicesFilterTabs({
   setCustomerFilter: Dispatch<SetStateAction<string>>;
   customers: Customer[];
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/60 bg-blue-500/[0.025] px-3 py-3">
       <div className="flex flex-wrap items-center gap-1.5" data-testid="filter-tabs">
@@ -61,29 +64,22 @@ export function FactoryInvoicesFilterTabs({
           data-testid="button-filter-all"
           className="h-9 rounded-lg border px-3 text-xs font-semibold"
         >
-          All ({scopedOrders.length})
+          {tNode("factory-sales.all", { count: scopedOrders.length })}
         </Button>
       </div>
 
       <div className="flex items-center gap-2">
-        <Button
-          variant={showHidden ? "secondary" : "ghost"}
-          size="sm"
-          onClick={() => setShowHidden((v) => !v)}
-          data-testid="button-toggle-show-hidden"
-          className="h-9 rounded-lg px-3 text-xs gap-1.5"
-          title={showHidden ? "Hide hidden loadings" : "Show hidden loadings"}
-        >
-          {showHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-          {showHidden ? "Showing hidden" : "Show hidden"}
-        </Button>
+        <HideHiddenLoadingsButton showHidden={showHidden} setShowHidden={setShowHidden} />
         <div className="w-44 sm:w-48">
           <Select value={customerFilter} onValueChange={setCustomerFilter}>
-            <SelectTrigger className="h-9 rounded-lg text-xs" {...labelled("Customer", "select-customer-filter")}>
-              <SelectValue placeholder="All customers" />
+            <SelectTrigger
+              className="h-9 rounded-lg text-xs"
+              {...labelled(t("factory-sales.customer"), "select-customer-filter")}
+            >
+              <SelectValue placeholder={t("factory-sales.allCustomers")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Customers</SelectItem>
+              <SelectItem value="all">{t("factory-sales.allCustomers2")}</SelectItem>
               {customers.map((c) => (
                 <SelectItem key={c.id} value={c.id.toString()} data-testid={`select-customer-option-${c.id}`}>
                   {c.legalName}
@@ -94,5 +90,28 @@ export function FactoryInvoicesFilterTabs({
         </div>
       </div>
     </div>
+  );
+}
+
+function HideHiddenLoadingsButton({
+  showHidden,
+  setShowHidden,
+}: {
+  showHidden: boolean;
+  setShowHidden: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button
+      variant={showHidden ? "secondary" : "ghost"}
+      size="sm"
+      onClick={() => setShowHidden((v) => !v)}
+      data-testid="button-toggle-show-hidden"
+      className="h-9 rounded-lg px-3 text-xs gap-1.5"
+      title={showHidden ? t("factory-sales.hideHiddenLoadings") : t("factory-sales.showHiddenLoadings")}
+    >
+      {showHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+      {showHidden ? t("factory-sales.showingHidden") : t("factory-sales.showHidden")}
+    </Button>
   );
 }

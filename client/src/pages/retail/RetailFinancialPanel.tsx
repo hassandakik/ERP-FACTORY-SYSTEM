@@ -14,7 +14,7 @@ import { readJson, type Location } from "@/pages/pos/retailPosTypes";
 import { RetailLedgerPanel } from "./RetailLedgerPanel";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailText, retailCatalog } from "@/i18n/catalog/retail";
 import { type ReconciliationRow, RetailReconciliationProblems } from "./RetailReconciliationProblems";
 
 interface AccountOption {
@@ -56,18 +56,18 @@ interface Reconciliation {
   };
 }
 
-const LABELS: Array<[keyof RetailAccountingSettings, string]> = [
-  ["cashLedgerAccountId", "Cash"],
-  ["cardLedgerAccountId", "Card clearing"],
-  ["bankLedgerAccountId", "Bank clearing"],
-  ["mobileLedgerAccountId", "Mobile payment clearing"],
-  ["otherLedgerAccountId", "Other payment clearing"],
-  ["salesRevenueLedgerAccountId", "Retail sales revenue"],
-  ["inventoryAssetLedgerAccountId", "Retail inventory asset"],
-  ["cogsLedgerAccountId", "Retail COGS"],
-  ["discountsLedgerAccountId", "Discounts"],
-  ["taxPayableLedgerAccountId", "Tax payable"],
-  ["storeCreditLedgerAccountId", "Store credit liability"],
+const accountLabels = (): Array<[keyof RetailAccountingSettings, string]> => [
+  ["cashLedgerAccountId", retailText("retail.cash")],
+  ["cardLedgerAccountId", retailText("retail.cardClearing")],
+  ["bankLedgerAccountId", retailText("retail.bankClearing")],
+  ["mobileLedgerAccountId", retailText("retail.mobilePaymentClearing")],
+  ["otherLedgerAccountId", retailText("retail.otherPaymentClearing")],
+  ["salesRevenueLedgerAccountId", retailText("retail.retailSalesRevenue")],
+  ["inventoryAssetLedgerAccountId", retailText("retail.retailInventoryAsset")],
+  ["cogsLedgerAccountId", retailText("retail.retailCogs")],
+  ["discountsLedgerAccountId", retailText("retail.discounts")],
+  ["taxPayableLedgerAccountId", retailText("retail.taxPayable")],
+  ["storeCreditLedgerAccountId", retailText("retail.storeCreditLiability")],
 ];
 
 function RetailFinancialReconciliationCard({
@@ -166,7 +166,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (!draft) throw new Error("Retail accounting settings are not loaded");
+      if (!draft) throw new Error(t("retail.retailAccountingSettingsAre"));
       const response = await apiRequest("PUT", "/api/retail/financial/settings", {
         ...draft,
         locationId: locationId ? Number(locationId) : null,
@@ -213,8 +213,8 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
               </Select>
             </div>
             {draft && accounts ? (
-              <div className="grid gap-2 md:grid-cols-2">
-                {LABELS.map(([key, label]) => (
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                {accountLabels().map(([key, label]) => (
                   <div key={key}>
                     <Label className="text-xs">{label}</Label>
                     <UnifiedAccountPicker
@@ -235,7 +235,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
                   <Label className="text-xs">{t("retail.retailFinancialPanel.bankAccountOptional")}</Label>
                   <UnifiedAccountPicker
                     options={[
-                      { value: "__none__", name: "Use bank clearing ledger" },
+                      { value: "__none__", name: t("retail.useBankClearingLedger") },
                       ...accounts.banks.map((account) => ({
                         value: String(account.id),
                         name: account.name,
@@ -248,7 +248,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
                         current ? { ...current, bankAccountId: v !== "__none__" ? Number(v) : null } : current
                       )
                     }
-                    ariaLabel="Bank account (optional)"
+                    ariaLabel={t("retail.bankAccountOptional")}
                     placeholder={t("retail.retailFinancialPanel.useBankClearingLedger")}
                     className="mt-1 h-9"
                   />

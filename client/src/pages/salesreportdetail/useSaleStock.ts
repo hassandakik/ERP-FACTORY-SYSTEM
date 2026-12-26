@@ -5,17 +5,18 @@ import { apiGetFresh } from "@/lib/api/request";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import type { SalesReportItem, VoucherGroup } from "./types";
 import { formatNumericValue } from "./utils";
+import { salesReportText } from "@/i18n/catalog/sales-report";
 
 async function readOnHand(url: string, signal: AbortSignal) {
   const scope = captureCompanyReadSnapshot();
-  const rows = await apiGetFresh(url, () => "Could not load current stock", { signal });
+  const rows = await apiGetFresh(url, () => salesReportText("sales-report.couldNotLoadCurrent"), { signal });
   assertCompanyReadSnapshot(scope);
-  if (!Array.isArray(rows)) throw new Error("Invalid inventory response");
+  if (!Array.isArray(rows)) throw new Error(salesReportText("sales-report.invalidInventoryResponse"));
   const quantities: Record<number, number> = {};
   for (const row of rows) {
     const qty = Number(row.quantity);
     if (!Number.isSafeInteger(row.stockItemId) || row.quantity == null || !Number.isFinite(qty)) {
-      throw new Error("Invalid inventory quantity");
+      throw new Error(salesReportText("sales-report.invalidInventoryQuantity"));
     }
     quantities[row.stockItemId] = qty;
   }

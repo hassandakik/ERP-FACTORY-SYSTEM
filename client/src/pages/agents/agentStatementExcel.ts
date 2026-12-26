@@ -11,6 +11,7 @@ import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { resolveUsdDisplayAmount, type CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 import type { Account, GroupedVoucher } from "./agentStatementMath";
 import { formatNumber } from "@/lib/format/numbers";
+import { agentsText } from "@/i18n/catalog/agents";
 
 export interface AgentStatementExcelContext {
   account: Account;
@@ -33,12 +34,29 @@ export function buildAgentStatementExcelRows(ctx: AgentStatementExcelContext): A
 
   // Build header row — include FX rate when exporting in a converted currency.
   const rows: AgentStatementExcelCell[][] = [
-    ["Ledger", "Type", "Debit", "Credit", "Running Balance", "Date", "Notes", ...(fxNote ? ["FX Rate"] : [])],
+    [
+      agentsText("agents.ledger"),
+      agentsText("agents.type"),
+      agentsText("agents.debit"),
+      agentsText("agents.credit"),
+      agentsText("agents.runningBalance"),
+      agentsText("agents.date"),
+      agentsText("agents.notes"),
+      ...(fxNote ? [agentsText("agents.fxRate")] : []),
+    ],
   ];
   if (fxNote) rows.push(["", "", "", "", "", "", "", fxNote]);
   const firstDate = vouchersWithBalance[0]?.voucherDate.split("T")[0] ?? "";
   const openingDateFmt = firstDate ? format(new Date(firstDate + "T00:00:00"), "dd MMM yyyy") : "";
-  rows.push([account.name, "Opening Balance", "", "", numericAmount(openingBalance), openingDateFmt, ""]);
+  rows.push([
+    account.name,
+    agentsText("agents.openingBalance"),
+    "",
+    "",
+    numericAmount(openingBalance),
+    openingDateFmt,
+    "",
+  ]);
   for (const v of vouchersWithBalance) {
     const dateFmt = format(new Date(v.voucherDate.split("T")[0] + "T00:00:00"), "dd MMM yyyy");
     const note = v.voucherDescription?.trim() || v.narration?.trim() || "";
@@ -100,11 +118,20 @@ function agentFxNote(
   wallet?: AgentExportWallet
 ): string | null {
   if (wallet) {
-    return `Agent native balance: EUR ${wallet.state.eur}; USD ${wallet.state.usd}; current USD equivalent ${wallet.currentUsd ?? "rate missing"}. Historical voucher entries remain in USD.`;
+    return agentsText("agents.agentNativeBalanceEur", {
+      eur: wallet.state.eur,
+      usd: wallet.state.usd,
+      currentUsd: wallet.currentUsd ?? agentsText("agents.rateMissing"),
+    });
   }
   const { selectedCurrency, baseCurrency, displayCurrency, exchangeRate, isMultiCurrency } = state;
   return isMultiCurrency && displayCurrency && exchangeRate
-    ? `Displayed in ${selectedCurrency}; 1 ${baseCurrency} = ${formatNumber(exchangeRate, { maximumFractionDigits: 6 })} ${displayCurrency}`
+    ? agentsText("agents.displayedIn1", {
+        selectedCurrency,
+        baseCurrency,
+        exchangeRate: formatNumber(exchangeRate, { maximumFractionDigits: 6 }),
+        displayCurrency,
+      })
     : null;
 }
 

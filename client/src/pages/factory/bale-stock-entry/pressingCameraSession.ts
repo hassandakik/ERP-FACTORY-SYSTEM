@@ -11,6 +11,7 @@ import {
   type TorchCapabilities,
 } from "./ContinuousPressingScannerTypes";
 import type { useContinuousPressingScannerCameraState } from "./useContinuousPressingScannerCameraState";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 type CameraState = ReturnType<typeof useContinuousPressingScannerCameraState>;
 
@@ -100,7 +101,7 @@ async function openCameraPreview(run: CameraRun, deps: CameraSessionDeps, onTrac
     return false;
   }
   run.resumeSeasonalEffects = pauseSeasonalEffectsForCamera();
-  if (!deps.videoRef.current) throw new Error("Camera preview is not ready");
+  if (!deps.videoRef.current) throw new Error(factoryProductionText("factory-production.cameraPreviewIsNot"));
   deps.videoRef.current.srcObject = stream;
   await deps.videoRef.current.play();
   if (run.canceled) return false;
@@ -132,9 +133,7 @@ async function startCamera(run: CameraRun, deps: CameraSessionDeps, onTrackEnded
   const { setStatus, setError } = deps;
   if (!hasCameraAccess()) {
     setStatus("manual");
-    setError(
-      "Camera access requires a supported browser and a secure (HTTPS) connection. Manual entry stays available."
-    );
+    setError(factoryProductionText("factory-production.cameraAccessRequiresA"));
     return;
   }
   try {
@@ -149,7 +148,7 @@ async function startCamera(run: CameraRun, deps: CameraSessionDeps, onTrackEnded
       stopCameraStream(run);
       if (deps.videoRef.current) deps.videoRef.current.srcObject = null;
       setStatus("manual");
-      setError("Automatic barcode decoding could not start in this browser. Use manual entry below.");
+      setError(factoryProductionText("factory-production.automaticBarcodeDecodingCould"));
       return;
     }
     deps.setEngine(run.decoder.engine);
@@ -207,7 +206,7 @@ function startPressingCameraSession(deps: CameraSessionDeps): () => void {
     setTorchAvailable(false);
     setTorchOn(false);
     setStatus("error");
-    setError("Camera interrupted by a screen change or iOS. Tap Retry camera to restart scanning.");
+    setError(factoryProductionText("factory-production.cameraInterruptedByA"));
   };
   // pagehide runs before React cleanup on iOS Safari and in the bfcache.
   const onPageHide = () => releaseCamera();

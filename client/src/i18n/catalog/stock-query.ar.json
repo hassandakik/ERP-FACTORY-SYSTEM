@@ -1,0 +1,21 @@
+{
+  "stock-query.clearAllColumnFilters": "مسح جميع عوامل تصفية الأعمدة",
+  "stock-query.clickAnyItemTo": "انقر على أي صنف لعرض سجل الشراء والمبيعات والمخزون",
+  "stock-query.code": "الرمز",
+  "stock-query.couldNotLoadColumn": "تعذّر تحميل قيم الأعمدة",
+  "stock-query.items_one": "{totalResults} صنف",
+  "stock-query.items_other": "{totalResults} أصناف",
+  "stock-query.itemsMatch_one": "{totalResults} صنف مطابق لعبارة \"{debouncedSearch}\"",
+  "stock-query.itemsMatch_other": "{totalResults} أصناف مطابقة لعبارة \"{debouncedSearch}\"",
+  "stock-query.name": "الاسم",
+  "stock-query.noItemsMatchYour": "لا عنصر",
+  "stock-query.searchByCodeOr": "ابحث بالرمز أو الاسم...",
+  "stock-query.searchForAStock": "ابحث عن صنف مخزون للبدء",
+  "stock-query.status": "الحالة",
+  "stock-query.stockItemDirectory": "دليل أصناف المخزون",
+  "stock-query.stockQuery": "استعلام المخزون",
+  "stock-query.stockQueryColumnControls": "أدوات أعمدة استعلام المخزون",
+  "stock-query.tooManySelectedValues": "عدد القيم المحددة كبير جدًا.",
+  "stock-query.tryADifferentName": "جرّب اسمًا أو رمزًا مختلفًا",
+  "stock-query.tryAgain": "حاول مرة أخرى"
+}

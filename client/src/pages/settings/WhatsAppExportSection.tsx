@@ -17,8 +17,27 @@ import {
 import { SettingSwitchRow } from "./SettingSwitchRow";
 import { useWhatsAppExportSectionState } from "./useWhatsAppExportSectionState";
 import { WhatsAppExportSectionContent } from "./WhatsAppExportSectionContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog } from "@/i18n/catalog/settings-exports";
+
+/** How to open an account with the sending service. */
+function GreenApiAccountHint() {
+  const { tNode } = useModuleTranslation(settingsExportsCatalog);
+  return (
+    <p className="text-xs text-muted-foreground">
+      {tNode("settings-exports.createAFreeAccount", {
+        a: (
+          <a href="https://green-api.com" target="_blank" rel="noreferrer" className="underline">
+            green-api.com
+          </a>
+        ),
+      })}
+    </p>
+  );
+}
 
 export function WhatsAppExportSection() {
+  const { t, tNode } = useModuleTranslation(settingsExportsCatalog);
   const {
     setExpanded,
     expanded,
@@ -59,7 +78,7 @@ export function WhatsAppExportSection() {
         disabled={saveSettings.isPending}
         data-testid="button-wa-save-credentials"
       >
-        {saveSettings.isPending ? "Saving…" : "Save Credentials"}
+        {saveSettings.isPending ? t("settings-exports.saving") : t("settings-exports.saveCredentials")}
       </Button>
       {settings?.hasCredentials && (
         <Button
@@ -77,19 +96,19 @@ export function WhatsAppExportSection() {
           ) : (
             <RefreshCw className="h-4 w-4 me-2" />
           )}
-          Check Status
+          {t("settings-exports.checkStatus")}
         </Button>
       )}
       {instanceStateData &&
         (instanceStateData.state === "authorized" ? (
           <Badge variant="success" className="gap-1">
             <CheckCircle className="h-3 w-3" />
-            Authorized
+            {t("settings-exports.authorized")}
           </Badge>
         ) : instanceStateData.state === "sleepMode" ? (
           <Badge variant="warning" className="gap-1">
             <Moon className="h-3 w-3" />
-            Sleeping
+            {t("settings-exports.sleeping")}
           </Badge>
         ) : instanceStateData.state === "notAuthorized" ? (
           <Badge
@@ -97,17 +116,17 @@ export function WhatsAppExportSection() {
             className="bg-destructive-soft text-destructive-soft-foreground border-transparent gap-1"
           >
             <XCircle className="h-3 w-3" />
-            Not authorized
+            {t("settings-exports.notAuthorized")}
           </Badge>
         ) : instanceStateData.state === "yellowCard" ? (
           <Badge variant="warning" className="gap-1">
             <AlertTriangle className="h-3 w-3" />
-            Warning
+            {t("settings-exports.warning")}
           </Badge>
         ) : (
           <Badge variant="secondary" className="gap-1">
             <XCircle className="h-3 w-3 text-muted-foreground" />
-            Unknown
+            {t("settings-exports.unknown")}
           </Badge>
         ))}
     </div>
@@ -122,12 +141,12 @@ export function WhatsAppExportSection() {
         <div className="flex items-center gap-3">
           <MessageSquare className="h-5 w-5 text-success-soft-foreground" />
           <div>
-            <p className="font-semibold">WhatsApp Export</p>
-            <p className="text-sm text-muted-foreground">Green API credentials, recipients, and master on/off switch</p>
+            <p className="font-semibold">{t("settings-exports.whatsappExport")}</p>
+            <p className="text-sm text-muted-foreground">{t("settings-exports.greenApiCredentialsRecipients")}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {settings?.enabled && <Badge variant="success">Active</Badge>}
+          {settings?.enabled && <Badge variant="success">{t("settings-exports.active")}</Badge>}
           {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
         </div>
       </button>
@@ -135,17 +154,11 @@ export function WhatsAppExportSection() {
         <div className="border-t p-4 space-y-6">
           {/* ── Credentials ─────────────────────────────────────────── */}
           <div className="space-y-3">
-            <p className="text-sm font-medium">Green API Credentials</p>
-            <p className="text-xs text-muted-foreground">
-              Create a free account at{" "}
-              <a href="https://green-api.com" target="_blank" rel="noreferrer" className="underline">
-                green-api.com
-              </a>
-              , connect your WhatsApp number, then copy your Instance ID and API Token here.
-            </p>
+            <p className="text-sm font-medium">{t("settings-exports.greenApiCredentials")}</p>
+            <GreenApiAccountHint />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label htmlFor="wa-instance">Instance ID</Label>
+                <Label htmlFor="wa-instance">{t("settings-exports.instanceId")}</Label>
                 <Input
                   id="wa-instance"
                   data-testid="input-wa-instance-id"
@@ -155,12 +168,12 @@ export function WhatsAppExportSection() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="wa-token">API Token</Label>
+                <Label htmlFor="wa-token">{t("settings-exports.apiToken")}</Label>
                 <Input
                   id="wa-token"
                   data-testid="input-wa-api-token"
                   type="password"
-                  placeholder="Paste your API token"
+                  placeholder={t("settings-exports.pasteYourApiToken")}
                   value={apiToken}
                   onChange={(e) => setApiToken(e.target.value)}
                 />
@@ -169,30 +182,34 @@ export function WhatsAppExportSection() {
             {renderAlertTriangle()}
             {instanceStateData?.state === "sleepMode" && (
               <p className="text-xs text-warning-soft-foreground mt-2 bg-warning-soft rounded-sm px-2 py-1.5">
-                Your Green API instance is in sleep mode. Log in to{" "}
-                <a
-                  href="https://console.green-api.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline font-medium"
-                >
-                  console.green-api.com
-                </a>{" "}
-                and wake up your instance — messages won't be delivered while asleep.
+                {tNode("settings-exports.yourGreenApiInstance", {
+                  a: (
+                    <a
+                      href="https://console.green-api.com"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline font-medium"
+                    >
+                      console.green-api.com
+                    </a>
+                  ),
+                })}
               </p>
             )}
             {instanceStateData?.state === "notAuthorized" && (
               <p className="text-xs text-destructive-soft-foreground mt-2 bg-destructive-soft rounded-sm px-2 py-1.5">
-                Your WhatsApp session has expired. Go to{" "}
-                <a
-                  href="https://console.green-api.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline font-medium"
-                >
-                  console.green-api.com
-                </a>{" "}
-                and scan the QR code to reconnect.
+                {tNode("settings-exports.yourWhatsappSessionHas", {
+                  a: (
+                    <a
+                      href="https://console.green-api.com"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline font-medium"
+                    >
+                      console.green-api.com
+                    </a>
+                  ),
+                })}
               </p>
             )}
           </div>
@@ -202,13 +219,13 @@ export function WhatsAppExportSection() {
           {/* ── Enable toggle ────────────────────────────────────────── */}
           <SettingSwitchRow
             id="wa-enabled"
-            label="Enable WhatsApp Sending"
+            label={t("settings-exports.enableWhatsappSending")}
             data-testid="switch-wa-enabled"
             checked={settings?.enabled ?? false}
             onCheckedChange={(v) => toggleEnabled.mutate(v)}
             disabled={!settings?.hasCredentials}
           >
-            Master switch — enables all WhatsApp auto-send features and the "Send" buttons
+            {t("settings-exports.masterSwitchEnablesAll")}
           </SettingSwitchRow>
 
           <Separator />

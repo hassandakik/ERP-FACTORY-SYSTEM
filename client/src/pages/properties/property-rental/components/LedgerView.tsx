@@ -1,3 +1,4 @@
+import { monthShortName } from "@/lib/format/dates";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { CalendarDays, Wrench } from "lucide-react";
@@ -5,7 +6,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { format } from "date-fns";
 import type { FormerRentalStatement } from "@shared/formerRentalStatement";
 import type { Contract, LedgerRow, Payment } from "../types";
-import { MONTH_NAMES, billingDayLabel } from "../utils";
+import { billingDayLabel } from "../utils";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { useLedgerViewState } from "./useLedgerViewState";
 import { LedgerViewSection } from "./LedgerViewSection";
@@ -14,6 +15,7 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertiesCatalog } from "@/i18n/catalog/properties";
+import { propertyRentalText } from "@/i18n/catalog/property-rental";
 
 export // ──────────────────────────────────────────────────────────
 // LEDGER VIEW / STATEMENT
@@ -138,7 +140,7 @@ function LedgerView(props: {
                 <tr key={p.id} className="border-t" data-testid={`row-rent-payment-${p.id}`}>
                   <td className="px-2 py-1">{format(new Date(p.paymentDate), "dd MMM yyyy")}</td>
                   <td className="px-2 py-1">
-                    {MONTH_NAMES[p.forMonth]} {p.forYear}
+                    {monthShortName(p.forMonth)} {p.forYear}
                   </td>
                   <RentalPaymentAmountCell payment={p} />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
@@ -160,7 +162,7 @@ function LedgerView(props: {
           </summary>
           <p className="text-xs text-muted-foreground mt-1 mb-2">
             {props.formerStatement ? (
-              "Historical scheduled payments are not included in posted rent totals."
+              propertyRentalText("property-rental.historicalScheduledExcluded")
             ) : (
               <>{tNode("properties.thesePayments", { strong: <strong>{t("properties.notYetPosted")}</strong> })}</>
             )}
@@ -187,7 +189,7 @@ function LedgerView(props: {
                 >
                   <td className="px-2 py-1">{format(new Date(p.paymentDate), "dd MMM yyyy")}</td>
                   <td className="px-2 py-1">
-                    {MONTH_NAMES[p.forMonth]} {p.forYear}
+                    {monthShortName(p.forMonth)} {p.forYear}
                   </td>
                   <RentalPaymentAmountCell payment={p} emphasized />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
@@ -232,7 +234,7 @@ function LedgerView(props: {
                 >
                   <td className="px-2 py-1">{format(new Date(p.paymentDate), "dd MMM yyyy")}</td>
                   <td className="px-2 py-1">
-                    {MONTH_NAMES[p.forMonth]} {p.forYear}
+                    {monthShortName(p.forMonth)} {p.forYear}
                   </td>
                   <RentalPaymentAmountCell payment={p} emphasized />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>

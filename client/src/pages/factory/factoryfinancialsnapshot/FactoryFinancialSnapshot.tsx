@@ -26,7 +26,10 @@ import { FactoryFinancialSnapshotSupplierCard } from "./FactoryFinancialSnapshot
 import { ErrorState } from "@/components/ui/page-state";
 import { pinKey } from "./financialSnapshotTotals";
 import { PinnedAccountsCard } from "./PinnedAccountsCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 export default function FactoryFinancialSnapshot() {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const m = useFactoryFinancialSnapshotPageModel();
   // Local aliases keep TypeScript's narrowing of computed through allLoading.
   const { computed } = m;
@@ -44,7 +47,7 @@ export default function FactoryFinancialSnapshot() {
             <TrendingUp className="h-4 w-4" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground font-medium">Customer Credit</p>
+            <p className="text-xs text-muted-foreground font-medium">{t("factory-books.customerCredit")}</p>
             <p
               className="text-lg font-semibold font-mono mt-0.5 text-success-soft-foreground"
               data-testid="value-customer"
@@ -53,8 +56,11 @@ export default function FactoryFinancialSnapshot() {
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
               {activeComputed.customerCount === 0
-                ? "No customer balances"
-                : `${activeComputed.customerCount} customer${activeComputed.customerCount !== 1 ? "s" : ""} · Total owed by customers`}
+                ? t("factory-books.noCustomerBalances")
+                : t("factory-books.customersTotalOwedBy", {
+                    count: Number(activeComputed.customerCount),
+                    customerCount: String(activeComputed.customerCount),
+                  })}
             </p>
           </div>
           <div className="mt-1 text-muted-foreground shrink-0">
@@ -75,71 +81,55 @@ export default function FactoryFinancialSnapshot() {
         </div>
       )}
       {m.customerExpanded && activeComputed.customerList.length === 0 && (
-        <p className="mt-3 pt-3 border-t text-xs text-muted-foreground text-center">No customer balances found</p>
+        <p className="mt-3 pt-3 border-t text-xs text-muted-foreground text-center">
+          {t("factory-books.noCustomerBalancesFound")}
+        </p>
       )}
     </CardContent>
   );
   return (
     <>
       <div className="flex flex-col h-full">
-        <div className="sticky top-0 z-50 bg-background border-b">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-muted-foreground" />
-              <PageHeader title="Financial Snapshot" />
-            </div>
-            <div className="flex items-center gap-2">
-              {m.lastUpdated && (
-                <span className="text-xs text-muted-foreground hidden sm:block">Updated {m.lastUpdated}</span>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={m.handleRefresh}
-                disabled={m.isLoading}
-                data-testid="button-refresh-snapshot"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 me-1.5 ${m.isFetching ? "animate-spin" : ""}`} />
-                Refresh
-              </Button>
-            </div>
-          </div>
-        </div>
+        <FinancialSnapshotSection m={m} />
 
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
           {m.isError && (
             <ErrorState
-              title="Part of the snapshot could not be loaded"
-              description="The figures below may be missing or out of date."
-              actionLabel="Try again"
+              title={t("factory-books.partOfTheSnapshot")}
+              description={t("factory-books.theFiguresBelowMay")}
+              actionLabel={t("factory-books.tryAgain")}
               onAction={m.handleRefresh}
             />
           )}
           {/* ── Section 1: Factory Floor ─────────────────────────────────── */}
           <div>
-            <SectionHeader title="Factory Floor" color="#10b981" />
+            <SectionHeader title={t("factory-books.factoryFloor")} color="#10b981" />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <KpiCard
                 icon={Package}
-                title="Raw Material Value"
+                title={t("factory-books.rawMaterialValue")}
                 value={computed ? usd(computed.rawMaterialValue) : "—"}
-                sub="Remaining stock"
+                sub={t("factory-books.remainingStock")}
                 color="green"
                 loading={allLoading}
               />
               <KpiCard
                 icon={Layers}
-                title="Mix Batches on Tables"
+                title={t("factory-books.mixBatchesOnTables")}
                 value={computed ? usd(computed.mixBatchValue) : "—"}
-                sub="Active & open batches"
+                sub={t("factory-books.activeOpenBatches")}
                 color="blue"
                 loading={allLoading}
               />
               <KpiCard
                 icon={Scale}
-                title="Bale Stock Weight"
+                title={t("factory-books.baleStockWeight")}
                 value={m.snapshot ? kg(m.snapshot.baleWeightTotal) : "—"}
-                sub={m.snapshot ? `${m.snapshot.baleCount.toLocaleString()} bales in stock` : undefined}
+                sub={
+                  m.snapshot
+                    ? t("factory-books.balesInStock", { baleCount: String(m.snapshot.baleCount.toLocaleString()) })
+                    : undefined
+                }
                 color="purple"
                 loading={m.loadingSnapshot}
               />
@@ -150,33 +140,45 @@ export default function FactoryFinancialSnapshot() {
 
           {/* ── Section 2: Balances & Credit ─────────────────────────────── */}
           <div>
-            <SectionHeader title="Balances & Credit" color="#f59e0b" />
+            <SectionHeader title={t("factory-books.balancesCredit")} color="#f59e0b" />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {/* ── Supplier Balances (auto: all suppliers) ── */}
               {allLoading ? (
-                <KpiCard icon={TrendingDown} title="Supplier Balances" value="—" color="red" loading />
+                <KpiCard
+                  icon={TrendingDown}
+                  title={t("factory-books.supplierBalances")}
+                  value="—"
+                  color="red"
+                  loading
+                />
               ) : (
                 <FactoryFinancialSnapshotSupplierCard m={m} computed={computed} />
               )}
               {/* ── Customer Credit (auto: all Dr customers) ── */}
               {allLoading ? (
-                <KpiCard icon={TrendingUp} title="Customer Credit" value="—" color="green" loading />
+                <KpiCard icon={TrendingUp} title={t("factory-books.customerCredit")} value="—" color="green" loading />
               ) : (
                 <Card data-testid="kpi-card-customer">{renderCardContent(computed)}</Card>
               )}
 
               {/* ── Worker Advances Outstanding (pinned) ── */}
               {allLoading ? (
-                <KpiCard icon={HardHat} title="Worker Advances Outstanding" value="—" color="amber" loading />
+                <KpiCard
+                  icon={HardHat}
+                  title={t("factory-books.workerAdvancesOutstanding")}
+                  value="—"
+                  color="amber"
+                  loading
+                />
               ) : (
                 <PinnedAccountsCard
                   m={m}
                   cardKey="advance"
                   group={computed.advances}
                   icon={HardHat}
-                  title="Worker Advances Outstanding"
-                  empty="Click + to add advance accounts"
-                  hint="Outstanding advances"
+                  title={t("factory-books.workerAdvancesOutstanding")}
+                  empty={t("factory-books.clickToAddAdvance")}
+                  hint={t("factory-books.outstandingAdvances")}
                   tone={() => "text-warning-soft-foreground"}
                   expanded={m.advanceExpanded}
                   onToggle={() => m.setAdvanceExpanded((v) => !v)}
@@ -204,12 +206,12 @@ export default function FactoryFinancialSnapshot() {
       >
         <DialogContent className="max-w-md max-h-[80vh] flex flex-col gap-0 p-0">
           <DialogHeader className="p-4 pb-3 border-b shrink-0">
-            <DialogTitle>Add {m.cardLabel} Account</DialogTitle>
+            <DialogTitle>{tNode("factory-books.addAccount", { cardLabel: m.cardLabel })}</DialogTitle>
           </DialogHeader>
           <div className="p-3 border-b shrink-0">
             <SearchField
               className="h-8 text-sm"
-              placeholder="Search accounts..."
+              placeholder={t("factory-books.searchAccounts")}
               value={m.pickerSearch}
               onValueChange={m.setPickerSearch}
               autoFocus
@@ -223,26 +225,54 @@ export default function FactoryFinancialSnapshot() {
   );
 }
 
+function FinancialSnapshotSection({ m }: { m: ReturnType<typeof useFactoryFinancialSnapshotPageModel> }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <div className="sticky top-0 z-50 bg-background border-b">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <BarChart3 className="h-5 w-5 text-muted-foreground" />
+          <PageHeader title={t("factory-books.financialSnapshot")} />
+        </div>
+        <div className="flex items-center gap-2">
+          {m.lastUpdated && (
+            <span className="text-xs text-muted-foreground hidden sm:block">
+              {tNode("factory-books.updated", { lastUpdated: m.lastUpdated })}
+            </span>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={m.handleRefresh}
+            disabled={m.isLoading}
+            data-testid="button-refresh-snapshot"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 me-1.5 ${m.isFetching ? "animate-spin" : ""}`} />
+            {t("factory-books.refresh")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SnapshotSourceNote() {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <div className="flex items-start gap-2 rounded-md border border-muted bg-muted/30 p-3 text-xs text-muted-foreground">
       <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-      <span>
-        Values are sourced from the Net Position. Raw material value uses the Factory Raw Material Stock figure. Mix
-        batches on table uses the Balance on Table figure. Supplier balances is the sum of all suppliers in USD
-        including brokers. Customer credit is the sum of all customer balances. Cash &amp; Bank and Freight / Embassy /
-        Shipping accounts are manually configured using the + button.
-      </span>
+      <span>{t("factory-books.valuesAreSourcedFrom")}</span>
     </div>
   );
 }
 
 function PickerAccountList({ m }: { m: ReturnType<typeof useFactoryFinancialSnapshotPageModel> }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <div className="overflow-y-auto flex-1 p-2">
       {m.pickerAccounts.length === 0 && (
         <p className="text-xs text-muted-foreground text-center py-6">
-          {m.pickerSearch ? "No accounts match your search" : "All accounts already selected"}
+          {m.pickerSearch ? t("factory-books.noAccountsMatchYour") : t("factory-books.allAccountsAlreadySelected")}
         </p>
       )}
       {m.pickerAccounts.map((acct, i) => {

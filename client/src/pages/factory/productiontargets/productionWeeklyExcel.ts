@@ -12,6 +12,7 @@ import {
   type ProductionReportDay,
 } from "./buildWeeklyProductionData";
 import { GREEN, appendBody, enableFilter, addNote } from "./productionWeeklyExcelHelpers";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 export {
   ProductionDateRangeError,
   buildWeeklyProductionData,
@@ -31,16 +32,27 @@ function createWorkbook(
   book.creator = "Factory Production Targets";
   book.created = new Date();
   book.calcProperties.fullCalcOnLoad = true;
-  const suffix = "Selected dates " + start + " to " + end;
+  const suffix = factoryProductionText("factory-production.selectedDatesTo", { start, end });
 
   // Put the per-worker totals first: this is the primary purpose of the export.
   const workerSheet = book.addWorksheet("Worker Totals");
   const overview = book.addWorksheet("Period Overview");
   prepareSheet(
     overview,
-    "WEEKLY PRODUCTION | OVERVIEW",
+    factoryProductionText("factory-production.weeklyProductionOverview"),
     suffix,
-    ["Date", "Day", "Workers", "Absent", "Target", "Absent Target", "Expected", "Produced", "Difference", "Day Status"],
+    [
+      factoryProductionText("factory-production.date"),
+      factoryProductionText("factory-production.day"),
+      factoryProductionText("factory-production.workers2"),
+      factoryProductionText("factory-production.absent"),
+      factoryProductionText("factory-production.target"),
+      factoryProductionText("factory-production.absentTarget"),
+      factoryProductionText("factory-production.expected"),
+      factoryProductionText("factory-production.produced"),
+      factoryProductionText("factory-production.difference"),
+      factoryProductionText("factory-production.dayStatus"),
+    ],
     [16, 16, 12, 12, 15, 17, 15, 15, 17, 18]
   );
   for (const day of data.summary) {
@@ -68,7 +80,7 @@ function createWorkbook(
   const lastDailyRow = overview.rowCount;
   enableFilter(overview, 10, lastDailyRow);
   const total = overview.addRow([
-    "PERIOD TOTAL",
+    factoryProductionText("factory-production.periodTotal"),
     "",
     "",
     "",
@@ -85,31 +97,27 @@ function createWorkbook(
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
     if (typeof cell.value === "number") cell.numFmt = "0";
   });
-  addNote(
-    overview,
-    "Each date is calculated independently. Linked teams count production ONCE. Open days are live and may change; finalized days use saved daily production.",
-    10
-  );
+  addNote(overview, factoryProductionText("factory-production.eachDateIsCalculated"), 10);
 
   const teamSheet = book.addWorksheet("Daily Teams");
   prepareSheet(
     teamSheet,
-    "DAILY PRODUCTION | UNIQUE TEAMS",
+    factoryProductionText("factory-production.dailyProductionUniqueTeams"),
     suffix,
     [
-      "Date",
-      "Category",
-      "Worker(s)",
-      "Code(s)",
-      "Link On Date",
-      "Target",
-      "Absent Target",
-      "Expected",
-      "Produced",
-      "Difference",
-      "Attendance",
-      "Credited to Workers",
-      "Day Status",
+      factoryProductionText("factory-production.date"),
+      factoryProductionText("factory-production.category"),
+      factoryProductionText("factory-production.workerS"),
+      factoryProductionText("factory-production.codeS"),
+      factoryProductionText("factory-production.linkOnDate"),
+      factoryProductionText("factory-production.target"),
+      factoryProductionText("factory-production.absentTarget"),
+      factoryProductionText("factory-production.expected"),
+      factoryProductionText("factory-production.produced"),
+      factoryProductionText("factory-production.difference"),
+      factoryProductionText("factory-production.attendance"),
+      factoryProductionText("factory-production.creditedToWorkers"),
+      factoryProductionText("factory-production.dayStatus"),
     ],
     [16, 22, 45, 21, 20, 14, 16, 14, 15, 16, 48, 48, 18]
   );
@@ -136,31 +144,27 @@ function createWorkbook(
     );
   }
   enableFilter(teamSheet, 13, teamSheet.rowCount);
-  addNote(
-    teamSheet,
-    "One row represents one individual or linked production team on that date. Credited shares add up to team production exactly; odd remaining bales go by worker ID order.",
-    13
-  );
+  addNote(teamSheet, factoryProductionText("factory-production.oneRowRepresentsOne"), 13);
 
   const historySheet = book.addWorksheet("Worker Daily History");
   prepareSheet(
     historySheet,
-    "WORKER ASSIGNMENTS | DAY BY DAY",
+    factoryProductionText("factory-production.workerAssignmentsDayBy"),
     suffix,
     [
-      "Date",
-      "Worker",
-      "Code",
-      "Category",
-      "Linked With That Day",
-      "Link On Date",
-      "Individual Target",
-      "Attendance",
-      "Solo Produced",
-      "Linked Credit",
-      "Total Produced",
-      "Shared Team Reference*",
-      "Day Status",
+      factoryProductionText("factory-production.date"),
+      factoryProductionText("factory-production.worker"),
+      factoryProductionText("factory-production.code"),
+      factoryProductionText("factory-production.category"),
+      factoryProductionText("factory-production.linkedWithThatDay"),
+      factoryProductionText("factory-production.linkOnDate"),
+      factoryProductionText("factory-production.individualTarget"),
+      factoryProductionText("factory-production.attendance"),
+      factoryProductionText("factory-production.soloProduced"),
+      factoryProductionText("factory-production.linkedCredit"),
+      factoryProductionText("factory-production.totalProduced"),
+      factoryProductionText("factory-production.sharedTeamReference"),
+      factoryProductionText("factory-production.dayStatus"),
     ],
     [16, 29, 17, 24, 42, 19, 19, 17, 18, 18, 19, 24, 18]
   );
@@ -187,29 +191,25 @@ function createWorkbook(
     );
   }
   enableFilter(historySheet, 13, historySheet.rowCount);
-  addNote(
-    historySheet,
-    "*Shared Team Reference repeats the team total and must NOT be added. Solo Produced + Linked Credit = Total Produced for each worker on each date.",
-    13
-  );
+  addNote(historySheet, factoryProductionText("factory-production.sharedTeamReferenceRepeats"), 13);
 
   prepareSheet(
     workerSheet,
-    "WORKER TOTAL BALES | SELECTED DATES",
+    factoryProductionText("factory-production.workerTotalBalesSelected"),
     suffix,
     [
-      "Worker",
-      "Code",
-      "Days",
-      "Present / New",
-      "Absent",
-      "Target",
-      "Absent Target",
-      "Expected",
-      "Unlinked Bales",
-      "Linked Bales Credit",
-      "TOTAL PRODUCED",
-      "Linked Days",
+      factoryProductionText("factory-production.worker"),
+      factoryProductionText("factory-production.code"),
+      factoryProductionText("factory-production.days"),
+      factoryProductionText("factory-production.presentNew"),
+      factoryProductionText("factory-production.absent"),
+      factoryProductionText("factory-production.target"),
+      factoryProductionText("factory-production.absentTarget"),
+      factoryProductionText("factory-production.expected"),
+      factoryProductionText("factory-production.unlinkedBales"),
+      factoryProductionText("factory-production.linkedBalesCredit"),
+      factoryProductionText("factory-production.totalProduced2"),
+      factoryProductionText("factory-production.linkedDays"),
     ],
     [30, 18, 12, 17, 13, 16, 17, 16, 19, 21, 21, 15]
   );
@@ -233,7 +233,7 @@ function createWorkbook(
   }
   enableFilter(workerSheet, 12, workerSheet.rowCount);
   const workerTotal = workerSheet.addRow([
-    "ALL WORKERS",
+    factoryProductionText("factory-production.allWorkers3"),
     "",
     "",
     "",
@@ -252,11 +252,7 @@ function createWorkbook(
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
     if (typeof cell.value === "number") cell.numFmt = "0";
   });
-  addNote(
-    workerSheet,
-    "TOTAL PRODUCED = bales finalized under the worker on unlinked days + an equal whole-bale share of each linked team's output on that date. Team production is never counted twice. For odd totals, remaining bales go to the lowest worker ID; absent workers are excluded when another member is present.",
-    12
-  );
+  addNote(workerSheet, factoryProductionText("factory-production.totalProducedBalesFinalized"), 12);
   styleFactoryOperationalWorkbook(
     book,
     book.worksheets.map((worksheet) => ({

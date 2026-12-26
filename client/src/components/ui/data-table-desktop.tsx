@@ -34,7 +34,13 @@ export function HeaderCell<Row>({
     <TableHead
       {...column.headerProps}
       aria-sort={
-        column.sortable ? (direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none") : column.headerProps?.["aria-sort"]
+        column.sortable
+          ? direction === "asc"
+            ? "ascending"
+            : direction === "desc"
+              ? "descending"
+              : "none"
+          : column.headerProps?.["aria-sort"]
       }
       className={cn(ALIGN_CLASS[align], column.headerClassName, column.headerProps?.className)}
       style={{ width: column.width, ...column.headerProps?.style }}
@@ -137,13 +143,15 @@ export function DataTableFooter<Row>({
   columns,
   showColumnFooter,
   footerRows,
+  sticky,
 }: {
   columns: readonly DataTableColumn<Row>[];
   showColumnFooter: boolean;
   footerRows?: React.ReactNode;
+  sticky?: boolean;
 }) {
   return (
-    <TableFooter>
+    <TableFooter className={cn(sticky && "sticky bottom-0 z-20 bg-muted")}>
       {showColumnFooter ? (
         <TableRow>
           {columns.map((column) => (

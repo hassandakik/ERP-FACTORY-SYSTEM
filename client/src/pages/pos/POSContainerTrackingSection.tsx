@@ -40,37 +40,6 @@ export function POSContainerTrackingSection({
 > & { renderColumnFilter: (field: ColumnKey) => ReactNode }) {
   const { t } = useModuleTranslation(posCatalog);
 
-  function renderDocumentCells(container: PosContainerRow) {
-    return (
-      <>
-        {isColumnVisible("docs") ? (
-          <TableCell className="whitespace-nowrap">
-            {container.docReceived ? (
-              <Badge variant="success" className="hover:bg-success-soft">
-                {t("pos.pOSContainerTrackingSection.received")}
-              </Badge>
-            ) : (
-              <Badge variant="secondary">{t("pos.pOSContainerTrackingSection.pending")}</Badge>
-            )}
-          </TableCell>
-        ) : null}
-        {isColumnVisible("docsSent") ? (
-          <TableCell className="whitespace-nowrap">
-            {container.docsSentDate ? (
-              formatDisplayDate(container.docsSentDate)
-            ) : container.docReceived ? (
-              <Badge variant="warning" className="hover:bg-warning-soft">
-                {t("pos.pOSContainerTrackingSection.notSent")}
-              </Badge>
-            ) : (
-              "—"
-            )}
-          </TableCell>
-        ) : null}
-      </>
-    );
-  }
-
   return (
     <div
       className="pos-container-table hidden min-h-[320px] flex-1 overflow-auto md:block phone-land:hidden"
@@ -87,7 +56,7 @@ export function POSContainerTrackingSection({
           <div>
             <p className="font-medium">{t("pos.pOSContainerTrackingSection.couldNotLoadContainers")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {error instanceof Error ? error.message : "Unknown error"}
+              {error instanceof Error ? error.message : t("pos.unknownError")}
             </p>
           </div>
         </div>
@@ -106,74 +75,20 @@ export function POSContainerTrackingSection({
             {visibleContainers.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={visibleColumns.size} className="h-32 text-center text-muted-foreground">
-                  {hasActiveFilters
-                    ? "No containers match the current filters"
-                    : "No active containers for your assigned location"}
+                  {hasActiveFilters ? t("pos.noContainersMatchThe") : t("pos.noActiveContainersFor")}
                 </TableCell>
               </TableRow>
             ) : (
               visibleContainers.map((container) => (
-                <TableRow
+                <ContainerTrackingRow
                   key={container.id}
-                  className="h-11 transition-colors hover:bg-muted/40"
-                  data-testid={`row-pos-container-${container.id}`}
-                >
-                  {isColumnVisible("container") ? (
-                    <TableCell className="whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setLocation(`/pos-containers/${container.id}`)}
-                        className="font-mono font-semibold text-primary underline-offset-4 hover:underline"
-                        data-testid={`link-pos-container-${container.id}`}
-                      >
-                        {container.containerNumber}
-                      </button>
-                    </TableCell>
-                  ) : null}
-                  {isColumnVisible("supplier") ? (
-                    <TableCell className="whitespace-nowrap font-medium">{supplierLabel(container)}</TableCell>
-                  ) : null}
-                  {isColumnVisible("status") ? (
-                    <TableCell className="whitespace-nowrap">
-                      <Badge variant="outline" className="pos-container-status">
-                        {container.status}
-                      </Badge>
-                    </TableCell>
-                  ) : null}
-                  {isColumnVisible("eta") ? (
-                    <TableCell className="whitespace-nowrap">
-                      {container.eta ? formatDisplayDate(container.eta) : "—"}
-                    </TableCell>
-                  ) : null}
-                  {isColumnVisible("portDeparture") ? (
-                    <TableCell className="whitespace-nowrap">
-                      <PortDepartureDateCell
-                        container={container}
-                        todayISO={todayISO}
-                        {...departureEditorProps(container)}
-                      />
-                    </TableCell>
-                  ) : null}
-                  {isColumnVisible("daysSinceDeparture") ? (
-                    <TableCell
-                      className="whitespace-nowrap tabular-nums"
-                      data-testid={`days-since-port-departure-${container.id}`}
-                    >
-                      {daysSincePortDeparture(container.portDepartureDate, todayISO) ?? "—"}
-                    </TableCell>
-                  ) : null}
-                  {renderTruckCell(isColumnVisible, container)}
-                  {isColumnVisible("location") ? (
-                    <TableCell className="whitespace-nowrap">{container.trackingLocation || "—"}</TableCell>
-                  ) : null}
-                  {isColumnVisible("agent") ? (
-                    <TableCell className="whitespace-nowrap">{container.agent || "—"}</TableCell>
-                  ) : null}
-                  {isColumnVisible("transporter") ? (
-                    <TableCell className="whitespace-nowrap">{container.transporter || "—"}</TableCell>
-                  ) : null}
-                  {renderDocumentCells(container)}
-                </TableRow>
+                  container={container}
+                  departureEditorProps={departureEditorProps}
+                  formatDisplayDate={formatDisplayDate}
+                  isColumnVisible={isColumnVisible}
+                  setLocation={setLocation}
+                  todayISO={todayISO}
+                />
               ))
             )}
           </TableBody>
@@ -187,4 +102,107 @@ function renderTruckCell(isColumnVisible: (key: ColumnKey) => boolean, container
   return isColumnVisible("truck") ? (
     <TableCell className="whitespace-nowrap font-mono">{container.numberPlate || "—"}</TableCell>
   ) : null;
+}
+
+function ContainerTrackingRow({
+  container,
+  departureEditorProps,
+  formatDisplayDate,
+  isColumnVisible,
+  setLocation,
+  todayISO,
+}: Pick<
+  ReturnType<typeof usePOSContainerTrackingState2>,
+  "departureEditorProps" | "formatDisplayDate" | "isColumnVisible" | "setLocation" | "todayISO"
+> & { container: PosContainerRow }) {
+  return (
+    <TableRow className="h-11 transition-colors hover:bg-muted/40" data-testid={`row-pos-container-${container.id}`}>
+      {isColumnVisible("container") ? (
+        <TableCell className="whitespace-nowrap">
+          <button
+            type="button"
+            onClick={() => setLocation(`/pos-containers/${container.id}`)}
+            className="font-mono font-semibold text-primary underline-offset-4 hover:underline"
+            data-testid={`link-pos-container-${container.id}`}
+          >
+            {container.containerNumber}
+          </button>
+        </TableCell>
+      ) : null}
+      {isColumnVisible("supplier") ? (
+        <TableCell className="whitespace-nowrap font-medium">{supplierLabel(container)}</TableCell>
+      ) : null}
+      {isColumnVisible("status") ? (
+        <TableCell className="whitespace-nowrap">
+          <Badge variant="outline" className="pos-container-status">
+            {container.status}
+          </Badge>
+        </TableCell>
+      ) : null}
+      {isColumnVisible("eta") ? (
+        <TableCell className="whitespace-nowrap">{container.eta ? formatDisplayDate(container.eta) : "—"}</TableCell>
+      ) : null}
+      {isColumnVisible("portDeparture") ? (
+        <TableCell className="whitespace-nowrap">
+          <PortDepartureDateCell container={container} todayISO={todayISO} {...departureEditorProps(container)} />
+        </TableCell>
+      ) : null}
+      {isColumnVisible("daysSinceDeparture") ? (
+        <TableCell className="whitespace-nowrap tabular-nums" data-testid={`days-since-port-departure-${container.id}`}>
+          {daysSincePortDeparture(container.portDepartureDate, todayISO) ?? "—"}
+        </TableCell>
+      ) : null}
+      {renderTruckCell(isColumnVisible, container)}
+      {isColumnVisible("location") ? (
+        <TableCell className="whitespace-nowrap">{container.trackingLocation || "—"}</TableCell>
+      ) : null}
+      {isColumnVisible("agent") ? <TableCell className="whitespace-nowrap">{container.agent || "—"}</TableCell> : null}
+      {isColumnVisible("transporter") ? (
+        <TableCell className="whitespace-nowrap">{container.transporter || "—"}</TableCell>
+      ) : null}
+      <ContainerDocumentCells
+        container={container}
+        formatDisplayDate={formatDisplayDate}
+        isColumnVisible={isColumnVisible}
+      />
+    </TableRow>
+  );
+}
+
+function ContainerDocumentCells({
+  container,
+  formatDisplayDate,
+  isColumnVisible,
+}: Pick<ReturnType<typeof usePOSContainerTrackingState2>, "formatDisplayDate" | "isColumnVisible"> & {
+  container: PosContainerRow;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <>
+      {isColumnVisible("docs") ? (
+        <TableCell className="whitespace-nowrap">
+          {container.docReceived ? (
+            <Badge variant="success" className="hover:bg-success-soft">
+              {t("pos.pOSContainerTrackingSection.received")}
+            </Badge>
+          ) : (
+            <Badge variant="secondary">{t("pos.pOSContainerTrackingSection.pending")}</Badge>
+          )}
+        </TableCell>
+      ) : null}
+      {isColumnVisible("docsSent") ? (
+        <TableCell className="whitespace-nowrap">
+          {container.docsSentDate ? (
+            formatDisplayDate(container.docsSentDate)
+          ) : container.docReceived ? (
+            <Badge variant="warning" className="hover:bg-warning-soft">
+              {t("pos.pOSContainerTrackingSection.notSent")}
+            </Badge>
+          ) : (
+            "—"
+          )}
+        </TableCell>
+      ) : null}
+    </>
+  );
 }

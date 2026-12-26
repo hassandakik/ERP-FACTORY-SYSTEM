@@ -1,3 +1,6 @@
+import type { ClientErrorLike } from "@/lib/clientError";
+import type { UseMutationResult } from "@tanstack/react-query";
+import type { ExtraChargeForm } from "@/pages/factory/factoryinsurance/useInsuranceExtraCharges";
 // Extracted from ./FactoryInsurance.tsx to keep that module under the source-size cap.
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -11,15 +14,28 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 
 type ExtraCharges = ReturnType<typeof useFactoryInsuranceState>["extraCharges"];
 
 const ACCOUNT_FIELDS = [
-  { field: "debitAccountId", label: "Debit Account (Dr)" },
-  { field: "creditAccountId", label: "Credit Account (Cr)" },
+  {
+    field: "debitAccountId",
+    get label() {
+      return factoryPayrollText("factory-payroll.debitAccountDr");
+    },
+  },
+  {
+    field: "creditAccountId",
+    get label() {
+      return factoryPayrollText("factory-payroll.creditAccountCr");
+    },
+  },
 ] as const;
 
 export function FactoryInsuranceDialogSection({ extraCharges }: { extraCharges: ExtraCharges }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { form, setField, extraChargesMutation, ledgerAccounts, showExtraCharges, setShowExtraCharges } = extraCharges;
   const options = ledgerAccounts.map((account) => ({ value: String(account.id), name: account.name }));
   return (
@@ -31,26 +47,26 @@ export function FactoryInsuranceDialogSection({ extraCharges }: { extraCharges: 
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Extra Charges</DialogTitle>
+          <DialogTitle>{t("factory-payroll.addExtraCharges")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-1">
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Date</Label>
+              <Label>{t("factory-payroll.date")}</Label>
               <Input
                 type="date"
-                aria-label="Date"
+                aria-label={t("factory-payroll.date")}
                 value={form.date}
                 onChange={(e) => setField("date", e.target.value)}
               />
             </div>
             <div className="space-y-1">
-              <Label>Amount</Label>
+              <Label>{t("factory-payroll.amount")}</Label>
               <NumericInput
                 min="0"
                 step="0.01"
                 placeholder="0.00"
-                aria-label="Amount"
+                aria-label={t("factory-payroll.amount")}
                 value={form.amount}
                 onChange={(e) => setField("amount", e.target.value)}
               />
@@ -63,7 +79,7 @@ export function FactoryInsuranceDialogSection({ extraCharges }: { extraCharges: 
                 options={options}
                 value={form[field]}
                 onChange={(value) => setField(field, value)}
-                placeholder="Search account name…"
+                placeholder={t("factory-payroll.searchAccountName")}
                 ariaLabel={label}
               />
             </div>
@@ -71,11 +87,12 @@ export function FactoryInsuranceDialogSection({ extraCharges }: { extraCharges: 
           {/* Notes */}
           <div className="space-y-1">
             <Label>
-              Notes <span className="text-xs text-muted-foreground">(saved as voucher description)</span>
+              {t("factory-payroll.notes")}{" "}
+              <span className="text-xs text-muted-foreground">{t("factory-payroll.savedAsVoucherDescription")}</span>
             </Label>
             <Textarea
-              placeholder="e.g. Extra insurance charge — July 2026"
-              aria-label="Notes"
+              placeholder={t("factory-payroll.eGExtraInsurance")}
+              aria-label={t("factory-payroll.notes")}
               value={form.notes}
               onChange={(e) => setField("notes", e.target.value)}
               rows={2}
@@ -84,22 +101,9 @@ export function FactoryInsuranceDialogSection({ extraCharges }: { extraCharges: 
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setShowExtraCharges(false)}>
-            Cancel
+            {t("factory-payroll.cancel")}
           </Button>
-          <Button
-            onClick={() => extraChargesMutation.mutate()}
-            disabled={
-              extraChargesMutation.isPending ||
-              !form.debitAccountId ||
-              !form.creditAccountId ||
-              !form.amount ||
-              form.debitAccountId === form.creditAccountId
-            }
-            data-testid="button-extra-charges-submit"
-          >
-            {extraChargesMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-1" />}
-            Post Voucher
-          </Button>
+          <PostVoucherButton extraChargesMutation={extraChargesMutation} form={form} />
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -112,13 +116,14 @@ export function FactoryInsuranceSection({
   stats,
 }: Pick<ExtraCharges, "insExpenseBalance" | "insuranceExpenseAccount"> &
   Pick<ReturnType<typeof useFactoryInsuranceState>, "stats">) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Card className="relative overflow-hidden rounded-2xl border-blue-200 bg-blue-50 shadow-sm dark:border-blue-500/40 dark:bg-[hsl(var(--factory-hue)_67%_23%)]  ">
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
             <Users className="h-10 w-10 shrink-0 rounded-xl bg-blue-500/15 p-2 text-blue-600 dark:bg-blue-400/20 dark:text-sky-300" />
-            <span className="text-sm font-medium text-muted-foreground">Total Members</span>
+            <span className="text-sm font-medium text-muted-foreground">{t("factory-payroll.totalMembers")}</span>
           </div>
           <div
             className="mt-2 text-3xl font-bold tracking-tight text-blue-900 dark:text-sky-100"
@@ -132,7 +137,7 @@ export function FactoryInsuranceSection({
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
             <UserCheck className="h-10 w-10 shrink-0 rounded-xl bg-success-soft p-2 text-success-soft-foreground" />
-            <span className="text-sm font-medium text-muted-foreground">Active</span>
+            <span className="text-sm font-medium text-muted-foreground">{t("factory-payroll.active")}</span>
           </div>
           <div
             className="mt-2 text-3xl font-bold tracking-tight text-success-soft-foreground"
@@ -146,7 +151,7 @@ export function FactoryInsuranceSection({
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
             <DollarSign className="h-10 w-10 shrink-0 rounded-xl bg-violet-500/15 p-2 text-violet-600 dark:bg-violet-400/20 dark:text-violet-300" />
-            <span className="text-sm font-medium text-muted-foreground">Monthly Total</span>
+            <span className="text-sm font-medium text-muted-foreground">{t("factory-payroll.monthlyTotal")}</span>
           </div>
           <div
             className="mt-2 text-3xl font-bold tracking-tight text-violet-900 dark:text-violet-100"
@@ -167,7 +172,7 @@ export function FactoryInsuranceSection({
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
             <BookOpen className="h-10 w-10 shrink-0 rounded-xl bg-warning-soft p-2 text-warning-soft-foreground" />
-            <span className="text-sm font-medium text-muted-foreground">Insurance Expense</span>
+            <span className="text-sm font-medium text-muted-foreground">{t("factory-payroll.insuranceExpense")}</span>
           </div>
           <div
             className="mt-2 font-mono text-3xl font-bold tracking-tight text-warning-soft-foreground"
@@ -182,11 +187,37 @@ export function FactoryInsuranceSection({
           </div>
           {insExpenseBalance != null && (
             <div className="text-xs text-muted-foreground mt-0.5">
-              {insExpenseBalance.balance <= 0 ? "Cr balance" : "Dr balance"}
+              {insExpenseBalance.balance <= 0 ? t("factory-payroll.crBalance") : t("factory-payroll.drBalance")}
             </div>
           )}
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function PostVoucherButton({
+  extraChargesMutation,
+  form,
+}: {
+  extraChargesMutation: UseMutationResult<Response, ClientErrorLike, void, unknown>;
+  form: ExtraChargeForm;
+}) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <Button
+      onClick={() => extraChargesMutation.mutate()}
+      disabled={
+        extraChargesMutation.isPending ||
+        !form.debitAccountId ||
+        !form.creditAccountId ||
+        !form.amount ||
+        form.debitAccountId === form.creditAccountId
+      }
+      data-testid="button-extra-charges-submit"
+    >
+      {extraChargesMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-1" />}
+      {t("factory-payroll.postVoucher")}
+    </Button>
   );
 }

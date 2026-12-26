@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 import { ColumnFilterMenu, type ColumnFilterOptionsPage } from "@/components/ui/column-filter-menu";
 import { fetchContinuousJson } from "@/lib/continuousListClient";
 import { API } from "@/lib/api/endpoints";
@@ -11,29 +12,35 @@ import {
   type MonthlyBaleHeaders,
 } from "@shared/monthlyProductionBaleHeaders";
 import type { useFactoryMonthlyProductionBalesState } from "./useFactoryMonthlyProductionBalesState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 type State = ReturnType<typeof useFactoryMonthlyProductionBalesState>;
-const labels: Record<MonthlyBaleField, string> = {
-  date: "Date",
-  product: "Product",
-  quantity: "Qty",
-  weight: "Weight (kg)",
-  reference: "Reference number",
-  code: "Bale code",
-  categoryGrade: "Category / grade",
-  location: "Location",
-  status: "Status",
-};
+const labels: Record<MonthlyBaleField, string> = labelSet(
+  {
+    date: "factory-production.date",
+    product: "factory-production.product",
+    quantity: "factory-production.qty",
+    weight: "factory-production.weightKg2",
+    reference: "factory-production.referenceNumber2",
+    code: "factory-production.baleCode",
+    categoryGrade: "factory-production.categoryGrade",
+    location: "factory-production.location",
+    status: "factory-production.status",
+  },
+  factoryProductionText
+);
 export function MonthlyProductionBaleFilters({ state }: { state: State }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const contract = monthlyBaleContract(state.view);
   const headers = contract.parse(state.headerFilters || undefined) ?? contract.empty;
   function save(next: MonthlyBaleHeaders) {
-    if (!contract.fits(next)) return "Too many selected values.";
+    if (!contract.fits(next)) return t("factory-production.tooManySelectedValues");
     state.setHeaderFilters(contract.encode(next) ?? "");
   }
   return (
     <div className="space-y-2">
-      <ColumnFilterToolbar testId="monthly-production-bale-filters" label="Bale column filters">
+      <ColumnFilterToolbar testId="monthly-production-bale-filters" label={t("factory-production.baleColumnFilters")}>
         {monthlyBaleFields(state.view).map((field) => (
           <ColumnFilterMenu
             key={field}
@@ -73,7 +80,7 @@ export function MonthlyProductionBaleFilters({ state }: { state: State }) {
                 API.factory.monthlyProductionMatrixBales.path + "?" + params.toString(),
                 {
                   signal,
-                  fallbackError: "Could not load column values",
+                  fallbackError: t("factory-production.couldNotLoadColumn"),
                 }
               );
             }}
@@ -86,15 +93,24 @@ export function MonthlyProductionBaleFilters({ state }: { state: State }) {
           role="status"
           data-testid="monthly-production-bale-filtered"
         >
-          <span>
-            Matching {state.data.totalRows} of {state.data.unfilteredRows ?? state.data.totalRows}. Total produced bales
-            still covers the full selected period.
-          </span>
+          <MatchingOfTotalProducedSection totals={state.data} />
           <Button type="button" size="sm" variant="ghost" onClick={() => state.setHeaderFilters("")}>
-            Clear column filters
+            {t("factory-production.clearColumnFilters")}
           </Button>
         </div>
       )}
     </div>
+  );
+}
+
+function MatchingOfTotalProducedSection({ totals }: { totals: NonNullable<State["data"]> }) {
+  const { tNode } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <span>
+      {tNode("factory-production.matchingOfTotalProduced", {
+        totalRows: totals.totalRows,
+        unfilteredRows: totals.unfilteredRows ?? totals.totalRows,
+      })}
+    </span>
   );
 }

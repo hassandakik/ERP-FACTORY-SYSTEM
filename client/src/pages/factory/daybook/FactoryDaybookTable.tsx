@@ -23,6 +23,8 @@ import { formatTxType, getFactoryTxTypeBadge } from "./daybookUtils";
 import { FactoryDaybookEntryRow } from "./FactoryDaybookEntryRow";
 import type { CondensedRow, FactoryDaybookModel } from "./useFactoryDaybookModel";
 import { ViewingEquivalent, BaleSummaryRow } from "./BaleSummaryRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog, factoryBooksText } from "@/i18n/catalog/factory-books";
 
 /** Groups shown per page; one group is one transaction type on one day. */
 const GROUPS_PER_PAGE = 100;
@@ -30,6 +32,7 @@ const GROUPS_PER_PAGE = 100;
 const BODY_CLASS = "text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70";
 
 function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryDaybookModel }) {
+  const { tNode } = useModuleTranslation(factoryBooksCatalog);
   const isExpanded = model.expandedRowKey === row.key;
   const { variant, className } = getFactoryTxTypeBadge(row.txType);
   const toggle = () => model.setExpandedRowKey(isExpanded ? null : row.key);
@@ -63,7 +66,7 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
               <Badge variant={variant} className={className}>
                 {formatTxType(row.txType)}
               </Badge>
-              <span className="sr-only"> on {row.date}</span>
+              <span className="sr-only"> {tNode("factory-books.on", { date: row.date })}</span>
             </button>
           </TableCell>
           <TableCell className="text-end font-mono text-sm text-muted-foreground tabular-nums">{row.count}</TableCell>
@@ -125,6 +128,7 @@ function currencyTotalsByDate(rows: CondensedRow[]) {
 }
 
 export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const { isLoading, isError, error, refetch, filteredEntries, condensedRows, hasActiveFilters, showAmounts } = model;
   const { periodFilter, txTypeFilter, statusFilter, searchQuery } = model;
   const pagination = useClientTablePagination(condensedRows.length, GROUPS_PER_PAGE);
@@ -138,43 +142,36 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
   const dayTotals = useMemo(() => currencyTotalsByDate(condensedRows), [condensedRows]);
   const allDateGroups = useMemo(() => groupsByDate(condensedRows), [condensedRows]);
   const showState = isLoading || isError || filteredEntries.length === 0;
-  const renderDaybookTableState = () => <DaybookTableState
-    isLoading={isLoading}
-    errorMessage={
-      isError ? (error instanceof Error ? error.message : "The factory daybook could not be loaded.") : null
-    }
-    onRetry={() => void refetch()}
-    isEmpty={filteredEntries.length === 0}
-    emptyTitle={hasActiveFilters ? "No transactions found matching your filters." : "No transactions found"}
-    emptyDescription={
-      hasActiveFilters ? undefined : "Factory transactions will appear here as you perform operations"
-    }
-    emptyAction={
-      hasActiveFilters ? (
-        <Button variant="outline" onClick={model.clearFilters} data-testid="button-clear-filters-empty">
-          Clear Filters
-        </Button>
-      ) : undefined
-    }
-  />;
+  const renderDaybookTableState = () => (
+    <DaybookTableState
+      isLoading={isLoading}
+      errorMessage={
+        isError ? (error instanceof Error ? error.message : t("factory-books.theFactoryDaybookCould")) : null
+      }
+      onRetry={() => void refetch()}
+      isEmpty={filteredEntries.length === 0}
+      emptyTitle={
+        hasActiveFilters ? t("factory-books.noTransactionsFoundMatching") : t("factory-books.noTransactionsFound")
+      }
+      emptyDescription={hasActiveFilters ? undefined : t("factory-books.factoryTransactionsWillAppear")}
+      emptyAction={
+        hasActiveFilters ? (
+          <Button variant="outline" onClick={model.clearFilters} data-testid="button-clear-filters-empty">
+            {t("factory-books.clearFilters")}
+          </Button>
+        ) : undefined
+      }
+    />
+  );
   return (
     <DaybookResults
-      description="All factory transactions in one view"
+      description={t("factory-books.allFactoryTransactionsIn")}
       count={
-        filteredEntries.length > 0 ? `${condensedRows.length} group${condensedRows.length === 1 ? "" : "s"}` : undefined
+        filteredEntries.length > 0
+          ? factoryBooksText("factory-books.groupCount", { count: condensedRows.length })
+          : undefined
       }
-      footer={
-        !showState && (
-          <PaginationBar
-            page={pagination.page}
-            totalPages={pagination.totalPages}
-            total={condensedRows.length}
-            pageSize={pagination.pageSize}
-            onPageChange={pagination.setPage}
-            noun="groups"
-          />
-        )
-      }
+      footer={!showState && <GroupsSection pagination={pagination} condensedRows={condensedRows} />}
     >
       {showState ? (
         renderDaybookTableState()
@@ -182,7 +179,7 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
         <ErpListTable
           pageKey="factory-daybook-condensed"
           className="text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70"
-          scrollLabel="Condensed factory daybook"
+          scrollLabel={t("factory-books.condensedFactoryDaybook")}
           // Phones restack rows as cards; the Factory phone regression forbids sideways table scroll.
           mobileLayout="cards"
           wrapperClassName="max-h-(--workspace-table-max-height)"
@@ -191,13 +188,13 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
             <TableRow>
               <TableHead className="sticky start-0 z-10 bg-muted ps-4">
                 <span className="inline-flex items-center gap-1">
-                  {model.columnHeaders?.render("date", "desktop") ?? "Date"} /{" "}
-                  {model.columnHeaders?.render("type", "desktop") ?? "Type"}
+                  {model.columnHeaders?.render("date", "desktop") ?? t("factory-books.date")} /{" "}
+                  {model.columnHeaders?.render("type", "desktop") ?? t("factory-books.type")}
                 </span>
               </TableHead>
-              <TableHead className="text-end">Count</TableHead>
+              <TableHead className="text-end">{t("factory-books.count")}</TableHead>
               <TableHead className="text-end">
-                {showAmounts ? "Total" : <span className="sr-only">Actions</span>}
+                {showAmounts ? "Total" : <span className="sr-only">{t("factory-books.actions")}</span>}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -249,5 +246,25 @@ function DaybookDateSummary({
         </TableCell>
       </TableRow>
     </TableBody>
+  );
+}
+
+function GroupsSection({
+  pagination,
+  condensedRows,
+}: {
+  pagination: ReturnType<typeof useClientTablePagination>;
+  condensedRows: CondensedRow[];
+}) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <PaginationBar
+      page={pagination.page}
+      totalPages={pagination.totalPages}
+      total={condensedRows.length}
+      pageSize={pagination.pageSize}
+      onPageChange={pagination.setPage}
+      noun={t("factory-books.groups")}
+    />
   );
 }

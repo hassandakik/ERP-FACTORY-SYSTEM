@@ -118,7 +118,7 @@ export function TableTotalsEditor({ columns, draft, update, setError }: Props) {
   function addTotal() {
     const target = draft.columns.find((c, i) => i > 0 && c.field === totalField);
     if (!target) {
-      setError("Choose a numeric column other than the first.");
+      setError(mt("report-builder.chooseANumericColumn"));
       return;
     }
     const total = buildTotal({ operation, targetField: target.field, unitKind, unit, currencyField });

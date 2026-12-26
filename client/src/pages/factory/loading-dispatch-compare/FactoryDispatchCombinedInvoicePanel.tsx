@@ -20,6 +20,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 type OriginalCharge = { id: number; name: string; amount: string; alreadyPosted: boolean };
 interface InvoicePreview {
@@ -59,8 +61,10 @@ interface Props {
 }
 const money = (v: string | undefined) =>
   formatNumber(Number(v ?? 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const errorText = (e: unknown) => (e instanceof Error ? e.message : "Unable to finalize combined invoice");
+const errorText = (e: unknown) =>
+  e instanceof Error ? e.message : factoryLoadingText("factory-loading.unableToFinalizeCombined");
 export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const { isSupervisor } = props;
   const { dialog, setDialog, preview, value, canFinalize, mutation } = useCombinedInvoice(props);
   return (
@@ -71,17 +75,17 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
             <div className="flex items-start gap-2">
               <FileText className="mt-0.5 h-5 w-5 text-indigo-600" />
               <div>
-                <h3 className="text-sm font-bold">One combined customer invoice</h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Consolidate every signed truck without charging the customer twice.
-                </p>
+                <h3 className="text-sm font-bold">{t("factory-loading.oneCombinedCustomerInvoice")}</h3>
+                <p className="mt-1 text-xs text-muted-foreground">{t("factory-loading.consolidateEverySignedTruck")}</p>
               </div>
             </div>
-            <Badge variant="outline">{value?.finalized ? "Finalized" : "Awaiting final invoice"}</Badge>
+            <Badge variant="outline">
+              {value?.finalized ? t("factory-loading.finalized") : t("factory-loading.awaitingFinalInvoice")}
+            </Badge>
           </div>
           {preview.isPending && (
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading approved invoice totals…
+              <Loader2 className="h-4 w-4 animate-spin" /> {t("factory-loading.loadingApprovedInvoiceTotals")}
             </p>
           )}
           {preview.isError && (
@@ -94,20 +98,18 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
             <div className="space-y-2 rounded-lg bg-success-soft p-3 text-xs">
               <p className="flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
-                Invoice {value.invoiceNumber} finalized
+                {tNode("factory-loading.invoiceFinalized", { invoiceNumber: value.invoiceNumber })}
               </p>
               <p className="font-mono text-base font-bold">$ {money(value.finalization?.finalInvoiceTotal)}</p>
               <p>
-                {value.finalization?.tripCount ?? 0} trips · {value.finalization?.shippedBales ?? 0} shipped bales
+                {tNode("factory-loading.tripsShippedBales", {
+                  tripCount: value.finalization?.tripCount ?? 0,
+                  shippedBales: value.finalization?.shippedBales ?? 0,
+                })}
               </p>
-              <p className="text-muted-foreground">
-                Already-posted truck receivables were not debited again. The invoice can be viewed/exported through the
-                existing Factory invoice workflow.
-              </p>
+              <p className="text-muted-foreground">{t("factory-loading.alreadyPostedTruckReceivables")}</p>
               {value.orderConsistent === false && (
-                <p className="text-destructive">
-                  Warning: Invoice record does not match the consolidated posting. Accounting review required.
-                </p>
+                <p className="text-destructive">{t("factory-loading.warningInvoiceRecordDoes")}</p>
               )}
             </div>
           )}
@@ -115,47 +117,43 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
             <>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-lg bg-muted/60 p-3">
-                  <p className="text-muted-foreground">Combined trips</p>
+                  <p className="text-muted-foreground">{t("factory-loading.combinedTrips")}</p>
                   <p className="mt-1 font-semibold">{value.tripCount ?? "—"}</p>
                 </div>
                 <div className="rounded-lg bg-muted/60 p-3">
-                  <p className="text-muted-foreground">Actually shipped bales</p>
+                  <p className="text-muted-foreground">{t("factory-loading.actuallyShippedBales")}</p>
                   <p className="mt-1 font-semibold">{value.physicalBales ?? "—"}</p>
                 </div>
               </div>
               <div className="space-y-1 rounded-lg border p-3 text-xs">
                 <div className="flex justify-between">
-                  <span>Already-posted trip customer totals</span>
+                  <span>{t("factory-loading.alreadyPostedTripCustomer")}</span>
                   <strong className="font-mono">$ {money(value.tripCustomerTotal)}</strong>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Dispatch charges included above (all trips, net)</span>
+                  <span>{t("factory-loading.dispatchChargesIncludedAbove")}</span>
                   <span className="font-mono">
                     $ {money((Number(value.tripBillableCharges ?? 0) - Number(value.tripDiscounts ?? 0)).toFixed(2))}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Original order charges (not in trips)</span>
+                  <span>{t("factory-loading.originalOrderChargesNot")}</span>
                   <strong className="font-mono">$ {money(value.originalOrderCharges)}</strong>
                 </div>
                 <div className="flex justify-between border-t pt-2">
-                  <span className="font-bold">One final invoice</span>
+                  <span className="font-bold">{t("factory-loading.oneFinalInvoice")}</span>
                   <strong className="font-mono">$ {money(value.finalInvoiceTotal)}</strong>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  One combined dispatch-charge line will appear on the final invoice. It nets only customer-billable
-                  trip fees and discounts; internal trip costs stay separate. Charges above are already in posted trip
-                  totals, not added again. Clearing-to-sales is a reclassification, not another customer receivable.
-                </p>
+                <p className="text-[11px] text-muted-foreground">{t("factory-loading.oneCombinedDispatchCharge")}</p>
               </div>
               {Boolean(value.originalCharges?.length) && (
                 <div className="space-y-1 text-xs">
-                  <p className="font-semibold">Original loading charges (counted once)</p>
+                  <p className="font-semibold">{t("factory-loading.originalLoadingChargesCounted")}</p>
                   {value.originalCharges?.map((c) => (
                     <div className="flex justify-between gap-2" key={c.id}>
                       <span>
                         {c.name}
-                        {c.alreadyPosted ? " (already posted)" : ""}
+                        {c.alreadyPosted ? ` ${t("factory-loading.alreadyPosted")}` : ""}
                       </span>
                       <span className="font-mono">$ {money(c.amount)}</span>
                     </div>
@@ -164,7 +162,7 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
               )}
               {Boolean(value.blockingReasons?.length) && (
                 <div className="rounded-lg border border-warning-soft-border p-3 text-xs text-warning-soft-foreground">
-                  <p className="font-semibold">Cannot finalize yet</p>
+                  <p className="font-semibold">{t("factory-loading.cannotFinalizeYet")}</p>
                   {value.blockingReasons.map((r) => (
                     <p key={r}>• {r}</p>
                   ))}
@@ -178,13 +176,12 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
                   disabled={!canFinalize || mutation.isPending}
                   data-testid="button-finalize-combined-factory-invoice"
                 >
-                  <FileCheck2 className="me-2 h-4 w-4" /> Finalize one combined invoice
+                  <FileCheck2 className="me-2 h-4 w-4" /> {t("factory-loading.finalizeOneCombinedInvoice")}
                 </Button>
               )}
               <p className="flex items-start gap-2 text-[11px] text-muted-foreground">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
-                Finalization marks only signed shipped bales SOLD, posts goods clearing to sales, and posts inventory
-                cost only when perpetual inventory is active. No automatic ERP PO import occurs.
+                {t("factory-loading.finalizationMarksOnlySigned")}
               </p>
             </>
           )}
@@ -198,20 +195,13 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
       >
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Finalize one customer invoice for all trucks?</DialogTitle>
-            <DialogDescription>
-              This action is final. It uses the signed reconciliation and cannot be reverted through the ordinary
-              invoice unfinalize button.
-            </DialogDescription>
+            <DialogTitle>{t("factory-loading.finalizeOneCustomerInvoice")}</DialogTitle>
+            <DialogDescription>{t("factory-loading.thisActionIsFinal")}</DialogDescription>
           </DialogHeader>
-          <p className="text-sm">
-            By confirming, you approve the displayed truck charges, discounts, original order charges and final total.
-            The truck receivables are already posted; this creates only missing accounting classifications and one
-            invoice.
-          </p>
+          <p className="text-sm">{t("factory-loading.byConfirmingYouApprove")}</p>
           <DialogFooter>
             <Button variant="outline" disabled={mutation.isPending} onClick={() => setDialog(false)}>
-              Cancel
+              {t("factory-loading.cancel")}
             </Button>
             <Button
               disabled={!canFinalize || mutation.isPending}
@@ -219,7 +209,7 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
               data-testid="button-confirm-combined-invoice"
             >
               {mutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              Confirm final invoice
+              {t("factory-loading.confirmFinalInvoice")}
             </Button>
           </DialogFooter>
           {mutation.isError && <p className="text-xs text-destructive">{errorText(mutation.error)}</p>}
@@ -230,6 +220,7 @@ export default function FactoryDispatchCombinedInvoicePanel(props: Props) {
 }
 
 function useCombinedInvoice({ orderId, companyId, signedFingerprint, isSupervisor, onFinalized }: Props) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   const [dialog, setDialog] = useState(false);
   const base = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/combined-invoice";
@@ -238,7 +229,7 @@ function useCombinedInvoice({ orderId, companyId, signedFingerprint, isSuperviso
     queryFn: async () => {
       const r = await fetch(base + "/preview", { credentials: "include", cache: "no-store" });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.message || "Cannot load final combined invoice preview");
+      if (!r.ok) throw new Error(d.message || t("factory-loading.cannotLoadFinalCombined"));
       return d as InvoicePreview;
     },
     enabled: Boolean(companyId) && Boolean(signedFingerprint),
@@ -252,7 +243,7 @@ function useCombinedInvoice({ orderId, companyId, signedFingerprint, isSuperviso
   const mutation = useMutation({
     mutationFn: async () => {
       if (!dialog || !canFinalize) {
-        throw new Error("Review and confirm the exact final invoice first");
+        throw new Error(t("factory-loading.reviewAndConfirmThe"));
       }
       const result = await apiRequest("POST", base + "/finalize", {
         expectedFingerprint: signedFingerprint,
@@ -284,13 +275,17 @@ function useCombinedInvoice({ orderId, companyId, signedFingerprint, isSuperviso
       });
       onFinalized();
       toast({
-        title: "One combined invoice finalized — " + result.invoiceNumber,
+        title: t("factory-loading.oneCombinedInvoiceFinalized", { invoiceNumber: String(result.invoiceNumber) }),
         description: result.message,
       });
     },
     onError: (error) => {
       void preview.refetch();
-      toast({ title: "Combined invoice not finalized", description: errorText(error), variant: "destructive" });
+      toast({
+        title: t("factory-loading.combinedInvoiceNotFinalized"),
+        description: errorText(error),
+        variant: "destructive",
+      });
     },
   });
   return { dialog, setDialog, preview, value, canFinalize, mutation };

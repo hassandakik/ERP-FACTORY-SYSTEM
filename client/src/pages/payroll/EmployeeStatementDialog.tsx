@@ -7,6 +7,8 @@ import { User } from "lucide-react";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { EmployeeStatementLedger } from "./EmployeeStatementLedger";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export interface EmployeeStatementDialogProps {
   statementEmployee: StatementEmployee | null;
@@ -22,6 +24,19 @@ export interface EmployeeStatementDialogProps {
   cleanTxnDesc: (description: string) => string;
 }
 
+/** Whose statement is open. */
+function EmployeeStatementTitle({ statementEmployee }: { statementEmployee: StatementEmployee | null }) {
+  return (
+    <DialogTitle className="flex items-center gap-2">
+      <User className="h-5 w-5" />
+      {statementEmployee?.firstName} {statementEmployee?.lastName}
+      {statementEmployee?.code && (
+        <span className="text-sm font-normal text-muted-foreground">({statementEmployee.code})</span>
+      )}
+    </DialogTitle>
+  );
+}
+
 export function EmployeeStatementDialog({
   statementEmployee,
   setStatementEmployee,
@@ -33,6 +48,7 @@ export function EmployeeStatementDialog({
   setStatementExpanded,
   cleanTxnDesc,
 }: EmployeeStatementDialogProps) {
+  const { t: mt } = useModuleTranslation(payrollCatalog);
   const { formatAmount } = useCurrencyContext();
   const { formatDisplayDate } = useDateFormat();
 
@@ -40,49 +56,45 @@ export function EmployeeStatementDialog({
     <Dialog open={!!statementEmployee} onOpenChange={(open) => !open && setStatementEmployee(null)}>
       <DialogContent className="max-w-4xl w-[95vw] max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <User className="h-5 w-5" />
-            {statementEmployee?.firstName} {statementEmployee?.lastName}
-            {statementEmployee?.code && (
-              <span className="text-sm font-normal text-muted-foreground">({statementEmployee.code})</span>
-            )}
-          </DialogTitle>
-          <p className="text-sm text-muted-foreground">Transaction history and account statement</p>
+          <EmployeeStatementTitle statementEmployee={statementEmployee} />
+          <p className="text-sm text-muted-foreground">{mt("payroll.transactionHistoryAndAccount")}</p>
         </DialogHeader>
 
         {!transactionsLoading && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
             <div className="rounded-md border bg-muted/30 p-3">
-              <p className="text-xs text-muted-foreground">Current Balance</p>
+              <p className="text-xs text-muted-foreground">{mt("payroll.currentBalance")}</p>
               <p className="font-mono font-semibold text-sm mt-1">
                 {formatAmount(parseFloat(statementEmployee?.calculatedBalance || "0"))}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {parseFloat(statementEmployee?.calculatedBalance || "0") >= 0 ? "Owed to employee" : "Advance taken"}
+                {parseFloat(statementEmployee?.calculatedBalance || "0") >= 0
+                  ? mt("payroll.owedToEmployee")
+                  : mt("payroll.advanceTaken")}
               </p>
             </div>
             <div className="rounded-md border bg-muted/30 p-3">
-              <p className="text-xs text-muted-foreground">Total Deposited</p>
+              <p className="text-xs text-muted-foreground">{mt("payroll.totalDeposited")}</p>
               <p className="font-mono font-semibold text-sm mt-1">
                 {formatAmount(
                   employeeTransactions.filter((t) => !t.isDebit).reduce((s, t) => s + Number(t.amount || 0), 0)
                 )}
               </p>
-              <p className="text-xs text-muted-foreground mt-0.5">Credits</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{mt("payroll.credits")}</p>
             </div>
             <div className="rounded-md border bg-muted/30 p-3">
-              <p className="text-xs text-muted-foreground">Total Withdrawn</p>
+              <p className="text-xs text-muted-foreground">{mt("payroll.totalWithdrawn")}</p>
               <p className="font-mono font-semibold text-sm mt-1">
                 {formatAmount(
                   employeeTransactions.filter((t) => t.isDebit).reduce((s, t) => s + Number(t.amount || 0), 0)
                 )}
               </p>
-              <p className="text-xs text-muted-foreground mt-0.5">Debits</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{mt("payroll.debits")}</p>
             </div>
             <div className="rounded-md border bg-muted/30 p-3">
-              <p className="text-xs text-muted-foreground">Transactions</p>
+              <p className="text-xs text-muted-foreground">{mt("payroll.transactions")}</p>
               <p className="font-mono font-semibold text-sm mt-1">{employeeTransactions.length}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Total entries</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{mt("payroll.totalEntries")}</p>
             </div>
           </div>
         )}
@@ -95,9 +107,7 @@ export function EmployeeStatementDialog({
               ))}
             </div>
           ) : employeeTransactions.length === 0 ? (
-            <div className="text-center py-6 text-muted-foreground text-sm">
-              No transactions found for this employee
-            </div>
+            <div className="text-center py-6 text-muted-foreground text-sm">{mt("payroll.noTransactionsFoundFor")}</div>
           ) : (
             <EmployeeStatementLedger
               transactions={employeeTransactions}

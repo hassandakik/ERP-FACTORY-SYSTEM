@@ -1,6 +1,8 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { CheckCircle2, AlertTriangle, ShieldOff, ShieldCheck } from "lucide-react";
 import { posCustomerAccessText } from "@shared/posCustomerAccess";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
 
 interface PermissionEntry {
   label: string;
@@ -22,7 +24,7 @@ function getPermissions(
     return perms;
 
   if (flags.canSellNegativeStock) {
-    perms.push({ label: "Sell items even when out of stock", dangerous: true });
+    perms.push({ label: settingsUsersText("settings-users.sellItemsEvenWhen"), dangerous: true });
   }
 
   if (flags.canAccessCustomers) {
@@ -31,7 +33,10 @@ function getPermissions(
 
   if ((flags.daybookEditDays ?? 0) > 0) {
     perms.push({
-      label: `Back-date entries up to ${flags.daybookEditDays} day${flags.daybookEditDays !== 1 ? "s" : ""}`,
+      label: settingsUsersText("settings-users.backDateEntriesUp", {
+        count: Number(flags.daybookEditDays),
+        daybookEditDays: String(flags.daybookEditDays),
+      }),
       dangerous: (flags.daybookEditDays ?? 0) > 7,
     });
   }
@@ -45,48 +50,49 @@ function rolePermissions(role: string, canDeleteRecords?: boolean): PermissionEn
   switch (role) {
     case "Admin":
     case "Developer":
-      perms.push({ label: "Manage all users and settings", dangerous: false });
-      perms.push({ label: "Delete and void any record", dangerous: true });
-      perms.push({ label: "Export all company data", dangerous: true });
-      perms.push({ label: "Access all financial reports and costs", dangerous: false });
-      perms.push({ label: "Change prices and exchange rates", dangerous: true });
+      perms.push({ label: settingsUsersText("settings-users.manageAllUsersAnd"), dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.deleteAndVoidAny"), dangerous: true });
+      perms.push({ label: settingsUsersText("settings-users.exportAllCompanyData"), dangerous: true });
+      perms.push({ label: settingsUsersText("settings-users.accessAllFinancialReports"), dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.changePricesAndExchange"), dangerous: true });
       break;
 
     case "Owner":
-      perms.push({ label: "Access all financial reports and costs", dangerous: false });
-      perms.push({ label: "View and edit any voucher", dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.accessAllFinancialReports"), dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.viewAndEditAny"), dangerous: false });
       break;
 
     case "Manager":
-      perms.push({ label: "Create and edit vouchers", dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.createAndEditVouchers"), dangerous: false });
       if (canDeleteRecords) {
-        perms.push({ label: "Delete and void records", dangerous: true });
+        perms.push({ label: settingsUsersText("settings-users.deleteAndVoidRecords"), dangerous: true });
       }
       break;
 
     case "ERP Tester":
-      perms.push({ label: "Manager-level operational access in assigned companies", dangerous: false });
-      perms.push({ label: "No system Settings or user administration access", dangerous: false });
-      if (canDeleteRecords) perms.push({ label: "Delete assigned-company records", dangerous: true });
+      perms.push({ label: settingsUsersText("settings-users.managerLevelOperationalAccess"), dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.noSystemSettingsOr"), dangerous: false });
+      if (canDeleteRecords)
+        perms.push({ label: settingsUsersText("settings-users.deleteAssignedCompanyRecords"), dangerous: true });
       break;
 
     case "View Only":
-      perms.push({ label: "Browse ERP and Factory data in the assigned company", dangerous: false });
-      perms.push({ label: "Cannot create, edit, import, delete, or post transactions", dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.browseErpAndFactory"), dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.cannotCreateEditImport"), dangerous: false });
       break;
 
     case "Create Only":
-      perms.push({ label: "Browse ERP and Factory data in the assigned company", dangerous: false });
-      perms.push({ label: "Add approved new records only", dangerous: false });
-      perms.push({ label: "Cannot edit, delete, approve, void, reverse or import records", dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.browseErpAndFactory"), dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.addApprovedNewRecords"), dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.cannotEditDeleteApprove"), dangerous: false });
       break;
 
     case "Normal User":
-      perms.push({ label: "Only explicitly granted page and action permissions", dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.onlyExplicitlyGrantedPage"), dangerous: false });
       break;
 
     case "POS":
-      perms.push({ label: "Point-of-sale transactions only", dangerous: false });
+      perms.push({ label: settingsUsersText("settings-users.pointOfSaleTransactions"), dangerous: false });
       break;
   }
   return perms;
@@ -105,19 +111,19 @@ function getDangerWarnings(
     return warns;
 
   if (["Admin", "Developer"].includes(role)) {
-    warns.push("This role has unrestricted system access including all deletions and exports.");
+    warns.push(settingsUsersText("settings-users.warnUnrestricted"));
   }
 
   if (flags.canDeleteRecords && !["Admin", "Developer"].includes(role)) {
-    warns.push("Deletion permission is permanent — deleted records cannot be recovered without a backup.");
+    warns.push(settingsUsersText("settings-users.warnDelete"));
   }
 
   if (flags.canSellNegativeStock) {
-    warns.push("Selling below zero can cause inventory and cost discrepancies.");
+    warns.push(settingsUsersText("settings-users.warnNegativeStock"));
   }
 
   if ((flags.daybookEditDays ?? 0) > 30) {
-    warns.push("Back-dating more than 30 days can affect closed period reports.");
+    warns.push(settingsUsersText("settings-users.warnBackdate"));
   }
 
   return warns;
@@ -138,6 +144,7 @@ export function PermissionSummaryCard({
   canAccessCustomers,
   daybookEditDays,
 }: Props) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const flags = { canDeleteRecords, canSellNegativeStock, canAccessCustomers, daybookEditDays };
   const perms = getPermissions(role, flags);
   const warnings = getDangerWarnings(role, flags);
@@ -153,7 +160,7 @@ export function PermissionSummaryCard({
         ) : (
           <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
         )}
-        Permission preview
+        {t("settings-users.permissionPreview")}
       </div>
 
       <ul className="space-y-2">

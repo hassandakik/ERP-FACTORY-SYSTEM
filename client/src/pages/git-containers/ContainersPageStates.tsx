@@ -10,7 +10,10 @@ export function ContainersLoadError(props: { embedded?: boolean; error: unknown;
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {!props.embedded && (
-        <PageHeader title={t("git-containers.containersOtw")} subtitle="Active container logistics and tracking" />
+        <PageHeader
+          title={t("git-containers.containersOtw")}
+          subtitle={t("git-containers.activeContainerLogisticsAnd")}
+        />
       )}
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="text-center space-y-2">
@@ -33,7 +36,10 @@ export function ContainersLoading({ embedded }: { embedded?: boolean }) {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {!embedded && (
-        <PageHeader title={t("git-containers.containersOtw")} subtitle="Active container logistics and tracking" />
+        <PageHeader
+          title={t("git-containers.containersOtw")}
+          subtitle={t("git-containers.activeContainerLogisticsAnd")}
+        />
       )}
       <div className="flex-1 flex items-center justify-center">
         <p className="text-sm text-muted-foreground">{t("git-containers.loadingContainers")}</p>

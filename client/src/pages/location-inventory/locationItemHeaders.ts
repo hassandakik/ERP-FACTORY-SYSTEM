@@ -3,11 +3,22 @@ import { parseHeaderOperand } from "@shared/columnHeaderConditions";
 import { createColumnHeaderContract, type ColumnHeaderFilters } from "@shared/columnHeaderFilters";
 import { applyLoadedColumnHeaders, type ColumnValues } from "@shared/loadedColumnHeaders";
 import type { InventoryItem } from "./locationInventoryTypes";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export const locationItemFields = ["item", "category", "quantity"] as const;
 export type LocationItemField = (typeof locationItemFields)[number];
 export const locationItemKinds = { item: "text", category: "text", quantity: "number" } as const;
-export const locationItemLabels = { item: "Item", category: "Category", quantity: "Quantity" } as const;
+export const locationItemLabels = {
+  get item() {
+    return locationInventoryText("location-inventory.item");
+  },
+  get category() {
+    return locationInventoryText("location-inventory.category");
+  },
+  get quantity() {
+    return locationInventoryText("location-inventory.quantity");
+  },
+} as const;
 export const locationItemContract = createColumnHeaderContract(locationItemFields, locationItemKinds);
 
 export function readLocationQuantity(row: InventoryItem): number | null {
@@ -44,10 +55,34 @@ export function applyLocationItemHeaders(
 
 type LocationItemsExportRow = { code: string; item: string; category: string | null; quantity: number | null };
 const columns: readonly RowsExportColumn<LocationItemsExportRow>[] = [
-  { header: "Stock Code", type: "text", value: (row) => row.code },
-  { header: "Item", type: "text", value: (row) => row.item },
-  { header: "Category", type: "text", value: (row) => row.category },
-  { header: "Quantity", type: "number", value: (row) => row.quantity },
+  {
+    get header() {
+      return locationInventoryText("location-inventory.stockCode");
+    },
+    type: "text",
+    value: (row) => row.code,
+  },
+  {
+    get header() {
+      return locationInventoryText("location-inventory.item");
+    },
+    type: "text",
+    value: (row) => row.item,
+  },
+  {
+    get header() {
+      return locationInventoryText("location-inventory.category");
+    },
+    type: "text",
+    value: (row) => row.category,
+  },
+  {
+    get header() {
+      return locationInventoryText("location-inventory.quantity");
+    },
+    type: "number",
+    value: (row) => row.quantity,
+  },
 ];
 
 export function buildLocationItemsExport(

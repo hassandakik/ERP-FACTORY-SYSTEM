@@ -14,25 +14,25 @@ export function RetailDashboardSummary({ summary }: { summary?: RetailDashboardD
         <SummaryCard
           title={t("retail.retailDashboard.revenue")}
           value={formatDisplayUsd(summary?.revenue ?? 0, 2)}
-          subtitle="Net of returns and cancellations"
+          subtitle={t("retail.netOfReturnsAnd")}
           icon={<DollarSign className="h-5 w-5" />}
         />
         <SummaryCard
           title="COGS"
           value={formatDisplayUsd(summary?.cogs ?? 0, 2)}
-          subtitle="Sale-time cost snapshots"
+          subtitle={t("retail.saleTimeCostSnapshots")}
           icon={<ShoppingCart className="h-5 w-5" />}
         />
         <SummaryCard
           title={t("retail.retailDashboard.grossProfit")}
           value={formatDisplayUsd(summary?.gross_profit ?? 0, 2)}
-          subtitle="Revenue minus COGS"
+          subtitle={t("retail.revenueMinusCogs")}
           icon={<TrendingUp className="h-5 w-5" />}
         />
         <SummaryCard
           title={t("retail.retailDashboard.inventoryValue")}
           value={formatDisplayUsd(summary?.inventory_value ?? 0, 2)}
-          subtitle={`${quantity(summary?.inventory_quantity)} units on hand`}
+          subtitle={t("retail.unitsOnHand", { quantity: quantity(summary?.inventory_quantity) })}
           icon={<PackageCheck className="h-5 w-5" />}
         />
       </div>
@@ -49,25 +49,25 @@ function RetailInventorySummary({ summary }: { summary?: RetailDashboardData["su
       <SummaryCard
         title={t("retail.retailDashboard.products")}
         value={quantity(summary?.product_count)}
-        subtitle={`${quantity(summary?.variant_count)} variants`}
+        subtitle={t("retail.variants2", { quantity: quantity(summary?.variant_count) })}
         icon={<Boxes className="h-5 w-5" />}
       />
       <SummaryCard
         title={t("retail.retailDashboard.unitsSold")}
         value={quantity(summary?.units_sold)}
-        subtitle="Net units in selected period"
+        subtitle={t("retail.netUnitsInSelected")}
         icon={<ShoppingCart className="h-5 w-5" />}
       />
       <SummaryCard
         title={t("retail.retailDashboard.lowStock")}
         value={quantity(summary?.low_stock_count)}
-        subtitle="Variant/location rows at threshold"
+        subtitle={t("retail.variantLocationRowsAt")}
         icon={<AlertTriangle className="h-5 w-5" />}
       />
       <SummaryCard
         title={t("retail.retailDashboard.outOfStock")}
         value={quantity(summary?.out_of_stock_count)}
-        subtitle="Active variants with no stock"
+        subtitle={t("retail.activeVariantsWithNo")}
         icon={<PackageX className="h-5 w-5" />}
       />
     </div>

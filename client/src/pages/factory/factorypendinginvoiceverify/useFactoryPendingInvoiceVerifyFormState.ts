@@ -1,10 +1,9 @@
 // Extracted from ./useFactoryPendingInvoiceVerifyModel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useLocation, useParams } from "wouter";
@@ -15,6 +14,8 @@ import { useFactoryPendingInvoiceVerifyReviewMutations } from "./useFactoryPendi
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 type MasterProforma = {
   name: string;
@@ -28,11 +29,12 @@ async function fetchMasterProforma(orderDetail: OrderDetail | undefined): Promis
       credentials: "include",
     }
   );
-  if (!response.ok) throw new Error("Could not load the original proforma");
+  if (!response.ok) throw new Error(factorySalesText("factory-sales.couldNotLoadThe"));
   return response.json();
 }
 
 export function useFactoryPendingInvoiceVerifyFormState() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { toast } = useToast();
   const [, navigate] = useLocation();
   useEscapeToParent("/factory/invoicing?tab=invoices");
@@ -82,7 +84,9 @@ export function useFactoryPendingInvoiceVerifyFormState() {
       });
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.message || `Server error ${res.status} on verification-summary`);
+        throw new Error(
+          errBody.message || t("factory-sales.serverErrorOnVerification", { status: String(res.status) })
+        );
       }
       return res.json();
     },
@@ -97,7 +101,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
       const res = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.message || `Server error ${res.status} on order detail`);
+        throw new Error(errBody.message || t("factory-sales.serverErrorOnOrder", { status: String(res.status) }));
       }
       return res.json();
     },
@@ -133,7 +137,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
       if (!orderDetail?.customerId) return [];
       const proformaSummaryUrl = `/api/factory/customer-proformas?customerId=${orderDetail.customerId}&profile=summary`;
       const res = await fetch(proformaSummaryUrl, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch proformas");
+      if (!res.ok) throw new Error(t("factory-sales.failedToFetchProformas"));
       return res.json();
     },
     enabled: !!orderDetail?.customerId && (showProformaDialog || showViewProformaDialog),
@@ -142,13 +146,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
 
   const { data: selectedProforma } = useQuery<ProformaSummary>({
     queryKey: ["/api/factory/customer-proformas", selectedProformaId, "detail"],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/customer-proformas/${selectedProformaId}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error(res.statusText || String(res.status));
-      return res.json();
-    },
+    queryFn: createQueryFn({ selectedProformaId }),
     enabled: showProformaDialog && !!selectedProformaId,
     staleTime: 60_000,
   });
@@ -267,23 +265,33 @@ export function useFactoryPendingInvoiceVerifyAddCharge({
   setChargeAmount,
   setChargeLedgerAccountId,
   setChargeName,
-  toast,
 }: Pick<
   Awaited<ReturnType<typeof useFactoryPendingInvoiceVerifyFormState>>,
-  "modeApiRequest" | "orderId" | "setChargeAmount" | "setChargeLedgerAccountId" | "setChargeName" | "toast"
+  "modeApiRequest" | "orderId" | "setChargeAmount" | "setChargeLedgerAccountId" | "setChargeName"
 >) {
-  const addChargeMutation = useMutation({
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  const addChargeMutation = useSaveAction({
     mutationFn: async (data: { name: string; amount: number; chargeType: string; ledgerAccountId?: number }) => {
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/charges`, data);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
+    invalidate: [[API.factory.customerOrders.path, orderId]],
+    success: factorySalesText("factory-sales.chargeAdded"),
+    onSaved: () => {
       setChargeName("");
       setChargeLedgerAccountId("");
       setChargeAmount("");
-      toast({ title: "Charge added" });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("factory-sales.saveFailed"),
   });
   return { addChargeMutation };
+}
+
+function createQueryFn({ selectedProformaId }: { selectedProformaId: string }) {
+  return async () => {
+    const res = await fetch(`/api/factory/customer-proformas/${selectedProformaId}`, {
+      credentials: "include",
+    });
+    if (!res.ok) throw new Error(res.statusText || String(res.status));
+    return res.json();
+  };
 }

@@ -159,6 +159,14 @@ export default defineConfig({
             },
             // Company switching uses this small state module without loading label printing.
             { name: "label-banner-company-scope", test: /[\\/]client[\\/]src[\\/]lib[\\/]labelBannerCompanyState\.ts$/, priority: 21, includeDependenciesRecursively: false },
+            // Label printing uses these startup modules too; without their own chunk it captures them
+            // and the label code becomes part of every page's first load.
+            {
+              name: "startup-text",
+              test: /(client[\\/]src[\\/](i18n[\\/](moduleCatalog|interfaceLanguageStore)\.ts|i18n[\\/]catalog[\\/]shell\.(ts|en\.json)|lib[\\/]api[\\/]erpEndpoints\.ts)|shared[\\/](i18n[\\/]messageFormat|applicationLanguageContract)\.ts|vite[\\/]preload-helper\.js)$/,
+              priority: 21,
+              includeDependenciesRecursively: false,
+            },
             { name: "label-printing", test: /[\\/]client[\\/]src[\\/]lib[\\/]labelHtml\.ts$/, priority: 20 },
             { name: "fortune-sheet-vendor", test: /node_modules[\\/]@fortune-sheet[\\/]/, priority: 10 },
             { name: "xlsx-vendor", test: /node_modules[\\/](xlsx|xlsx-js-style)[\\/]/, priority: 10 },

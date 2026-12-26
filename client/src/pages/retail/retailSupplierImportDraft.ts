@@ -1,3 +1,4 @@
+import { retailText } from "@/i18n/catalog/retail";
 /** Phase 1: client-side preflight only. NEVER post these rows to /api/retail/import:
  * the legacy endpoint sets absolute stock and does not create supplier payable. */
 export interface RetailSupplierImportRow {
@@ -93,12 +94,12 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
     const sellingPrice = validPrice(sellingInput);
 
     validateRequiredFields(category, errors, rawSku, rawBarcode, quantity);
-    if (costPrice === null) errors.push("Cost Price must be a non-negative number (up to 4 decimals)");
-    if (sellingPrice === null) errors.push("Selling Price must be a non-negative number (up to 4 decimals)");
+    if (costPrice === null) errors.push(retailText("retail.costPriceMustBe"));
+    if (sellingPrice === null) errors.push(retailText("retail.sellingPriceMustBe"));
     validateBarcode(barcode, errors, sku, name, brand);
-    if (category.length > 160) errors.push("Category must be 160 characters or fewer");
-    if (size.length > 100 || color.length > 100) errors.push("Size and Color must be 100 characters or fewer");
-    if (description.length > 5000) errors.push("Description must be 5000 characters or fewer");
+    if (category.length > 160) errors.push(retailText("retail.categoryMustBe160"));
+    if (size.length > 100 || color.length > 100) errors.push(retailText("retail.sizeAndColorMust"));
+    if (description.length > 5000) errors.push(retailText("retail.descriptionMustBe5000"));
 
     const variantKey = [
       sku ? normalizeIdentity(sku) : normalizeIdentity(brand) + "/" + normalizeIdentity(name),
@@ -109,13 +110,13 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
     checkDuplicateVariant();
     if (barcode) {
       const prior = seenBarcodes.get(normalizeIdentity(barcode));
-      if (prior !== undefined) errors.push(`Duplicate Barcode (also Excel row ${prior})`);
+      if (prior !== undefined) errors.push(retailText("retail.duplicateBarcodeAlsoExcel", { prior }));
       else seenBarcodes.set(normalizeIdentity(barcode), rowNumber);
     }
 
     checkDuplicateSku();
-    if (!barcode) warnings.push("A barcode will be assigned when the supplier purchase is confirmed");
-    if (mainImage || extraImages.length) warnings.push("Image columns are ignored by supplier stock import");
+    if (!barcode) warnings.push(retailText("retail.aBarcodeWillBe"));
+    if (mainImage || extraImages.length) warnings.push(retailText("retail.imageColumnsAreIgnored"));
 
     return buildImportRow();
 
@@ -144,7 +145,7 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
       if (sku) {
         // SKU identifies a sellable variant; do not allow a single SKU for different variants.
         const prior = seenSkus.get(normalizeIdentity(sku));
-        if (prior !== undefined) errors.push(`Duplicate SKU (also Excel row ${prior})`);
+        if (prior !== undefined) errors.push(retailText("retail.duplicateSkuAlsoExcel", { prior }));
         else seenSkus.set(normalizeIdentity(sku), rowNumber);
       }
     }
@@ -152,7 +153,7 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
     function checkDuplicateVariant() {
       if (name) {
         const prior = seenVariants.get(variantKey);
-        if (prior !== undefined) errors.push(`Duplicate product/size/color (also Excel row ${prior})`);
+        if (prior !== undefined) errors.push(retailText("retail.duplicateProductSizeColor", { prior }));
         else seenVariants.set(variantKey, rowNumber);
       }
     }
@@ -173,12 +174,11 @@ export function summarizeRetailSupplierImport(rows: RetailSupplierImportRow[]) {
 
 function validateBarcode(barcode: string, errors: string[], sku: string, name: string, brand: string) {
   if (barcode && !/^[a-zA-Z0-9-]{4,191}$/.test(barcode)) {
-    errors.push("Barcode must be 4–191 letters, digits or hyphens");
+    errors.push(retailText("retail.barcodeMustBe4"));
   }
-  if (sku.length > 191) errors.push("SKU must be 191 characters or fewer");
-  if (name.length > 240)
-    errors.push("Item Name must be 240 characters or fewer (including automatically generated names)");
-  if (brand.length > 120) errors.push("Brand must be 120 characters or fewer");
+  if (sku.length > 191) errors.push(retailText("retail.skuMustBe191"));
+  if (name.length > 240) errors.push(retailText("retail.itemNameMustBe"));
+  if (brand.length > 120) errors.push(retailText("retail.brandMustBe120"));
 }
 
 function validateRequiredFields(
@@ -188,15 +188,13 @@ function validateRequiredFields(
   rawBarcode: unknown,
   quantity: number
 ) {
-  if (!category) errors.push("Category is required");
+  if (!category) errors.push(retailText("retail.categoryIsRequired"));
   // Excel numeric cells silently remove leading zeroes and can round long
   // identifiers. Require explicit text for all scanner identities.
-  if (typeof rawSku === "number")
-    errors.push("SKU was stored as a number in Excel; format the column as Text and restore its original digits");
-  if (typeof rawBarcode === "number")
-    errors.push("Barcode was stored as a number in Excel; format the column as Text and restore its original digits");
+  if (typeof rawSku === "number") errors.push(retailText("retail.skuWasStoredAs"));
+  if (typeof rawBarcode === "number") errors.push(retailText("retail.barcodeWasStoredAs"));
   if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 100000) {
-    errors.push("Quantity must be an integer from 1 to 100,000");
+    errors.push(retailText("retail.quantityMustBeAn"));
   }
 }
 

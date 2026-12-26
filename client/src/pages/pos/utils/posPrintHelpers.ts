@@ -1,6 +1,7 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { posText } from "@/i18n/catalog/pos";
 
 type SendOptions = {
   maxAttempts?: number;
@@ -24,14 +25,14 @@ export async function sendInvoicePdfWithRetry(
   const maxAttempts = opts.maxAttempts ?? 3;
   const delayMs = opts.delayMs ?? 2000;
   if (opts.access && !opts.access.allowed) return { ok: false, message: opts.access.reason ?? "" };
-  let lastMessage = "WhatsApp send failed";
+  let lastMessage = posText("pos.whatsappSendFailed2");
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     opts.onAttempt?.(attempt);
     try {
       const res = await apiRequest("POST", "/api/pos/send-invoice-pdf-backend", { voucherId, locationId });
       const body = await res.json().catch(() => ({}));
       if (res.ok) return { ok: true };
-      lastMessage = body.message || `WhatsApp send failed (HTTP ${res.status})`;
+      lastMessage = body.message || posText("pos.whatsappSendFailedHttp", { status: res.status });
       if (isPermanentFailure(res.status)) return { ok: false, message: lastMessage };
     } catch (e) {
       // apiRequest throws on any non-2xx reply, so the HTTP status arrives here.
@@ -52,14 +53,14 @@ export async function sendStockPdfWithRetry(
   const maxAttempts = opts.maxAttempts ?? 3;
   const delayMs = opts.delayMs ?? 2000;
   if (opts.access && !opts.access.allowed) return { ok: false, message: opts.access.reason ?? "" };
-  let lastMessage = "WhatsApp send failed";
+  let lastMessage = posText("pos.whatsappSendFailed2");
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     opts.onAttempt?.(attempt);
     try {
       const res = await apiRequest("POST", "/api/pos/send-stock-pdf-backend", { locationId });
       const body = await res.json().catch(() => ({}));
       if (res.ok) return { ok: true };
-      lastMessage = body.message || `WhatsApp send failed (HTTP ${res.status})`;
+      lastMessage = body.message || posText("pos.whatsappSendFailedHttp", { status: res.status });
       if (isPermanentFailure(res.status)) return { ok: false, message: lastMessage };
     } catch (e) {
       // apiRequest throws on any non-2xx reply, so the HTTP status arrives here.

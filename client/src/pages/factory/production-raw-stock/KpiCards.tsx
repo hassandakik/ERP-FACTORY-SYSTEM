@@ -1,6 +1,8 @@
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { ArrowDownCircle, ArrowUpCircle, Package } from "lucide-react";
 import { formatQuantity } from "@/lib/formatNumber";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 interface KpiCardsProps {
   totalReceived: number;
@@ -23,6 +25,7 @@ export function KpiCards({
   totalFree,
   totalValue,
 }: KpiCardsProps) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const displayAmount = useDisplayUsdFormatter();
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-4" data-testid="raw-production-kpis">
@@ -35,23 +38,11 @@ export function KpiCards({
           <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-300/60 bg-blue-500/10 shadow-sm dark:border-blue-400/20 dark:bg-blue-400/15">
             <ArrowDownCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
           </div>
-          <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">
-              Total Received
-            </p>
-            <p
-              className="font-mono text-xl font-bold leading-tight tracking-tight tabular-nums text-foreground lg:text-2xl"
-              data-testid="text-total-received"
-            >
-              {formatQuantity(totalReceived)} <span className="text-xs font-semibold text-muted-foreground">kg</span>
-            </p>
-            <p
-              className="mt-2 font-mono text-xs font-medium tabular-nums text-muted-foreground"
-              data-testid="text-total-received-value"
-            >
-              {displayAmount(totalReceivedValue)}
-            </p>
-          </div>
+          <TotalReceivedSection
+            totalReceived={totalReceived}
+            displayAmount={displayAmount}
+            totalReceivedValue={totalReceivedValue}
+          />
         </div>
       </div>
 
@@ -65,12 +56,15 @@ export function KpiCards({
             <ArrowUpCircle className="h-5 w-5 text-warning-soft-foreground" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">Total Used</p>
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">
+              {t("factory-raw.totalUsed")}
+            </p>
             <p
               className="font-mono text-xl font-bold leading-tight tracking-tight tabular-nums text-foreground lg:text-2xl"
               data-testid="text-total-used"
             >
-              {formatQuantity(totalUsed)} <span className="text-xs font-semibold text-muted-foreground">kg</span>
+              {formatQuantity(totalUsed)}{" "}
+              <span className="text-xs font-semibold text-muted-foreground">{t("factory-raw.kg2")}</span>
             </p>
             <p
               className="mt-2 font-mono text-xs font-medium tabular-nums text-muted-foreground"
@@ -93,22 +87,59 @@ export function KpiCards({
           </div>
           <div className="min-w-0">
             <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">
-              Free Available
+              {t("factory-raw.freeAvailable")}
             </p>
             <p
               className="font-mono text-xl font-bold leading-tight tracking-tight tabular-nums text-success-soft-foreground lg:text-2xl"
               data-testid="text-total-free"
             >
               {formatQuantity(totalFree)}{" "}
-              <span className="text-xs font-semibold text-emerald-600/80 dark:text-emerald-400/80">kg</span>
+              <span className="text-xs font-semibold text-emerald-600/80 dark:text-emerald-400/80">
+                {t("factory-raw.kg2")}
+              </span>
             </p>
             <p className="mt-2 text-xs font-medium text-muted-foreground" data-testid="text-total-value">
-              Stock Value:{" "}
-              <span className="font-mono font-bold tabular-nums text-foreground">{displayAmount(totalValue)}</span>
+              {tNode("factory-raw.stockValue", {
+                displayAmount: (
+                  <span className="font-mono font-bold tabular-nums text-foreground">{displayAmount(totalValue)}</span>
+                ),
+              })}
             </p>
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function TotalReceivedSection({
+  totalReceived,
+  displayAmount,
+  totalReceivedValue,
+}: {
+  totalReceived: KpiCardsProps["totalReceived"];
+  displayAmount: ReturnType<typeof useDisplayUsdFormatter>;
+  totalReceivedValue: KpiCardsProps["totalReceivedValue"];
+}) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <div className="min-w-0">
+      <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">
+        {t("factory-raw.totalReceived")}
+      </p>
+      <p
+        className="font-mono text-xl font-bold leading-tight tracking-tight tabular-nums text-foreground lg:text-2xl"
+        data-testid="text-total-received"
+      >
+        {formatQuantity(totalReceived)}{" "}
+        <span className="text-xs font-semibold text-muted-foreground">{t("factory-raw.kg2")}</span>
+      </p>
+      <p
+        className="mt-2 font-mono text-xs font-medium tabular-nums text-muted-foreground"
+        data-testid="text-total-received-value"
+      >
+        {displayAmount(totalReceivedValue)}
+      </p>
     </div>
   );
 }

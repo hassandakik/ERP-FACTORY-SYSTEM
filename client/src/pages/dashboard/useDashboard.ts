@@ -6,7 +6,7 @@ import { queryClient } from "@/lib/queryClient";
 import type { DashboardCashAccount, PayableAccount } from "./types";
 import { useDashboardData, isGloballyHandled, getErrorMessage } from "./useDashboardData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { dashboardCatalog } from "@/i18n/catalog/dashboard";
+import { dashboardCatalog, dashboardText } from "@/i18n/catalog/dashboard";
 
 /** A payable account is owed while its balance is a credit (negative); money paid in advance is not owed. */
 const amountOwed = (balance: number) => Math.max(0, -balance);
@@ -77,7 +77,7 @@ export function useDashboard() {
       if (isGloballyHandled(error)) return;
       toast({
         title: t("dashboard.deleteFailed"),
-        description: getErrorMessage(error, "Failed to remove payable account"),
+        description: getErrorMessage(error, dashboardText("dashboard.failedToRemovePayable")),
         variant: "destructive",
       });
     },

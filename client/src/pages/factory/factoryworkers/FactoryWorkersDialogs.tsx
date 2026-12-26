@@ -15,8 +15,11 @@ import {
 import { FactoryWorkerFormFields } from "./FactoryWorkerFormFields";
 import { PersonFormDialog } from "../people/PersonFormDialog";
 import { FactoryWorkerEndContractDialog, type FactoryWorkersModelProps } from "./FactoryWorkerEndContractDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const {
     createOpen,
     setCreateOpen,
@@ -67,18 +70,11 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
         }}
       >
         <DialogContent className="max-w-md" data-testid="dialog-category-form">
-          <DialogHeader>
-            <DialogTitle>{editingCategory ? "Edit Category" : "New Category"}</DialogTitle>
-            <DialogDescription>
-              {editingCategory
-                ? "Update the category name and worker assignments."
-                : "Create a group of workers for easy filtering."}
-            </DialogDescription>
-          </DialogHeader>
+          <EditCategoryDialogHeader editingCategory={editingCategory} />
           <div className="space-y-4">
             <CategoryNameField catName={catName} setCatName={setCatName} />
             <div className="space-y-2">
-              <Label className="text-xs">Workers</Label>
+              <Label className="text-xs">{t("factory-staff.workers")}</Label>
               <div className="border rounded-md divide-y max-h-64 overflow-y-auto">
                 {(workers ?? [])
                   .filter((w) => w.active || catWorkerIds.includes(w.id))
@@ -99,24 +95,26 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
                       <span className="text-sm flex-1">{w.fullName}</span>
                       {!w.active && (
                         <Badge variant="secondary" className="text-xs no-default-active-elevate">
-                          Inactive
+                          {t("factory-staff.inactive")}
                         </Badge>
                       )}
                     </label>
                   ))}
                 {(workers ?? []).filter((w) => w.active || catWorkerIds.includes(w.id)).length === 0 && (
-                  <p className="text-sm text-muted-foreground px-3 py-4 text-center">No workers available</p>
+                  <p className="text-sm text-muted-foreground px-3 py-4 text-center">
+                    {t("factory-staff.noWorkersAvailable")}
+                  </p>
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                {catWorkerIds.filter((id) => (workers ?? []).find((w) => w.id === id && w.active)).length} active
-                workers selected. Inactive workers are automatically excluded.
+                {catWorkerIds.filter((id) => (workers ?? []).find((w) => w.id === id && w.active)).length}{" "}
+                {t("factory-staff.activeWorkersSelectedInactive")}
               </p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCategoryDialogOpen(false)} data-testid="button-cancel-cat">
-              Cancel
+              {t("factory-staff.cancel")}
             </Button>
             <Button
               onClick={handleSaveCategory}
@@ -124,10 +122,10 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
               data-testid="button-save-cat"
             >
               {createCatMutation.isPending || updateCatMutation.isPending
-                ? "Saving..."
+                ? t("factory-staff.saving2")
                 : editingCategory
-                  ? "Update"
-                  : "Create"}
+                  ? t("factory-staff.update")
+                  : t("factory-staff.create2")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -142,8 +140,8 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
             resetForm();
           }
         }}
-        title={editingWorker ? "Edit Worker" : "Add Worker"}
-        description={editingWorker ? "Update worker details" : "Fill in the worker details below"}
+        title={editingWorker ? t("factory-staff.editWorker") : t("factory-staff.addWorker")}
+        description={editingWorker ? t("factory-staff.updateWorkerDetails") : t("factory-staff.fillInTheWorker")}
         onSave={handleSubmit}
         saving={createMutation.isPending || updateMutation.isPending}
         testIds={{ dialog: "dialog-worker-form", cancel: "button-cancel-worker", save: "button-submit-worker" }}
@@ -176,18 +174,35 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
 }
 
 function CategoryNameField({ catName, setCatName }: Pick<FactoryWorkersModelProps["model"], "catName" | "setCatName">) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="space-y-1">
       <Label className="text-xs" htmlFor="input-cat-name">
-        Category Name *
+        {t("factory-staff.categoryName")}
       </Label>
       <Input
         id="input-cat-name"
         value={catName}
         onChange={(e) => setCatName(e.target.value)}
-        placeholder="e.g. Pressing Team A"
+        placeholder={t("factory-staff.eGPressingTeam")}
         data-testid="input-cat-name"
       />
     </div>
+  );
+}
+
+function EditCategoryDialogHeader({
+  editingCategory,
+}: {
+  editingCategory: { id: number; name: string; createdAt: Date; companyId: number; workerIds: unknown } | null;
+}) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle>{editingCategory ? t("factory-staff.editCategory") : t("factory-staff.newCategory")}</DialogTitle>
+      <DialogDescription>
+        {editingCategory ? t("factory-staff.updateTheCategoryName") : t("factory-staff.createAGroupOf")}
+      </DialogDescription>
+    </DialogHeader>
   );
 }

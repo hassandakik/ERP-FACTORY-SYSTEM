@@ -7,10 +7,12 @@ import { ErrorState } from "@/components/ui/page-state";
 import { cn } from "@/lib/utils";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import { StockMovementDialogSection, useStockMovementDialogState } from "./useStockMovementDialogState";
-import type { StockMovementDrillTx } from "./locationInventoryTypes";
+import type { StockMovementDrillTx, StockMovementMonth } from "./locationInventoryTypes";
 import { StockMovementMonthlyTable } from "./StockMovementMonthlyTable";
 import { StockMovementDrillFilters } from "./StockMovementDrillFilters";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog, locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export function StockMovementDialogContent({
   closingNumberCell,
@@ -66,6 +68,7 @@ export function StockMovementDialogContent({
   | "stockMovementItem"
   | "stockMovementLoading"
 >) {
+  const { t: mt } = useModuleTranslation(locationInventoryCatalog);
   function renderMonthlyView() {
     return stockMovementLoading ? (
       <div className="space-y-3 p-6">
@@ -76,7 +79,7 @@ export function StockMovementDialogContent({
     ) : stockMovementError && !stockMovementData ? (
       <ErrorState
         onAction={() => void refetchStockMovement()}
-        actionLabel="Try again"
+        actionLabel={mt("location-inventory.tryAgain")}
         className="rounded-none border-0 p-6"
       />
     ) : (
@@ -108,7 +111,7 @@ export function StockMovementDialogContent({
         ) : smDrillError && !smDrillData ? (
           <ErrorState
             onAction={() => void refetchSmDrill()}
-            actionLabel="Try again"
+            actionLabel={mt("location-inventory.tryAgain")}
             className="rounded-none border-0 p-6"
           />
         ) : (
@@ -125,21 +128,7 @@ export function StockMovementDialogContent({
             >
               <StockMovementDialogSection />
               <tbody>
-                {smDrillRows.length === 0 && (
-                  <tr>
-                    <td colSpan={12} className="px-6 py-20 text-center">
-                      <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-                          <Package className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                        <p className="font-medium text-foreground">No transactions found</p>
-                        <p className="text-xs text-muted-foreground">
-                          There are no movements for {drillMonth.monthName} {drillMonth.year}.
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                )}
+                {smDrillRows.length === 0 && <NoTransactionsFoundSection drillMonth={drillMonth} />}
 
                 {smDrillRows.map((txn, idx: number) => {
                   const editUrl = movementEditUrl(txn);
@@ -197,7 +186,7 @@ export function StockMovementDialogContent({
                     return (
                       <tr className="sticky bottom-0 z-10 bg-card/95 font-semibold shadow-[0_-1px_0_0_hsl(var(--border))] backdrop-blur-sm">
                         <td colSpan={3} className="border-e border-border/50 px-4 py-3.5 text-sm">
-                          Total
+                          {mt("location-inventory.total")}
                         </td>
                         <td className={inNumberCell}>{fmtN(t.inwardQty, 0)}</td>
                         <td className={inNumberCell}>{fmtA(t.inwardRate)}</td>
@@ -227,6 +216,28 @@ export function StockMovementDialogContent({
   );
 }
 
+function NoTransactionsFoundSection({ drillMonth }: { drillMonth: StockMovementMonth }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <tr>
+      <td colSpan={12} className="px-6 py-20 text-center">
+        <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+            <Package className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <p className="font-medium text-foreground">{mt("location-inventory.noTransactionsFound")}</p>
+          <p className="text-xs text-muted-foreground">
+            {mtNode("location-inventory.thereAreNoMovements", {
+              monthName: drillMonth.monthName,
+              year: drillMonth.year,
+            })}
+          </p>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 function MovementParticulars({
   txn,
   idx,
@@ -238,6 +249,7 @@ function MovementParticulars({
   editUrl: string | null;
   locationName?: string | null;
 }) {
+  const { t: mt } = useModuleTranslation(locationInventoryCatalog);
   return (
     <td className="border-e border-border/40 px-4 py-3.5">
       {editUrl ? (
@@ -258,7 +270,7 @@ function MovementParticulars({
               className="mt-0.5 block truncate text-[11px] font-normal text-muted-foreground"
               data-testid={`text-opening-balance-location-${idx}`}
             >
-              {locationName || "All Locations"}
+              {locationName || mt("location-inventory.allLocations")}
             </span>
           )}
         </div>
@@ -276,6 +288,12 @@ function movementEditUrl(txn: StockMovementDrillTx) {
   if (type.startsWith("stock transfer")) return voucherEditPath({ id: txn.voucherId, voucherType: "Stock Transfer" });
   if (type === "sales") return voucherEditPath({ id: txn.voucherId, voucherType: "Sales" });
   if (type === "production" || type === "consumption")
-    return voucherEditPath({ id: txn.voucherId, voucherType: type === "production" ? "Production" : "Consumption" });
+    return voucherEditPath({
+      id: txn.voucherId,
+      voucherType:
+        type === "production"
+          ? locationInventoryText("location-inventory.production")
+          : locationInventoryText("location-inventory.consumption"),
+    });
   return null;
 }

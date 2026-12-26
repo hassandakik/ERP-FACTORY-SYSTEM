@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import type { TestOtwReview, TestParentReview } from "./PropertiesTestCutoverPanel";
 import { downloadJson } from "@/lib/downloadBlob";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog, PoimportMessage, poimportText } from "@/i18n/catalog/poimport";
 
 const prefix = "/api/intercompany-container-trading";
 
@@ -32,6 +34,7 @@ export function PropertiesProductionCutoverPanel({
   ready: boolean;
   provisioningEvidence: string;
 }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const [attempted, setAttempted] = useState(false);
   const [rejectedBaseline, setRejectedBaseline] = useState<string | null>(null);
   const statusUrl =
@@ -50,7 +53,7 @@ export function PropertiesProductionCutoverPanel({
         await apiRequest("POST", prefix + "/production-cutover-commit", body, false, 900000)
       ).json()) as Receipt & { committed?: boolean };
       if (result.committed !== true || result.payload.committed !== true)
-        throw new Error("Commit not confirmed. Check permanent status.");
+        throw new Error(poimportText("poimport.commitNotConfirmedCheck"));
       return result;
     },
     onMutate: () => {
@@ -108,39 +111,33 @@ export function PropertiesProductionCutoverPanel({
       return;
     commit.mutate({ body: reviewedBody, baselineDigest: otw.baselineDigest });
   };
-  const renderButton = () => approval?.enabled ? (
+  const renderButton = () =>
+    approval?.enabled ? (
       <>
-        {!ready && <p className="text-sm">Complete the current full-group review before proceeding.</p>}
+        {!ready && <p className="text-sm">{t("poimport.completeTheCurrentFull")}</p>}
         <Button
           type="button"
           variant="destructive"
           disabled={!reviewedBody || !scopeMatches || attemptBlocked || status.isFetching || commit.isPending}
           onClick={start}
         >
-          Transfer all 122 OTW containers
+          {t("poimport.transferAll122Otw")}
         </Button>
       </>
     ) : (
-      <p className="text-sm">
-        Production transfer is not available on this database. Use the configured production service, not the isolated
-        test service.
-      </p>
+      <p className="text-sm">{t("poimport.productionTransferIsNot")}</p>
     );
   return (
     <section className="space-y-3 rounded-md border p-4" data-testid="properties-production-cutover">
-      <h3 className="font-semibold">3B. Production OTW transfer</h3>
-      <p className="text-sm">
-        Transfer the reviewed OTW containers directly on the existing production database. Developer access and the
-        complete current review are required. This is a permanent transfer; accounting and historical-record checks run
-        in one transaction.
-      </p>
+      <h3 className="font-semibold">{t("poimport.t3bProductionOtwTransfer")}</h3>
+      <p className="text-sm">{t("poimport.transferTheReviewedOtw")}</p>
       <Button
         type="button"
         variant="outline"
         disabled={status.isFetching || commit.isPending}
         onClick={() => void status.refetch()}
       >
-        Check permanent production status
+        {t("poimport.checkPermanentProductionStatus")}
       </Button>
       <Button
         type="button"
@@ -150,28 +147,28 @@ export function PropertiesProductionCutoverPanel({
           if (reviewedBody) reviewExport.mutate(reviewedBody);
         }}
       >
-        Download exact production review request
+        {t("poimport.downloadExactProductionReview")}
       </Button>
       {approvalClass(approval)}
-      {reviewedBody && approval && !scopeMatches && !result && (
-        <p role="alert">
-          This review does not match the production scope. Refresh the full-group review before proceeding.
-        </p>
-      )}
+      {reviewedBody && approval && !scopeMatches && !result && <p role="alert">{t("poimport.thisReviewDoesNot")}</p>}
       {reviewExport.error && <p role="alert">{reviewExport.error.message}</p>}
       {status.error && <p role="alert">{status.error.message}</p>}
       {renderProgress(status, result)}
       {result ? (
         <p role="status">
-          Production transfer committed, receipt #{result.id}. Group Net Position:{" "}
-          {result.payload.groupNetPosition.after.netPosition}.
+          {tNode("poimport.productionTransferCommittedRec", {
+            id: result.id,
+            netPosition: result.payload.groupNetPosition.after.netPosition,
+          })}
         </p>
-      ) : renderButton()}
+      ) : (
+        renderButton()
+      )}
       {commit.error && (
         <p role="alert">
           {rejectedBaseline
-            ? "Transfer refused before posting. Capture a fresh review in Step 1, then verify it in Step 2. Your draft inputs are unchanged."
-            : `${commit.error.message} Do not resubmit from this screen. Check permanent production status first.`}
+            ? t("poimport.transferRefusedBeforePosting")
+            : t("poimport.doNotResubmitFrom", { message: String(commit.error.message) })}
         </p>
       )}
     </section>
@@ -215,7 +212,7 @@ function renderProgress(
     !status.isFetching &&
     !result && (
       <p className="text-sm" role="status">
-        No committed production transfer receipt found.
+        <PoimportMessage k="poimport.noCommittedProductionTransfer" />
       </p>
     )
   );
@@ -225,9 +222,16 @@ function approvalClass(approval: Status | undefined) {
   return (
     approval && (
       <p className="text-sm">
-        Expected production scope: {approval.expected.containers} containers · USD {approval.expected.landed} ·{" "}
-        {approval.expected.suppliers} suppliers · {approval.expected.excluded} exclusions ·{" "}
-        {approval.expected.protectedPoReferences} protected historical PO references.
+        <PoimportMessage
+          k="poimport.expectedProductionScopeContain"
+          params={{
+            containers: approval.expected.containers,
+            landed: approval.expected.landed,
+            suppliers: approval.expected.suppliers,
+            excluded: approval.expected.excluded,
+            protectedPoReferences: approval.expected.protectedPoReferences,
+          }}
+        />
       </p>
     )
   );

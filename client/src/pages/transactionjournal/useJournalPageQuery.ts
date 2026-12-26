@@ -6,6 +6,8 @@ import { fetchContinuousJson } from "@/lib/continuousListClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { journalQueryString, type TransactionJournalFilters } from "./filterState";
 import type { JournalResponse } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transactionJournalCatalog } from "@/i18n/catalog/transaction-journal";
 
 type JournalRequest = Parameters<typeof journalQueryString>[0];
 
@@ -13,6 +15,7 @@ export function useJournalPageQuery(
   request: JournalRequest,
   setFilter: <K extends keyof TransactionJournalFilters>(key: K, value: TransactionJournalFilters[K]) => void
 ) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   const { periodFilter, voucherType, currency, optionalFilter, includeFactory, page, search, selectedCos } = request;
   const { headerFilters, limit } = request;
   const queryParamsStr = useMemo(
@@ -48,7 +51,7 @@ export function useJournalPageQuery(
     // The page shows one fixed message for any failed list read.
     queryFn: ({ signal }) =>
       fetchContinuousJson<JournalResponse>(queryUrl, { signal, fallbackError: "" }).catch(() => {
-        throw new Error("Failed to load transactions");
+        throw new Error(t("transaction-journal.failedToLoadTransactions"));
       }),
     // Keep old data visible while a background refresh or filter change is in flight —
     // this prevents the table from blanking out between fetches.

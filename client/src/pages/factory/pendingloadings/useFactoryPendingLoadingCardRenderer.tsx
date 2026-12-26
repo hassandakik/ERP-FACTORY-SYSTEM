@@ -8,6 +8,8 @@ import { PriorityScanLoadingControl } from "./PriorityScanLoadingControl";
 import { type PendingLoad } from "./FactoryPendingLoadingsTypes";
 import { formatKg } from "@/lib/formatNumber";
 import { useFactoryPendingLoadingsData } from "./useFactoryPendingLoadingsData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 type CardBody = (load: PendingLoad, nested: boolean) => ReactNode;
 
@@ -37,6 +39,7 @@ const PendingLoadCard = memo(function PendingLoadCard({
 
 /** Customer, loading and proforma badges with the loading's scan totals. */
 function PendingLoadSummary({ load, formatDate }: { load: PendingLoad; formatDate: (value: string | null) => string }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
@@ -44,14 +47,14 @@ function PendingLoadSummary({ load, formatDate }: { load: PendingLoad; formatDat
           className="text-sm font-bold tracking-tight text-foreground sm:text-base"
           data-testid={"text-customer-" + load.id}
         >
-          {load.customerName || "Customer #" + load.customerId}
+          {load.customerName || t("factory-loading.customer3", { customerId: String(load.customerId) })}
         </span>
         <Badge
           variant="secondary"
           className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 font-semibold text-primary"
           data-testid={"badge-load-id-" + load.id}
         >
-          Loading #{load.id}
+          {tNode("factory-loading.loading5", { id: load.id })}
         </Badge>
         {load.proformaIdUsed ? (
           <Badge
@@ -61,21 +64,23 @@ function PendingLoadSummary({ load, formatDate }: { load: PendingLoad; formatDat
           >
             <Link className="h-3 w-3 shrink-0" />
             <span className="max-w-56 truncate sm:max-w-72">
-              {load.proformaName || "Proforma #" + load.proformaIdUsed}
+              {load.proformaName || t("factory-loading.proforma3", { proformaIdUsed: String(load.proformaIdUsed) })}
             </span>
           </Badge>
         ) : (
           <Badge variant="outline" className="text-muted-foreground" data-testid={"badge-no-proforma-" + load.id}>
-            No proforma linked
+            {t("factory-loading.noProformaLinked")}
           </Badge>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground sm:text-sm">
         <span className="inline-flex items-center gap-1.5">
-          <Clock className="h-3.5 w-3.5" /> Started: {formatDate(load.loadingStartedAt)}
+          <Clock className="h-3.5 w-3.5" />{" "}
+          {tNode("factory-loading.started2", { loadingStartedAt: formatDate(load.loadingStartedAt) })}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Package className="h-3.5 w-3.5" /> {(load.totalQtyBales || 0).toLocaleString()} bales scanned
+          <Package className="h-3.5 w-3.5" />{" "}
+          {tNode("factory-loading.balesScanned3", { totalQtyBales: (load.totalQtyBales || 0).toLocaleString() })}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Weight className="h-3.5 w-3.5" /> {formatKg(load.totalWeightKg)}
@@ -127,6 +132,7 @@ export function useFactoryPendingLoadingCardRenderer({
   | "setEditingNoteId"
   | "setEditingNoteText"
 >) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const renderCardBody: CardBody = (load, nested) => (
     <div
       key={load.id}
@@ -148,7 +154,7 @@ export function useFactoryPendingLoadingCardRenderer({
                 autoFocus
                 className="min-w-0 resize-none rounded-xl text-sm"
                 data-testid={"input-note-" + load.id}
-                aria-label={"Note for loading " + load.id}
+                aria-label={t("factory-loading.noteForLoading", { id: String(load.id) })}
               />
               <div className="flex shrink-0 gap-1">
                 <Button
@@ -158,7 +164,7 @@ export function useFactoryPendingLoadingCardRenderer({
                   onClick={() => saveNoteMutation.mutate({ id: load.id, note: editingNoteText })}
                   disabled={saveNoteMutation.isPending}
                   data-testid={"button-save-note-" + load.id}
-                  title="Save note"
+                  title={t("factory-loading.saveNote")}
                 >
                   <Save className="h-4 w-4" />
                 </Button>
@@ -167,7 +173,7 @@ export function useFactoryPendingLoadingCardRenderer({
                   variant="ghost"
                   onClick={() => setEditingNoteId(null)}
                   data-testid={"button-cancel-note-" + load.id}
-                  title="Cancel"
+                  title={t("factory-loading.cancel")}
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -175,12 +181,7 @@ export function useFactoryPendingLoadingCardRenderer({
             </div>
           ) : (
             <div className="flex max-w-xl items-center gap-2">
-              <span
-                className="min-w-0 truncate text-xs italic text-muted-foreground sm:text-sm"
-                data-testid={"text-note-" + load.id}
-              >
-                {load.containerNotes || "No note"}
-              </span>
+              <NoNoteSection load={load} />
               {recordChanges.allowed && (
                 <Button
                   size="icon"
@@ -191,8 +192,8 @@ export function useFactoryPendingLoadingCardRenderer({
                     setEditingNoteText(load.containerNotes || "");
                   }}
                   data-testid={"button-edit-note-" + load.id}
-                  title="Edit note"
-                  aria-label={"Edit note for loading " + load.id}
+                  title={t("factory-loading.editNote")}
+                  aria-label={t("factory-loading.editNoteForLoading", { id: String(load.id) })}
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
@@ -204,7 +205,8 @@ export function useFactoryPendingLoadingCardRenderer({
           <PriorityScanLoadingControl
             load={{
               id: load.id,
-              customerName: load.customerName || "Customer #" + load.customerId,
+              customerName:
+                load.customerName || factoryLoadingText("factory-loading.customer3", { customerId: load.customerId }),
               proformaIdUsed: load.proformaIdUsed,
             }}
           />
@@ -214,8 +216,8 @@ export function useFactoryPendingLoadingCardRenderer({
             className="rounded-xl border-border bg-card"
             onClick={() => void handleExport(load)}
             data-testid={"button-export-" + load.id}
-            title="Export Excel"
-            aria-label={"Export Excel for loading " + load.id}
+            title={t("factory-loading.exportExcel")}
+            aria-label={t("factory-loading.exportExcelForLoading", { id: String(load.id) })}
           >
             <Download className="h-4 w-4" />
           </Button>
@@ -227,10 +229,10 @@ export function useFactoryPendingLoadingCardRenderer({
                 className="rounded-xl border-border bg-card font-medium"
                 onClick={() => handleOpenLink(load)}
                 data-testid={"button-link-proforma-" + load.id}
-                title="Link proforma"
+                title={t("factory-loading.linkProforma2")}
               >
                 <Link className="me-1.5 h-4 w-4" />
-                {load.proformaIdUsed ? "Change Proforma" : "Link Proforma"}
+                {load.proformaIdUsed ? t("factory-loading.changeProforma") : t("factory-loading.linkProforma")}
               </Button>
               <Button
                 variant="outline"
@@ -239,8 +241,8 @@ export function useFactoryPendingLoadingCardRenderer({
                 onClick={() => handleDelete(load)}
                 disabled={cancelMutation.isPending}
                 data-testid={"button-delete-" + load.id}
-                title="Delete loading (returns bales to stock)"
-                aria-label={"Delete loading " + load.id}
+                title={t("factory-loading.deleteLoadingReturnsBales")}
+                aria-label={t("factory-loading.deleteLoading", { id: String(load.id) })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -250,7 +252,7 @@ export function useFactoryPendingLoadingCardRenderer({
                 data-testid={"button-resume-" + load.id}
               >
                 <Play className="me-1.5 h-4 w-4" />
-                Resume
+                {t("factory-loading.resume")}
               </Button>
             </>
           )}
@@ -284,4 +286,16 @@ function useStableHolder<T>(value: T): { current: T } {
   const [holder] = useState(() => ({ current: value }));
   holder.current = value;
   return holder;
+}
+
+function NoNoteSection({ load }: { load: PendingLoad }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <span
+      className="min-w-0 truncate text-xs italic text-muted-foreground sm:text-sm"
+      data-testid={"text-note-" + load.id}
+    >
+      {load.containerNotes || t("factory-loading.noNote")}
+    </span>
+  );
 }

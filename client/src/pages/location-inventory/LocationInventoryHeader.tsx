@@ -1,4 +1,3 @@
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { AlertCircle, ChevronDown, Loader2, MessageCircle, Warehouse, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
@@ -14,6 +13,8 @@ import { LocationWhatsappDeliveryHistoryDialog } from "./LocationWhatsappDeliver
 import { WarehouseScene } from "./WarehouseScene";
 import { useLocationInventoryHeaderState, type LocationInventoryHeaderProps } from "./useLocationInventoryHeaderState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function LocationInventoryHeader({
   posUser,
@@ -25,6 +26,7 @@ export function LocationInventoryHeader({
   linkedGroupsCount = null,
   activeReportsCount = null,
 }: LocationInventoryHeaderProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const {
     selectedLocation,
     recordChanges,
@@ -57,7 +59,7 @@ export function LocationInventoryHeader({
             data-testid="button-send-location-stock-whatsapp"
           >
             {sendMode ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
-            {sendMode ? "Sending…" : "Send Stock"}
+            {sendMode ? t("location-inventory.sending") : t("location-inventory.sendStock")}
             {!sendMode && <ChevronDown className="h-3.5 w-3.5" />}
           </Button>
         </DropdownMenuTrigger>
@@ -69,10 +71,8 @@ export function LocationInventoryHeader({
           >
             <MessageCircle className="h-4 w-4 me-2" />
             <div>
-              <div className="font-medium">{releaseDebtEnglish("Send WITHOUT COST")}</div>
-              <div className="text-xs text-muted-foreground">
-                {releaseDebtEnglish("Quantity-only Godown Summary PDF")}
-              </div>
+              <div className="font-medium">{t("location-inventory.sendWithoutCost")}</div>
+              <div className="text-xs text-muted-foreground">{t("location-inventory.quantityOnlyGodownSummary")}</div>
             </div>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -83,11 +83,11 @@ export function LocationInventoryHeader({
           >
             <MessageCircle className="h-4 w-4 me-2" />
             <div>
-              <div className="font-medium">{releaseDebtEnglish("Send WITH COST")}</div>
+              <div className="font-medium">{t("location-inventory.sendWithCost")}</div>
               <div className="text-xs text-muted-foreground">
                 {canSendWithCost
-                  ? "Includes average rate and total value"
-                  : "Requires cost-price and total-value permission"}
+                  ? t("location-inventory.includesAverageRateAnd")
+                  : t("location-inventory.requiresCostPriceAnd")}
               </div>
             </div>
           </DropdownMenuItem>
@@ -126,7 +126,7 @@ export function LocationInventoryHeader({
           }
         >
           <PageHeader
-            title="Location Inventory"
+            title={t("location-inventory.locationInventory")}
             icon={
               landing ? (
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500 text-white shadow-md shadow-violet-500/20">
@@ -139,10 +139,10 @@ export function LocationInventoryHeader({
             meta={
               <span className="min-w-0 truncate">
                 {landing
-                  ? "Manage inventory across all locations"
+                  ? t("location-inventory.manageInventoryAcrossAll")
                   : selectedLocation
-                    ? `Manage inventory for ${selectedLocation.name}`
-                    : "Manage inventory across all locations"}
+                    ? t("location-inventory.manageInventoryFor", { name: selectedLocation.name })
+                    : t("location-inventory.manageInventoryAcrossAll")}
               </span>
             }
           >
@@ -175,7 +175,7 @@ export function LocationInventoryHeader({
                     data-testid="button-negative-stock"
                   >
                     <AlertCircle className="h-4 w-4" />
-                    <span>{releaseDebtEnglish("Negative Stock")}</span>
+                    <span>{t("location-inventory.negativeStock")}</span>
                   </Button>
                 )}
               </>
@@ -185,12 +185,12 @@ export function LocationInventoryHeader({
         {landing && (
           <div className="relative z-10 grid grid-cols-2 gap-2.5 px-4 pb-4 pt-1 sm:gap-3 sm:px-6 sm:pb-6 lg:grid-cols-4">
             {overviewStats
-              .filter((stat) => !posUser || stat.label !== "Negative stock")
+              .filter((stat) => !posUser || stat.id !== "negative")
               .map((stat) => {
                 const Icon = stat.icon;
                 return (
                   <div
-                    key={stat.label}
+                    key={stat.id}
                     className={`flex min-w-0 items-center gap-3 rounded-[18px] border px-3 py-3 shadow-sm backdrop-blur-sm transition-transform hover:-translate-y-0.5 sm:px-4 ${stat.tone}`}
                   >
                     <div

@@ -17,10 +17,14 @@ import {
 import { FilteredNote, MobileFilters, NoMatches } from "@/pages/stock-ledger/columnFilterParts";
 import type { Transaction } from "./StockItemVouchersTypes";
 import { renderTableRow, renderTableHeader } from "./stockItemVoucherRows";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
+import { type Currency } from "@/contexts/CurrencyContextValueProvider";
 
 type IndexedTransaction = Transaction & { index: number };
 
 export default function StockItemVouchers() {
+  const { t, tNode } = useModuleTranslation(stockItemsCatalog);
   const {
     formatAmount,
     stockItemId,
@@ -77,70 +81,64 @@ export default function StockItemVouchers() {
   if (isError && !data) {
     return (
       <div className="w-full min-w-0 max-w-full p-0 sm:p-6">
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("stock-items.tryAgain")} />
       </div>
     );
   }
 
   const getExportRows = () =>
     data && data.transactions.length > 0 ? stockVoucherExportFooter(data.totals) : undefined;
-  const renderTableBody = () => <TableBody>
-                {rules.active && rules.filteredRows.length === 0 && <NoMatches colSpan={12} />}
-                {rows.map(({ index: idx, ...txn }) => (
-                  <TableRow
-                    key={idx}
-                    data-testid={`row-txn-${idx}`}
-                    className={txn.isOpeningBalance ? "bg-muted/30 font-medium" : ""}
-                  >
-                    <TableCell className="border-e tabular-nums">
-                      {txn.isOpeningBalance ? "" : formatDate(txn.date)}
-                    </TableCell>
-                    <TableCell className={`border-e ${txn.isOpeningBalance ? "font-semibold" : ""}`}>
-                      {getTransactionEditUrl(txn) ? (
-                        <button
-                          onClick={() => handleParticularsClick(txn)}
-                          className="text-start text-primary hover:underline cursor-pointer"
-                          data-testid={`link-particulars-${idx}`}
-                        >
-                          {txn.particulars}
-                        </button>
-                      ) : (
-                        txn.particulars
-                      )}
-                    </TableCell>
-                    <TableCell className="border-e text-xs">{txn.vchType}</TableCell>
-                    <TableCell className="text-end tabular-nums">{formatNumber(txn.inwardQty, 0)}</TableCell>
-                    <TableCell className="text-end tabular-nums">{formatAmount(txn.inwardRate)}</TableCell>
-                    <TableCell className="text-end tabular-nums border-e">{formatAmount(txn.inwardValue)}</TableCell>
-                    <TableCell className="text-end tabular-nums">{formatNumber(txn.outwardQty, 0)}</TableCell>
-                    <TableCell className="text-end tabular-nums">{formatAmount(displayedOutwardRate(txn))}</TableCell>
-                    <TableCell className="text-end tabular-nums border-e">
-                      {formatAmount(displayedOutwardValue(txn))}
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums font-medium">
-                      {formatNumber(txn.closingQty, 0)}
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums">{formatAmount(txn.closingRate)}</TableCell>
-                    <TableCell className="text-end tabular-nums font-medium">
-                      {formatAmount(txn.closingValue)}
-                    </TableCell>
-                  </TableRow>
-                ))}
+  const renderTableBody = () => (
+    <TableBody>
+      {rules.active && rules.filteredRows.length === 0 && <NoMatches colSpan={12} />}
+      {rows.map(({ index: idx, ...txn }) => (
+        <TableRow
+          key={idx}
+          data-testid={`row-txn-${idx}`}
+          className={txn.isOpeningBalance ? "bg-muted/30 font-medium" : ""}
+        >
+          <TableCell className="border-e tabular-nums">{txn.isOpeningBalance ? "" : formatDate(txn.date)}</TableCell>
+          <TableCell className={`border-e ${txn.isOpeningBalance ? "font-semibold" : ""}`}>
+            {getTransactionEditUrl(txn) ? (
+              <button
+                onClick={() => handleParticularsClick(txn)}
+                className="text-start text-primary hover:underline cursor-pointer"
+                data-testid={`link-particulars-${idx}`}
+              >
+                {txn.particulars}
+              </button>
+            ) : (
+              txn.particulars
+            )}
+          </TableCell>
+          <TableCell className="border-e text-xs">{txn.vchType}</TableCell>
+          <TableCell className="text-end tabular-nums">{formatNumber(txn.inwardQty, 0)}</TableCell>
+          <TableCell className="text-end tabular-nums">{formatAmount(txn.inwardRate)}</TableCell>
+          <TableCell className="text-end tabular-nums border-e">{formatAmount(txn.inwardValue)}</TableCell>
+          <TableCell className="text-end tabular-nums">{formatNumber(txn.outwardQty, 0)}</TableCell>
+          <TableCell className="text-end tabular-nums">{formatAmount(displayedOutwardRate(txn))}</TableCell>
+          <TableCell className="text-end tabular-nums border-e">{formatAmount(displayedOutwardValue(txn))}</TableCell>
+          <TableCell className="text-end tabular-nums font-medium">{formatNumber(txn.closingQty, 0)}</TableCell>
+          <TableCell className="text-end tabular-nums">{formatAmount(txn.closingRate)}</TableCell>
+          <TableCell className="text-end tabular-nums font-medium">{formatAmount(txn.closingValue)}</TableCell>
+        </TableRow>
+      ))}
 
-                {data?.transactions.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={12} className="text-center text-muted-foreground py-8">
-                      No transactions found for this month
-                    </TableCell>
-                  </TableRow>
-                )}
+      {data?.transactions.length === 0 && (
+        <TableRow>
+          <TableCell colSpan={12} className="text-center text-muted-foreground py-8">
+            {t("stock-items.noTransactionsFoundFor")}
+          </TableCell>
+        </TableRow>
+      )}
 
-                {data && data.transactions.length > 0 && renderTableRow(formatNumber, data, formatAmount)}
-              </TableBody>;
+      {data && data.transactions.length > 0 && renderTableRow(formatNumber, data, formatAmount)}
+    </TableBody>
+  );
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:space-y-6 sm:p-6">
       <PageHeader
-        title="Stock Item Vouchers"
+        title={t("stock-items.stockItemVouchers")}
         onBack={() => navigate(`/stock-items/${stockItemId}/history`)}
         meta={
           data?.stockItem && (
@@ -150,10 +148,16 @@ export default function StockItemVouchers() {
           )
         }
       >
-        <ReportPeriodFilter jumpMode="day" initialUnit="month" value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
+        <ReportPeriodFilter
+          jumpMode="day"
+          initialUnit="month"
+          value={periodFilter}
+          onChange={setPeriodFilter}
+          data-testid="period-filter"
+        />
         <RowsExportMenu
-          title={`${data?.stockItem.name ?? "Stock Item"} Vouchers`}
-          sheetName="Stock Item Vouchers"
+          title={t("stock-items.vouchers", { name: data?.stockItem.name ?? t("stock-items.stockItem") })}
+          sheetName={t("stock-items.stockItemVouchers")}
           rows={data?.transactions ?? []}
           columns={stockVoucherExportColumns(formatDate)}
           footer={getExportRows()}
@@ -164,7 +168,7 @@ export default function StockItemVouchers() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-lg">
-            Transactions for {data?.monthName} {data?.year}
+            {tNode("stock-items.transactionsFor", { monthName: data?.monthName, year: data?.year })}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -190,10 +194,10 @@ export default function StockItemVouchers() {
 
           <div className="md:hidden phone-land:block space-y-2">
             {data?.transactions.length === 0 && (
-              <EmptyState title="No transactions found for this month" className="py-8" />
+              <EmptyState title={t("stock-items.noTransactionsFoundFor")} className="py-8" />
             )}
             {rules.active && rules.filteredRows.length === 0 && (
-              <p className="py-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">{t("stock-items.noRowsMatchThe")}</p>
             )}
             {rows.map(({ index: idx, ...txn }) => (
               <div
@@ -222,52 +226,30 @@ export default function StockItemVouchers() {
                     </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2 text-xs">
-                  {(txn.inwardQty > 0 || txn.isOpeningBalance) && (
-                    <div>
-                      <div className="text-muted-foreground">In</div>
-                      <div className="font-mono">
-                        {formatNumber(txn.inwardQty, 0)} @ {formatAmount(txn.inwardRate)}
-                      </div>
-                    </div>
-                  )}
-                  {txn.outwardQty > 0 && (
-                    <div>
-                      <div className="text-muted-foreground">Out</div>
-                      <div className="font-mono">
-                        {formatNumber(txn.outwardQty, 0)} @ {formatAmount(displayedOutwardRate(txn))}
-                      </div>
-                    </div>
-                  )}
-                  <div>
-                    <div className="text-muted-foreground">Closing</div>
-                    <div className="font-mono font-medium">{formatNumber(txn.closingQty, 0)}</div>
-                    <div className="font-mono text-muted-foreground">{formatAmount(txn.closingValue)}</div>
-                  </div>
-                </div>
+                <MovementQuantities txn={txn} formatNumber={formatNumber} formatAmount={formatAmount} />
               </div>
             ))}
 
             {data && data.transactions.length > 0 && (
               <div className="p-3 rounded-md border bg-muted/50 text-sm font-bold">
-                <div className="mb-2">Totals</div>
+                <div className="mb-2">{t("stock-items.totals")}</div>
                 <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2 text-xs">
                   <div>
-                    <div className="text-muted-foreground font-normal">Inward</div>
+                    <div className="text-muted-foreground font-normal">{t("stock-items.inward")}</div>
                     <div className="font-mono">{formatNumber(data.totals.inwardQty, 0)}</div>
                     <div className="font-mono text-muted-foreground font-normal">
                       {formatAmount(data.totals.inwardValue)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-muted-foreground font-normal">Outward</div>
+                    <div className="text-muted-foreground font-normal">{t("stock-items.outward")}</div>
                     <div className="font-mono">{formatNumber(data.totals.outwardQty, 0)}</div>
                     <div className="font-mono text-muted-foreground font-normal">
                       {formatAmount(data.totals.outwardValue)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-muted-foreground font-normal">Closing</div>
+                    <div className="text-muted-foreground font-normal">{t("stock-items.closing")}</div>
                     <div className="font-mono">{formatNumber(data.totals.closingQty, 0)}</div>
                     <div className="font-mono text-muted-foreground font-normal">
                       {formatAmount(data.totals.closingValue)}
@@ -279,6 +261,43 @@ export default function StockItemVouchers() {
           </div>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function MovementQuantities({
+  txn,
+  formatNumber,
+  formatAmount,
+}: {
+  txn: Transaction;
+  formatNumber: (num: number, decimals?: number) => string;
+  formatAmount: (amount: number | string | null | undefined, currency?: Currency) => string;
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2 text-xs">
+      {(txn.inwardQty > 0 || txn.isOpeningBalance) && (
+        <div>
+          <div className="text-muted-foreground">{t("stock-items.in")}</div>
+          <div className="font-mono">
+            {formatNumber(txn.inwardQty, 0)} @ {formatAmount(txn.inwardRate)}
+          </div>
+        </div>
+      )}
+      {txn.outwardQty > 0 && (
+        <div>
+          <div className="text-muted-foreground">{t("stock-items.out")}</div>
+          <div className="font-mono">
+            {formatNumber(txn.outwardQty, 0)} @ {formatAmount(displayedOutwardRate(txn))}
+          </div>
+        </div>
+      )}
+      <div>
+        <div className="text-muted-foreground">{t("stock-items.closing")}</div>
+        <div className="font-mono font-medium">{formatNumber(txn.closingQty, 0)}</div>
+        <div className="font-mono text-muted-foreground">{formatAmount(txn.closingValue)}</div>
+      </div>
     </div>
   );
 }

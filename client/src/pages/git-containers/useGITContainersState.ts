@@ -100,7 +100,6 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const { importMutation, undoImportMutation } = useGITContainersData({
     isSupplierPartner: selectedCompany?.companyType === "supplier_partner",
     refetch: voidAsync(refetch),
-    toast,
     setImportResult,
   });
 

@@ -11,6 +11,7 @@ import {
   type ComparisonKind,
 } from "./factoryDocumentPriceComparison";
 import { API } from "@/lib/api/endpoints";
+import { factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 export async function readComparisonJson<T>(url: string, signal: AbortSignal): Promise<T> {
   // Bound each request and distinguish a timeout from a React Query cancellation.
@@ -21,14 +22,19 @@ export async function readComparisonJson<T>(url: string, signal: AbortSignal): P
   const timer = setTimeout(cancel, 25000);
   try {
     const response = await fetch(url, { credentials: "include", cache: "no-store", signal: controller.signal });
-    if (!response.ok) throw new Error(`Unable to load comparison data (HTTP ${response.status}).`);
+    if (!response.ok)
+      throw new Error(
+        factoryContainersText("factory-containers.unableToLoadComparison3", { status: String(response.status) })
+      );
     return await response.json();
   } catch (error) {
     if (controller.signal.aborted && !signal.aborted) {
-      throw new Error("Comparison request timed out. Refresh prices to retry.", { cause: error });
+      throw new Error(factoryContainersText("factory-containers.comparisonRequestTimedOutRefresh"), { cause: error });
     }
     if (!signal.aborted && error instanceof Error && error.name === "AbortError") {
-      throw new Error("Comparison request was interrupted. Refresh prices to retry.", { cause: error });
+      throw new Error(factoryContainersText("factory-containers.comparisonRequestWasInterruptedRefresh"), {
+        cause: error,
+      });
     }
     throw error;
   } finally {
@@ -53,9 +59,10 @@ async function loadComparisonReport(
     document.companyId !== companyId ||
     document.id !== id ||
     !Array.isArray(document.lines) ||
-    !Array.isArray(catalog) || catalog.some(row => row.companyId !== companyId)
+    !Array.isArray(catalog) ||
+    catalog.some((row) => row.companyId !== companyId)
   ) {
-    throw new Error("Comparison data does not match the selected company or document.");
+    throw new Error(factoryContainersText("factory-containers.comparisonDataDoesNot"));
   }
   const lines =
     "name" in document

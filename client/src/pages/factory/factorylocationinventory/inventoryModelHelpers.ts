@@ -5,6 +5,7 @@
  * Read-only: no business writes.
  */
 import type { CategoryGroup, FactoryBaleProduct, FactoryProformaLine, ProformaSelection } from "./types";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 /** Default proforma selection for a product: every bale at its selling price. */
 export function toProformaSelection(prod: FactoryBaleProduct): ProformaSelection {
@@ -27,7 +28,7 @@ export function groupInventoryByCategory(items: FactoryBaleProduct[]): CategoryG
     if (!group) {
       group = {
         categoryId: item.categoryId,
-        categoryName: item.category || "Uncategorized",
+        categoryName: item.category || factoryStockText("factory-stock.uncategorized"),
         baleCount: 0,
         totalWeight: 0,
         totalCost: 0,

@@ -1,3 +1,4 @@
+import { retailText } from "@/i18n/catalog/retail";
 /** Shared types of the Retail supplier stock import dialog and its preview (split out of RetailSupplierImportDialog.tsx). */
 
 export interface SupplierOption {
@@ -66,8 +67,16 @@ export const retailSupplierCatalogPreviewPolicy = {
 } as const;
 
 export const catalogLabels: Record<CatalogDecision["status"], string> = {
-  "new-product": "New product",
-  "new-variant": "New variant",
-  "existing-variant": "Existing variant — restock",
-  conflict: "Catalog conflict",
+  get "new-product"() {
+    return retailText("retail.newProduct");
+  },
+  get "new-variant"() {
+    return retailText("retail.newVariant");
+  },
+  get "existing-variant"() {
+    return retailText("retail.existingVariantRestock");
+  },
+  get conflict() {
+    return retailText("retail.catalogConflict");
+  },
 };

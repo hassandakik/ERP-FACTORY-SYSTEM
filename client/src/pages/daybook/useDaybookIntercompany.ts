@@ -12,10 +12,12 @@ import type { useToast } from "@/hooks/use-toast";
 import type { DaybookRow, Voucher } from "./types";
 import { voucherEditPath } from "./voucherEditRoute";
 import { API } from "@/lib/api/endpoints";
-import { daybookText, daybookText as t } from "@/i18n/catalog/daybook";
+import { daybookText, daybookText as t, daybookCatalog } from "@/i18n/catalog/daybook";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
 /** Ids of the displayed Daybook vouchers that belong to an intercompany container trade. */
 export function useDaybookLinkedVoucherIds(companyId: number | undefined, displayedRows: DaybookRow[]) {
+  const { t: mt } = useModuleTranslation(daybookCatalog);
   const daybookVoucherIds = useMemo(
     () =>
       displayedRows
@@ -36,7 +38,7 @@ export function useDaybookLinkedVoucherIds(companyId: number | undefined, displa
       );
       if (!response.ok) {
         const issue = await response.json().catch(() => ({}));
-        throw new Error(issue.message || "Cannot verify intercompany voucher links");
+        throw new Error(issue.message || mt("daybook.cannotVerifyIntercompanyVouche"));
       }
       return response.json();
     },
@@ -69,16 +71,16 @@ const DELETE_KEYS = [
 function deleteToast(result: { linked: boolean; retailTransfer?: boolean; removedFromDaybook?: boolean }) {
   if (result.removedFromDaybook) {
     return {
-      title: "Removed from Daybook",
-      description: "This local payment was already reversed. Its audit history is preserved.",
+      title: daybookText("daybook.removedFromDaybook"),
+      description: daybookText("daybook.thisLocalPaymentWas"),
     };
   }
   const description = result.linked
-    ? "Linked POs and original vouchers deleted in both companies. No reversals created."
+    ? daybookText("daybook.linkedPosAndOriginal")
     : result.retailTransfer
-      ? "Stock transfer deleted and original inventory restored"
-      : "Voucher deleted";
-  return { title: "Deleted", description };
+      ? daybookText("daybook.stockTransferDeletedAnd")
+      : daybookText("daybook.voucherDeleted");
+  return { title: daybookText("daybook.deleted"), description };
 }
 
 /**
@@ -100,15 +102,15 @@ export function useDaybookDeleteMutation({
   toast: ReturnType<typeof useToast>["toast"];
   setDeleteDialogOpen: Dispatch<SetStateAction<boolean>>;
 }) {
+  const { t: mt } = useModuleTranslation(daybookCatalog);
   return useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (gcChargeIdFromView(id) !== null) throw new Error("Use the original Golden Coast offload to correct charges.");
-      if (voucherToDelete?.retailPurchaseId)
-        throw new Error("Stock receipt is not a ledger voucher; use the source inventory workflow.");
+      if (gcChargeIdFromView(id) !== null) throw new Error(mt("daybook.useTheOriginalGolden"));
+      if (voucherToDelete?.retailPurchaseId) throw new Error(mt("daybook.stockReceiptIsNot"));
       if (voucherToDelete?.retailTransferId) {
         if (voucherToDelete.retailTransferRevision === undefined)
-          throw new Error("Refresh the Daybook before deleting this transfer");
+          throw new Error(mt("daybook.refreshTheDaybookBefore"));
         await apiRequest("DELETE", `/api/daybook/retail-transfers/${voucherToDelete.retailTransferId}`, {
           expectedRevision: voucherToDelete.retailTransferRevision,
         });
@@ -121,14 +123,14 @@ export function useDaybookDeleteMutation({
       });
       if (!linkResponse.ok) {
         const issue = await linkResponse.json().catch(() => ({}));
-        throw new Error(issue.message || "Cannot verify whether this voucher belongs to another company");
+        throw new Error(issue.message || mt("daybook.cannotVerifyWhetherThis"));
       }
       const currentLinks = (await linkResponse.json()) as {
         linked: Record<number, { tradeId: number; version: number }>;
       };
       const linked = currentLinks.linked[id];
       const localRemoval = isOptionalIntercompanyPayment(voucherToDelete);
-      if (localRemoval && linked) throw new Error("This payment is linked. Refresh Daybook and review both companies.");
+      if (localRemoval && linked) throw new Error(mt("daybook.thisPaymentIsLinked"));
       if (linked) {
         await apiRequest("POST", "/api/intercompany-container-trading/daybook-voucher/" + id + "/delete-linked", {
           expectedVersion: linked.version,
@@ -137,7 +139,7 @@ export function useDaybookDeleteMutation({
         return { linked: true };
       }
       if (voucherToDelete && isVoucherMutationBlocked(voucherToDelete)) {
-        throw new Error("Locked voucher cannot be deleted individually; refresh and review.");
+        throw new Error(mt("daybook.lockedVoucherCannotBe"));
       }
       if (localRemoval) {
         const response = await apiRequest("DELETE", `${API.vouchers.root.path}/${id}?daybook=1`);
@@ -188,7 +190,7 @@ export function openDaybookVoucherEditor(
   else
     toast({
       title: daybookText("daybook.info"),
-      description: daybookText("daybook.editingNotSupported", { voucherType: String(v.voucherType) }),
+      description: daybookText("daybook.editingNotSupported", { voucherType: v.voucherType }),
       variant: "destructive",
     });
 }

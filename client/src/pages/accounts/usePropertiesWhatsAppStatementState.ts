@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequestPrivileged } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { accountsCatalog, accountsText } from "@/i18n/catalog/accounts";
 
 export interface PropertiesWaSettings {
   chatId: string;
@@ -52,7 +52,8 @@ async function jsonRequest(url: string, method = "GET", body?: unknown) {
   const response =
     method === "GET" ? await fetch(url, { credentials: "include" }) : await apiRequestPrivileged(method, url, body);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.message || `WhatsApp request failed (${response.status})`);
+  if (!response.ok)
+    throw new Error(data?.message || accountsText("accounts.whatsappRequestFailed", { status: response.status }));
   return data;
 }
 

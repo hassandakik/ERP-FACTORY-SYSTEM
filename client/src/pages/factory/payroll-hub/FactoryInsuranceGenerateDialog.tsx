@@ -6,11 +6,18 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
 import { requiredChoice } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import { MONTHS, YEARS } from "../factoryinsurance/utils";
+import { formatDatePattern } from "@/lib/format/dates";
+import { YEARS } from "../factoryinsurance/utils";
 import type { useFactoryInsuranceState } from "./useFactoryInsuranceState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 const periodSchema = z.object({ month: requiredChoice(), year: requiredChoice() });
-const MONTH_OPTIONS = MONTHS.map((label, i) => ({ value: String(i + 1), label }));
+const monthOptions = () =>
+  Array.from({ length: 12 }, (_, i) => ({
+    value: String(i + 1),
+    label: formatDatePattern(new Date(2026, i, 1), "MMMM"),
+  }));
 const YEAR_OPTIONS = YEARS.map((y) => ({ value: String(y), label: String(y) }));
 
 export function FactoryInsuranceGenerateDialog({
@@ -30,20 +37,21 @@ export function FactoryInsuranceGenerateDialog({
   setGenYear: Dispatch<SetStateAction<number>>;
   generateMutation: ReturnType<typeof useFactoryInsuranceState>["generateMutation"];
 }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const form = useFormDialogForm(periodSchema, { month: String(genMonth), year: String(genYear) });
   return (
     <FormDialog
       open={showGenDialog}
       onOpenChange={(v) => !v && setShowGenDialog(false)}
       form={form}
-      title="Generate Insurance Entries"
-      description="Posts a journal voucher for all active members: Dr Insurance Expense / Cr each member's personal account. Members whose start date falls within the month are prorated."
+      title={t("factory-payroll.generateInsuranceEntries")}
+      description={t("factory-payroll.postsAJournalVoucher")}
       resetValues={() => ({ month: String(genMonth), year: String(genYear) })}
       // The mutation reads the period from the page state, which the selects keep in step.
       onSubmit={() => generateMutation.mutateAsync()}
       pending={generateMutation.isPending}
-      submitLabel="Generate"
-      pendingLabel="Generate"
+      submitLabel={t("factory-payroll.generate")}
+      pendingLabel={t("factory-payroll.generate")}
       confirmDiscard={false}
       otherErrors="caller"
       contentClassName="max-w-sm"
@@ -54,15 +62,15 @@ export function FactoryInsuranceGenerateDialog({
         <FormSelectField
           control={form.control}
           name="month"
-          label="Month"
+          label={t("factory-payroll.month")}
           testId="select-gen-month"
-          options={MONTH_OPTIONS}
+          options={monthOptions()}
           onValueChange={(v) => setGenMonth(parseInt(v))}
         />
         <FormSelectField
           control={form.control}
           name="year"
-          label="Year"
+          label={t("factory-payroll.year")}
           testId="select-gen-year"
           options={YEAR_OPTIONS}
           onValueChange={(v) => setGenYear(parseInt(v))}

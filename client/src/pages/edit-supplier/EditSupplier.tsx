@@ -37,7 +37,7 @@ export default function EditSupplier() {
     <div className="space-y-6">
       <PageHeader
         title={t("edit-supplier.editSupplier")}
-        subtitle="Update supplier information and opening balance"
+        subtitle={t("edit-supplier.updateSupplierInformationAnd")}
         onBack={handleBack}
       />
 

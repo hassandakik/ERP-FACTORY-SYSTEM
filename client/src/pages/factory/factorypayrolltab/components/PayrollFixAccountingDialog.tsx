@@ -15,6 +15,8 @@ import type { FactoryPayrollState } from "../useFactoryPayroll";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { CashAccount } from "@/pages/factory/factorypayrolltab/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function PayrollFixAccountingDialog({
   fixAcctOpen,
@@ -35,6 +37,7 @@ export function PayrollFixAccountingDialog({
   fixAcctTargetId: number | null;
   fixAcctMutation: { payroll: FactoryPayrollState }["payroll"]["fixAcctMutation"];
 }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <Dialog
       open={fixAcctOpen}
@@ -49,35 +52,32 @@ export function PayrollFixAccountingDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Wrench className="h-4 w-4 text-warning-soft-foreground" />
-            Generate Accounting Entry
+            {t("factory-payroll.generateAccountingEntry")}
           </DialogTitle>
-          <DialogDescription>
-            This payroll was marked paid without recording a cash account. Select which account the money came from to
-            generate the missing payment voucher.
-          </DialogDescription>
+          <DialogDescription>{t("factory-payroll.thisPayrollWasMarked")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Cash / Bank Account</Label>
+            <Label className="text-xs">{t("factory-payroll.cashBankAccount")}</Label>
             <UnifiedAccountPicker
               options={(cashAccounts ?? []).map((a) => ({ value: String(a.id), name: a.name }))}
               value={fixAcctCashId}
               onChange={setFixAcctCashId}
-              placeholder="Select account"
+              placeholder={t("factory-payroll.selectAccount")}
               testId="select-fix-cash-account"
             />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setFixAcctOpen(false)}>
-            Cancel
+            {t("factory-payroll.cancel")}
           </Button>
           <Button
             onClick={() => fixAcctTargetId && fixAcctMutation.mutate({ id: fixAcctTargetId, cashId: fixAcctCashId })}
             disabled={fixAcctMutation.isPending || !fixAcctCashId}
             data-testid="button-confirm-fix-acct"
           >
-            {fixAcctMutation.isPending ? "Generating..." : "Generate Entry"}
+            {fixAcctMutation.isPending ? t("factory-payroll.generating") : t("factory-payroll.generateEntry")}
           </Button>
         </DialogFooter>
       </DialogContent>

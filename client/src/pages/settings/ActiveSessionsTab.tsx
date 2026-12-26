@@ -1,36 +1,33 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { useQuery } from "@tanstack/react-query";
 import { settingsApi } from "@/api/settingsApi";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { LogOut, ShieldAlert, RefreshCw } from "lucide-react";
 import { SessionRow, type ActiveSession } from "./ActiveSessionRow";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSessionsCatalog } from "@/i18n/catalog/settings-sessions";
 
-function useSessionMutations(toast: ReturnType<typeof useToast>["toast"]) {
-  const revokeMutation = useMutation({
+function useSessionMutations() {
+  const { t } = useModuleTranslation(settingsSessionsCatalog);
+  const revokeMutation = useSaveAction({
     mutationFn: async (sid: string) => {
       await settingsApi.deleteSession(sid);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
-      toast({ title: "Session revoked" });
-    },
-    onError: saveErrorToast(toast, { title: "Failed to revoke session" }),
+    invalidate: [["/api/sessions"]],
+    success: t("settings-sessions.sessionRevoked"),
+    errorTitle: t("settings-sessions.failedToRevokeSession"),
   });
 
-  const revokeAllMutation = useMutation({
+  const revokeAllMutation = useSaveAction({
     mutationFn: async () => {
       await settingsApi.deleteAllSessions();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
-      toast({ title: "All other sessions signed out" });
-    },
-    onError: saveErrorToast(toast, { title: "Failed to sign out sessions" }),
+    invalidate: [["/api/sessions"]],
+    success: t("settings-sessions.allOtherSessionsSigned"),
+    errorTitle: t("settings-sessions.failedToSignOut"),
   });
   return { revokeMutation, revokeAllMutation };
 }
@@ -58,23 +55,22 @@ function ActiveSessionsHeader({
   refetch: () => unknown;
   revokeAllMutation: SessionMutations["revokeAllMutation"];
 }) {
+  const { t } = useModuleTranslation(settingsSessionsCatalog);
   return (
     <div className="flex items-center justify-between flex-wrap gap-2">
       <div>
         <SectionHeading>
           <ShieldAlert className="h-6 w-6" />
-          Active Sessions
+          {t("settings-sessions.activeSessions")}
         </SectionHeading>
         <p className="text-muted-foreground mt-1">
-          {isAdmin
-            ? "View and revoke sessions for all users."
-            : "Manage where you are logged in. Revoke any session you don't recognise."}
+          {isAdmin ? t("settings-sessions.viewAndRevokeSessions") : t("settings-sessions.manageWhereYouAre")}
         </p>
       </div>
       <div className="flex gap-2">
         <Button variant="outline" size="default" onClick={() => refetch()} data-testid="button-refresh-sessions">
           <RefreshCw className="h-4 w-4 me-2" />
-          Refresh
+          {t("settings-sessions.refresh")}
         </Button>
         {hasOtherSessions && !isAdmin && (
           <Button
@@ -85,7 +81,7 @@ function ActiveSessionsHeader({
             data-testid="button-signout-all"
           >
             <LogOut className="h-4 w-4 me-2" />
-            Sign out all other devices
+            {t("settings-sessions.signOutAllOther")}
           </Button>
         )}
       </div>
@@ -136,7 +132,7 @@ function SessionsByUser({
 }
 
 export function ActiveSessionsTab({ isAdmin }: { isAdmin: boolean }) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(settingsSessionsCatalog);
 
   const {
     data: sessions = [],
@@ -147,7 +143,7 @@ export function ActiveSessionsTab({ isAdmin }: { isAdmin: boolean }) {
     queryKey: ["/api/sessions"],
   });
 
-  const { revokeMutation, revokeAllMutation } = useSessionMutations(toast);
+  const { revokeMutation, revokeAllMutation } = useSessionMutations();
 
   const otherSessions = sessions.filter((s) => !s.isCurrent);
 
@@ -167,9 +163,9 @@ export function ActiveSessionsTab({ isAdmin }: { isAdmin: boolean }) {
           ))}
         </div>
       ) : isError && sessions.length === 0 ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-8" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("settings-sessions.tryAgain")} className="py-8" />
       ) : sessions.length === 0 ? (
-        <EmptyState title="No active sessions found." className="py-8" />
+        <EmptyState title={t("settings-sessions.noActiveSessionsFound")} className="py-8" />
       ) : isAdmin ? (
         <SessionsByUser sessions={sessions} revokeMutation={revokeMutation} />
       ) : (

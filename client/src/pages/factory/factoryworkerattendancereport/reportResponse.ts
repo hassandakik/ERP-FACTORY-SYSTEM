@@ -1,4 +1,5 @@
 import type { AttendanceReportData } from "./types";
+import { factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 /**
  * API responses can be replaced by an upstream HTML 502/503 page or the SPA
@@ -36,8 +37,8 @@ export async function readAttendanceReportResponse(response: Response): Promise<
   if (!contentType.includes("application/json") && !contentType.includes("+json")) {
     throw new AttendanceReportRequestError(
       status >= 500
-        ? `Attendance report server is temporarily unavailable (HTTP ${status}). Please try again.`
-        : `Attendance report API returned a web page instead of report data (HTTP ${status}). The backend route or deployment needs attention.`,
+        ? factoryStaffText("factory-staff.attendanceReportServerIsTemporarily", { status })
+        : factoryStaffText("factory-staff.attendanceReportApiReturnedA", { status }),
       status,
       status >= 500
     );
@@ -48,7 +49,7 @@ export async function readAttendanceReportResponse(response: Response): Promise<
     payload = await response.json();
   } catch {
     throw new AttendanceReportRequestError(
-      `Attendance report returned an invalid response (HTTP ${status}). Please try again.`,
+      factoryStaffText("factory-staff.attendanceReportReturnedAnInvalid", { status }),
       status,
       status >= 500
     );
@@ -61,7 +62,7 @@ export async function readAttendanceReportResponse(response: Response): Promise<
     throw new AttendanceReportRequestError(
       typeof record?.message === "string" && record.message.trim()
         ? record.message
-        : `Unable to load attendance report (HTTP ${status}).`,
+        : factoryStaffText("factory-staff.unableToLoadAttendanceReport", { status }),
       status,
       status === 429 || status >= 500
     );
@@ -69,7 +70,7 @@ export async function readAttendanceReportResponse(response: Response): Promise<
 
   if (!hasAttendanceReportShape(record)) {
     throw new AttendanceReportRequestError(
-      "Attendance report response is incomplete. Please try again.",
+      factoryStaffText("factory-staff.attendanceReportResponseIsIncomplete"),
       status,
       false
     );

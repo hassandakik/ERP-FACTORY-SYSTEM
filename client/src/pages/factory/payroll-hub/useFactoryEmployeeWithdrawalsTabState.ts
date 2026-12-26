@@ -1,5 +1,4 @@
 // Extracted from ./FactoryEmployeeWithdrawalsTab.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { formatFixed } from "@/lib/format";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useState, useMemo } from "react";
@@ -12,6 +11,9 @@ import { useToast } from "@/hooks/use-toast";
 import { today, type Employee, type CashAccount } from "./FactoryEmployeeWithdrawalsTabHelpers";
 import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** POSTs a withdrawal request; a non-2xx response throws the server message. */
 async function postWithdrawal(url: string, body: Record<string, unknown>) {
@@ -29,6 +31,7 @@ async function postWithdrawal(url: string, body: Record<string, unknown>) {
 }
 
 export function useFactoryEmployeeWithdrawalsTabState() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
@@ -88,24 +91,16 @@ export function useFactoryEmployeeWithdrawalsTabState() {
   });
 
   const singleMutation = useMutation({
-    mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return postWithdrawal(`/api/factory/employees/${singleForm.employeeId}/withdraw`, {
-        amount: singleForm.amount,
-        date: singleForm.date,
-        cashAccountId: singleForm.cashAccountId,
-        notes: singleForm.notes || undefined,
-      });
-    },
+    mutationFn: createSingleRequest({ recordChanges }),
     onSuccess: () => {
-      toast({ title: "Withdrawal recorded" });
+      toast({ title: t("factory-payroll.withdrawalRecorded") });
       setSingleOpen(false);
       setSingleForm({ employeeId: "", amount: "", date: today(), cashAccountId: "", notes: "" });
       void queryClient.invalidateQueries({
         queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
       });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
   });
 
   const bulkMutation = useMutation({
@@ -114,7 +109,7 @@ export function useFactoryEmployeeWithdrawalsTabState() {
       const withdrawals = employees
         .filter((e) => bulkAmounts[e.id] && parseFloat(bulkAmounts[e.id]) > 0)
         .map((e) => ({ employeeId: e.id, amount: bulkAmounts[e.id] }));
-      if (withdrawals.length === 0) throw new Error("Enter at least one withdrawal amount");
+      if (withdrawals.length === 0) throw new Error(t("factory-payroll.enterAtLeastOne"));
       return postWithdrawal("/api/factory/employees/bulk-withdraw", {
         withdrawals,
         date: bulkForm.date,
@@ -124,8 +119,11 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     },
     onSuccess: (data) => {
       toast({
-        title: "Bulk withdrawal recorded",
-        description: `${data.results?.length ?? 0} employees — Total: ${formatFixed(data.totalAmount)}`,
+        title: t("factory-payroll.bulkWithdrawalRecorded"),
+        description: t("factory-payroll.employeesTotal", {
+          count: String(data.results?.length ?? 0),
+          totalAmount: String(formatFixed(data.totalAmount)),
+        }),
       });
       setBulkOpen(false);
       setBulkAmounts({});
@@ -134,7 +132,7 @@ export function useFactoryEmployeeWithdrawalsTabState() {
         queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
       });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
   });
 
   const bulkTotal = useMemo(
@@ -142,7 +140,6 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     [bulkAmounts]
   );
 
-  const selectedEmp = employees.find((e) => String(e.id) === singleForm.employeeId);
   return {
     wrapAdminAction,
     AdminDialog,
@@ -166,6 +163,19 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     singleMutation,
     bulkMutation,
     bulkTotal,
-    selectedEmp,
+  };
+}
+
+type WithdrawalForm = { employeeId: string; amount: string; date: string; cashAccountId: string; notes: string };
+
+function createSingleRequest({ recordChanges }: { recordChanges: ReturnType<typeof useExistingRecordChangeAccess> }) {
+  return async (values: WithdrawalForm) => {
+    if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+    return postWithdrawal(`/api/factory/employees/${values.employeeId}/withdraw`, {
+      amount: values.amount,
+      date: values.date,
+      cashAccountId: values.cashAccountId,
+      notes: values.notes || undefined,
+    });
   };
 }

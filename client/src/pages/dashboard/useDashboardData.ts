@@ -22,7 +22,7 @@ import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { API } from "@/lib/api/endpoints";
 import { getDashboardFinancialStatus } from "./dashboardFinancialStatus";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { dashboardCatalog } from "@/i18n/catalog/dashboard";
+import { dashboardCatalog, dashboardText } from "@/i18n/catalog/dashboard";
 
 type GlobalErrorMarker = {
   _handledGlobally?: unknown;
@@ -70,7 +70,7 @@ export function useDashboardData() {
     queryFn: async () => {
       const url = useErpAdjustments ? `${API.stats.netProfit.path}?stockAdjustments=1` : API.stats.netProfit.path;
       const response = await modeApiRequest("GET", url);
-      if (!response.ok) throw new Error("Failed to fetch net profit");
+      if (!response.ok) throw new Error(dashboardText("dashboard.failedToFetchNet"));
       return await response.json();
     },
     enabled: !!selectedCompany,
@@ -97,7 +97,7 @@ export function useDashboardData() {
     queryKey: ["/api/stats/import-cycle-balance", selectedCompany?.id, appMode],
     queryFn: async () => {
       const response = await modeApiRequest("GET", "/api/stats/import-cycle-balance");
-      if (!response.ok) throw new Error("Failed to fetch import cycle balance");
+      if (!response.ok) throw new Error(dashboardText("dashboard.failedToFetchImport"));
       return await response.json();
     },
     enabled: !!selectedCompany,
@@ -108,7 +108,7 @@ export function useDashboardData() {
     queryKey: ["/api/factory/dashboard-kpis", selectedCompany?.id],
     queryFn: async () => {
       const res = await modeApiRequest("GET", "/api/factory/dashboard-kpis");
-      if (!res.ok) throw new Error("Failed to fetch factory KPIs");
+      if (!res.ok) throw new Error(dashboardText("dashboard.failedToFetchFactory"));
       return res.json();
     },
     enabled: !!selectedCompany && isFactoryMode,
@@ -156,7 +156,7 @@ export function useDashboardData() {
       if (isGloballyHandled(error)) return;
       toast({
         title: t("dashboard.saveFailed"),
-        description: getErrorMessage(error, "Failed to add account"),
+        description: getErrorMessage(error, dashboardText("dashboard.failedToAddAccount")),
         variant: "destructive",
       });
     },
@@ -176,7 +176,7 @@ export function useDashboardData() {
       if (isGloballyHandled(error)) return;
       toast({
         title: t("dashboard.deleteFailed"),
-        description: getErrorMessage(error, "Failed to remove account"),
+        description: getErrorMessage(error, dashboardText("dashboard.failedToRemoveAccount")),
         variant: "destructive",
       });
     },
@@ -198,7 +198,7 @@ export function useDashboardData() {
       if (isGloballyHandled(error)) return;
       toast({
         title: t("dashboard.saveFailed"),
-        description: getErrorMessage(error, "Failed to add payable account"),
+        description: getErrorMessage(error, dashboardText("dashboard.failedToAddPayable")),
         variant: "destructive",
       });
     },

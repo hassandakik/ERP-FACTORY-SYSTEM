@@ -15,6 +15,8 @@ import type { ColumnKey } from "./usePOSContainerTrackingStateHelpers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
+import { type JSX } from "react";
+
 export default function POSContainerTracking(props: { posUser?: PosUserContext }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
 
@@ -77,9 +79,13 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
     location: (container: PosContainerRow) => container.trackingLocation,
     agent: (container: PosContainerRow) => container.agent,
     transporter: (container: PosContainerRow) => container.transporter,
-    docs: (container: PosContainerRow) => (container.docReceived ? "Received" : "Pending"),
+    docs: (container: PosContainerRow) => (container.docReceived ? t("pos.received") : t("pos.pending")),
     docsSent: (container: PosContainerRow) =>
-      container.docsSentDate ? formatDisplayDate(container.docsSentDate) : container.docReceived ? "Not sent" : null,
+      container.docsSentDate
+        ? formatDisplayDate(container.docsSentDate)
+        : container.docReceived
+          ? t("pos.notSent")
+          : null,
   } satisfies Record<ColumnKey, (container: PosContainerRow) => unknown>;
 
   return (
@@ -100,8 +106,8 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
                 {data?.assignedLocation?.name
-                  ? `Only containers assigned to ${data.assignedLocation.name}`
-                  : "Only containers for your assigned location"}
+                  ? t("pos.onlyContainersAssignedTo", { name: data.assignedLocation.name })
+                  : t("pos.onlyContainersForYour")}
               </span>
             </span>
             <span className="pos-containers-count" data-testid="text-pos-container-count">
@@ -193,19 +199,7 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
         transporterOptions={transporterOptions}
       />
 
-      {!isLoading && !isError && (
-        <details className="shrink-0 rounded border p-2 md:hidden phone-land:block">
-          <summary className="cursor-pointer text-sm">
-            {t("pos.pOSContainerTracking.columnFilters")}
-            {headers.active ? " (active)" : ""}
-          </summary>
-          <div className="flex flex-wrap gap-1">
-            {COLUMN_DEFS.filter((column) => isColumnVisible(column.key)).map(({ key }) => (
-              <span key={key}>{headers.render(key, "mobile")}</span>
-            ))}
-          </div>
-        </details>
-      )}
+      {!isLoading && !isError && <ColumnFilters headers={headers} isColumnVisible={isColumnVisible} />}
       <POSContainerTrackingPosContainerMobileList
         departureEditorProps={departureEditorProps}
         dt={dt}
@@ -233,5 +227,34 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
         visibleContainers={visibleContainers}
       />
     </div>
+  );
+}
+
+function ColumnFilters({
+  headers,
+  isColumnVisible,
+}: {
+  headers: {
+    active: boolean;
+    filteredRows: PosContainerRow[];
+    render: (field: ColumnKey, surface: "desktop" | "mobile") => JSX.Element;
+    clear: () => string | undefined;
+    hide: (field: ColumnKey) => void;
+  };
+  isColumnVisible: (key: ColumnKey) => boolean;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <details className="shrink-0 rounded border p-2 md:hidden phone-land:block">
+      <summary className="cursor-pointer text-sm">
+        {t("pos.pOSContainerTracking.columnFilters")}
+        {headers.active ? ` ${t("pos.active")}` : ""}
+      </summary>
+      <div className="flex flex-wrap gap-1">
+        {COLUMN_DEFS.filter((column) => isColumnVisible(column.key)).map(({ key }) => (
+          <span key={key}>{headers.render(key, "mobile")}</span>
+        ))}
+      </div>
+    </details>
   );
 }

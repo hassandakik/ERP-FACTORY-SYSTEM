@@ -96,12 +96,12 @@ export function LegacyAccountGroupsDialog({
             onClick={handleAssignAccounts}
             disabled={selectedToAdd.size === 0}
             pending={assignMutation.isPending}
-            pendingLabel="Adding…"
+            pendingLabel={t("accounts.adding")}
             data-testid="button-confirm-add-accounts"
           >
             {t("accounts.addAccounts", {
               count: selectedToAdd.size,
-              value: String(selectedToAdd.size > 0 ? selectedToAdd.size : ""),
+              value: selectedToAdd.size > 0 ? selectedToAdd.size : "",
             })}
           </ErpPendingButton>
         </ErpFormActions>

@@ -12,8 +12,11 @@ import { FactoryStockQuerySalesPanel } from "./FactoryStockQuerySalesPanel";
 import { FactoryRefSacReportPanel } from "./FactoryRefSacReportPanel";
 import { StockQueryLocationFilter } from "./StockQueryLocationFilter";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 
 export default function FactoryStockQueryWorkspace() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const {
     category,
     clear,
@@ -61,7 +64,7 @@ export default function FactoryStockQueryWorkspace() {
 
   const periodFilter = (
     <div className="sm:col-span-2">
-      <span className={label}>Sales period</span>
+      <span className={label}>{t("factory-stock.salesPeriod")}</span>
       <ReportPeriodFilter value={{ fromDate: from, toDate: to, preset: periodPreset }} onChange={setPeriod} />
     </div>
   );
@@ -70,9 +73,9 @@ export default function FactoryStockQueryWorkspace() {
     <main className="space-y-5 p-3 sm:p-5 lg:p-6" data-testid="factory-stock-query-workspace">
       {renderStockQueryFactory()}
 
-      <section className="rounded-2xl border bg-card p-4 shadow-sm" aria-label="Stock query filters">
+      <section className="rounded-2xl border bg-card p-4 shadow-sm" aria-label={t("factory-stock.stockQueryFilters")}>
         <MobileFilters
-          label="Stock query filters"
+          label={t("factory-stock.stockQueryFilters")}
           primary={periodFilter}
           activeCount={[category, location, customer, container].filter(Boolean).length}
           onClear={clear}
@@ -82,30 +85,21 @@ export default function FactoryStockQueryWorkspace() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               {layout === "inline" && periodFilter}
               <label>
-                <span className={label}>Category</span>
-                <Select value={category || "__all__"} onValueChange={(v) => setCategory(v === "__all__" ? "" : v)}>
-                  <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Category">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">All categories</SelectItem>
-                    {data?.categories.map((c) => (
-                      <SelectItem key={c.id} value={String(c.id)}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <span className={label}>{t("factory-stock.category")}</span>
+                <CategorySelect category={category} setCategory={setCategory} data={data} />
               </label>
               <StockQueryLocationFilter locations={data?.locations ?? []} value={location} onChange={setLocation} />
               <label>
-                <span className={label}>Customer (sales)</span>
+                <span className={label}>{t("factory-stock.customerSales")}</span>
                 <Select value={customer || "__all__"} onValueChange={(v) => setCustomer(v === "__all__" ? "" : v)}>
-                  <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Customer (sales)">
+                  <SelectTrigger
+                    className="h-10 w-full min-w-0 rounded-lg shadow-sm"
+                    aria-label={t("factory-stock.customerSales")}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__all__">All customers</SelectItem>
+                    <SelectItem value="__all__">{t("factory-stock.allCustomers")}</SelectItem>
                     {data?.customers.map((c) => (
                       <SelectItem key={c.id} value={String(c.id)}>
                         {c.name}
@@ -115,13 +109,16 @@ export default function FactoryStockQueryWorkspace() {
                 </Select>
               </label>
               <label>
-                <span className={label}>Container (sales)</span>
+                <span className={label}>{t("factory-stock.containerSales")}</span>
                 <Select value={container || "__all__"} onValueChange={(v) => setContainer(v === "__all__" ? "" : v)}>
-                  <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Container (sales)">
+                  <SelectTrigger
+                    className="h-10 w-full min-w-0 rounded-lg shadow-sm"
+                    aria-label={t("factory-stock.containerSales")}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__all__">All containers</SelectItem>
+                    <SelectItem value="__all__">{t("factory-stock.allContainers")}</SelectItem>
                     {data?.containers.map((c) => (
                       <SelectItem key={c} value={String(c)}>
                         {c}
@@ -135,10 +132,10 @@ export default function FactoryStockQueryWorkspace() {
         </MobileFilters>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={clear} size="sm">
-            <FilterX className="me-1.5 h-4 w-4" /> Clear filters
+            <FilterX className="me-1.5 h-4 w-4" /> {t("factory-stock.clearFilters")}
           </Button>
           <Button variant="outline" size="sm" onClick={voidAsync(() => refetch())} disabled={isFetching}>
-            Refresh
+            {t("factory-stock.refresh")}
           </Button>
           <ExportButton
             kind="csv"
@@ -147,15 +144,15 @@ export default function FactoryStockQueryWorkspace() {
             onClick={() =>
               exportCsv([
                 [
-                  "Date",
-                  "Customer",
-                  "Product",
-                  "Invoice",
-                  "Container",
-                  "Qty (bales)",
-                  "Weight (kg)",
-                  "Price / bale",
-                  "Total",
+                  factoryStockText("factory-stock.date"),
+                  factoryStockText("factory-stock.customer"),
+                  factoryStockText("factory-stock.product"),
+                  factoryStockText("factory-stock.invoice"),
+                  factoryStockText("factory-stock.container"),
+                  factoryStockText("factory-stock.qtyBales"),
+                  factoryStockText("factory-stock.weightKg"),
+                  factoryStockText("factory-stock.priceBale"),
+                  factoryStockText("factory-stock.total2"),
                 ],
                 ...sales.map((s) => [
                   s.date,
@@ -172,9 +169,7 @@ export default function FactoryStockQueryWorkspace() {
             }
             disabled={!sales.length}
           />
-          <span className="ms-auto text-xs text-muted-foreground">
-            Inventory is current; date, customer and container filters apply to sales only.
-          </span>
+          <span className="ms-auto text-xs text-muted-foreground">{t("factory-stock.inventoryIsCurrentDate")}</span>
         </div>
       </section>
 
@@ -192,9 +187,9 @@ export default function FactoryStockQueryWorkspace() {
       {error ? (
         <Card>
           <CardContent className="space-y-3 py-8 text-center text-sm text-destructive">
-            Could not load Stock Query.{" "}
+            {t("factory-stock.couldNotLoadStock")}{" "}
             <Button variant="outline" onClick={voidAsync(() => refetch())}>
-              Retry
+              {t("factory-stock.retry")}
             </Button>
           </CardContent>
         </Card>
@@ -235,15 +230,42 @@ export default function FactoryStockQueryWorkspace() {
   );
 }
 
+function CategorySelect({
+  category,
+  setCategory,
+  data,
+}: {
+  category: ReturnType<typeof useFactoryStockQueryWorkspaceState>["category"];
+  setCategory: ReturnType<typeof useFactoryStockQueryWorkspaceState>["setCategory"];
+  data: ReturnType<typeof useFactoryStockQueryWorkspaceState>["data"];
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <Select value={category || "__all__"} onValueChange={(v) => setCategory(v === "__all__" ? "" : v)}>
+      <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label={t("factory-stock.category")}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="__all__">{t("factory-stock.allCategories")}</SelectItem>
+        {data?.categories.map((c) => (
+          <SelectItem key={c.id} value={String(c.id)}>
+            {c.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 function renderStockQueryFactory() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <PageHeader
-        title="Stock Query – Factory"
-        subtitle="Ordinary bale inventory and finalized orders, plus separate independent REF SAC stock and POS sales"
+        title={factoryStockText("factory-stock.stockQueryFactory")}
+        subtitle={factoryStockText("factory-stock.ordinaryBaleInventoryAnd")}
       />
       <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-        Read-only · Factory
+        <FactoryStockMessage k="factory-stock.readOnlyFactory" />
       </span>
     </div>
   );

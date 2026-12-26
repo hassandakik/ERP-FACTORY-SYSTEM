@@ -1,9 +1,12 @@
+import type { LocationSummary } from "@/pages/salesreportdetail/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import type { ItemGroup } from "../types";
 import { formatNumericValue, profitColor } from "../utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
 type LocationColor = { dot: string; text: string; badge: string };
 
@@ -19,6 +22,7 @@ interface SalesReportItemMobileViewProps {
 }
 
 export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps) {
+  const { t, tNode } = useModuleTranslation(salesReportCatalog);
   const {
     itemGroups,
     expandedItems,
@@ -64,36 +68,37 @@ export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps)
                               />
                             ) : null;
                           })}
-                          <span className="text-xs text-muted-foreground">{group.locationBreakdown.length} locs</span>
+                          <span className="text-xs text-muted-foreground">
+                            {tNode("sales-report.locs", { count: group.locationBreakdown.length })}
+                          </span>
                         </div>
                       ) : (
                         <Badge variant="secondary" className="text-xs font-normal">
-                          {group.locationBreakdown.length} loc
-                          {group.locationBreakdown.length !== 1 ? "s" : ""}
+                          {tNode("sales-report.locs2", { count: group.locationBreakdown.length })}
                         </Badge>
                       )}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-1 text-xs">
                     <div>
-                      <span className="text-muted-foreground">Qty: </span>
+                      <span className="text-muted-foreground">{t("sales-report.qty2")} </span>
                       <span className="font-mono">{formatNumber(group.totalQty)}</span>
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Sales: </span>
+                      <span className="text-muted-foreground">{t("sales-report.sales")} </span>
                       <span className="font-mono">{formatAmount(group.totalSales)}</span>
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Cost: </span>
+                      <span className="text-muted-foreground">{t("sales-report.cost")} </span>
                       <span className="font-mono">{formatAmount(group.totalCost)}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1 border-t text-xs">
                     <span className={`font-mono font-semibold ${profitColor(group.costProfit)}`}>
-                      Cost P/L: {formatAmount(Math.abs(group.costProfit))}
+                      {tNode("sales-report.costPL", { abs: formatAmount(Math.abs(group.costProfit)) })}
                     </span>
                     <span className={`font-mono font-semibold ${profitColor(group.configuredProfit)}`}>
-                      Hassan's P/L: {formatAmount(Math.abs(group.configuredProfit))}
+                      {tNode("sales-report.hassanSPL", { abs: formatAmount(Math.abs(group.configuredProfit)) })}
                     </span>
                   </div>
                 </CardContent>
@@ -111,56 +116,13 @@ export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps)
                           onClick={() => toggleLocation(locRowKey)}
                           data-testid={`card-loc-${locRowKey}`}
                         >
-                          <CardContent className="p-2 space-y-1">
-                            <div className="flex items-center gap-2">
-                              {isLocExpanded ? (
-                                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                              ) : (
-                                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
-                              )}
-                              {multipleLocations &&
-                                (() => {
-                                  const color = locationColorMap.get(loc.locationKey);
-                                  return color ? (
-                                    <span className={`inline-block h-2 w-2 rounded-full shrink-0 ${color.dot}`} />
-                                  ) : null;
-                                })()}
-                              <span
-                                className={`text-sm font-medium ${multipleLocations ? (locationColorMap.get(loc.locationKey)?.text ?? "") : ""}`}
-                              >
-                                {loc.locationName}
-                              </span>
-                              {multipleLocations ? (
-                                <span
-                                  className={`inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-normal ${locationColorMap.get(loc.locationKey)?.badge ?? ""}`}
-                                >
-                                  {loc.items.length} sale{loc.items.length !== 1 ? "s" : ""}
-                                </span>
-                              ) : (
-                                <Badge variant="outline" className="text-xs font-normal">
-                                  {loc.items.length} sale{loc.items.length !== 1 ? "s" : ""}
-                                </Badge>
-                              )}
-                            </div>
-                            <div className="grid grid-cols-2 gap-1 text-xs ps-5">
-                              <div>
-                                <span className="text-muted-foreground">Qty: </span>
-                                <span className="font-mono">{formatNumber(loc.totalQty)}</span>
-                              </div>
-                              <div>
-                                <span className="text-muted-foreground">Sales: </span>
-                                <span className="font-mono">{formatAmount(loc.totalSales)}</span>
-                              </div>
-                            </div>
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t text-xs ps-5">
-                              <span className={`font-mono ${profitColor(loc.costProfit)}`}>
-                                Cost: {formatAmount(Math.abs(loc.costProfit))}
-                              </span>
-                              <span className={`font-mono ${profitColor(loc.configuredProfit)}`}>
-                                Hassan's: {formatAmount(Math.abs(loc.configuredProfit))}
-                              </span>
-                            </div>
-                          </CardContent>
+                          <ItemLocationSummary
+                            formatAmount={formatAmount}
+                            isLocExpanded={isLocExpanded}
+                            loc={loc}
+                            locationColorMap={locationColorMap}
+                            multipleLocations={multipleLocations}
+                          />
                         </Card>
 
                         {isLocExpanded && (
@@ -173,11 +135,11 @@ export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps)
                                 </div>
                                 <div className="grid grid-cols-2 gap-1 mt-1">
                                   <div>
-                                    <span className="text-muted-foreground">Qty: </span>
+                                    <span className="text-muted-foreground">{t("sales-report.qty2")} </span>
                                     <span className="font-mono">{formatNumericValue(item.quantity)}</span>
                                   </div>
                                   <div>
-                                    <span className="text-muted-foreground">Sales: </span>
+                                    <span className="text-muted-foreground">{t("sales-report.sales")} </span>
                                     <span className="font-mono">{formatAmount(item.totalSales)}</span>
                                   </div>
                                 </div>
@@ -195,5 +157,71 @@ export function SalesReportItemMobileView(props: SalesReportItemMobileViewProps)
         })}
       </div>
     </>
+  );
+}
+
+function ItemLocationSummary({
+  formatAmount,
+  isLocExpanded,
+  loc,
+  locationColorMap,
+  multipleLocations,
+}: {
+  formatAmount: SalesReportItemMobileViewProps["formatAmount"];
+  isLocExpanded: boolean;
+  loc: LocationSummary;
+  locationColorMap: SalesReportItemMobileViewProps["locationColorMap"];
+  multipleLocations: boolean;
+}) {
+  const { t, tNode } = useModuleTranslation(salesReportCatalog);
+  return (
+    <CardContent className="p-2 space-y-1">
+      <div className="flex items-center gap-2">
+        {isLocExpanded ? (
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
+        )}
+        {multipleLocations &&
+          (() => {
+            const color = locationColorMap.get(loc.locationKey);
+            return color ? <span className={`inline-block h-2 w-2 rounded-full shrink-0 ${color.dot}`} /> : null;
+          })()}
+        <span
+          className={`text-sm font-medium ${multipleLocations ? (locationColorMap.get(loc.locationKey)?.text ?? "") : ""}`}
+        >
+          {loc.locationName}
+        </span>
+        {multipleLocations ? (
+          <span
+            className={`inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-normal ${locationColorMap.get(loc.locationKey)?.badge ?? ""}`}
+          >
+            {tNode("sales-report.sales2", { count: loc.items.length })}
+          </span>
+        ) : (
+          <Badge variant="outline" className="text-xs font-normal">
+            {tNode("sales-report.sales2", { count: loc.items.length })}
+          </Badge>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-1 text-xs ps-5">
+        <div>
+          <span className="text-muted-foreground">{t("sales-report.qty2")} </span>
+          <span className="font-mono">{formatNumber(loc.totalQty)}</span>
+        </div>
+        <div>
+          <span className="text-muted-foreground">{t("sales-report.sales")} </span>
+          <span className="font-mono">{formatAmount(loc.totalSales)}</span>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2 pt-1 border-t text-xs ps-5">
+        <span className={`font-mono ${profitColor(loc.costProfit)}`}>
+          {tNode("sales-report.cost2", { abs: formatAmount(Math.abs(loc.costProfit)) })}
+        </span>
+        <span className={`font-mono ${profitColor(loc.configuredProfit)}`}>
+          {tNode("sales-report.hassanS", { abs: formatAmount(Math.abs(loc.configuredProfit)) })}
+        </span>
+      </div>
+    </CardContent>
   );
 }

@@ -4,6 +4,8 @@ import { Clock } from "lucide-react";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { SupplierWithBalance } from "./factorySupplierTypes";
 import { DirectContainer } from "./AssignContainersDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog, FactorySuppliersMessage } from "@/i18n/catalog/factory-suppliers";
 
 export const usdText = (amount: number | string) => formatUsd(amount, 2);
 
@@ -24,23 +26,19 @@ export function BrokerOverviewSummaryCards({
   brokerOwnBalances: { currencyCode: string; balance: number; isBrokerPool: boolean }[];
   formatNum: (val: string) => string;
 }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+      <TotalContainersSection parentSup={parentSup} />
       <div className="rounded-xl border p-4">
-        <div className="text-xs text-muted-foreground">Total Containers</div>
-        <div className="text-2xl font-bold mt-1" data-testid="text-parent-total-containers">
-          {parentSup.totalContainers}
-        </div>
-      </div>
-      <div className="rounded-xl border p-4">
-        <div className="text-xs text-muted-foreground">Linked Suppliers</div>
+        <div className="text-xs text-muted-foreground">{t("factory-suppliers.linkedSuppliers")}</div>
         <div className="text-2xl font-bold mt-1">{children.length}</div>
       </div>
       {renderBrokerOverview(parentSup)}
       {/* Direct containers KPI (broker-owned, not yet assigned to a child) */}
       {!directContainersLoading && directContainers.length > 0 && (
         <div className="rounded-xl border border-warning-soft-border p-4">
-          <div className="text-xs text-muted-foreground">Direct (Unassigned)</div>
+          <div className="text-xs text-muted-foreground">{t("factory-suppliers.directUnassigned")}</div>
           <div className="text-2xl font-bold mt-1 text-warning-soft-foreground">{directContainers.length}</div>
         </div>
       )}
@@ -56,13 +54,13 @@ export function BrokerOverviewSummaryCards({
           const pills = [
             { label: "EUR", count: eurCount },
             { label: "USD", count: usdCount },
-            { label: "Other", count: otherCount },
+            { label: t("factory-suppliers.other"), count: otherCount },
           ].filter((p) => p.count > 0);
           return (
             <div key="otw" className="rounded-xl border p-4" data-testid="card-otw-containers">
               <div className="text-xs text-muted-foreground flex items-center gap-1">
                 <Clock className="h-3 w-3" />
-                OTW Containers
+                {t("factory-suppliers.otwContainers")}
               </div>
               <div
                 className="text-2xl font-bold mt-1 text-warning-soft-foreground tabular-nums"
@@ -88,14 +86,15 @@ export function BrokerOverviewSummaryCards({
         })()}
       {brokerOverviewLoading ? (
         <div className="rounded-xl border p-4">
-          <div className="text-xs text-muted-foreground">Pool Balance</div>
+          <div className="text-xs text-muted-foreground">{t("factory-suppliers.poolBalance")}</div>
           <div className="text-2xl font-bold mt-1 text-muted-foreground animate-pulse">—</div>
         </div>
       ) : (
         brokerOwnBalances.map((b) => (
           <div key={b.currencyCode} className="rounded-xl border p-4">
             <div className="text-xs text-muted-foreground">
-              {b.isBrokerPool ? "Pool Balance" : "Net Balance"} ({b.currencyCode})
+              {b.isBrokerPool ? t("factory-suppliers.poolBalance") : t("factory-suppliers.netBalance")} (
+              {b.currencyCode})
             </div>
             <div
               className={`text-2xl font-bold mt-1 tabular-nums ${
@@ -121,13 +120,34 @@ export function BrokerOverviewSummaryCards({
   );
 }
 
+function TotalContainersSection({ parentSup }: { parentSup: SupplierWithBalance }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <div className="rounded-xl border p-4">
+      <div className="text-xs text-muted-foreground">{t("factory-suppliers.totalContainers")}</div>
+      <div className="text-2xl font-bold mt-1" data-testid="text-parent-total-containers">
+        {parentSup.totalContainers}
+      </div>
+    </div>
+  );
+}
+
 function renderBrokerOverview(parentSup: SupplierWithBalance) {
   return (
     <div className="rounded-xl border p-4">
-      <div className="text-xs text-muted-foreground">Net broker pools (display equivalent)</div>
+      <div className="text-xs text-muted-foreground">
+        <FactorySuppliersMessage k="factory-suppliers.netBrokerPoolsDisplay" />
+      </div>
       {parentSup.usdEquivalentBalance === null ? (
         <div className="text-sm text-warning-soft-foreground mt-1" role="alert">
-          FX rate missing: {parentSup.usdEquivalentMissingRates?.join(", ") || "broker statement unavailable"}
+          <FactorySuppliersMessage
+            k="factory-suppliers.fxRateMissing"
+            params={{
+              usdEquivalentMissingRates: parentSup.usdEquivalentMissingRates?.join(", ") || (
+                <FactorySuppliersMessage k="factory-suppliers.brokerStatementUnavailable" />
+              ),
+            }}
+          />
         </div>
       ) : (
         <div
@@ -151,17 +171,21 @@ function renderBrokerOverview(parentSup: SupplierWithBalance) {
 function renderCurrencyBalance(b: { currencyCode: string; balance: number; isBrokerPool: boolean }) {
   return (
     <div className="text-xs text-muted-foreground mt-0.5">
-      {b.isBrokerPool
-        ? b.balance > 0
-          ? "Received"
-          : b.balance < 0
-            ? "Owed"
-            : "Settled"
-        : b.balance > 0
-          ? "Payable to suppliers"
-          : b.balance < 0
-            ? "Overpaid"
-            : "Settled"}
+      {b.isBrokerPool ? (
+        b.balance > 0 ? (
+          <FactorySuppliersMessage k="factory-suppliers.received" />
+        ) : b.balance < 0 ? (
+          <FactorySuppliersMessage k="factory-suppliers.owed" />
+        ) : (
+          <FactorySuppliersMessage k="factory-suppliers.settled" />
+        )
+      ) : b.balance > 0 ? (
+        <FactorySuppliersMessage k="factory-suppliers.payableToSuppliers" />
+      ) : b.balance < 0 ? (
+        <FactorySuppliersMessage k="factory-suppliers.overpaid" />
+      ) : (
+        <FactorySuppliersMessage k="factory-suppliers.settled" />
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 import { formatFixed } from "@/lib/format";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
@@ -21,11 +22,13 @@ import { bonusName, bonusDate, useFactoryEmployeeBonusesTabState } from "./useFa
 import { SearchField } from "@/components/ui/search-field";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { FactoryEmployeeBonusesTabSectionContent } from "./FactoryEmployeeBonusesTabSectionContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText, FactoryPayrollMessage } from "@/i18n/catalog/factory-payroll";
 
 type Row = ReturnType<typeof useFactoryEmployeeBonusesTabState>["shownBonuses"][number];
 const columns = defineLoadedTableColumns(
   ["employee", "date"] as const,
-  { employee: "Employee Name", date: "Date" },
+  labelSet({ employee: "factory-payroll.employeeName", date: "factory-payroll.date" }, factoryPayrollText),
   { employee: "text", date: "date" },
   { employee: (r: Row) => bonusName(r), date: (r: Row) => bonusDate(r).slice(0, 10) || null }
 );
@@ -56,6 +59,7 @@ export function FactoryEmployeeBonusesTabSection(
     | "visibleColumns"
   >
 ) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { selectedCompany } = useCompany();
   const rules = useToolbarColumnRules(
     props.isLoading ? [] : props.shownBonuses,
@@ -69,26 +73,32 @@ export function FactoryEmployeeBonusesTabSection(
       props.search,
     ]),
     "employee-bonuses",
-    "Bonus column filters"
+    t("factory-payroll.bonusColumnFilters")
   );
   return (
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
       {/* Employees hub "Bonuses" tab: the Payroll hub PageHeader titles the page; keep the record count only. */}
       <div className="flex flex-wrap items-center justify-end gap-3 border-b border-border/70 px-4 py-3 sm:px-5">
         <span className="rounded-full border border-success-soft-border bg-background/80 px-3 py-1 text-xs font-medium text-success-soft-foreground">
-          {props.isLoading ? "Loading bonuses" : props.shownBonuses.length + " records"}
+          {props.isLoading
+            ? t("factory-payroll.loadingBonuses")
+            : t("factory-payroll.records", { count: String(props.shownBonuses.length) })}
         </span>
       </div>
       <div className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap gap-3 items-end justify-between">
           <div>
-            <Label className="text-xs text-muted-foreground mb-1 block">Employee</Label>
+            <Label className="text-xs text-muted-foreground mb-1 block">{t("factory-payroll.employee")}</Label>
             <Select value={props.empFilter} onValueChange={props.setEmpFilter}>
-              <SelectTrigger className="w-48 bg-background" aria-label="Employee" data-testid="select-bonus-emp-filter">
-                <SelectValue placeholder="All employees" />
+              <SelectTrigger
+                className="w-48 bg-background"
+                aria-label={t("factory-payroll.employee")}
+                data-testid="select-bonus-emp-filter"
+              >
+                <SelectValue placeholder={t("factory-payroll.allEmployees")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Employees</SelectItem>
+                <SelectItem value="all">{t("factory-payroll.allEmployees2")}</SelectItem>
                 {props.employees.map((e) => (
                   <SelectItem key={e.id} value={String(e.id)}>
                     {e.firstName} {e.lastName}
@@ -101,24 +111,24 @@ export function FactoryEmployeeBonusesTabSection(
             <DropdownMenu>
               {renderBonusColumnsButton()}
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Visible columns</DropdownMenuLabel>
+                <DropdownMenuLabel>{t("factory-payroll.visibleColumns")}</DropdownMenuLabel>
                 <DropdownMenuCheckboxItem checked disabled>
-                  Employee Name
+                  {t("factory-payroll.employeeName")}
                 </DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked disabled>
-                  Date
+                  {t("factory-payroll.date")}
                 </DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem
                   checked={props.visibleColumns.amount}
                   onCheckedChange={(value) => props.setVisibleColumns((c) => ({ ...c, amount: value === true }))}
                 >
-                  Amount
+                  {t("factory-payroll.amount")}
                 </DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem
                   checked={props.visibleColumns.notes}
                   onCheckedChange={(value) => props.setVisibleColumns((c) => ({ ...c, notes: value === true }))}
                 >
-                  Notes
+                  {t("factory-payroll.notes")}
                 </DropdownMenuCheckboxItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -130,7 +140,7 @@ export function FactoryEmployeeBonusesTabSection(
               data-testid="button-bonus-filters"
             >
               <Filter className="me-2 h-4 w-4" />
-              Filters
+              {t("factory-payroll.filters")}
             </Button>
             <ExportButton
               kind="csv"
@@ -145,52 +155,12 @@ export function FactoryEmployeeBonusesTabSection(
                 className="bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 data-testid="button-add-bonus"
               >
-                <Plus className="h-4 w-4 me-2" /> Add Bonus
+                <Plus className="h-4 w-4 me-2" /> {t("factory-payroll.addBonus")}
               </Button>
             )}
           </div>
         </div>
-        {props.showFilters && (
-          <div className="grid gap-3 rounded-xl border border-border/70 bg-muted/30 p-3 sm:grid-cols-[minmax(180px,1fr)_auto_auto] sm:items-end">
-            <div>
-              <Label htmlFor="bonus-search" className="mb-1.5 block text-xs text-muted-foreground">
-                Name or notes
-              </Label>
-              <SearchField
-                id="bonus-search"
-                value={props.search}
-                onValueChange={props.setSearch}
-                placeholder="Search bonuses..."
-                data-testid="input-bonus-search"
-              />
-            </div>
-            <div>
-              <Label className="mb-1.5 block text-xs text-muted-foreground">Period</Label>
-              <ReportPeriodFilter
-                value={{
-                  fromDate: props.startDate,
-                  toDate: props.endDate,
-                  preset: props.startDate || props.endDate ? "custom" : "all_time",
-                }}
-                onChange={(v) => {
-                  props.setStartDate(v.fromDate);
-                  props.setEndDate(v.toDate);
-                }}
-                data-testid="bonus-period-filter"
-              />
-            </div>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                props.setSearch("");
-                props.setStartDate("");
-                props.setEndDate("");
-              }}
-            >
-              Clear
-            </Button>
-          </div>
-        )}
+        {props.showFilters && <BonusFilterPanel {...props} />}
 
         {!props.isLoading && (
           <div
@@ -199,7 +169,7 @@ export function FactoryEmployeeBonusesTabSection(
           >
             <Gift className="h-4 w-4 text-success-soft-foreground shrink-0" />
             <span className="text-sm font-medium text-success-soft-foreground">
-              Total bonuses (period and employee filters)
+              {t("factory-payroll.totalBonusesPeriodAnd")}
             </span>
             <strong className="text-lg font-bold tabular-nums text-success-soft-foreground">
               {formatFixed(props.totalBonuses)}
@@ -218,7 +188,11 @@ export function FactoryEmployeeBonusesTabSection(
           <Card className="border-dashed bg-muted/20">
             <CardContent className="py-12 text-center text-muted-foreground">
               <Gift className="h-10 w-10 mx-auto mb-3 opacity-40" />
-              <p>{props.bonuses.length > 0 ? "No bonuses match these filters." : "No bonuses recorded yet."}</p>
+              <p>
+                {props.bonuses.length > 0
+                  ? t("factory-payroll.noBonusesMatchThese")
+                  : t("factory-payroll.noBonusesRecordedYet")}
+              </p>
             </CardContent>
           </Card>
         ) : (
@@ -239,8 +213,58 @@ function renderBonusColumnsButton() {
     <DropdownMenuTrigger asChild>
       <Button variant="outline" className="bg-background" data-testid="button-bonus-columns">
         <Columns3 className="me-2 h-4 w-4" />
-        Columns
+        <FactoryPayrollMessage k="factory-payroll.columns" />
       </Button>
     </DropdownMenuTrigger>
+  );
+}
+
+function BonusFilterPanel(
+  props: Pick<
+    ReturnType<typeof useFactoryEmployeeBonusesTabState>,
+    "endDate" | "search" | "setEndDate" | "setSearch" | "setStartDate" | "startDate"
+  >
+) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <div className="grid gap-3 rounded-xl border border-border/70 bg-muted/30 p-3 sm:grid-cols-[minmax(180px,1fr)_auto_auto] sm:items-end">
+      <div>
+        <Label htmlFor="bonus-search" className="mb-1.5 block text-xs text-muted-foreground">
+          {t("factory-payroll.nameOrNotes")}
+        </Label>
+        <SearchField
+          id="bonus-search"
+          value={props.search}
+          onValueChange={props.setSearch}
+          placeholder={t("factory-payroll.searchBonuses")}
+          data-testid="input-bonus-search"
+        />
+      </div>
+      <div>
+        <Label className="mb-1.5 block text-xs text-muted-foreground">{t("factory-payroll.period")}</Label>
+        <ReportPeriodFilter
+          value={{
+            fromDate: props.startDate,
+            toDate: props.endDate,
+            preset: props.startDate || props.endDate ? "custom" : "all_time",
+          }}
+          onChange={(v) => {
+            props.setStartDate(v.fromDate);
+            props.setEndDate(v.toDate);
+          }}
+          data-testid="bonus-period-filter"
+        />
+      </div>
+      <Button
+        variant="ghost"
+        onClick={() => {
+          props.setSearch("");
+          props.setStartDate("");
+          props.setEndDate("");
+        }}
+      >
+        {t("factory-payroll.clear")}
+      </Button>
+    </div>
   );
 }

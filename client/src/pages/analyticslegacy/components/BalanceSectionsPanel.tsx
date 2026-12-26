@@ -7,7 +7,7 @@ import type { Account } from "../types";
 import { calculateNetAccountTotal, formatSignedSmartCurrency } from "../accountMath";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { analyticsCatalog } from "@/i18n/catalog/analytics";
+import { analyticsCatalog, analyticsText } from "@/i18n/catalog/analytics";
 
 interface BalanceSection {
   list: "assetAccounts" | "liabilityAccounts" | "cashAccounts" | "loansBanksAccounts";
@@ -21,33 +21,57 @@ interface BalanceSection {
 const BALANCE_SECTIONS: Partial<Record<string, BalanceSection>> = {
   assets: {
     list: "assetAccounts",
-    title: "Asset Accounts",
-    totalLabel: "Total",
-    empty: "No asset accounts found",
+    get title() {
+      return analyticsText("analytics.assetAccounts");
+    },
+    get totalLabel() {
+      return analyticsText("analytics.total2");
+    },
+    get empty() {
+      return analyticsText("analytics.noAssetAccountsFound");
+    },
     Icon: Package,
     iconClasses: "bg-primary/10 text-primary",
   },
   liabilities: {
     list: "liabilityAccounts",
-    title: "Liability Accounts",
-    totalLabel: "Total",
-    empty: "No liability accounts found",
+    get title() {
+      return analyticsText("analytics.liabilityAccounts");
+    },
+    get totalLabel() {
+      return analyticsText("analytics.total2");
+    },
+    get empty() {
+      return analyticsText("analytics.noLiabilityAccountsFound");
+    },
     Icon: FileText,
     iconClasses: "bg-destructive/10 text-destructive",
   },
   cash: {
     list: "cashAccounts",
-    title: "Cash Accounts",
-    totalLabel: "Total Cash",
-    empty: "No cash accounts found",
+    get title() {
+      return analyticsText("analytics.cashAccounts");
+    },
+    get totalLabel() {
+      return analyticsText("analytics.totalCash");
+    },
+    get empty() {
+      return analyticsText("analytics.noCashAccountsFound");
+    },
     Icon: Wallet,
     iconClasses: "bg-success-soft text-success-soft-foreground",
   },
   "loans-banks": {
     list: "loansBanksAccounts",
-    title: "Loans & Bank Accounts",
-    totalLabel: "Total Balance",
-    empty: "No loan or bank accounts found",
+    get title() {
+      return analyticsText("analytics.loansBankAccounts");
+    },
+    get totalLabel() {
+      return analyticsText("analytics.totalBalance");
+    },
+    get empty() {
+      return analyticsText("analytics.noLoanOrBank");
+    },
     Icon: Landmark,
     iconClasses: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
   },
@@ -57,6 +81,7 @@ const totalColor = (total: number) => (total < 0 ? "text-destructive-soft-foregr
 
 /** The account balances of the open Assets, Liabilities, Cash or Loans / Banks section. */
 export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const { accountsLoading, accountsFailed, activeSection, refetchAccounts } = analytics;
   const section = BALANCE_SECTIONS[activeSection];
   if (!section) return null;
@@ -89,7 +114,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
             ))}
           </div>
         ) : accountsFailed ? (
-          <ErrorState onAction={() => void refetchAccounts()} actionLabel="Try again" />
+          <ErrorState onAction={() => void refetchAccounts()} actionLabel={t("analytics.tryAgain")} />
         ) : accounts.length === 0 ? (
           <EmptyState title={section.empty} />
         ) : (

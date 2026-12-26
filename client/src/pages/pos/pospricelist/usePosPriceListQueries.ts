@@ -5,6 +5,7 @@ import type { Location, MasterPriceListResponse, POSPriceListProps, PriceListIte
 import { ALL_LOCATIONS_ID, PRIVILEGED_ROLES } from "./utils";
 import type { usePosPriceListFilters } from "./usePosPriceListFilters";
 import { API } from "@/lib/api/endpoints";
+import { posText } from "@/i18n/catalog/pos";
 
 export function usePosPriceListQueries(
   {
@@ -69,8 +70,8 @@ export function usePosPriceListQueries(
         credentials: "include",
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({ message: "Unknown error" }));
-        throw new Error(body.message || "Failed to load price list");
+        const body = await res.json().catch(() => ({ message: posText("pos.unknownError") }));
+        throw new Error(body.message || posText("pos.failedToLoadPrice2"));
       }
       return res.json();
     },
@@ -88,8 +89,8 @@ export function usePosPriceListQueries(
     queryFn: async () => {
       const res = await fetch("/api/pos/price-list-by-masters", { credentials: "include" });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({ message: "Unknown error" }));
-        throw new Error(body.message || "Failed to load price list");
+        const body = await res.json().catch(() => ({ message: posText("pos.unknownError") }));
+        throw new Error(body.message || posText("pos.failedToLoadPrice2"));
       }
       return res.json();
     },

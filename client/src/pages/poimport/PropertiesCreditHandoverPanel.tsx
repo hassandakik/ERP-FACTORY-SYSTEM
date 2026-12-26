@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
 type Row = {
   companyId: number;
   name: string;
@@ -70,6 +72,7 @@ function useCreditHandoverCommit({
 }
 
 export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: number }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const [backup, setBackup] = useState(""),
     [reviewed, setReviewed] = useState(""),
     [confirmation, setConfirmation] = useState("");
@@ -87,11 +90,8 @@ export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: 
     p = status.data?.preview;
   return (
     <section className="rounded border p-3 space-y-3 text-sm">
-      <h3 className="font-semibold">Restore original child credit accounts</h3>
-      <p>
-        Keep the existing child ledger IDs and balances. Carry the original parent receivables into Properties using
-        balanced, dated journals. Original statements and the completed OTW migration remain intact.
-      </p>
+      <h3 className="font-semibold">{t("poimport.restoreOriginalChildCredit")}</h3>
+      <p>{t("poimport.keepTheExistingChild")}</p>
       <Button
         variant="outline"
         disabled={status.isFetching || commit.isPending}
@@ -101,7 +101,7 @@ export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: 
           if (r.isSuccess) setNeedsStatus(false);
         })}
       >
-        {status.isFetching ? "Reviewing accounts…" : "Preview / check credit handover"}
+        {status.isFetching ? t("poimport.reviewingAccounts") : t("poimport.previewCheckCreditHandover")}
       </Button>
       {status.error && (
         <ErrorText role="alert" className="text-destructive">
@@ -110,8 +110,11 @@ export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: 
       )}
       {result ? (
         <p>
-          Committed credit handover #{result.id}: USD {result.payload.signedTransferTotal}; {result.payload.rows.length}{" "}
-          original child accounts retained.
+          {tNode("poimport.committedCreditHandoverUsd", {
+            id: result.id,
+            signedTransferTotal: result.payload.signedTransferTotal,
+            count: result.payload.rows.length,
+          })}
         </p>
       ) : (
         p && (
@@ -128,7 +131,7 @@ export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: 
       )}
       {commit.error && (
         <ErrorText role="alert" className="text-destructive">
-          {commit.error.message}. Check status before any retry.
+          {tNode("poimport.checkStatusBeforeAny", { message: commit.error.message })}
         </ErrorText>
       )}
     </section>
@@ -136,21 +139,29 @@ export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: 
 }
 
 function CreditHandoverMappings({ p }: { p: Preview }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   return (
     <>
-      <p className="font-medium">Total receivables to carry: USD {p.data.plan.signedTransferTotal}</p>
+      <p className="font-medium">
+        {tNode("poimport.totalReceivablesToCarry", { signedTransferTotal: p.data.plan.signedTransferTotal })}
+      </p>
       {p.data.mappings.map((m) => {
         const row = p.data.plan.rows.find((r) => r.companyId === m.companyId);
         if (!row) return null;
         return (
           <p key={m.companyId}>
-            {m.name}: retain child #{m.originalChildAccountId}, former parent #{m.formerReceivableId} → Properties #
-            {m.propertiesReceivableId}, USD {row.carryBalance}
-            {row.heldReasons.length ? " — " + row.heldReasons.join("; ") : ""}
+            {tNode("poimport.retainChildFormerParent", {
+              name: m.name,
+              originalChildAccountId: m.originalChildAccountId,
+              formerReceivableId: m.formerReceivableId,
+              propertiesReceivableId: m.propertiesReceivableId,
+              carryBalance: row.carryBalance,
+              value: row.heldReasons.length ? " — " + row.heldReasons.join("; ") : "",
+            })}
           </p>
         );
       })}
-      <p>Hadi retains its new pair. Existing supplier-partner companies are excluded.</p>
+      <p>{t("poimport.hadiRetainsItsNew")}</p>
     </>
   );
 }
@@ -175,11 +186,12 @@ function CreditHandoverConfirmForm({
   commit: { isPending: boolean; mutate: (preview: Preview) => void };
   blocked: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const { backup, setBackup, reviewed, setReviewed, confirmation, setConfirmation } = form;
   return (
     <>
       <label className="block">
-        Verified recoverable test backup
+        {t("poimport.verifiedRecoverableTestBackup")}
         <input
           className="block w-full rounded border bg-background p-2"
           value={backup}
@@ -195,10 +207,10 @@ function CreditHandoverConfirmForm({
           disabled={commit.isPending || p.data.plan.held}
           onChange={(e) => setReviewed(e.target.checked ? p.digest : "")}
         />
-        I reviewed the exact balances and authorize this isolated demo handover.
+        {t("poimport.iReviewedTheExact")}
       </label>
       <label className="block">
-        Type {phrase}
+        {tNode("poimport.type", { phrase })}
         <input
           className="block w-full rounded border bg-background p-2"
           value={confirmation}
@@ -218,7 +230,7 @@ function CreditHandoverConfirmForm({
         }
         onClick={() => commit.mutate(p)}
       >
-        {commit.isPending ? "Posting and reconciling…" : "Apply credit account handover"}
+        {commit.isPending ? t("poimport.postingAndReconciling") : t("poimport.applyCreditAccountHandover")}
       </Button>
     </>
   );

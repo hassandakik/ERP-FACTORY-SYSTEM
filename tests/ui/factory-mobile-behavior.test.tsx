@@ -66,10 +66,9 @@ const alerts = [
   },
 ];
 
-function cellFor(text: string): HTMLElement {
-  const cell = screen.getByText(text).closest("td");
-  if (!cell) throw new Error(`${text} is not inside a table cell`);
-  return cell;
+/** The label a phone card shows above a value. */
+function fieldLabel(value: HTMLElement) {
+  return value.closest("dd")?.parentElement?.querySelector("dt")?.textContent;
 }
 
 describe("Factory phone card tables", () => {
@@ -79,11 +78,11 @@ describe("Factory phone card tables", () => {
       seedQueries: [[["/api/factory/contacts", 1, "complete"], { rows: contacts, complete: true }]],
     });
 
-    const table = await screen.findByTestId("factory-contacts-table");
-    expect(table).toHaveAttribute("data-mobile-cards", "true");
-    expect(cellFor("Amina Haddad")).toHaveAttribute("data-mobile-cell", "title");
-    expect(cellFor("Supplier agent")).toHaveAttribute("data-label", "Role");
-    expect(screen.getByTestId("button-edit-contact-7").closest("td")).toHaveAttribute("data-mobile-cell", "actions");
+    const list = await screen.findByTestId("factory-contacts-table");
+    expect(list.tagName).toBe("UL");
+    expect(screen.getByText("Amina Haddad").closest("[data-card-title]")).not.toBeNull();
+    expect(fieldLabel(screen.getByText("Supplier agent"))).toBe("Role");
+    expect(screen.getByTestId("button-edit-contact-7").closest("[data-card-actions]")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Delete Amina Haddad" })).toBeInTheDocument();
   });
 
@@ -91,13 +90,11 @@ describe("Factory phone card tables", () => {
     const { default: FactoryAlerts } = await import("@/pages/factory/FactoryAlerts");
     renderWithProviders(<FactoryAlerts />, { seedQueries: [[["/api/factory/alerts", 1], alerts]] });
 
-    const table = await screen.findByTestId("factory-alerts-table");
-    expect(table).toHaveAttribute("data-mobile-cards", "true");
-    expect(screen.getByTestId("text-alert-title-3")).toHaveAttribute("data-mobile-cell", "title");
-    const severity = screen.getByTestId("badge-severity-critical").closest("td");
-    expect(severity).toHaveAttribute("data-mobile-cell", "field");
-    expect(severity).toHaveAttribute("data-label", "Severity");
-    expect(screen.getByTestId("button-mark-read-3").closest("td")).toHaveAttribute("data-mobile-cell", "actions");
+    const list = await screen.findByTestId("factory-alerts-table");
+    expect(list.tagName).toBe("UL");
+    expect(screen.getByTestId("text-alert-title-3").closest("[data-card-title]")).not.toBeNull();
+    expect(fieldLabel(screen.getByTestId("badge-severity-critical"))).toBe("Severity");
+    expect(screen.getByTestId("button-mark-read-3").closest("[data-card-actions]")).not.toBeNull();
   });
 
   it("keeps the desktop table on tablet and desktop widths", async () => {
@@ -108,7 +105,7 @@ describe("Factory phone card tables", () => {
     });
 
     const table = await screen.findByTestId("factory-contacts-table");
-    expect(table).not.toHaveAttribute("data-mobile-cards");
+    expect(table.tagName).toBe("TABLE");
   });
 });
 

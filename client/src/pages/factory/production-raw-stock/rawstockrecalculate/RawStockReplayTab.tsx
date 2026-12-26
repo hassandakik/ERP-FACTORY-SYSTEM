@@ -1,25 +1,123 @@
 // Extracted from ./RawStockReplayPanel.tsx
+import type { ReplaySupplierRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";
 import type { RawStockReplayPanelModel } from "./RawStockReplayPanelModel";
 import { RawStockReplaySelectionControls } from "./RawStockReplaySelectionControls";
 import { RawStockReplayPrepareControls } from "./RawStockReplayPrepareControls";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, FactoryRawMessage, factoryRawText } from "@/i18n/catalog/factory-raw";
+
+type RawStockReplayRow = {
+  s: ReplaySupplierRow;
+  delta: number;
+  isChecked: boolean;
+  hasQuantityGap: boolean;
+  kgGap: number;
+};
+
+const SUPPLIER_TO_STATUS_COLUMNS: DataTableColumn<RawStockReplayRow>[] = [
+  {
+    id: "supplier",
+    header: <FactoryRawMessage k="factory-raw.supplier" />,
+    className: "font-medium",
+    phone: "title",
+    cell: ({ s }) => s.supplierName,
+  },
+  {
+    id: "currentRate",
+    header: <FactoryRawMessage k="factory-raw.currentRate" />,
+    numeric: true,
+    className: "font-mono",
+    cell: ({ s }) => <>${s.currentStoredRate.toFixed(6)}</>,
+  },
+  {
+    id: "replayEndRate",
+    header: <FactoryRawMessage k="factory-raw.replayEndRate" />,
+    numeric: true,
+    className: "font-mono",
+    cell: ({ s }) => <>${s.endingExpectedRate.toFixed(6)}</>,
+  },
+  {
+    id: "column5",
+    header: "Δ",
+    numeric: true,
+    className: ({ delta }) =>
+      `font-mono ${Math.abs(delta) > 0.000001 ? (delta > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "text-muted-foreground"}`,
+    cell: ({ delta }) => (
+      <>
+        {delta > 0 ? "+" : ""}
+        {delta.toFixed(6)}
+      </>
+    ),
+  },
+  {
+    id: "sources",
+    header: <FactoryRawMessage k="factory-raw.sources2" />,
+    align: "end",
+    cell: ({ s }) => s.affectedSourceCount,
+  },
+  {
+    id: "batches",
+    header: <FactoryRawMessage k="factory-raw.batches" />,
+    align: "end",
+    cell: ({ s }) => s.affectedBatchCount,
+  },
+  {
+    id: "bales",
+    header: <FactoryRawMessage k="factory-raw.bales" />,
+    align: "end",
+    cell: ({ s }) => s.affectedBaleCount,
+  },
+  {
+    id: "status",
+    header: <FactoryRawMessage k="factory-raw.status" />,
+    cell: ({ s, hasQuantityGap, kgGap }) => {
+      return s.safeToRepair ? (
+        <Badge variant="success" className="text-[11px]">
+          <FactoryRawMessage k="factory-raw.safe" />
+        </Badge>
+      ) : hasQuantityGap ? (
+        <div className="flex flex-col gap-0.5">
+          <Badge variant="warning" className="text-[11px]">
+            {s.reasons[0]}
+          </Badge>
+          <span className="text-[11px] text-muted-foreground">
+            <FactoryRawMessage k="factory-raw.gapKg" params={{ kgGap: kgGap.toFixed(3) }} />
+          </span>
+        </div>
+      ) : (
+        <Badge
+          variant="destructive"
+          className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-[11px]"
+        >
+          {s.reasons[0] || <FactoryRawMessage k="factory-raw.manualReview" />}
+        </Badge>
+      );
+    },
+  },
+];
 
 export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const { replayPreview } = m;
   const { selectedSupplierIds } = m;
   const resolveReplayPreviewSummarySafe = (activeReplayPreview: NonNullable<typeof replayPreview>) =>
     activeReplayPreview.summary.safeSuppliers === 0 &&
     activeReplayPreview.supplierRows.length > 0 && (
       <div className="text-sm text-muted-foreground py-8 text-center border rounded-md bg-card">
-        No suppliers are safe to repair automatically.
-        {activeReplayPreview.summary.manualReviewSuppliers > 0 &&
-          ` ${activeReplayPreview.summary.manualReviewSuppliers} supplier(s) require manual review (missing event dates or quantity mismatches).`}
+        {tNode("factory-raw.noSuppliersAreSafe", {
+          value:
+            activeReplayPreview.summary.manualReviewSuppliers > 0 &&
+            ` ${t("factory-raw.supplierSRequireManual", { manualReviewSuppliers: String(activeReplayPreview.summary.manualReviewSuppliers) })}`,
+        })}
       </div>
     );
   return (
@@ -28,9 +126,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-xs text-muted-foreground max-w-2xl">
-              Replays container receipts, adjustments, and mix-batch consumption events in strict chronological order to
-              compute the correct supplier moving-average rate at every point in time, then compares stored source costs
-              against those historically-correct rates.
+              {t("factory-raw.replaysContainerReceiptsAdjust")}
             </div>
             <Button
               size="sm"
@@ -40,25 +136,28 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
               className="gap-2"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
+              {t("factory-raw.refresh")}
             </Button>
           </div>
 
           {m.isReplayError && (
             <div className="border border-destructive-soft-border bg-destructive-soft rounded-md p-3 text-sm text-destructive-soft-foreground space-y-2">
-              <div className="font-medium">Failed to load historical replay preview.</div>
+              <div className="font-medium">{t("factory-raw.failedToLoadHistorical")}</div>
               <div className="text-xs">
-                {getRawStockErrorMessage(m.replayErrorMsg, "An unexpected error occurred. Check server logs.")}
+                {getRawStockErrorMessage(
+                  m.replayErrorMsg,
+                  factoryRawText("factory-raw.anUnexpectedErrorOccurredCheck")
+                )}
               </div>
               <Button size="sm" variant="outline" onClick={voidAsync(() => m.refetchReplay())}>
-                Retry
+                {t("factory-raw.retry")}
               </Button>
             </div>
           )}
 
           {m.replayLoading && (
             <div className="text-sm text-muted-foreground py-12 text-center">
-              Computing historical cost replay — this may take a moment…
+              {t("factory-raw.computingHistoricalCostReplay")}
             </div>
           )}
 
@@ -67,27 +166,27 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
               {/* Summary cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
-                  { label: "Containers scanned", value: replayPreview.summary.containersScanned },
-                  { label: "Suppliers scanned", value: replayPreview.summary.suppliersScanned },
+                  { label: t("factory-raw.containersScanned"), value: replayPreview.summary.containersScanned },
+                  { label: t("factory-raw.suppliersScanned"), value: replayPreview.summary.suppliersScanned },
                   {
-                    label: "Safe to repair",
+                    label: t("factory-raw.safeToRepair"),
                     value: replayPreview.summary.safeSuppliers,
                     cls: "text-success-soft-foreground",
                   },
                   {
-                    label: "Manual review",
+                    label: t("factory-raw.manualReview"),
                     value: replayPreview.summary.manualReviewSuppliers,
                     cls: "text-warning-soft-foreground",
                   },
                   {
-                    label: "Source mismatches",
+                    label: t("factory-raw.sourceMismatches"),
                     value: replayPreview.summary.sourceMismatches,
                     cls: replayPreview.summary.sourceMismatches > 0 ? "text-destructive-soft-foreground" : undefined,
                   },
-                  { label: "Batches to update", value: replayPreview.summary.batchesToUpdate },
-                  { label: "Bales to update", value: replayPreview.summary.balesToUpdate },
+                  { label: t("factory-raw.batchesToUpdate"), value: replayPreview.summary.batchesToUpdate },
+                  { label: t("factory-raw.balesToUpdate"), value: replayPreview.summary.balesToUpdate },
                   {
-                    label: "Unresolved FX",
+                    label: t("factory-raw.unresolvedFx"),
                     value: replayPreview.summary.unresolvedFx,
                     cls: replayPreview.summary.unresolvedFx > 0 ? "text-warning-soft-foreground" : undefined,
                   },
@@ -101,26 +200,37 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
 
               {replayPreview.summary.scanCoverageError && (
                 <div className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground">
-                  <strong>Scan coverage mismatch:</strong> Some containers could not be included in the replay.
-                  Containers scanned ({replayPreview.summary.containersScanned}) differs from universe (
-                  {replayPreview.summary.totalReceivedContainers}). Check server logs for details.
+                  <strong>{t("factory-raw.scanCoverageMismatch")}</strong>{" "}
+                  {tNode("factory-raw.someContainersCouldNot", {
+                    containersScanned: replayPreview.summary.containersScanned,
+                    totalReceivedContainers: replayPreview.summary.totalReceivedContainers,
+                  })}
                 </div>
               )}
 
               {replayPreview.summary.missingDates > 0 && (
                 <div className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground">
-                  <strong>{replayPreview.summary.missingDates} event(s)</strong> have no effective date and were placed
-                  at the end of the timeline. These suppliers are marked as requiring manual review and will be skipped
-                  by the automated repair.
+                  {tNode("factory-raw.haveNoEffectiveDate", {
+                    strong: (
+                      <strong>
+                        {tNode("factory-raw.eventS", { missingDates: replayPreview.summary.missingDates })}
+                      </strong>
+                    ),
+                  })}
                 </div>
               )}
 
               {replayPreview.summary.quantityTimelineMismatches > 0 && (
                 <div className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground">
-                  <strong>{replayPreview.summary.quantityTimelineMismatches} supplier(s)</strong> have a quantity
-                  reconciliation mismatch — the event timeline's total kg doesn't match the raw stock remaining kg. This
-                  usually means a batch consumed slightly more or fewer kg than what's recorded in the raw stock row.{" "}
-                  Correct the raw stock or batch quantities first; these suppliers cannot be replayed until then.
+                  {tNode("factory-raw.haveAQuantityReconciliation", {
+                    strong: (
+                      <strong>
+                        {tNode("factory-raw.supplierS", {
+                          quantityTimelineMismatches: replayPreview.summary.quantityTimelineMismatches,
+                        })}
+                      </strong>
+                    ),
+                  })}
                 </div>
               )}
 
@@ -128,9 +238,9 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
               {replayPreview.supplierRows.length > 0 && (
                 <div className="border rounded-md overflow-hidden bg-card shadow-xs">
                   <div className="bg-muted/50 px-3 py-1.5 text-xs font-medium text-muted-foreground flex items-center gap-2">
-                    Supplier Timelines
+                    {t("factory-raw.supplierTimelines")}
                     <Badge variant="outline" className="text-[11px]">
-                      {replayPreview.supplierRows.length} supplier(s)
+                      {tNode("factory-raw.supplierS2", { count: replayPreview.supplierRows.length })}
                     </Badge>
                   </div>
                   {/* FIX 11: Select All / Clear controls */}
@@ -138,87 +248,44 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                     const safeIds = replayPreview.supplierRows.filter((s) => s.safeToRepair).map((s) => s.supplierId);
                     return safeIds.length > 0 ? <RawStockReplaySelectionControls m={m} safeIds={safeIds} /> : null;
                   })()}
-                  <Table mobileLayout="cards">
-                    <TableHeader>
-                      <TableRow className="text-xs">
-                        <TableHead className="w-8 ps-3">
-                          <span className="sr-only">Select</span>
-                        </TableHead>
-                        <TableHead>Supplier</TableHead>
-                        <TableHead className="text-end">Current rate</TableHead>
-                        <TableHead className="text-end">Replay end rate</TableHead>
-                        <TableHead className="text-end">Δ</TableHead>
-                        <TableHead className="text-end">Sources</TableHead>
-                        <TableHead className="text-end">Batches</TableHead>
-                        <TableHead className="text-end">Bales</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {replayPreview.supplierRows.map((s) => {
-                        const delta = s.endingExpectedRate - s.currentStoredRate;
-                        const isChecked = selectedSupplierIds.has(s.supplierId);
-                        const hasQuantityGap = s.reasons.includes("TIMELINE_QUANTITY_MISMATCH");
-                        const kgGap = Math.abs((s.replayRemainingKg ?? 0) - (s.authoritativeRemainingKg ?? 0));
-                        const renderTableCell = () => (
-                          <TableCell
-                            className={`text-end font-mono ${Math.abs(delta) > 0.000001 ? (delta > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "text-muted-foreground"}`}
-                          >
-                            {delta > 0 ? "+" : ""}
-                            {delta.toFixed(6)}
-                          </TableCell>
-                        );
-                        return (
-                          <TableRow key={s.supplierId} className="text-xs">
-                            <TableCell className="ps-3">
-                              <Checkbox
-                                checked={isChecked}
-                                disabled={!s.safeToRepair}
-                                aria-label={`Select ${s.supplierName}`}
-                                onCheckedChange={(v) => {
-                                  const next = new Set(selectedSupplierIds);
-                                  if (v) next.add(s.supplierId);
-                                  else next.delete(s.supplierId);
-                                  m.setSelectedSupplierIds(next);
-                                  // DEFECT 3 FIX: Changing supplier selection invalidates the
-                                  // prepared token — user must re-Prepare after changing scope.
-                                  m.setPreparedReplayToken(null);
-                                }}
-                              />
-                            </TableCell>
-                            <TableCell className="font-medium">{s.supplierName}</TableCell>
-                            <TableCell className="text-end font-mono">${s.currentStoredRate.toFixed(6)}</TableCell>
-                            <TableCell className="text-end font-mono">${s.endingExpectedRate.toFixed(6)}</TableCell>
-                            {renderTableCell()}
-                            <TableCell className="text-end">{s.affectedSourceCount}</TableCell>
-                            <TableCell className="text-end">{s.affectedBatchCount}</TableCell>
-                            <TableCell className="text-end">{s.affectedBaleCount}</TableCell>
-                            <TableCell>
-                              {s.safeToRepair ? (
-                                <Badge variant="success" className="text-[11px]">
-                                  Safe
-                                </Badge>
-                              ) : hasQuantityGap ? (
-                                <div className="flex flex-col gap-0.5">
-                                  <Badge variant="warning" className="text-[11px]">
-                                    {s.reasons[0]}
-                                  </Badge>
-                                  <span className="text-[11px] text-muted-foreground">gap: {kgGap.toFixed(3)} kg</span>
-                                </div>
-                              ) : (
-                                <Badge
-                                  variant="destructive"
-                                  className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-[11px]"
-                                >
-                                  {s.reasons[0] || "Manual review"}
-                                </Badge>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
+                  <DataTable
+                    columns={[
+                      {
+                        id: "select",
+                        header: "",
+                        label: t("factory-raw.select"),
+                        headerClassName: "w-8 ps-3",
+                        className: "ps-3",
+                        phone: "field",
+                        cell: ({ s, isChecked }) => (
+                          <Checkbox
+                            checked={isChecked}
+                            disabled={!s.safeToRepair}
+                            aria-label={t("factory-raw.select2", { supplierName: String(s.supplierName) })}
+                            onCheckedChange={(v) => {
+                              const next = new Set(selectedSupplierIds);
+                              if (v) next.add(s.supplierId);
+                              else next.delete(s.supplierId);
+                              m.setSelectedSupplierIds(next);
+                              // DEFECT 3 FIX: Changing supplier selection invalidates the
+                              // prepared token — user must re-Prepare after changing scope.
+                              m.setPreparedReplayToken(null);
+                            }}
+                          />
+                        ),
+                      },
+                      ...SUPPLIER_TO_STATUS_COLUMNS,
+                    ]}
+                    rows={replayPreview.supplierRows.map((s) => {
+                      const delta = s.endingExpectedRate - s.currentStoredRate;
+                      const isChecked = selectedSupplierIds.has(s.supplierId);
+                      const hasQuantityGap = s.reasons.includes("TIMELINE_QUANTITY_MISMATCH");
+                      const kgGap = Math.abs((s.replayRemainingKg ?? 0) - (s.authoritativeRemainingKg ?? 0));
+                      return { s, delta, isChecked, hasQuantityGap, kgGap };
+                    })}
+                    rowKey={({ s }) => s.supplierId}
+                    rowProps={() => ({ className: "text-xs" })}
+                  />
                 </div>
               )}
               {replayPreview.summary.safeSuppliers > 0 && (
@@ -228,7 +295,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
 
               {replayPreview.supplierRows.length === 0 && (
                 <div className="text-sm text-muted-foreground py-12 text-center border rounded-md bg-card">
-                  Nothing to fix — all supplier timelines are consistent with stored costs.
+                  {t("factory-raw.nothingToFixAll")}
                 </div>
               )}
             </div>

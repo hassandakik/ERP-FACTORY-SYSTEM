@@ -11,8 +11,13 @@ import { formatNumber } from "@/lib/formatNumber";
 import { Card } from "@/components/ui/card";
 import { SearchField } from "@/components/ui/search-field";
 import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
+
+import { type Dispatch, type SetStateAction } from "react";
 
 export function AdjustmentItemSidebar({ model }: { model: StockAdjustmentFormModel }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const {
     stockAdjustmentForm,
     locations,
@@ -34,23 +39,14 @@ export function AdjustmentItemSidebar({ model }: { model: StockAdjustmentFormMod
   return (
     <Card className="hidden sm:flex flex-col w-full xl:w-80 xl:sticky xl:top-4 max-h-[60vh] xl:max-h-[calc(100dvh-12rem)] self-start">
       <div className="p-4 border-b">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <h3 className="text-sm font-semibold">Search Items</h3>
-          <button
-            onClick={() => setShowAdjustmentSidebar(false)}
-            className="text-xs text-muted-foreground hover:text-foreground"
-            data-testid="button-close-adjustment-sidebar"
-          >
-            ✕
-          </button>
-        </div>
+        <SearchItemsSection setShowAdjustmentSidebar={setShowAdjustmentSidebar} />
         {adjustmentLocationId > 0 && (
           <p className="text-xs text-muted-foreground mb-3">
             {locations.find((l) => l.id === adjustmentLocationId)?.name}
           </p>
         )}
         <SearchField
-          placeholder="Search by name or code..."
+          placeholder={t("vouchers.searchByNameOr")}
           value={adjustmentSearchTerm}
           onValueChange={(value) => {
             setAdjustmentSearchTerm(value);
@@ -63,7 +59,7 @@ export function AdjustmentItemSidebar({ model }: { model: StockAdjustmentFormMod
         <div className="space-y-1">
           {filteredAdjustmentItems.length === 0 ? (
             <div className="text-center py-8 text-sm text-muted-foreground">
-              {adjustmentLocationId > 0 ? "No items found" : "Select a location first"}
+              {adjustmentLocationId > 0 ? t("vouchers.noItemsFound") : t("vouchers.selectALocationFirst")}
             </div>
           ) : (
             filteredAdjustmentItems.map((item, idx) => {
@@ -105,7 +101,9 @@ export function AdjustmentItemSidebar({ model }: { model: StockAdjustmentFormMod
                       <div className="text-xs text-muted-foreground">{item.stockItemCode}</div>
                     </div>
                     <div className="text-end">
-                      <div className={`text-sm font-mono ${stock > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}>
+                      <div
+                        className={`text-sm font-mono ${stock > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
+                      >
                         {formatNumber(stock)}
                       </div>
                       <div className="text-xs text-muted-foreground">
@@ -120,5 +118,25 @@ export function AdjustmentItemSidebar({ model }: { model: StockAdjustmentFormMod
         </div>
       </div>
     </Card>
+  );
+}
+
+function SearchItemsSection({
+  setShowAdjustmentSidebar,
+}: {
+  setShowAdjustmentSidebar: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2 mb-2">
+      <h3 className="text-sm font-semibold">{t("vouchers.searchItems2")}</h3>
+      <button
+        onClick={() => setShowAdjustmentSidebar(false)}
+        className="text-xs text-muted-foreground hover:text-foreground"
+        data-testid="button-close-adjustment-sidebar"
+      >
+        ✕
+      </button>
+    </div>
   );
 }

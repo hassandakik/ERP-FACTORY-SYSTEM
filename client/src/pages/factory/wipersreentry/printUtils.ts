@@ -11,6 +11,7 @@ import {
 } from "@/lib/labelHtml";
 import { preparePriorityPrintLabels, type PrintRequest } from "@/lib/priorityPrintPreflight";
 import type { CreatedBale } from "./types";
+import { factoryRawText } from "@/i18n/catalog/factory-raw";
 
 export type WipersPrintFormat = "A4" | "A5" | "sticker";
 
@@ -40,7 +41,7 @@ export function preparePriorityWipersLabels(
     bales.map((bale) => bale.id)
   ).catch((error) => {
     toast({
-      title: "Priority print preparation failed",
+      title: factoryRawText("factory-raw.priorityPrintPreparationFailed"),
       description: getErrorDetails(error).message,
       variant: "destructive",
     });
@@ -58,9 +59,19 @@ export function printLabelsInBrowser(
   if (needsFactoryBaleBannerPicker(format, designColor, labels)) return false;
 
   const sticker = { format: "sticker" as const, render: () => generateStickerLabelsHtml(labels, designColor) };
-  routeBaleLabelJobs(format === "sticker" ? [sticker] : [
-    { format, render: () => format === "A5" ? generateA5LabelsHtml(labels, designColor) : generateCombinedLabelsHtml(labels, designColor) },
-    sticker,
-  ]);
+  routeBaleLabelJobs(
+    format === "sticker"
+      ? [sticker]
+      : [
+          {
+            format,
+            render: () =>
+              format === "A5"
+                ? generateA5LabelsHtml(labels, designColor)
+                : generateCombinedLabelsHtml(labels, designColor),
+          },
+          sticker,
+        ]
+  );
   return true;
 }

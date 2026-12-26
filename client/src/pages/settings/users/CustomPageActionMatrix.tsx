@@ -6,6 +6,8 @@ import { customRoutePages } from "@shared/customRoutePages";
 import { PAGE_ACTION_COLUMNS, reviewedPageActions } from "@shared/customPageActions";
 import { setBusinessGrants, setSelectedKeys } from "@shared/customTypeEditorTools";
 import type { CustomUserType } from "@shared/customUserTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 type MatrixProps = { entry: CustomUserType; update: (entry: CustomUserType) => void; search: string };
 type ReviewedAction = (typeof reviewedPageActions)[number];
@@ -25,6 +27,7 @@ function changeAction(entry: CustomUserType, rule: ReviewedAction, enabled: bool
 }
 
 export function CustomPageActionMatrix({ entry, update, search }: MatrixProps) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const [showAll, setShowAll] = useState(false);
   const selected = entry.pageActionSignatures;
   const visible = customRoutePages.filter((page) => {
@@ -33,7 +36,7 @@ export function CustomPageActionMatrix({ entry, update, search }: MatrixProps) {
   });
   return (
     <fieldset className="space-y-2 rounded border p-3">
-      <legend className="font-medium">Individual page actions (pilot)</legend>
+      <legend className="font-medium">{t("settings-users.individualPageActionsPilot")}</legend>
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
@@ -41,19 +44,14 @@ export function CustomPageActionMatrix({ entry, update, search }: MatrixProps) {
           disabled={entry.businessActions === undefined}
           onChange={(event) => update({ ...entry, pageActionSignatures: event.target.checked ? [] : undefined })}
         />
-        Restrict reviewed operations individually
+        {t("settings-users.restrictReviewedOperationsIndi")}
       </label>
-      <p className="text-sm text-muted-foreground">
-        Requires verified business actions. Selections narrow the existing grants. Shared API operations apply wherever
-        the same operation is used. A dash means not yet reviewed; it does not grant access. Enable verified data
-        restrictions to block unreviewed read/export requests. Browser printing cannot be prevented for data already
-        displayed.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("settings-users.requiresVerifiedBusinessAction")}</p>
       {selected !== undefined && (
         <>
           <label className="flex gap-2 text-sm">
             <input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
-            Show all pages, including unreviewed actions
+            {t("settings-users.showAllPagesIncluding")}
           </label>
           <DataTable
             rows={visible}
@@ -65,7 +63,7 @@ export function CustomPageActionMatrix({ entry, update, search }: MatrixProps) {
             columns={[
               {
                 id: "page",
-                header: "Page",
+                header: t("settings-users.page"),
                 rowHeader: true,
                 cell: (page) => (
                   <>
@@ -84,12 +82,7 @@ export function CustomPageActionMatrix({ entry, update, search }: MatrixProps) {
               })),
             ]}
           />
-          <p className="text-xs text-muted-foreground">
-            Excel template export requires stock report export, Excel and stock page grants. Selling price requires its
-            field permission; with masking disabled the full template also requires selling price. For deletion, 1 day
-            means today only in the company timezone. Unlimited removes the age limit, not accounting or record
-            safeguards.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("settings-users.excelTemplateExportRequires")}</p>
         </>
       )}
     </fieldset>
@@ -102,10 +95,11 @@ function ActionCell({
   entry,
   update,
 }: Pick<MatrixProps, "entry" | "update"> & { page: string; action: string }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const rules = reviewedPageActions.filter((rule) => rule.page === page && rule.action === action);
   if (!rules.length)
     return (
-      <span aria-label="Not reviewed" title="Not reviewed">
+      <span aria-label={t("settings-users.notReviewed")} title={t("settings-users.notReviewed")}>
         —
       </span>
     );

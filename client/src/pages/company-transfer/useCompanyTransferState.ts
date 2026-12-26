@@ -7,7 +7,8 @@ import { apiRequest, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { companyKeys } from "@/lib/queryKeys";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
-import { companyTransferText as t } from "@/i18n/catalog/company-transfer";
+import { companyTransferText as t, companyTransferText } from "@/i18n/catalog/company-transfer";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface LedgerAccount {
   id: number;
@@ -44,9 +45,15 @@ interface AutoTransferConfig {
 }
 
 export const MODULE_LABELS: Record<string, string> = {
-  PROPERTIES: "Properties Rentals",
-  ERP: "ERP Rentals",
-  FACTORY: "Factory Rentals",
+  get PROPERTIES() {
+    return companyTransferText("company-transfer.propertiesRentals");
+  },
+  get ERP() {
+    return companyTransferText("company-transfer.erpRentals");
+  },
+  get FACTORY() {
+    return companyTransferText("company-transfer.factoryRentals");
+  },
 };
 
 const MODULE_PREFIXES: Record<string, string> = {
@@ -148,9 +155,7 @@ export function useCompanyTransferState() {
       setRuleCashAccountIds([]);
       setRuleEnabled(true);
     },
-    onError: (error: ClientErrorLike) => {
-      toast(errorToast(t("company-transfer.saveFailed"), error.message));
-    },
+    onError: saveErrorToast(toast, { title: t("company-transfer.saveFailed") }),
   });
 
   const deleteRuleMutation = useMutation({

@@ -1,5 +1,5 @@
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./FactoryStatusBuilder.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -8,6 +8,9 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { ApiSheet, StatusBuilderSheet } from "../factorystatusbuilder/types";
 import { fromApiSheet, makeId, parseCellValue } from "../factorystatusbuilder/utils";
 import { useFactoryStatusBuilderData } from "./useFactoryStatusBuilderData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** The server's message from a refused import: its JSON message, else its text as is. */
 function importErrorMessage(text: string): string {
@@ -62,13 +65,9 @@ export function useFactoryStatusBuilderSheetEditing({
   | "toast"
   | "updateSheet"
 >) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const saveMutation = useMutation({
-    mutationFn: async (sheets: StatusBuilderSheet[]) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const dirty = sheets.filter((s) => s.dirty && s.id !== null);
-      await Promise.all(dirty.map(saveSheet));
-      return dirty;
-    },
+    mutationFn: createSaveRequest({ recordChanges }),
     onSuccess: (saved) => {
       if (saved.length) {
         // A newer edit replaces the sheet object and must remain dirty.
@@ -76,12 +75,13 @@ export function useFactoryStatusBuilderSheetEditing({
         void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
         setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
       }
-      if (!silentSaveRef.current) toast({ title: "Saved", description: "All pages saved." });
+      if (!silentSaveRef.current)
+        toast({ title: t("factory-production.saved"), description: t("factory-production.allPagesSaved") });
       silentSaveRef.current = false;
     },
     onError: (e: ClientErrorLike) => {
       silentSaveRef.current = false;
-      toast({ title: "Save failed", description: e.message, variant: "destructive" });
+      toast({ title: t("factory-production.saveFailed"), description: e.message, variant: "destructive" });
     },
   });
 
@@ -107,9 +107,9 @@ export function useFactoryStatusBuilderSheetEditing({
       setLocalSheets((prev) => prev.filter((s) => s.id !== id));
       setActiveIdx((prev) => Math.max(0, prev - 1));
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
-      toast({ title: "Page deleted" });
+      toast({ title: t("factory-production.pageDeleted") });
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.deleteFailed") }),
   });
 
   const importMutation = useMutation({
@@ -133,9 +133,12 @@ export function useFactoryStatusBuilderSheetEditing({
       setActiveIdx(0);
       setInitialised(true);
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
-      toast({ title: "Imported", description: `${sheets.length} page(s) imported.` });
+      toast({
+        title: t("factory-production.imported"),
+        description: t("factory-production.pageSImported", { count: String(sheets.length) }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Import failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.importFailed") }),
   });
 
   const handleExport = async () => {
@@ -145,8 +148,8 @@ export function useFactoryStatusBuilderSheetEditing({
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("factory-production.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-production.pleaseTryAgain"),
         variant: "destructive",
       });
     }
@@ -173,7 +176,13 @@ export function useFactoryStatusBuilderSheetEditing({
   const addColumn = useCallback(() => {
     updateSheet((s) => ({
       ...s,
-      columns: [...s.columns, { id: `col_${makeId()}`, label: `Col ${s.columns.length + 1}` }],
+      columns: [
+        ...s.columns,
+        {
+          id: `col_${makeId()}`,
+          label: factoryProductionText("factory-production.col", { value: String(s.columns.length + 1) }),
+        },
+      ],
       rows: s.rows.map((r) => ({ ...r, cells: [...r.cells, { value: null }] })),
     }));
   }, [updateSheet]);
@@ -213,17 +222,7 @@ export function useFactoryStatusBuilderSheetEditing({
     }));
   };
 
-  const setCellDirect = (rowIdx: number, colIdx: number, val: string) => {
-    updateSheet((s) => ({
-      ...s,
-      rows: s.rows.map((r, i) => {
-        if (i !== rowIdx) return r;
-        const cells = [...r.cells];
-        cells[colIdx] = { value: parseCellValue(val), link: null };
-        return { ...r, cells };
-      }),
-    }));
-  };
+  const setCellDirect = createSetCellDirect({ updateSheet });
 
   // ── Keyboard navigation ────────────────────────────────────────────────────
   const focusCell = useCallback((ri: number, ci: number) => {
@@ -249,5 +248,32 @@ export function useFactoryStatusBuilderSheetEditing({
     setCellDirect,
     setColumnHeader,
     setRowLabel,
+  };
+}
+
+function createSaveRequest({ recordChanges }: { recordChanges: ExistingRecordChangeAccess }) {
+  return async (sheets: StatusBuilderSheet[]) => {
+    if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+    const dirty = sheets.filter((s) => s.dirty && s.id !== null);
+    await Promise.all(dirty.map(saveSheet));
+    return dirty;
+  };
+}
+
+function createSetCellDirect({
+  updateSheet,
+}: {
+  updateSheet: (fn: (s: StatusBuilderSheet) => StatusBuilderSheet) => void;
+}) {
+  return (rowIdx: number, colIdx: number, val: string) => {
+    updateSheet((s) => ({
+      ...s,
+      rows: s.rows.map((r, i) => {
+        if (i !== rowIdx) return r;
+        const cells = [...r.cells];
+        cells[colIdx] = { value: parseCellValue(val), link: null };
+        return { ...r, cells };
+      }),
+    }));
   };
 }

@@ -1,96 +1,79 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { z } from "zod";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export interface CreateLocationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  name: string;
-  setName: (name: string) => void;
-  onCreate: (name: string) => void;
+  onCreate: (name: string) => Promise<unknown>;
   isPending: boolean;
 }
 
-/** Owns the Create Location dialog: its open flag, the typed name and the create request. */
+/** Owns the Create Location dialog: its open flag and the create request. */
 export function useCreateLocationDialog(): { open: () => void; dialogProps: CreateLocationDialogProps } {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
   const mutation = useRecordChangeMutation({
     mutationFn: async (locationName: string) => {
       const res = await apiRequest("POST", API.locations.list.path, { name: locationName });
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Location created" });
+      toast({ title: t("location-inventory.locationCreated") });
       void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       setOpen(false);
-      setName("");
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("location-inventory.saveFailed") }),
   });
   return {
     open: () => setOpen(true),
     dialogProps: {
       open,
       onOpenChange: setOpen,
-      name,
-      setName,
-      onCreate: (locationName) => mutation.mutate(locationName),
+      onCreate: (locationName) => mutation.mutateAsync(locationName),
       isPending: mutation.isPending,
     },
   };
 }
 
-export function CreateLocationDialog({
-  open,
-  onOpenChange,
-  name,
-  setName,
-  onCreate,
-  isPending,
-}: CreateLocationDialogProps) {
+const createLocationSchema = z.object({ name: requiredText() });
+
+export function CreateLocationDialog({ open, onOpenChange, onCreate, isPending }: CreateLocationDialogProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  const form = useFormDialogForm(createLocationSchema, { name: "" });
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Create Location</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-3 py-2">
-          <Label htmlFor="create-loc-name">Location Name</Label>
-          <Input
-            id="create-loc-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Warehouse A"
-            data-testid="input-create-location-name"
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && name.trim()) {
-                onCreate(name.trim());
-              }
-            }}
-          />
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() => onCreate(name.trim())}
-            disabled={isPending || !name.trim()}
-            data-testid="button-confirm-create-location"
-          >
-            Create
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      title={t("location-inventory.createLocation")}
+      resetValues={{ name: "" }}
+      onSubmit={(values) => onCreate(values.name)}
+      pending={isPending}
+      submitLabel={t("location-inventory.create")}
+      otherErrors="caller"
+      contentClassName="sm:max-w-sm"
+      submitTestId="button-confirm-create-location"
+    >
+      <FormTextField
+        control={form.control}
+        name="name"
+        label={t("location-inventory.locationName")}
+        required
+        testId="input-create-location-name"
+        inputProps={{ placeholder: t("location-inventory.eGWarehouseA") }}
+      />
+    </FormDialog>
   );
 }

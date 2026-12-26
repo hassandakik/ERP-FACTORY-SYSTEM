@@ -4,9 +4,10 @@
  * tests render it instead of reading AccountStatementView's source.
  */
 import { Landmark } from "lucide-react";
+import { accountsText } from "@/i18n/catalog/accounts";
 
 export function openingBalanceLabel(showNativeBalance: boolean): string {
-  return showNativeBalance ? "Historical USD opening" : "Opening Balance";
+  return showNativeBalance ? accountsText("accounts.historicalUsdOpening") : accountsText("accounts.openingBalance");
 }
 
 export function OpeningBalanceAmount({

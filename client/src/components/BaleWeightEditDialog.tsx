@@ -41,16 +41,16 @@ function WeightEditForm({ bale, onClose, onSuccess }: WeightEditProps) {
     mutationFn: async ({ target, newWeight }: { target: WeightEditBale; newWeight: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const w = parseFloat(newWeight);
-      if (isNaN(w) || w <= 0) throw new Error("Enter a valid positive weight.");
+      if (isNaN(w) || w <= 0) throw new Error(t("baleproducts.enterAValidPositive"));
       return apiRequest("PATCH", `/api/factory/bales/${target.id}/weight`, { weightKg: w.toFixed(3) });
     },
     onSuccess: (_result, { target, newWeight }) => {
       toast({
         title: t("baleproducts.weightCorrected"),
         description: t("baleproducts.kgKgUpdatedBale", {
-          referenceNumber: String(target.referenceNumber),
-          weightKg: String(Number(target.weightKg).toFixed(3)),
-          newWeight: String(parseFloat(newWeight).toFixed(3)),
+          referenceNumber: target.referenceNumber,
+          weightKg: Number(target.weightKg).toFixed(3),
+          newWeight: parseFloat(newWeight).toFixed(3),
         }),
       });
       onClose();
@@ -67,7 +67,7 @@ function WeightEditForm({ bale, onClose, onSuccess }: WeightEditProps) {
       title={t("baleproducts.correctBaleWeight")}
       onSubmit={(values) => mutation.mutateAsync({ target: bale, newWeight: values.weightKg })}
       pending={mutation.isPending}
-      submitLabel="Save Weight"
+      submitLabel={t("baleproducts.saveWeight")}
       hideSubmit={!recordChanges.allowed}
       otherErrors="caller"
       contentClassName="max-w-sm"

@@ -157,7 +157,7 @@ export function ERPRunPayrollView(props: ERPRunPayrollViewProps) {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-confirm-delete"
             >
-              {deleteRunMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Delete"}
+              {deleteRunMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("payroll.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -182,7 +182,7 @@ export function ERPRunPayrollView(props: ERPRunPayrollViewProps) {
               className="bg-destructive text-destructive-foreground"
               data-testid="button-confirm-undo"
             >
-              {undoRunMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Undo Payroll"}
+              {undoRunMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("payroll.undoPayroll")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./FactoryBrokerVisualStatement.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,10 +9,21 @@ import { containerGrandTotal } from "./BrokerStatementExportMenu";
 import type { useFactoryBrokerVisualStatementState } from "./useFactoryBrokerVisualStatementState";
 import type { BrokerContainer } from "./useFactoryBrokerVisualStatementData";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 
 const brokerContainerColumns = defineLoadedTableColumns(
   ["supplier", "container", "date", "unitPrice", "weight"] as const,
-  { supplier: "Supplier", container: "Container", date: "Date", unitPrice: "Unit Price", weight: "Weight (kg)" },
+  labelSet(
+    {
+      supplier: "factory-suppliers.supplier",
+      container: "factory-suppliers.container",
+      date: "factory-suppliers.date",
+      unitPrice: "factory-suppliers.unitPrice",
+      weight: "factory-suppliers.weightKg",
+    },
+    factorySuppliersText
+  ),
   { supplier: "text", container: "text", date: "date", unitPrice: "number", weight: "number" },
   {
     supplier: (row: BrokerContainer) => row.supplierName || null,
@@ -39,6 +51,7 @@ export function FactoryBrokerContainersCard({
   containerTotals: Record<string, { goods: number; freight: number; commission: number }>;
   filterScope: string;
 }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factorySuppliersCatalog);
   const headers = useLoadedTableColumnMenus(
     statement.containers ?? [],
     brokerContainerColumns,
@@ -47,33 +60,32 @@ export function FactoryBrokerContainersCard({
   );
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <TrendingUp className="h-4 w-4" />
-          Containers — {statement.broker?.name}
-          <Badge variant="secondary" className="ms-1">
-            {statement.containers?.length ?? 0}
-          </Badge>
-        </CardTitle>
-      </CardHeader>
+      <ContainersCardHeader statement={statement} />
       <CardContent className="pt-0 overflow-x-auto">
         {headers.active && (
           <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span>
-              Showing {headers.filteredRows.length} of {statement.containers.length} containers. Currency totals still
-              cover the full statement window.
+              {mtNode("factory-suppliers.showingOfContainersCurrency2", {
+                count: headers.filteredRows.length,
+                count2: statement.containers.length,
+              })}
             </span>
             <button type="button" className="underline" onClick={headers.clear}>
-              Clear column filters
+              {mt("factory-suppliers.clearColumnFilters")}
             </button>
           </div>
         )}
-        <div className="mb-3 flex flex-wrap gap-1 md:hidden print:hidden" aria-label="Broker statement column filters">
+        <div
+          className="mb-3 flex flex-wrap gap-1 md:hidden print:hidden"
+          aria-label={mt("factory-suppliers.brokerStatementColumnFilters")}
+        >
           {brokerContainerColumns.fields.map((field) => headers.render(field, "mobile"))}
         </div>
         {statement.containers?.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No containers found for this broker{from || to ? " in the selected date range" : ""}.
+            {mtNode("factory-suppliers.noContainersFoundFor2", {
+              value: from || to ? ` ${mt("factory-suppliers.inTheSelectedDate")}` : "",
+            })}
           </p>
         ) : (
           <Table mobileLayout="cards">
@@ -132,7 +144,7 @@ export function FactoryBrokerContainersCard({
                     colSpan={5 + allCurrencies.length * 4}
                     className="py-6 text-center text-sm text-muted-foreground"
                   >
-                    No containers match these column rules.
+                    {mt("factory-suppliers.noContainersMatchThese")}
                   </TableCell>
                 </TableRow>
               )}
@@ -140,7 +152,7 @@ export function FactoryBrokerContainersCard({
               {/* Totals row */}
               <TableRow className="bg-muted/60 font-semibold text-xs border-t-2">
                 <TableCell className="py-2" colSpan={5}>
-                  TOTAL — {statement.containers?.length} containers
+                  {mtNode("factory-suppliers.totalContainers2", { count: statement.containers?.length })}
                 </TableCell>
                 {/* Goods totals */}
                 {allCurrencies.map((cc) => (
@@ -179,5 +191,24 @@ export function FactoryBrokerContainersCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function ContainersCardHeader({
+  statement,
+}: {
+  statement: NonNullable<ReturnType<typeof useFactoryBrokerVisualStatementState>["statement"]>;
+}) {
+  const { tNode: mtNode } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="text-base flex items-center gap-2">
+        <TrendingUp className="h-4 w-4" />
+        {mtNode("factory-suppliers.containers5", { name: statement.broker?.name })}
+        <Badge variant="secondary" className="ms-1">
+          {statement.containers?.length ?? 0}
+        </Badge>
+      </CardTitle>
+    </CardHeader>
   );
 }

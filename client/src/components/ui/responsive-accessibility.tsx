@@ -1,5 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellText, shellCatalog } from "@/i18n/catalog/shell";
 
 type SkipLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement>;
 
@@ -14,12 +16,14 @@ function getHashTarget(ownerDocument: Document, href: string): HTMLElement | nul
 
 export function SkipLink({
   className,
-  children = "Skip to main content",
+  children = shellText("shell.skipToMainContent"),
   href = "#main-content",
   onClick,
   onKeyDown,
   ...props
 }: SkipLinkProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(shellCatalog);
   const activateTarget = (link: HTMLAnchorElement) => {
     const target = getHashTarget(link.ownerDocument, href);
     if (!target) return false;
@@ -98,7 +102,13 @@ type ResponsiveActionsProps = React.HTMLAttributes<HTMLDivElement> & {
   label?: string;
 };
 
-export function ResponsiveActions({ className, label = "Page actions", ...props }: ResponsiveActionsProps) {
+export function ResponsiveActions({
+  className,
+  label = shellText("shell.pageActions"),
+  ...props
+}: ResponsiveActionsProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(shellCatalog);
   return (
     <div
       data-slot="responsive-actions"
@@ -117,7 +127,13 @@ type ResponsiveToolbarProps = React.HTMLAttributes<HTMLDivElement> & {
   label?: string;
 };
 
-export function ResponsiveToolbar({ className, label = "Page filters and tools", ...props }: ResponsiveToolbarProps) {
+export function ResponsiveToolbar({
+  className,
+  label = shellText("shell.pageFiltersAndTools"),
+  ...props
+}: ResponsiveToolbarProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(shellCatalog);
   return (
     <div
       data-slot="responsive-toolbar"
@@ -163,13 +179,15 @@ type HorizontalScrollRegionProps = React.HTMLAttributes<HTMLDivElement> & {
 
 export function HorizontalScrollRegion({
   label,
-  description = "Scroll horizontally to view additional content.",
+  description = shellText("shell.scrollHorizontallyToView"),
   className,
   tabIndex = 0,
   children,
   onKeyDown,
   ...props
 }: HorizontalScrollRegionProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(shellCatalog);
   const descriptionId = React.useId();
 
   const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (event) => {

@@ -19,6 +19,8 @@ import { getContainerStatusLabel } from "./otwHelpers";
 import type { ContainerWithSupplier } from "./otwHelpers";
 import type { ApiListRow } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 interface ContainerOtherChargeRow {
   id: number;
@@ -65,6 +67,7 @@ export function ContainerDetailDialog({
   onClose,
   onEdit,
 }: ContainerDetailDialogProps) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const recordChanges = useExistingRecordChangeAccess();
   const { data: viewContainerCharges = [] } = useQuery<ContainerOtherChargeRow[]>({
     queryKey: [API.factory.containers.path, container?.id, "other-charges"],
@@ -94,7 +97,10 @@ export function ContainerDetailDialog({
   const brokerSupId = vc.commissionSupplierId;
   const brokerName = brokerSupId ? (suppliers?.find((s) => s.id === brokerSupId)?.name ?? null) : null;
   function accountName(id: number | null | undefined) {
-    return id ? (ledgerAccounts.find((account) => account.id === id)?.name ?? `Account #${id}`) : null;
+    return id
+      ? (ledgerAccounts.find((account) => account.id === id)?.name ??
+          factoryContainersText("factory-containers.account3", { id }))
+      : null;
   }
   const freightAccName = accountName(vc.freightAccountId);
   const commAccName = accountName(vc.commissionAccountId);
@@ -107,11 +113,13 @@ export function ContainerDetailDialog({
       (legacyOtherAmt > 0 || viewContainerCharges.length > 0) && (
         <>
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Other Charges</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              {t("factory-containers.otherCharges")}
+            </p>
             <div className="space-y-2">
               {legacyOtherAmt > 0 && (
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                  <span className="text-muted-foreground">Other Charges (legacy)</span>
+                  <span className="text-muted-foreground">{t("factory-containers.otherChargesLegacy")}</span>
                   <span className="font-mono text-end">
                     {ccy} {formatNumber(legacyOtherAmt)}
                   </span>
@@ -127,13 +135,13 @@ export function ContainerDetailDialog({
                 const accName = accountName(ch.ledgerAccountId);
                 return (
                   <div key={ch.id} className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                    <span className="text-muted-foreground">{ch.description || "Charge"}</span>
+                    <span className="text-muted-foreground">{ch.description || t("factory-containers.charge")}</span>
                     <span className="font-mono text-end">
                       {ch.currencyCode || ccy} {formatNumber(parseFloat(ch.amount || "0"))}
                     </span>
                     {accName && (
                       <>
-                        <span className="text-muted-foreground ps-3">↳ Account</span>
+                        <span className="text-muted-foreground ps-3">{t("factory-containers.account")}</span>
                         <span className="text-end truncate text-xs text-muted-foreground">{accName}</span>
                       </>
                     )}
@@ -155,39 +163,31 @@ export function ContainerDetailDialog({
       }}
     >
       <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-mono">
-            <Container className="h-5 w-5" />
-            {container.containerNumber}
-          </DialogTitle>
-          <DialogDescription className="flex items-center gap-2 pt-1">
-            <Badge variant={container.status === "OFFLOADED" ? "default" : "secondary"}>
-              {getContainerStatusLabel(container.status)}
-            </Badge>
-            {container.supplierName && <span className="text-muted-foreground">{container.supplierName}</span>}
-            {container.arrivalDate && <span className="text-muted-foreground">· Arrived {container.arrivalDate}</span>}
-          </DialogDescription>
-        </DialogHeader>
+        <ArrivedDialogHeader container={container} />
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Goods</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              {t("factory-containers.goods")}
+            </p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-              <span className="text-muted-foreground">Weight</span>
-              <span className="font-mono text-end">{formatNumber(totalKg)} kg</span>
+              <span className="text-muted-foreground">{t("factory-containers.weight")}</span>
+              <span className="font-mono text-end">
+                {tNode("factory-containers.kg", { totalKg: formatNumber(totalKg) })}
+              </span>
               <span className="text-muted-foreground">{uiLabel("rate")}</span>
               <span className="font-mono text-end">
-                {ccy} {formatNumber(ratePerKg)} / kg
+                {tNode("factory-containers.kg2", { ccy, ratePerKg: formatNumber(ratePerKg) })}
               </span>
               {ccy !== "USD" && fxRate !== 1 && (
                 <>
-                  <span className="text-muted-foreground">FX Rate</span>
+                  <span className="text-muted-foreground">{t("factory-containers.fxRate")}</span>
                   <span className="font-mono text-end">
                     1 {ccy} = {fxRate} USD
                   </span>
                 </>
               )}
-              <span className="text-muted-foreground font-medium">Base Value</span>
+              <span className="text-muted-foreground font-medium">{t("factory-containers.baseValue")}</span>
               <span className="font-mono font-semibold text-end">
                 {ccy} {formatNumber(baseValue)}
               </span>
@@ -197,7 +197,9 @@ export function ContainerDetailDialog({
           {freightAmt > 0 && (
             <>
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Freight</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  {t("factory-containers.freight")}
+                </p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   <span className="text-muted-foreground">{uiLabel("amount")}</span>
                   <span className="font-mono text-end">
@@ -240,7 +242,7 @@ export function ContainerDetailDialog({
             }}
           >
             <Pencil className="h-4 w-4 me-2" />
-            Edit
+            {t("factory-containers.edit")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -261,6 +263,7 @@ function ContainerCommissionDetails({
   commAccName: string | null;
   notes: ContainerWithSupplier["commissionNotes"];
 }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   return (
     <div className="space-y-2">
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{uiLabel("commission")}</p>
@@ -271,7 +274,7 @@ function ContainerCommissionDetails({
         </span>
         {brokerName && (
           <>
-            <span className="text-muted-foreground">Broker</span>
+            <span className="text-muted-foreground">{t("factory-containers.broker")}</span>
             <span className="text-end">{brokerName}</span>
           </>
         )}
@@ -289,5 +292,28 @@ function ContainerCommissionDetails({
         )}
       </div>
     </div>
+  );
+}
+
+function ArrivedDialogHeader({ container }: { container: NonNullable<ContainerDetailDialogProps["container"]> }) {
+  const { tNode } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2 font-mono">
+        <Container className="h-5 w-5" />
+        {container.containerNumber}
+      </DialogTitle>
+      <DialogDescription className="flex items-center gap-2 pt-1">
+        <Badge variant={container.status === "OFFLOADED" ? "default" : "secondary"}>
+          {getContainerStatusLabel(container.status)}
+        </Badge>
+        {container.supplierName && <span className="text-muted-foreground">{container.supplierName}</span>}
+        {container.arrivalDate && (
+          <span className="text-muted-foreground">
+            {tNode("factory-containers.arrived", { arrivalDate: container.arrivalDate })}
+          </span>
+        )}
+      </DialogDescription>
+    </DialogHeader>
   );
 }

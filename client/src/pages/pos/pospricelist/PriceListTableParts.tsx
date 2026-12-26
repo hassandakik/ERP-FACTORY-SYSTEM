@@ -87,6 +87,7 @@ function PriceEditor({
 }
 
 export function MasterPriceCells({ model, item }: { model: PosPriceListModel; item: PriceListRow }) {
+  const { t } = useModuleTranslation(posCatalog);
   const { canEditPrices: canEdit, editingItem, formatAmount } = model;
   return (
     <>
@@ -110,7 +111,7 @@ export function MasterPriceCells({ model, item }: { model: PosPriceListModel; it
                   canEdit && "cursor-pointer rounded-md px-2 py-1 hover-elevate"
                 )}
                 {...activationProps(() => canEdit && model.startEdit(item.stockItemId, m.id, price))}
-                title={canEdit ? `Click to edit ${m.name} price` : undefined}
+                title={canEdit ? t("pos.clickToEditPrice", { name: m.name }) : undefined}
                 data-testid={`cell-price-${item.stockItemId}-${m.id}`}
               >
                 <span className="font-semibold tabular-nums">
@@ -150,7 +151,7 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
               selectedLocationId != null &&
               model.startEdit(item.stockItemId, selectedLocationId, item.sellingPrice)
           )}
-          title={canEdit ? "Click to edit price" : undefined}
+          title={canEdit ? t("pos.clickToEditPrice2") : undefined}
         >
           <span className="font-semibold tabular-nums">
             {item.sellingPrice ? formatAmount(parseFloat(item.sellingPrice)) : "—"}
@@ -206,21 +207,22 @@ export function StatsBar({ model }: { model: PosPriceListModel }) {
 }
 
 export function EmptyState({ model }: { model: PosPriceListModel }) {
+  const { t } = useModuleTranslation(posCatalog);
   const { showUnpriced, search, hiddenUnpricedGroups, unpricedByGroup, groupFilter } = model;
   const message =
     showUnpriced && !search && hiddenUnpricedGroups.size === unpricedByGroup.length
-      ? "All groups hidden — click a group chip above to show items."
+      ? t("pos.allGroupsHiddenClick")
       : showUnpriced && !search
-        ? "All items are priced."
+        ? t("pos.allItemsArePriced")
         : search || groupFilter !== "all" || showUnpriced
-          ? "No items match your filters."
-          : "No items found.";
+          ? t("pos.noItemsMatchYour2")
+          : t("pos.noItemsFound");
   return (
     <PageState
       title={message}
       icon={Tag}
       className="min-h-48"
-      actionLabel={search || groupFilter !== "all" || showUnpriced ? "Clear filters" : undefined}
+      actionLabel={search || groupFilter !== "all" || showUnpriced ? t("pos.clearFilters") : undefined}
       onAction={model.clearFilters}
       actionVariant="ghost"
     />

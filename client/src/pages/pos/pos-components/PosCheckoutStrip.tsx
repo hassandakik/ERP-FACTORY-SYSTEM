@@ -53,13 +53,14 @@ export function PosCheckoutStrip({
   const lockedPosEdit = Boolean(posUser && editVoucherId);
   if (!activeLocation) return null;
 
-  const renderPosPaymentMethodSelect = () => lockedPosEdit ? (
+  const renderPosPaymentMethodSelect = () =>
+    lockedPosEdit ? (
       <PosCheckoutField field="method" icon={CreditCard} label={t("pos.modern.paymentMethod")}>
         <div
           className="rounded-md border border-input bg-muted/30 px-3 py-2 text-xs"
           data-testid="pos-edit-payment-locked"
         >
-          {isCreditSale ? "Credit" : "Original payment"} {mt("pos.posCheckoutStrip.unchanged")}
+          {isCreditSale ? mt("pos.credit2") : mt("pos.originalPayment")} {mt("pos.posCheckoutStrip.unchanged")}
         </div>
       </PosCheckoutField>
     ) : (
@@ -83,13 +84,11 @@ export function PosCheckoutStrip({
                   ? bankAccounts
                   : []
                 : cashLedgerAccounts
-              ).flatMap((account) =>
-                account.name?.trim() ? [{ value: String(account.id), name: account.name }] : []
-              )}
+              ).flatMap((account) => (account.name?.trim() ? [{ value: String(account.id), name: account.name }] : []))}
               value={paymentAccountId || ""}
               onChange={setPaymentAccountId}
               disabled={!!posUser}
-              placeholder={paymentAccountType === "bank" ? "Select Bank" : "Select Cash"}
+              placeholder={paymentAccountType === "bank" ? mt("pos.selectBank") : mt("pos.selectCash")}
               testId="select-payment-account"
               className="w-full sm:w-[180px]"
             />
@@ -184,8 +183,8 @@ function PosCreditCustomerPicker({
           <User className="h-4 w-4 text-muted-foreground" />
           <span className="truncate max-w-[140px]">
             {selectedCustomerId
-              ? customerAccounts.find((a) => String(a.id) === selectedCustomerId)?.name || "Customer"
-              : "Select customer…"}
+              ? customerAccounts.find((a) => String(a.id) === selectedCustomerId)?.name || mt("pos.customer")
+              : mt("pos.selectCustomer")}
           </span>
           <ChevronDown className="h-4 w-4 opacity-50" />
         </Button>

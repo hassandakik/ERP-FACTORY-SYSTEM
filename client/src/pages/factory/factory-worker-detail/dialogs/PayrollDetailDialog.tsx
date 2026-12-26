@@ -4,16 +4,61 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
+import { statusLabel } from "../../factoryattendance/machine/machineAttendanceLabels";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import type { useFactoryWorkerDetailModel } from "../../factoryworkerdetail/useFactoryWorkerDetailModel";
 
 type FactoryWorkerDetailModel = ReturnType<typeof useFactoryWorkerDetailModel>;
 import { DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtNum } from "../../factoryworkerdetail/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, FactoryStaffMessage } from "@/i18n/catalog/factory-staff";
+
+type PayrollDetailRow = {
+  att: { id: number; attendanceDate: string; status: string; shift: string | null; notes: string | null };
+  dayName: string;
+  statusColors: Record<string, string>;
+};
+
+const PAYROLL_DETAIL_DIALOG_COLUMNS: DataTableColumn<PayrollDetailRow>[] = [
+  {
+    id: "date",
+    header: <FactoryStaffMessage k="factory-staff.date2" />,
+    className: "text-sm font-mono",
+    cell: ({ att }) => att.attendanceDate,
+  },
+  {
+    id: "day",
+    header: <FactoryStaffMessage k="factory-staff.day" />,
+    className: "text-sm text-muted-foreground",
+    cell: ({ dayName }) => dayName,
+  },
+  {
+    id: "status",
+    header: <FactoryStaffMessage k="factory-staff.status" />,
+    cell: ({ att, statusColors }) => (
+      <span className={`text-sm font-medium ${statusColors[att.status] || ""}`}>{statusLabel(att.status)}</span>
+    ),
+  },
+  {
+    id: "shift",
+    header: <FactoryStaffMessage k="factory-staff.shift" />,
+    className: "text-sm text-muted-foreground",
+    cell: ({ att }) => att.shift || "—",
+  },
+  {
+    id: "notes",
+    header: <FactoryStaffMessage k="factory-staff.notes" />,
+    className: "text-sm text-muted-foreground",
+    cell: ({ att }) => att.notes || "—",
+  },
+];
 
 export function PayrollDetailDialog({
   detailPayrollId,
@@ -26,6 +71,7 @@ export function PayrollDetailDialog({
   payrollDetailLoading: FactoryWorkerDetailModel["payrollDetailLoading"];
   setDetailPayrollId: FactoryWorkerDetailModel["setDetailPayrollId"];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Dialog
       open={detailPayrollId !== null}
@@ -37,7 +83,7 @@ export function PayrollDetailDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <DollarSign className="h-4 w-4" />
-            Payroll Detail
+            {t("factory-staff.payrollDetail")}
             {payrollDetail && (
               <span className="text-sm font-normal text-muted-foreground ms-1">
                 {payrollDetail.payroll.periodStart?.slice(0, 10)} – {payrollDetail.payroll.periodEnd?.slice(0, 10)}
@@ -56,28 +102,34 @@ export function PayrollDetailDialog({
           <div className="space-y-5">
             {/* Pay Breakdown */}
             <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Pay Breakdown</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                {t("factory-staff.payBreakdown")}
+              </p>
               <div className="rounded-md border divide-y text-sm">
                 {[
-                  { label: "Base Salary", value: payrollDetail.payroll.baseSalary, className: "" },
+                  { label: t("factory-staff.baseSalary"), value: payrollDetail.payroll.baseSalary, className: "" },
                   {
-                    label: "Transport Allowance",
+                    label: t("factory-staff.transportAllowance"),
                     value: payrollDetail.payroll.transport || "0",
                     className: "",
                   },
                   {
-                    label: "Bonuses",
+                    label: t("factory-staff.bonuses"),
                     value: payrollDetail.payroll.bonuses,
                     className: "text-success-soft-foreground",
                   },
-                  { label: "Overtime Pay", value: payrollDetail.payroll.overtimePay || "0", className: "" },
                   {
-                    label: "Advances Deducted",
+                    label: t("factory-staff.overtimePay"),
+                    value: payrollDetail.payroll.overtimePay || "0",
+                    className: "",
+                  },
+                  {
+                    label: t("factory-staff.advancesDeducted"),
                     value: payrollDetail.payroll.advances,
                     className: "text-destructive-soft-foreground",
                   },
                   {
-                    label: "Other Deductions",
+                    label: t("factory-staff.otherDeductions2"),
                     value: payrollDetail.payroll.deductions || "0",
                     className: "text-destructive-soft-foreground",
                   },
@@ -88,7 +140,7 @@ export function PayrollDetailDialog({
                   </div>
                 ))}
                 <div className="flex justify-between items-center px-3 py-2.5 bg-muted/40 font-semibold">
-                  <span>Net Salary</span>
+                  <span>{t("factory-staff.netSalary")}</span>
                   <span className="font-mono text-base">${fmtNum(payrollDetail.payroll.netSalary)}</span>
                 </div>
               </div>
@@ -97,21 +149,25 @@ export function PayrollDetailDialog({
             {/* Attendance Summary */}
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                Attendance Summary
+                {t("factory-staff.attendanceSummary")}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
                   {
-                    label: "Present Days",
+                    label: t("factory-staff.presentDays"),
                     value: parseFloat(payrollDetail.payroll.presentDays || "0"),
                     color: "text-success-soft-foreground",
                   },
                   {
-                    label: "Absent Days",
+                    label: t("factory-staff.absentDays"),
                     value: parseFloat(payrollDetail.payroll.absentDays || "0"),
                     color: "text-destructive-soft-foreground",
                   },
-                  { label: "Working Days", value: payrollDetail.payroll.totalWorkingDays || 0, color: "" },
+                  {
+                    label: t("factory-staff.workingDays"),
+                    value: payrollDetail.payroll.totalWorkingDays || 0,
+                    color: "",
+                  },
                 ].map(({ label, value, color }) => (
                   <Card key={label}>
                     <CardContent className="p-3 text-center">
@@ -126,54 +182,34 @@ export function PayrollDetailDialog({
             {/* Per-day Attendance */}
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                Daily Attendance
+                {t("factory-staff.dailyAttendance")}
                 {payrollDetail.attendance.length > 0 && (
-                  <span className="ms-2 normal-case font-normal">({payrollDetail.attendance.length} records)</span>
+                  <span className="ms-2 normal-case font-normal">
+                    {tNode("factory-staff.records", { count: payrollDetail.attendance.length })}
+                  </span>
                 )}
               </p>
               {payrollDetail.attendance.length === 0 ? (
                 <div className="rounded-md border px-4 py-6 text-center text-sm text-muted-foreground">
-                  No attendance records for this period. Salary was calculated by calendar days.
+                  {t("factory-staff.noAttendanceRecordsFor")}
                 </div>
               ) : (
-                <div className="rounded-md border overflow-hidden">
-                  <Table mobileLayout="cards">
-                    <TableHeader className="sticky top-0 z-30 bg-background">
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Day</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Shift</TableHead>
-                        <TableHead>Notes</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {payrollDetail.attendance.map((att) => {
-                        const d = new Date(att.attendanceDate + "T00:00:00");
-                        const dayName = d.toLocaleDateString("en-US", { weekday: "short" });
-                        const statusColors: Record<string, string> = {
-                          Present: "text-success-soft-foreground",
-                          Late: "text-warning-soft-foreground",
-                          "Half Day": "text-blue-700 dark:text-blue-400",
-                          Absent: "text-destructive-soft-foreground",
-                        };
-                        return (
-                          <TableRow key={att.id} data-testid={`row-detail-att-${att.id}`}>
-                            <TableCell className="text-sm font-mono">{att.attendanceDate}</TableCell>
-                            <TableCell className="text-sm text-muted-foreground">{dayName}</TableCell>
-                            <TableCell>
-                              <span className={`text-sm font-medium ${statusColors[att.status] || ""}`}>
-                                {att.status}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-sm text-muted-foreground">{att.shift || "—"}</TableCell>
-                            <TableCell className="text-sm text-muted-foreground">{att.notes || "—"}</TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
+                <DataTable
+                  columns={PAYROLL_DETAIL_DIALOG_COLUMNS}
+                  rows={payrollDetail.attendance.map((att) => {
+                    const d = new Date(att.attendanceDate + "T00:00:00");
+                    const dayName = d.toLocaleDateString("en-US", { weekday: "short" });
+                    const statusColors: Record<string, string> = {
+                      Present: "text-success-soft-foreground",
+                      Late: "text-warning-soft-foreground",
+                      "Half Day": "text-blue-700 dark:text-blue-400",
+                      Absent: "text-destructive-soft-foreground",
+                    };
+                    return { att, dayName, statusColors };
+                  })}
+                  rowKey={({ att }) => att.id}
+                  rowProps={({ att }) => ({ "data-testid": `row-detail-att-${att.id}` })}
+                />
               )}
             </div>
 
@@ -183,7 +219,7 @@ export function PayrollDetailDialog({
             {/* Notes */}
             {payrollDetail.payroll.notes && (
               <div className="rounded-md bg-muted/40 px-3 py-2 text-sm">
-                <span className="text-muted-foreground text-xs font-medium">Notes: </span>
+                <span className="text-muted-foreground text-xs font-medium">{t("factory-staff.notes2")} </span>
                 {payrollDetail.payroll.notes}
               </div>
             )}
@@ -192,7 +228,7 @@ export function PayrollDetailDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => setDetailPayrollId(null)} data-testid="button-close-payroll-detail">
-            Close
+            {t("factory-staff.close")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -203,19 +239,22 @@ export function PayrollDetailDialog({
 type Payroll = NonNullable<FactoryWorkerDetailModel["payrollDetail"]>["payroll"];
 
 function ProductionStats({ payroll }: { payroll: Payroll }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const bales = Number(payroll.balesCount ?? 0);
   const kg = Number(payroll.kgProcessed ?? 0);
   const overtime = Number(payroll.overtimeHours ?? 0);
   if (!(bales > 0 || kg > 0 || overtime > 0)) return null;
   return (
     <div>
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Production</p>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+        {t("factory-staff.production")}
+      </p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {bales > 0 && (
           <Card>
             <CardContent className="p-3 text-center">
               <p className="text-xl font-bold">{payroll.balesCount}</p>
-              <p className="text-xs text-muted-foreground">Bales</p>
+              <p className="text-xs text-muted-foreground">{t("factory-staff.bales")}</p>
             </CardContent>
           </Card>
         )}
@@ -231,7 +270,7 @@ function ProductionStats({ payroll }: { payroll: Payroll }) {
           <Card>
             <CardContent className="p-3 text-center">
               <p className="text-xl font-bold">{overtime.toFixed(1)}</p>
-              <p className="text-xs text-muted-foreground">OT Hours</p>
+              <p className="text-xs text-muted-foreground">{t("factory-staff.otHours")}</p>
             </CardContent>
           </Card>
         )}

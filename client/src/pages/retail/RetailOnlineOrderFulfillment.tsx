@@ -68,7 +68,7 @@ export function RetailOnlineOrderFulfillment({
       await onFinished();
       onBack();
     } catch {
-      setError("Sale could not be confirmed. Refresh the inbox before changing payment or retrying.");
+      setError(t("retail.saleCouldNotBe"));
       await onFinished();
       await pricing.refetch();
     } finally {
@@ -94,7 +94,7 @@ export function RetailOnlineOrderFulfillment({
         accounts={accounts.data}
         value={account}
         onValueChange={setAccount}
-        ariaLabel="Received payment account"
+        ariaLabel={t("retail.receivedPaymentAccount")}
       />
       <div className="flex flex-wrap gap-2">
         <Button
@@ -102,7 +102,7 @@ export function RetailOnlineOrderFulfillment({
           disabled={busy || !payment || pricing.isFetching || pricing.isError || pricing.data?.policy.requiresApproval}
           onClick={() => void submit()}
         >
-          {busy ? "Posting…" : "Confirm paid sale"}
+          {busy ? t("retail.posting") : t("retail.confirmPaidSale")}
         </Button>
         <Button size="sm" variant="outline" disabled={busy} onClick={onBack}>
           {t("retail.fulfill.back")}

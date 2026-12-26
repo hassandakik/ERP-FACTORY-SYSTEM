@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SupplierCombobox } from "./poImportShared";
 import { useErpPOImportState } from "./useErpPOImportState";
 import { getSheetImportCurrency } from "@shared/poImportCurrency";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog, PoimportMessage, poimportText } from "@/i18n/catalog/poimport";
 
 export function ErpPOImportCardSection({
   containerNumber,
@@ -69,10 +71,11 @@ export function ErpPOImportCardSection({
   | "suppliersError"
   | "suppliersLoading"
 >) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const renderSupplierCombobox = () => (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div className="space-y-2">
-        <Label htmlFor="supplier">Supplier *</Label>
+        <Label htmlFor="supplier">{t("poimport.supplier")}</Label>
         <SupplierCombobox
           id="supplier"
           value={selectedSupplier}
@@ -81,28 +84,26 @@ export function ErpPOImportCardSection({
             setValidationResult(null);
           }}
           suppliers={suppliers}
-          placeholder="Select supplier"
+          placeholder={t("poimport.selectSupplier")}
           testId="select-supplier"
           isLoading={suppliersLoading}
           hasError={suppliersError}
         />
-        {suppliersError && (
-          <p className="text-sm text-destructive">Suppliers could not be loaded for the active company.</p>
-        )}
+        {suppliersError && <p className="text-sm text-destructive">{t("poimport.suppliersCouldNotBe")}</p>}
       </div>
       <LabelledInput
-        label="Container Number *"
+        label={t("poimport.containerNumber")}
         value={containerNumber}
         onChange={(e) => {
           setContainerNumber(e.target.value);
           setImportCurrency("");
           setValidationResult(null);
         }}
-        placeholder="CNTR-001"
+        placeholder={t("poimport.cntr001")}
         data-testid="input-container-number"
       />
       <LabelledInput
-        label="Import Date"
+        label={t("poimport.importDate")}
         type="date"
         value={importDate}
         onChange={(e) => {
@@ -113,7 +114,7 @@ export function ErpPOImportCardSection({
       />
       {requiresImportCurrency && (
         <div className="space-y-2">
-          <Label htmlFor="import-currency">Invoice Currency *</Label>
+          <Label htmlFor="import-currency">{t("poimport.invoiceCurrency")}</Label>
           <Select
             value={importCurrency}
             onValueChange={(value) => {
@@ -122,17 +123,17 @@ export function ErpPOImportCardSection({
             }}
           >
             <SelectTrigger id="import-currency" data-testid="select-import-currency">
-              <SelectValue placeholder="Select USD or ZMW" />
+              <SelectValue placeholder={t("poimport.selectUsdOrZmw")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="USD">USD — invoice prices in dollars</SelectItem>
-              <SelectItem value="ZMW">ZMW — invoice prices in Kwacha (K)</SelectItem>
+              <SelectItem value="USD">{t("poimport.usdInvoicePricesIn")}</SelectItem>
+              <SelectItem value="ZMW">{t("poimport.zmwInvoicePricesIn")}</SelectItem>
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
             {getSheetImportCurrency(selectedContainer?.items ?? []) === importCurrency && importCurrency
-              ? "Invoice currency detected from the spreadsheet."
-              : "Applies to every line of this import. The spreadsheet must not state a different currency."}
+              ? t("poimport.invoiceCurrencyDetectedFrom")
+              : t("poimport.appliesToEveryLine")}
           </p>
         </div>
       )}
@@ -142,15 +143,12 @@ export function ErpPOImportCardSection({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Upload Purchase Order Excel File</CardTitle>
-        <CardDescription>
-          Three-step process: Parse → Validate → Import. Need help? Download the template above to see the required
-          format.
-        </CardDescription>
+        <CardTitle>{t("poimport.uploadPurchaseOrderExcel")}</CardTitle>
+        <CardDescription>{t("poimport.threeStepProcessParse")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="file-upload">Step 1: Select & Parse Excel File (.xlsx)</Label>
+          <Label htmlFor="file-upload">{t("poimport.step1SelectParse")}</Label>
           <div className="flex flex-col sm:flex-row gap-2">
             <Input
               id="file-upload"
@@ -161,16 +159,16 @@ export function ErpPOImportCardSection({
             />
             <Button onClick={handleParse} disabled={!file || parseMutation.isPending} data-testid="button-parse">
               {parseMutation.isPending ? (
-                "Parsing..."
+                t("poimport.parsing")
               ) : (
                 <>
                   <FileSpreadsheet className="w-4 h-4 me-2" />
-                  Parse
+                  {t("poimport.parse")}
                 </>
               )}
             </Button>
           </div>
-          {file && <p className="text-sm text-muted-foreground">Selected: {file.name}</p>}
+          {file && <p className="text-sm text-muted-foreground">{tNode("poimport.selected", { name: file.name })}</p>}
         </div>
         {preview && (
           <div className="space-y-4">
@@ -181,31 +179,25 @@ export function ErpPOImportCardSection({
                   className="rounded-lg border border-blue-300 bg-blue-50/70 p-4 text-sm dark:border-blue-800 dark:bg-blue-950/20"
                   data-testid="factory-trip-po-import-notice"
                 >
-                  <p className="font-semibold">Factory Dispatch — manual truck PO import</p>
+                  <p className="font-semibold">{t("poimport.factoryDispatchManualTruck")}</p>
                   <p className="mt-1">
-                    This Excel file represents one financially finalized Factory truck. You must select the exact ERP
-                    supplier code{" "}
+                    {t("poimport.thisExcelFileRepresents")}{" "}
                     {selectedContainer.supplierCode ? (
                       <strong className="font-mono">{selectedContainer.supplierCode}</strong>
                     ) : (
-                      "(shown in the file)"
+                      t("poimport.shownInTheFile")
                     )}{" "}
-                    and validate every article code before importing.
+                    {t("poimport.andValidateEveryArticle")}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    ERP articles are matched by exact code or alias, not a similar item name. If any code is missing,
-                    create the correct ERP article/alias first and validate again. Purchase rates and charges are
-                    independently valued for ERP; re-importing the same truck is blocked, even if its file name or rates
-                    change.
-                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{t("poimport.erpArticlesAreMatched")}</p>
                 </div>
               )}
-            <Label>Step 2: Configure Import Details</Label>
+            <Label>{t("poimport.step2ConfigureImport")}</Label>
             {renderSupplierCombobox()}
 
             {Number(selectedContainer?.charges?.freight || 0) > 0 && parentFreightAccounts.length > 0 && (
               <div className="space-y-3 pt-1">
-                <Label>Freight Paid By</Label>
+                <Label>{t("poimport.freightPaidBy")}</Label>
                 <div className="flex gap-2">
                   <Button
                     type="button"
@@ -217,7 +209,7 @@ export function ErpPOImportCardSection({
                     }}
                     data-testid="button-freight-by-supplier"
                   >
-                    By Supplier
+                    {t("poimport.bySupplier")}
                   </Button>
                   <Button
                     type="button"
@@ -226,12 +218,12 @@ export function ErpPOImportCardSection({
                     onClick={() => setFreightPaidBy("parent")}
                     data-testid="button-freight-by-parent"
                   >
-                    Parent Co.
+                    {t("poimport.parentCo")}
                   </Button>
                 </div>
                 {freightPaidBy === "parent" && (
                   <div className="space-y-1">
-                    <Label>Parent Freight Account *</Label>
+                    <Label>{t("poimport.parentFreightAccount")}</Label>
                     <UnifiedAccountPicker
                       options={parentFreightAccounts.map((account) => ({
                         value: String(account.id),
@@ -239,7 +231,7 @@ export function ErpPOImportCardSection({
                       }))}
                       value={freightParentAccountId}
                       onChange={setFreightParentAccountId}
-                      placeholder="Select account..."
+                      placeholder={t("poimport.selectAccount")}
                       testId="select-freight-parent-account"
                     />
                   </div>
@@ -257,16 +249,25 @@ function renderZmwOptions(isNativeZmw: boolean, rateLoading: boolean, lockedRate
   return (
     isNativeZmw && (
       <div className="space-y-2">
-        <Label htmlFor="import-rate">Historical USD/ZMW rate (ZMW per USD)</Label>
+        <Label htmlFor="import-rate">
+          <PoimportMessage k="poimport.historicalUsdZmwRate" />
+        </Label>
         <Input
           id="import-rate"
           readOnly
-          value={rateLoading ? "Loading approved rate..." : lockedRate || "No approved rate"}
+          value={
+            rateLoading
+              ? poimportText("poimport.loadingApprovedRate")
+              : lockedRate || poimportText("poimport.noApprovedRate")
+          }
         />
         <p className="text-xs text-muted-foreground">
-          Original invoice prices remain ZMW; inventory, freight, goods-in-transit and parent postings use the locked
-          USD base.
-          {!lockedRate && !rateLoading ? " An approved company rate for the import date is required." : ""}
+          <PoimportMessage
+            k="poimport.originalInvoicePricesRemain"
+            params={{
+              value: !lockedRate && !rateLoading ? ` ${(<PoimportMessage k="poimport.anApprovedCompanyRate" />)}` : "",
+            }}
+          />
         </p>
       </div>
     )

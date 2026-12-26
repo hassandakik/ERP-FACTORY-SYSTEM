@@ -1,6 +1,7 @@
 // Extracted from ./Containers.tsx
 import type { Container } from "@shared/schema";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { containersText } from "@/i18n/catalog/containers";
 
 export const containerListFields = ["container", "supplier", "status", "importDate", "offloadDate"] as const;
 
@@ -8,11 +9,11 @@ export function containerListColumns(supplierNames: ReadonlyMap<number, string>)
   return defineLoadedTableColumns(
     containerListFields,
     {
-      container: "Container",
-      supplier: "Supplier",
-      status: "Status",
-      importDate: "Import Date",
-      offloadDate: "Offloaded Date",
+      container: containersText("containers.container2"),
+      supplier: containersText("containers.supplier"),
+      status: containersText("containers.status"),
+      importDate: containersText("containers.importDate"),
+      offloadDate: containersText("containers.offloadedDate"),
     },
     { container: "text", supplier: "text", status: "text", importDate: "date", offloadDate: "date" },
     {

@@ -60,9 +60,11 @@ describe("POS shell command palette", () => {
     expect(screen.queryByTestId("command-palette")).not.toBeInTheDocument();
   });
 
-  it("mounts the palette in POS-only mode for Admin, Owner and Developer", () => {
+  it("mounts the palette in POS-only mode for Admin, Owner and Developer", async () => {
     for (const role of ["Admin", "Owner", "Developer"]) {
       shell(role);
+      // The palette loads beside the shell, so it appears a moment after the first paint.
+      await screen.findByTestId("command-palette");
       expect(h.paletteProps.at(-1), role).toMatchObject({ isPOS: true, open: false });
       cleanup();
     }

@@ -159,6 +159,22 @@ describe("Transporter statement", () => {
     click.mockRestore();
   });
 
+  it("says why the picture could not be saved and leaves nothing behind", async () => {
+    const { default: html2canvas } = await import("html2canvas");
+    vi.mocked(html2canvas).mockRejectedValueOnce(new Error("Canvas is too large"));
+    const page = await open((a) =>
+      a.get(STATEMENT_URL, {
+        ...STATEMENT,
+        rows: [row(1, null, "1500.00", "1600.00", { status: "paid" }), row(2, null, "20.00", "1620.00")],
+      })
+    );
+    await page.user.click(await screen.findByTestId("btn-print"));
+    expect(await screen.findByText("Canvas is too large")).toBeInTheDocument();
+    const card = vi.mocked(html2canvas).mock.lastCall?.[0];
+    expect(card?.textContent).toMatch(/Paid[\s\S]*Unpaid/);
+    expect(card?.isConnected).toBe(false);
+  });
+
   it("lets a view-only user read the statement without changing it", async () => {
     const page = await open(undefined, "View Only");
     await screen.findByTestId("row-statement-1");

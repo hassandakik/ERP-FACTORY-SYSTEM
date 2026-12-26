@@ -7,6 +7,10 @@ import { TABS, useNotificationsCenterState } from "./useNotificationsCenterState
 import { NotificationsCenterPopoverSectionContent } from "./NotificationsCenterPopoverSectionContent";
 import { PushNotificationControl } from "./PushNotificationControl";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
+
+import { type UseMutationResult } from "@tanstack/react-query";
 
 export function NotificationsCenterPopoverSection({
   activeTab,
@@ -76,25 +80,11 @@ export function NotificationsCenterPopoverSection({
   | "unreadData"
   | "unreadInView"
 >) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const renderExternalLink = () => (
     <div className="flex items-center gap-1">
       {(unreadData?.count ?? unreadInView) > 0 && activeTab !== "intercompany" && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-xs gap-1 h-7"
-          onClick={() => markAllReadMutation.mutate()}
-          disabled={markAllReadMutation.isPending}
-          data-testid="button-mark-all-read"
-          title="Mark all as read"
-        >
-          {markAllReadMutation.isPending ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
-          ) : (
-            <CheckCheck className="h-3 w-3" />
-          )}
-          <span className="hidden sm:inline">Mark all read</span>
-        </Button>
+        <MarkAllAsReadButton markAllReadMutation={markAllReadMutation} />
       )}
       {activeTab === "intercompany" && (
         <>
@@ -106,7 +96,7 @@ export function NotificationsCenterPopoverSection({
             onClick={() => setConfirmBulkDismiss(true)}
             data-testid="button-ic-dismiss-all"
           >
-            {dismissAllICMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "Dismiss all"}
+            {dismissAllICMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : t("panels.dismissAll2")}
           </Button>
           <Button
             variant="ghost"
@@ -118,7 +108,7 @@ export function NotificationsCenterPopoverSection({
             }}
             data-testid="button-ic-view-all"
           >
-            View all
+            {t("panels.viewAll")}
             <ExternalLink className="h-3 w-3" />
           </Button>
         </>
@@ -133,8 +123,8 @@ export function NotificationsCenterPopoverSection({
         <Button
           variant="ghost"
           size="icon"
-          title="Notifications"
-          aria-label={totalBadge > 0 ? `Notifications, ${totalBadge} unread` : "Notifications"}
+          title={t("panels.notifications")}
+          aria-label={totalBadge > 0 ? t("panels.notificationsUnread", { totalBadge }) : t("panels.notifications")}
           data-testid="button-notifications-bell"
           className="relative"
         >
@@ -142,12 +132,19 @@ export function NotificationsCenterPopoverSection({
           {totalBadge > 0 && <UnreadBadge totalBadge={totalBadge} />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 p-0" aria-label="Notifications" data-testid="popover-notifications">
+      <PopoverContent
+        align="end"
+        className="w-[min(24rem,calc(100vw-2rem))] p-0"
+        aria-label={t("panels.notifications")}
+        data-testid="popover-notifications"
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <div>
-            <p className="text-sm font-semibold">Notifications</p>
-            <p className="text-xs text-muted-foreground">{totalBadge > 0 ? `${totalBadge} unread` : "All caught up"}</p>
+            <p className="text-sm font-semibold">{t("panels.notifications")}</p>
+            <p className="text-xs text-muted-foreground">
+              {totalBadge > 0 ? t("panels.unread", { totalBadge }) : t("panels.allCaughtUp")}
+            </p>
           </div>
           {renderExternalLink()}
         </div>
@@ -155,7 +152,7 @@ export function NotificationsCenterPopoverSection({
         <PushNotificationControl />
 
         {/* Tab bar */}
-        <TabsList aria-label="Notifications">
+        <TabsList aria-label={t("panels.notifications")}>
           {TABS.map((tab) => (
             <PillTabButton
               key={tab.id}
@@ -179,20 +176,20 @@ export function NotificationsCenterPopoverSection({
         </TabsList>
 
         {activeTab !== "intercompany" && (
-          <ToggleGroup fill className="mx-4 my-2 w-auto" aria-label="Notification visibility">
+          <ToggleGroup fill className="mx-4 my-2 w-auto" aria-label={t("panels.notificationVisibility")}>
             <ToggleGroupItem
               pressed={!history}
               onClick={() => setHistory(false)}
               data-testid="button-notification-unread"
             >
-              Unread
+              {t("panels.unread2")}
             </ToggleGroupItem>
             <ToggleGroupItem
               pressed={history}
               onClick={() => setHistory(true)}
               data-testid="button-notification-history"
             >
-              History
+              {t("panels.history")}
             </ToggleGroupItem>
           </ToggleGroup>
         )}
@@ -219,7 +216,7 @@ export function NotificationsCenterPopoverSection({
         {activeTab !== "intercompany" && (hasPreviousPage || hasNextPage) && (
           <div className="flex justify-between gap-2 border-t px-4 py-2">
             <Button size="sm" variant="outline" disabled={!hasPreviousPage || notifLoading} onClick={previousPage}>
-              Newer
+              {t("panels.newer")}
             </Button>
             <Button
               size="sm"
@@ -227,12 +224,38 @@ export function NotificationsCenterPopoverSection({
               disabled={!hasNextPage || notifLoading || notifError}
               onClick={nextPage}
             >
-              Older
+              {t("panels.older")}
             </Button>
           </div>
         )}
       </PopoverContent>
     </Popover>
+  );
+}
+
+function MarkAllAsReadButton({
+  markAllReadMutation,
+}: {
+  markAllReadMutation: UseMutationResult<Response, Error, void, unknown>;
+}) {
+  const { t } = useModuleTranslation(panelsCatalog);
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="text-xs gap-1 h-7"
+      onClick={() => markAllReadMutation.mutate()}
+      disabled={markAllReadMutation.isPending}
+      data-testid="button-mark-all-read"
+      title={t("panels.markAllAsRead")}
+    >
+      {markAllReadMutation.isPending ? (
+        <Loader2 className="h-3 w-3 animate-spin" />
+      ) : (
+        <CheckCheck className="h-3 w-3" />
+      )}
+      <span className="hidden sm:inline">{t("panels.markAllRead")}</span>
+    </Button>
   );
 }
 

@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { SalesReportItem } from "./types";
+import { salesReportText } from "@/i18n/catalog/sales-report";
 
 type SaleLineField = "item" | "code" | "location" | "voucher" | "date" | "customer" | "qty" | "company";
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
@@ -21,14 +22,14 @@ export function salesReportDetailColumns(allCompanies: boolean) {
   return defineLoadedTableColumns<SalesReportItem, SaleLineField>(
     fields,
     {
-      item: "Item",
-      code: "Code",
-      location: "Location",
-      voucher: "Voucher",
-      date: "Date",
-      customer: "Customer",
-      qty: "Qty",
-      company: "Company",
+      item: salesReportText("sales-report.item"),
+      code: salesReportText("sales-report.code"),
+      location: salesReportText("sales-report.location"),
+      voucher: salesReportText("sales-report.voucher"),
+      date: salesReportText("sales-report.date"),
+      customer: salesReportText("sales-report.customer"),
+      qty: salesReportText("sales-report.qty"),
+      company: salesReportText("sales-report.company"),
     },
     {
       item: "text",

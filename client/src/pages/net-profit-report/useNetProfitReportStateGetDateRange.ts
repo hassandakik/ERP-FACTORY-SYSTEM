@@ -1,3 +1,4 @@
+import { netProfitReportText } from "@/i18n/catalog/net-profit-report";
 // Extracted from ./useNetProfitReportState.tsx
 import { toIsoLocalDate } from "@/lib/format/dates";
 
@@ -5,14 +6,54 @@ export type Period =
   "today" | "yesterday" | "this_week" | "this_month" | "this_year" | "all_time" | "specific_month" | "custom_range";
 
 export const PERIODS: { value: Period; label: string }[] = [
-  { value: "today", label: "Today" },
-  { value: "yesterday", label: "Yesterday" },
-  { value: "this_week", label: "This Week" },
-  { value: "this_month", label: "This Month" },
-  { value: "this_year", label: "This Year" },
-  { value: "all_time", label: "All Time" },
-  { value: "specific_month", label: "Monthly" },
-  { value: "custom_range", label: "Custom Range" },
+  {
+    value: "today",
+    get label() {
+      return netProfitReportText("net-profit-report.today");
+    },
+  },
+  {
+    value: "yesterday",
+    get label() {
+      return netProfitReportText("net-profit-report.yesterday");
+    },
+  },
+  {
+    value: "this_week",
+    get label() {
+      return netProfitReportText("net-profit-report.thisWeek");
+    },
+  },
+  {
+    value: "this_month",
+    get label() {
+      return netProfitReportText("net-profit-report.thisMonth");
+    },
+  },
+  {
+    value: "this_year",
+    get label() {
+      return netProfitReportText("net-profit-report.thisYear");
+    },
+  },
+  {
+    value: "all_time",
+    get label() {
+      return netProfitReportText("net-profit-report.allTime");
+    },
+  },
+  {
+    value: "specific_month",
+    get label() {
+      return netProfitReportText("net-profit-report.monthly");
+    },
+  },
+  {
+    value: "custom_range",
+    get label() {
+      return netProfitReportText("net-profit-report.customRange");
+    },
+  },
 ];
 
 export const MONTH_NAMES = [

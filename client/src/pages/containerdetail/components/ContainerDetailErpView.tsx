@@ -168,8 +168,8 @@ function ContainerErpChargesTable({
   const menus = useStockReportColumnMenus<{ chargeType: string; amount: string }>(
     v.charges,
     [
-      { id: "type", label: "Misc Type", kind: "text", value: (row) => row.chargeType },
-      { id: "amount", label: "Amount", kind: "number", value: (row) => parseFloat(row.amount || "0") },
+      { id: "type", label: t("containers.miscType"), kind: "text", value: (row) => row.chargeType },
+      { id: "amount", label: t("containers.amount"), kind: "number", value: (row) => parseFloat(row.amount || "0") },
     ],
     JSON.stringify([m.containerId, m.isPropertiesContainer]),
     "erp-extra-charges"

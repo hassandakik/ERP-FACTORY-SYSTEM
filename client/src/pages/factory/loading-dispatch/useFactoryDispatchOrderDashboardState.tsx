@@ -1,6 +1,6 @@
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryDispatchOrderDashboard.tsx to keep that module under the source-size cap.
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { FileSpreadsheet, History, ReceiptText, Truck } from "lucide-react";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -17,6 +17,8 @@ import {
   type Section,
   type Source,
 } from "./FactoryDispatchOrderDashboardTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 const useView = scopedHistoryViewState("factory-dispatch-dashboard");
 
@@ -27,6 +29,7 @@ export function useFactoryDispatchOrderDashboardState({
   onCompareAll,
   onPhysicalReport,
 }: Props) {
+  const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
   const { formatDisplayDateTime } = useDateFormat();
   const [section, setSection] = useView<Section>("section", "TRIPS");
   const [source, setSource] = useView<Source>("source", "ALL");
@@ -36,20 +39,7 @@ export function useFactoryDispatchOrderDashboardState({
   const base = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-overview";
   const { toast } = useToast();
   const [exportingExcel, setExportingExcel] = useState(false);
-  const exportOrderExcel = async () => {
-    setExportingExcel(true);
-    try {
-      await downloadFromUrl(base + "/report.xlsx", { fileName: exportFileName("dispatch order " + orderId, "xlsx") });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setExportingExcel(false);
-    }
-  };
+  const exportOrderExcel = createExportOrderExcel({ setExportingExcel, base, orderId, toast, mt });
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const scopeKey = companyQueryKey(base, companyId, selectedCompany?.role);
   const sameCompany = !selectedCompany || selectedCompany.id === companyId;
@@ -101,10 +91,15 @@ export function useFactoryDispatchOrderDashboardState({
   }, [value?.trips, search]);
   const date = (s: string | null | undefined) => (s ? formatDisplayDateTime(s) : "—");
   const sectionItems: Array<{ id: Section; title: string; count?: number; icon: typeof Truck }> = [
-    { id: "TRIPS", title: "Trucks", count: value?.trips.length, icon: Truck },
-    { id: "CHARGES", title: "Charges", count: value?.charges.length, icon: ReceiptText },
-    { id: "PO_FILES", title: "ERP PO files", count: value?.summary.generatedPoFiles, icon: FileSpreadsheet },
-    { id: "HISTORY", title: "History", icon: History },
+    { id: "TRIPS", title: mt("factory-loading.trucks"), count: value?.trips.length, icon: Truck },
+    { id: "CHARGES", title: mt("factory-loading.charges2"), count: value?.charges.length, icon: ReceiptText },
+    {
+      id: "PO_FILES",
+      title: mt("factory-loading.erpPoFiles"),
+      count: value?.summary.generatedPoFiles,
+      icon: FileSpreadsheet,
+    },
+    { id: "HISTORY", title: mt("factory-loading.history"), icon: History },
   ];
   const tripControls = { filterTrip, filteredTrips, setFilterTrip };
   return {
@@ -139,3 +134,32 @@ const label = (s: string) =>
     .replaceAll("_", " ")
     .toLowerCase()
     .replace(/(^|\s)\S/g, (v) => v.toUpperCase());
+
+function createExportOrderExcel({
+  setExportingExcel,
+  base,
+  orderId,
+  toast,
+  mt,
+}: {
+  setExportingExcel: Dispatch<SetStateAction<boolean>>;
+  base: string;
+  orderId: Props["orderId"];
+  toast: ReturnType<typeof useToast>["toast"];
+  mt: typeof factoryLoadingText;
+}) {
+  return async () => {
+    setExportingExcel(true);
+    try {
+      await downloadFromUrl(base + "/report.xlsx", { fileName: exportFileName("dispatch order " + orderId, "xlsx") });
+    } catch (error) {
+      toast({
+        title: mt("factory-loading.exportFailed"),
+        description: error instanceof Error ? error.message : mt("factory-loading.pleaseTryAgain"),
+        variant: "destructive",
+      });
+    } finally {
+      setExportingExcel(false);
+    }
+  };
+}

@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/dialog";
 import { blankForm, tripPath } from "./FactoryLoadingDispatchTripEditor";
 import { useFactoryLoadingDispatchState } from "./useFactoryLoadingDispatchState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function FactoryLoadingDispatchPageHeaderSection({
   backToLoading,
@@ -38,20 +40,19 @@ export function FactoryLoadingDispatchPageHeaderSection({
   | "setNewTrip"
   | "tripsQuery"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <PageHeader
-      title="Dispatch Management"
+      title={t("factory-loading.dispatchManagement")}
       icon={<Truck className="h-5 w-5" />}
       subtitle={
-        dispatchId === null
-          ? "Scan trips, review charges, and finalize the loading."
-          : "Scan bales, review this trip, then compare against loading."
+        dispatchId === null ? t("factory-loading.scanTripsReviewCharges") : t("factory-loading.scanBalesReviewThis")
       }
       onBack={dispatchId === null ? backToLoading : () => navigate(tripPath(orderId))}
       backButtonTestId={dispatchId === null ? "button-return-to-loading" : "button-dispatch-back"}
       meta={
         <>
-          <Badge variant="secondary">Loading #{orderId}</Badge>
+          <Badge variant="secondary">{tNode("factory-loading.loading", { orderId })}</Badge>
           {orderQuery.data?.containerNumber && <Badge variant="outline">{orderQuery.data.containerNumber}</Badge>}
         </>
       }
@@ -68,7 +69,7 @@ export function FactoryLoadingDispatchPageHeaderSection({
             }
             data-testid="button-dispatch-reports"
           >
-            <FileSpreadsheet className="me-1.5 h-4 w-4" /> Report
+            <FileSpreadsheet className="me-1.5 h-4 w-4" /> {t("factory-loading.report")}
           </Button>
           <Button
             size="sm"
@@ -76,7 +77,7 @@ export function FactoryLoadingDispatchPageHeaderSection({
             onClick={() => navigate("/factory/sales/loading/dispatch/" + orderId + "/compare")}
             data-testid="button-compare-all-dispatches"
           >
-            <FileSearch className="me-1.5 h-4 w-4" /> Compare
+            <FileSearch className="me-1.5 h-4 w-4" /> {t("factory-loading.compare")}
           </Button>
           <Button
             size="sm"
@@ -84,10 +85,10 @@ export function FactoryLoadingDispatchPageHeaderSection({
             onClick={() => void refresh()}
             disabled={tripsQuery.isFetching || orderQuery.isFetching}
             data-testid="button-refresh-dispatch"
-            aria-label="Refresh dispatches"
-            title="Refresh dispatches"
+            aria-label={t("factory-loading.refreshDispatches")}
+            title={t("factory-loading.refreshDispatches")}
           >
-            <RefreshCw className="h-4 w-4" /> <span className="sr-only">Refresh</span>
+            <RefreshCw className="h-4 w-4" /> <span className="sr-only">{t("factory-loading.refresh")}</span>
           </Button>
           {canCreate && (
             <Button
@@ -98,7 +99,7 @@ export function FactoryLoadingDispatchPageHeaderSection({
               }}
               data-testid="button-new-dispatch"
             >
-              <Plus className="me-1.5 h-4 w-4" /> New Dispatch
+              <Plus className="me-1.5 h-4 w-4" /> {t("factory-loading.newDispatch2")}
             </Button>
           )}
         </>
@@ -116,6 +117,7 @@ export function FactoryLoadingDispatchDialogSection({
   ReturnType<typeof useFactoryLoadingDispatchState>,
   "deleteMutation" | "deleteOpen" | "selectedTrip" | "setDeleteOpen"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <Dialog
       open={deleteOpen}
@@ -125,17 +127,14 @@ export function FactoryLoadingDispatchDialogSection({
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete Dispatch #{selectedTrip?.dispatchNumber}?</DialogTitle>
-          <DialogDescription>
-            Remove this open dispatch from the active list and release its scans and reservations. Previously ended
-            trips can also be removed after reopening if they have no financial records or only reversed postings, and
-            no signed all-truck reconciliation. Signed closures and financial history remain saved; loading, stock and
-            accounting are unchanged.
-          </DialogDescription>
+          <DialogTitle>
+            {tNode("factory-loading.deleteDispatch2", { dispatchNumber: selectedTrip?.dispatchNumber })}
+          </DialogTitle>
+          <DialogDescription>{t("factory-loading.removeThisOpenDispatch")}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" disabled={deleteMutation.isPending} onClick={() => setDeleteOpen(false)}>
-            Cancel
+            {t("factory-loading.cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -144,7 +143,7 @@ export function FactoryLoadingDispatchDialogSection({
             data-testid="button-confirm-delete-dispatch"
           >
             {deleteMutation.isPending && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
-            Delete Dispatch
+            {t("factory-loading.deleteDispatch3")}
           </Button>
         </DialogFooter>
       </DialogContent>

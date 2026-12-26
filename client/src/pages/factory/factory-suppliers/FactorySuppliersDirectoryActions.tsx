@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { type SuppliersModel } from "./FactorySuppliersDirectoryMetric";
 import type { SupplierWithBalance } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 export function FactorySuppliersDirectoryActions({
   openSupplier,
@@ -37,6 +39,7 @@ export function FactorySuppliersDirectoryActions({
   nonUsdBalances: { currencyCode: string; balance: number }[];
   openFx: (currencyCode: string, balance: number) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="flex shrink-0 items-center gap-1 self-start lg:self-auto">
       <Button
@@ -47,13 +50,13 @@ export function FactorySuppliersDirectoryActions({
         data-testid={`btn-view-supplier-${supplier.id}`}
       >
         <Eye className="me-1.5 h-4 w-4" aria-hidden="true" />
-        View
+        {t("factory-suppliers.view")}
       </Button>
       {(model.canChangeExistingRecords || model.canCreateSupplier || model.canRecordFxTransfer) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              aria-label="Actions"
+              aria-label={t("factory-suppliers.actions")}
               variant="ghost"
               size="icon"
               className="rounded-lg"
@@ -80,7 +83,7 @@ export function FactorySuppliersDirectoryActions({
                 }}
               >
                 <Pencil className="h-4 w-4 me-2" />
-                Edit
+                {t("factory-suppliers.edit")}
               </DropdownMenuItem>
             )}
             {model.canChangeExistingRecords && !isBroker && !supplier.parentId && (
@@ -88,13 +91,13 @@ export function FactorySuppliersDirectoryActions({
                 onClick={() =>
                   model.wrapAdminAction(
                     () => model.makeBrokerMutation.mutate({ id: supplier.id, isBroker: true }),
-                    "Make Broker"
+                    t("factory-suppliers.makeBroker")
                   )
                 }
                 data-testid={`btn-make-broker-${supplier.id}`}
               >
                 <GitBranch className="h-4 w-4 me-2" />
-                Make Broker
+                {t("factory-suppliers.makeBroker")}
               </DropdownMenuItem>
             )}
             {model.canCreateSupplier && isBroker && (
@@ -107,7 +110,7 @@ export function FactorySuppliersDirectoryActions({
                 data-testid={`btn-add-linked-${supplier.id}`}
               >
                 <Plus className="h-4 w-4 me-2" />
-                Add Linked Supplier
+                {t("factory-suppliers.addLinkedSupplier")}
               </DropdownMenuItem>
             )}
             {model.canRecordFxTransfer &&
@@ -119,7 +122,7 @@ export function FactorySuppliersDirectoryActions({
                     onClick={() => openFx(balance.currencyCode, balance.balance)}
                   >
                     <ArrowRightLeft className="h-4 w-4 me-2 text-blue-500" />
-                    FX Settlement ({balance.currencyCode})
+                    {tNode("factory-suppliers.fxSettlement", { currencyCode: balance.currencyCode })}
                   </DropdownMenuItem>
                 ))}
             {model.canChangeExistingRecords && isBroker && (
@@ -141,7 +144,7 @@ export function FactorySuppliersDirectoryActions({
                 }}
               >
                 <Layers className="h-4 w-4 me-2 text-blue-500" />
-                Bulk FX Settlement
+                {t("factory-suppliers.bulkFxSettlement")}
               </DropdownMenuItem>
             )}
             {model.canChangeExistingRecords && (
@@ -150,20 +153,26 @@ export function FactorySuppliersDirectoryActions({
                   <DropdownMenuItem
                     className="text-destructive"
                     onClick={() =>
-                      model.wrapAdminAction(() => model.deactivateMutation.mutate(supplier.id), "Deactivate Supplier")
+                      model.wrapAdminAction(
+                        () => model.deactivateMutation.mutate(supplier.id),
+                        t("factory-suppliers.deactivateSupplier")
+                      )
                     }
                   >
                     <EyeOff className="h-4 w-4 me-2" />
-                    Deactivate
+                    {t("factory-suppliers.deactivate")}
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem
                     onClick={() =>
-                      model.wrapAdminAction(() => model.reactivateMutation.mutate(supplier.id), "Reactivate Supplier")
+                      model.wrapAdminAction(
+                        () => model.reactivateMutation.mutate(supplier.id),
+                        t("factory-suppliers.reactivateSupplier")
+                      )
                     }
                   >
                     <Eye className="h-4 w-4 me-2" />
-                    Reactivate
+                    {t("factory-suppliers.reactivate")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
@@ -172,22 +181,29 @@ export function FactorySuppliersDirectoryActions({
                   onClick={() => model.setPendingDelete(() => () => model.permanentDeleteMutation.mutate(supplier.id))}
                 >
                   <Trash2 className="h-4 w-4 me-2" />
-                  Delete Permanently
+                  {t("factory-suppliers.deletePermanently")}
                 </DropdownMenuItem>
               </>
             )}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8 rounded-lg"
-        aria-label={`Open ${supplier.name}`}
-        onClick={openSupplier}
-      >
-        <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
-      </Button>
+      <OpenButton supplier={supplier} openSupplier={openSupplier} />
     </div>
+  );
+}
+
+function OpenButton({ supplier, openSupplier }: { supplier: SupplierWithBalance; openSupplier: () => void }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-8 w-8 rounded-lg"
+      aria-label={t("factory-suppliers.open", { name: String(supplier.name) })}
+      onClick={openSupplier}
+    >
+      <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
+    </Button>
   );
 }

@@ -17,6 +17,8 @@ import {
 import { FACTORY_DISPATCH_TRIP_STATUS_LABELS, type FactoryDispatchTripStatus } from "@shared/factoryStatusPresentation";
 import { formatNumber } from "@/lib/format/numbers";
 import { StatCard as SharedStatCard } from "@/components/StatCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 interface OrderBale {
   id: number;
@@ -100,25 +102,26 @@ export async function getJson<T>(url: string): Promise<T> {
       // should not be masked by retrying an unrelated fallback page.
       if (response.ok && attempt === 0) continue;
       throw new Error(
-        "Dispatch API returned " +
-          (contentType || "an unknown content type") +
-          " instead of JSON (HTTP " +
-          response.status +
-          "). " +
-          "The server or proxy served an invalid API response; please retry."
+        factoryLoadingText("factory-loading.dispatchApiReturnedInstead", {
+          contentType: String(contentType || factoryLoadingText("factory-loading.anUnknownContentType")),
+          status: String(response.status),
+        })
       );
     }
     const body = await response.json();
     if (!response.ok) {
-      throw new Error(body?.message || "Unable to load dispatch information (HTTP " + response.status + ")");
+      throw new Error(
+        body?.message ||
+          factoryLoadingText("factory-loading.unableToLoadDispatch2", { status: String(response.status) })
+      );
     }
     return body as T;
   }
-  throw new Error("Dispatch API did not return JSON after retry");
+  throw new Error(factoryLoadingText("factory-loading.dispatchApiDidNot"));
 }
 
 export function getError(error: unknown): string {
-  return error instanceof Error ? error.message : "An unexpected error occurred";
+  return error instanceof Error ? error.message : factoryLoadingText("factory-loading.anUnexpectedErrorOccurred");
 }
 
 export function fromTrip(trip: DispatchTrip): TripForm {
@@ -174,16 +177,17 @@ export function TripEditor({
   submitLabel: string;
   busy: boolean;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Choose a unique trip number for this loading. Notes are optional.</DialogDescription>
+          <DialogDescription>{t("factory-loading.chooseAUniqueTrip")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4" data-testid="dispatch-trip-form">
           <div className="space-y-1.5">
-            <Label htmlFor="dispatch-trip-number">Trip number</Label>
+            <Label htmlFor="dispatch-trip-number">{t("factory-loading.tripNumber2")}</Label>
             <NumericInput
               id="dispatch-trip-number"
               min={1}
@@ -196,19 +200,19 @@ export function TripEditor({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="dispatch-notes">Notes</Label>
+            <Label htmlFor="dispatch-notes">{t("factory-loading.notes")}</Label>
             <Textarea
               id="dispatch-notes"
               maxLength={3000}
               rows={3}
               value={value.notes}
-              placeholder="Optional instructions or loading notes"
+              placeholder={t("factory-loading.optionalInstructionsOrLoading")}
               onChange={(e) => onChange({ ...value, notes: e.target.value })}
             />
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-              Cancel
+              {t("factory-loading.cancel")}
             </Button>
             <Button type="submit" disabled={busy} data-testid="button-save-dispatch">
               {busy && <Loader2 className="me-2 h-4 w-4 animate-spin" />}

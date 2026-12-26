@@ -2,6 +2,8 @@ import { Button } from "@/components/ui/button";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 import { Input } from "@/components/ui/input";
 import { MultiSelectFilter, type MultiSelectOption } from "./MultiSelectFilter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 interface BaleComparisonFiltersProps {
   categories: MultiSelectOption[];
@@ -24,20 +26,16 @@ interface BaleComparisonFiltersProps {
  * search visible and open categories, grades and workers in the filter sheet.
  */
 export function BaleComparisonFilters(props: BaleComparisonFiltersProps) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const { filterCategories, filterGrades, filterWorkers, filterProduct } = props;
   const sheetCount =
     (filterCategories.length > 0 ? 1 : 0) + (filterGrades.length > 0 ? 1 : 0) + (filterWorkers.length > 0 ? 1 : 0);
   const hasActiveFilter = sheetCount > 0 || filterProduct !== "";
-  const clear = () => {
-    props.setFilterCategories([]);
-    props.setFilterGrades([]);
-    props.setFilterProduct("");
-    props.setFilterWorkers([]);
-  };
+  const clear = createClear({ props });
 
   const search = (
     <Input
-      placeholder="Search product…"
+      placeholder={t("factory-production.searchProduct")}
       className="w-full sm:w-52"
       value={filterProduct}
       onChange={(e) => props.setFilterProduct(e.target.value)}
@@ -49,38 +47,38 @@ export function BaleComparisonFilters(props: BaleComparisonFiltersProps) {
         options={props.categories}
         selected={filterCategories}
         onChange={props.setFilterCategories}
-        placeholder="Categories"
-        allLabel="All Categories"
+        placeholder={t("factory-production.categories2")}
+        allLabel={t("factory-production.allCategories2")}
         className="w-full sm:w-48"
       />
       <MultiSelectFilter
         options={props.grades}
         selected={filterGrades}
         onChange={props.setFilterGrades}
-        placeholder="Grades"
-        allLabel="All Grades"
+        placeholder={t("factory-production.grades")}
+        allLabel={t("factory-production.allGrades")}
         className="w-full sm:w-36"
       />
       <MultiSelectFilter
         options={props.workerOptions}
         selected={filterWorkers}
         onChange={props.setFilterWorkers}
-        placeholder="Workers"
-        allLabel="All Workers"
+        placeholder={t("factory-production.workers2")}
+        allLabel={t("factory-production.allWorkers2")}
         className="w-full sm:w-44"
       />
     </>
   );
   const count = hasActiveFilter && (
     <span className="text-xs text-muted-foreground">
-      {props.shownCount} of {props.totalCount} products
+      {tNode("factory-production.ofProducts", { shownCount: props.shownCount, totalCount: props.totalCount })}
     </span>
   );
 
   return (
     <div className="space-y-2">
       <ErpMobileFilters
-        label="Production comparison filters"
+        label={t("factory-production.productionComparisonFilters")}
         quick={search}
         activeCount={sheetCount}
         onClear={clear}
@@ -96,7 +94,7 @@ export function BaleComparisonFilters(props: BaleComparisonFiltersProps) {
               {search}
               {hasActiveFilter && (
                 <Button variant="ghost" size="sm" onClick={clear}>
-                  Clear filters
+                  {t("factory-production.clearFilters")}
                 </Button>
               )}
               {count}
@@ -108,4 +106,13 @@ export function BaleComparisonFilters(props: BaleComparisonFiltersProps) {
       <div className="sm:hidden">{count}</div>
     </div>
   );
+}
+
+function createClear({ props }: { props: BaleComparisonFiltersProps }) {
+  return () => {
+    props.setFilterCategories([]);
+    props.setFilterGrades([]);
+    props.setFilterProduct("");
+    props.setFilterWorkers([]);
+  };
 }

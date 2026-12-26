@@ -1,5 +1,4 @@
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -29,8 +28,12 @@ import {
   usePOImportReferenceData,
   usePOParseValidation,
 } from "./useImportReferenceData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useErpPOImportData() {
+  const { t } = useModuleTranslation(poimportCatalog);
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
@@ -124,7 +127,7 @@ export function useErpPOImportData() {
     canSave: Boolean(preview && previewCompanyId === selectedCompany?.id && selectedCompany?.id),
     snapshot: () => {
       if (!preview || !selectedCompany?.id || previewCompanyId !== selectedCompany.id)
-        throw new Error("No preview for the active company.");
+        throw new Error(poimportText("poimport.noPreviewForThe"));
       return {
         preview,
         selectedSupplier,
@@ -152,9 +155,8 @@ export function useErpPOImportData() {
     toast,
   });
   const requireLive = () => {
-    if (OFFLINE_MODE_ENABLED && isKnownOffline())
-      throw new Error("Reconnect to parse, validate or import. You can save an existing preview as an offline draft.");
-    if (OFFLINE_MODE_ENABLED && reviewDraft.busy) throw new Error("Wait for the draft operation to finish.");
+    if (OFFLINE_MODE_ENABLED && isKnownOffline()) throw new Error(poimportText("poimport.reconnectToParseValidate"));
+    if (OFFLINE_MODE_ENABLED && reviewDraft.busy) throw new Error(poimportText("poimport.waitForTheDraft"));
   };
 
   const { parseMutation, validateMutation } = usePOParseValidation({
@@ -212,7 +214,7 @@ export function useErpPOImportData() {
       void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       navigate("/containers");
     },
-    onError: saveErrorToast(toast, { title: "Import error" }),
+    onError: saveErrorToast(toast, { title: t("poimport.importError") }),
   });
   return {
     containerNumber,

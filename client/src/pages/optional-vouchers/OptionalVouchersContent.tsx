@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Pencil, Check, Trash2, Eye } from "lucide-react";
 import { OptionalVouchersTableBodySection, useOptionalVouchersState } from "./useOptionalVouchersState";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { optionalVouchersCatalog } from "@/i18n/catalog/optional-vouchers";
 
 export function OptionalVouchersContent({
   formatShortDate,
@@ -31,13 +33,14 @@ export function OptionalVouchersContent({
   | "setViewVoucher"
   | "vouchers"
 >) {
+  const { t } = useModuleTranslation(optionalVouchersCatalog);
   return (
     <>
       {/* Desktop table */}
       <ErpListTable
         pageKey="optional-vouchers"
         companyId={selectedCompany?.id}
-        scrollLabel="Optional vouchers"
+        scrollLabel={t("optional-vouchers.optionalVouchers2")}
         wrapperClassName="hidden md:block phone-land:hidden rounded-xl"
       >
         <TableHeader className="sticky top-0 z-30 bg-muted">
@@ -58,20 +61,7 @@ export function OptionalVouchersContent({
           setFinalizeVoucherId={setFinalizeVoucherId}
           setViewVoucher={setViewVoucher}
         />
-        <TableFooter>
-          <TableRow className="border-t bg-muted/40">
-            <TableCell colSpan={3} className="px-4 py-2 text-sm font-medium">
-              Total ({vouchers.length} voucher{vouchers.length !== 1 ? "s" : ""})
-            </TableCell>
-            <TableCell
-              className="px-4 py-2 text-end tabular-nums font-semibold"
-              data-testid="text-optional-grand-total-footer"
-            >
-              {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-            </TableCell>
-            <TableCell />
-          </TableRow>
-        </TableFooter>
+        <OptionalVouchersTotal grandTotal={grandTotal} vouchers={vouchers} />
       </ErpListTable>
 
       {/* Mobile cards */}
@@ -99,8 +89,8 @@ export function OptionalVouchersContent({
                 onClick={() => setViewVoucher(v)}
                 data-testid={`button-view-mobile-${v.id}`}
                 className="h-8 w-8"
-                title="View voucher details"
-                aria-label="View voucher details"
+                title={t("optional-vouchers.viewVoucherDetails")}
+                aria-label={t("optional-vouchers.viewVoucherDetails")}
               >
                 <Eye className="h-3.5 w-3.5" />
               </ErpRecordAction>
@@ -112,7 +102,7 @@ export function OptionalVouchersContent({
                 className="gap-1.5 flex-1 h-8"
               >
                 <Pencil className="h-3.5 w-3.5" />
-                Edit
+                {t("optional-vouchers.edit")}
               </ErpRecordAction>
               <ErpRecordAction
                 size="sm"
@@ -122,11 +112,11 @@ export function OptionalVouchersContent({
                 className="gap-1.5 flex-1 h-8 text-success-soft-foreground"
               >
                 <Check className="h-3.5 w-3.5" />
-                Finalize
+                {t("optional-vouchers.finalize")}
               </ErpRecordAction>
               <ErpRecordAction
                 size="icon"
-                aria-label="Delete voucher"
+                aria-label={t("optional-vouchers.deleteVoucher2")}
                 onClick={() => setDeleteVoucherId(v.id)}
                 data-testid={`button-delete-mobile-${v.id}`}
                 className="h-8 w-8 text-destructive"
@@ -138,5 +128,31 @@ export function OptionalVouchersContent({
         ))}
       </div>
     </>
+  );
+}
+
+function OptionalVouchersTotal({
+  grandTotal,
+  vouchers,
+}: {
+  grandTotal: number;
+  vouchers: ReturnType<typeof useOptionalVouchersState>["vouchers"];
+}) {
+  const { tNode } = useModuleTranslation(optionalVouchersCatalog);
+  return (
+    <TableFooter>
+      <TableRow className="border-t bg-muted/40">
+        <TableCell colSpan={3} className="px-4 py-2 text-sm font-medium">
+          {tNode("optional-vouchers.totalVouchers", { count: vouchers.length })}
+        </TableCell>
+        <TableCell
+          className="px-4 py-2 text-end tabular-nums font-semibold"
+          data-testid="text-optional-grand-total-footer"
+        >
+          {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+        </TableCell>
+        <TableCell />
+      </TableRow>
+    </TableFooter>
   );
 }

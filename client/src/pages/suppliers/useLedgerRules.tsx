@@ -1,5 +1,7 @@
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { supplierLedgerColumns } from "./supplierColumns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 export function useLedgerRules({
   displayedRows,
   supplier,
@@ -15,11 +17,12 @@ export function useLedgerRules({
   dateFilter: import("./ledgerSummaries").SupplierDateFilter;
   hidePayments: boolean;
 }) {
+  const { t } = useModuleTranslation(suppliersCatalog);
   return useToolbarColumnRules(
     displayedRows,
     supplierLedgerColumns,
     `supplier-ledger:${supplier?.id ?? "none"}:${companyFilter}:${destinationFilter}:${dateFilter}:${hidePayments}`,
     "supplier-ledger",
-    "Supplier transactions"
+    t("suppliers.supplierTransactions")
   );
 }

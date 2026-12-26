@@ -7,6 +7,8 @@ import { Package, Truck, FileText, CheckCircle, Clock, ArrowRight } from "lucide
 import type { LucideIcon } from "lucide-react";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { useLocation } from "wouter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export interface BaleSearchResult {
   bale: {
@@ -42,14 +44,24 @@ export interface BaleSearchResult {
 }
 
 export const STATUS_CONFIG = {
-  IN_STOCK: { label: "In Stock", color: "bg-muted text-muted-foreground", icon: Package },
+  IN_STOCK: {
+    get label() {
+      return factoryStockText("factory-stock.inStock");
+    },
+    color: "bg-muted text-muted-foreground",
+    icon: Package,
+  },
   RESERVED_FOR_DISPATCH: {
-    label: "Reserved for Dispatch",
+    get label() {
+      return factoryStockText("factory-stock.reservedForDispatch");
+    },
     color: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
     icon: Truck,
   },
   SOLD: {
-    label: "Sold",
+    get label() {
+      return factoryStockText("factory-stock.sold");
+    },
     color: "bg-success-soft text-success-soft-foreground",
     icon: CheckCircle,
   },
@@ -62,11 +74,12 @@ function BaleInfoGrid({
   baleInfo: NonNullable<BaleSearchResult["bale"]>;
   mhd: ReturnType<typeof useFactoryMhdView>;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm min-[420px]:grid-cols-2">
       {baleInfo.articleCode && (
         <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">Article Code</p>
+          <p className="text-xs text-muted-foreground">{t("factory-stock.articleCode")}</p>
           <p className="break-all font-mono font-medium" data-testid="text-bale-article">
             {baleInfo.articleCode}
           </p>
@@ -74,7 +87,7 @@ function BaleInfoGrid({
       )}
       {baleInfo.productName && (
         <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">Product</p>
+          <p className="text-xs text-muted-foreground">{t("factory-stock.product")}</p>
           <p className="wrap-break-word" data-testid="text-bale-product">
             {mhd.nameFor(baleInfo.articleCode, baleInfo.productName)}
           </p>
@@ -82,9 +95,9 @@ function BaleInfoGrid({
       )}
       {baleInfo.weightKg && (
         <div>
-          <p className="text-xs text-muted-foreground">Weight</p>
+          <p className="text-xs text-muted-foreground">{t("factory-stock.weight")}</p>
           <p className="font-mono" data-testid="text-bale-weight">
-            {formatQuantity(baleInfo.weightKg)} kg
+            {tNode("factory-stock.kg14", { weightKg: formatQuantity(baleInfo.weightKg) })}
           </p>
         </div>
       )}
@@ -113,6 +126,7 @@ export function FactoryBaleTrackingDetailsCard({
   result: BaleSearchResult;
   navigate: ReturnType<typeof useLocation>[1];
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const dispatch = result.dispatch;
   return (
     <div className="space-y-4">
@@ -135,16 +149,11 @@ export function FactoryBaleTrackingDetailsCard({
       {/* Dispatch info */}
       {dispatch && (
         <Card>
-          <CardHeader className="pb-2 pt-4">
-            <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <Truck className="w-4 h-4 text-muted-foreground" />
-              Dispatch Information
-            </CardTitle>
-          </CardHeader>
+          <DispatchInformationCardHeader />
           <CardContent className="pb-4">
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm min-[420px]:grid-cols-2">
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Batch</p>
+                <p className="text-xs text-muted-foreground">{t("factory-stock.batch")}</p>
                 <button
                   className="max-w-full break-all text-start font-mono font-semibold text-blue-600 hover:underline dark:text-blue-400"
                   onClick={() => navigate(`/factory/dispatch-batches/${dispatch.batchId}`)}
@@ -154,48 +163,48 @@ export function FactoryBaleTrackingDetailsCard({
                 </button>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Batch Status</p>
+                <p className="text-xs text-muted-foreground">{t("factory-stock.batchStatus")}</p>
                 <Badge className={STATUS_CONFIG[result.status as keyof typeof STATUS_CONFIG]?.color || ""}>
                   {dispatch.batchStatus}
                 </Badge>
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Customer</p>
+                <p className="text-xs text-muted-foreground">{t("factory-stock.customer")}</p>
                 <p className="wrap-break-word" data-testid="text-dispatch-customer">
                   {dispatch.customerName || "—"}
                 </p>
               </div>
               {dispatch.proformaName && (
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Proforma</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-stock.proforma")}</p>
                   <p className="wrap-break-word">{dispatch.proformaName}</p>
                 </div>
               )}
               <div>
-                <p className="text-xs text-muted-foreground">Truck Ride</p>
+                <p className="text-xs text-muted-foreground">{t("factory-stock.truckRide")}</p>
                 <p className="font-mono">#{dispatch.rideNumber}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Ride Status</p>
+                <p className="text-xs text-muted-foreground">{t("factory-stock.rideStatus")}</p>
                 <Badge variant="outline" className="text-xs">
                   {dispatch.rideStatus}
                 </Badge>
               </div>
               {dispatch.truckPlate && (
                 <div>
-                  <p className="text-xs text-muted-foreground">Truck Plate</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-stock.truckPlate")}</p>
                   <p className="font-mono">{dispatch.truckPlate}</p>
                 </div>
               )}
               {dispatch.driverName && (
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Driver</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-stock.driver")}</p>
                   <p className="wrap-break-word">{dispatch.driverName}</p>
                 </div>
               )}
               {dispatch.amount && (
                 <div>
-                  <p className="text-xs text-muted-foreground">Amount</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-stock.amount")}</p>
                   <p className="font-mono font-medium">
                     {dispatch.currency} {formatQuantity(dispatch.amount)}
                   </p>
@@ -207,7 +216,7 @@ export function FactoryBaleTrackingDetailsCard({
             {dispatch.invoiceNumber && dispatch.orderId && (
               <div className="mt-4 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Invoice</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-stock.invoice")}</p>
                   <p className="break-all font-mono font-semibold" data-testid="text-invoice-number">
                     {dispatch.invoiceNumber}
                   </p>
@@ -220,7 +229,7 @@ export function FactoryBaleTrackingDetailsCard({
                   data-testid="button-view-invoice"
                 >
                   <FileText className="w-3.5 h-3.5 me-1.5" />
-                  View Invoice
+                  {t("factory-stock.viewInvoice")}
                 </Button>
               </div>
             )}
@@ -234,7 +243,7 @@ export function FactoryBaleTrackingDetailsCard({
                 data-testid="button-view-batch"
               >
                 <ArrowRight className="w-3.5 h-3.5 me-1.5 rtl:-scale-x-100" />
-                View Dispatch Batch
+                {t("factory-stock.viewDispatchBatch")}
               </Button>
             </div>
           </CardContent>
@@ -247,11 +256,23 @@ export function FactoryBaleTrackingDetailsCard({
           <CardContent className="pt-4">
             <div className="flex items-start gap-2 text-sm text-muted-foreground sm:items-center">
               <Clock className="mt-0.5 w-4 h-4 shrink-0 sm:mt-0" />
-              This bale is currently in stock and has not been assigned to any dispatch batch.
+              {t("factory-stock.thisBaleIsCurrently")}
             </div>
           </CardContent>
         </Card>
       )}
     </div>
+  );
+}
+
+function DispatchInformationCardHeader() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <CardHeader className="pb-2 pt-4">
+      <CardTitle className="text-sm font-semibold flex items-center gap-2">
+        <Truck className="w-4 h-4 text-muted-foreground" />
+        {t("factory-stock.dispatchInformation")}
+      </CardTitle>
+    </CardHeader>
   );
 }

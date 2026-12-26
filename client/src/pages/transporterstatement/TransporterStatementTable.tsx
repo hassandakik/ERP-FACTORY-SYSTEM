@@ -12,17 +12,20 @@ import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter"
 import { StatusBadge } from "./components/StatusBadge";
 import { DueDateCell } from "./components/DueDateCell";
 import type { useTransporterStatementModel } from "./TransporterStatementModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transporterstatementCatalog } from "@/i18n/catalog/transporterstatement";
 
 type Model = ReturnType<typeof useTransporterStatementModel>;
 const statementColumns = defineLoadedTableColumns(statementFields, statementLabels, statementKinds, statementValues);
 const noRows: StatementRow[] = [];
 
 export function TransporterStatementTable({ m }: { m: Model }) {
+  const { t } = useModuleTranslation(transporterstatementCatalog);
   return (
     <div className="flex-1 overflow-auto rounded-md border bg-card">
       {!m.selectedAccountId ? (
         <div className="flex flex-col items-center justify-center h-48 gap-2 text-muted-foreground print:hidden">
-          <p className="text-sm">Select a transporter account to view the statement</p>
+          <p className="text-sm">{t("transporterstatement.selectATransporterAccount")}</p>
         </div>
       ) : m.loadingStatement ? (
         <div className="p-4 space-y-2 print:hidden">
@@ -32,8 +35,10 @@ export function TransporterStatementTable({ m }: { m: Model }) {
         </div>
       ) : m.statementError ? (
         <div className="flex flex-col items-center justify-center h-48 gap-2 text-destructive print:hidden">
-          <p className="text-sm font-medium">Failed to load statement</p>
-          <p className="text-xs text-muted-foreground">{m.statementErrorObj?.message ?? "Unknown error"}</p>
+          <p className="text-sm font-medium">{t("transporterstatement.failedToLoadStatement")}</p>
+          <p className="text-xs text-muted-foreground">
+            {m.statementErrorObj?.message ?? t("transporterstatement.unknownError")}
+          </p>
         </div>
       ) : (
         <StatementEntryViews key={m.statementFilterScope} m={m} />
@@ -43,6 +48,7 @@ export function TransporterStatementTable({ m }: { m: Model }) {
 }
 
 function StatementEntryViews({ m }: { m: Model }) {
+  const { t, tNode } = useModuleTranslation(transporterstatementCatalog);
   const fullRows = m.statement?.rows ?? noRows;
   const menus = useLoadedTableColumnMenus(fullRows, statementColumns, m.statementFilterScope, "transporter-statement");
   return (
@@ -50,11 +56,13 @@ function StatementEntryViews({ m }: { m: Model }) {
       {menus.active && (
         <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1 text-xs text-muted-foreground print:hidden">
           <span>
-            Showing {menus.filteredRows.length} of {fullRows.length} entries. Balances and exports still cover the full
-            statement period.
+            {tNode("transporterstatement.showingOfEntriesBalances", {
+              count: menus.filteredRows.length,
+              count2: fullRows.length,
+            })}
           </span>
           <Button type="button" size="sm" variant="ghost" onClick={menus.clear}>
-            Clear column filters
+            {t("transporterstatement.clearColumnFilters")}
           </Button>
         </div>
       )}
@@ -70,6 +78,31 @@ function StatementEntryViews({ m }: { m: Model }) {
   );
 }
 
+/** Balance before the first entry. */
+function OpeningBalanceRow({
+  fmtNum,
+  openingBalance,
+}: {
+  fmtNum: (value: string | null | undefined) => string;
+  openingBalance: NonNullable<Model["statement"]>["openingBalance"];
+}) {
+  const { t } = useModuleTranslation(transporterstatementCatalog);
+  return (
+    <TableRow className="bg-muted/30 text-xs text-muted-foreground italic">
+      <TableCell></TableCell>
+      <TableCell>{t("transporterstatement.openingBalance")}</TableCell>
+      <TableCell></TableCell>
+      <TableCell></TableCell>
+      <TableCell></TableCell>
+      <TableCell className="text-end tabular-nums font-medium text-foreground not-italic">
+        {fmtNum(openingBalance)}
+      </TableCell>
+      <TableCell></TableCell>
+      <TableCell></TableCell>
+    </TableRow>
+  );
+}
+
 function StatementEntries({
   m,
   rows,
@@ -81,50 +114,40 @@ function StatementEntries({
   printCopy?: boolean;
   renderHeader?: ReturnType<typeof useLoadedTableColumnMenus<StatementRow, (typeof statementFields)[number]>>["render"];
 }) {
+  const { t } = useModuleTranslation(transporterstatementCatalog);
   const displayAmount = useDisplayUsdNumberFormatter();
   const fmtNum = (value: string | null | undefined) => (value == null || value === "" ? "—" : displayAmount(value));
   const fmtAmt = (value: string | null) => (value && Number(value) !== 0 ? displayAmount(value) : "");
-  const renderTableHead = () => <TableRow>
-    <TableHead className="w-[90px]">{renderHeader?.("date", "desktop") ?? statementLabels.date}</TableHead>
-    <TableHead>{renderHeader?.("description", "desktop") ?? statementLabels.description}</TableHead>
-    <TableHead className="w-[110px]">{renderHeader?.("plate", "desktop") ?? statementLabels.plate}</TableHead>
-    <TableHead className="w-[110px] text-end">
-      {renderHeader?.("debit", "desktop") ?? statementLabels.debit}
-    </TableHead>
-    <TableHead className="w-[110px] text-end">
-      {renderHeader?.("credit", "desktop") ?? statementLabels.credit}
-    </TableHead>
-    <TableHead className="w-[120px] text-end">
-      {renderHeader?.("balance", "desktop") ?? statementLabels.balance}
-    </TableHead>
-    <TableHead className="w-[150px]">{renderHeader?.("due", "desktop") ?? statementLabels.due}</TableHead>
-    <TableHead className="w-[110px]">{renderHeader?.("status", "desktop") ?? statementLabels.status}</TableHead>
-  </TableRow>;
+  const renderTableHead = () => (
+    <TableRow>
+      <TableHead className="w-[90px]">{renderHeader?.("date", "desktop") ?? statementLabels.date}</TableHead>
+      <TableHead>{renderHeader?.("description", "desktop") ?? statementLabels.description}</TableHead>
+      <TableHead className="w-[110px]">{renderHeader?.("plate", "desktop") ?? statementLabels.plate}</TableHead>
+      <TableHead className="w-[110px] text-end">
+        {renderHeader?.("debit", "desktop") ?? statementLabels.debit}
+      </TableHead>
+      <TableHead className="w-[110px] text-end">
+        {renderHeader?.("credit", "desktop") ?? statementLabels.credit}
+      </TableHead>
+      <TableHead className="w-[120px] text-end">
+        {renderHeader?.("balance", "desktop") ?? statementLabels.balance}
+      </TableHead>
+      <TableHead className="w-[150px]">{renderHeader?.("due", "desktop") ?? statementLabels.due}</TableHead>
+      <TableHead className="w-[110px]">{renderHeader?.("status", "desktop") ?? statementLabels.status}</TableHead>
+    </TableRow>
+  );
   return (
     <Table mobileLayout="scroll">
-      <TableHeader>
-        {renderTableHead()}
-      </TableHeader>
+      <TableHeader>{renderTableHead()}</TableHeader>
       <TableBody>
         {/* Opening balance row */}
-        {m.statement && (
-          <TableRow className="bg-muted/30 text-xs text-muted-foreground italic">
-            <TableCell></TableCell>
-            <TableCell>Opening Balance</TableCell>
-            <TableCell></TableCell>
-            <TableCell></TableCell>
-            <TableCell></TableCell>
-            <TableCell className="text-end tabular-nums font-medium text-foreground not-italic">
-              {fmtNum(m.statement.openingBalance)}
-            </TableCell>
-            <TableCell></TableCell>
-            <TableCell></TableCell>
-          </TableRow>
-        )}
+        {m.statement && <OpeningBalanceRow fmtNum={fmtNum} openingBalance={m.statement.openingBalance} />}
         {rows.length === 0 ? (
           <TableRow>
             <TableCell colSpan={8} className="text-center text-muted-foreground py-10 text-sm">
-              {m.statement?.rows.length ? "No entries match the column filters" : "No entries for the selected period"}
+              {m.statement?.rows.length
+                ? t("transporterstatement.noEntriesMatchThe")
+                : t("transporterstatement.noEntriesForThe")}
             </TableCell>
           </TableRow>
         ) : (
@@ -135,7 +158,7 @@ function StatementEntries({
         {m.statement?.rows && m.statement.rows.length > 0 && (
           <TableRow className="bg-muted/30 font-semibold text-xs summary-row">
             <TableCell></TableCell>
-            <TableCell className="text-muted-foreground italic">Closing Balance</TableCell>
+            <TableCell className="text-muted-foreground italic">{t("transporterstatement.closingBalance")}</TableCell>
             <TableCell></TableCell>
             <TableCell className="text-end tabular-nums text-destructive">
               {fmtNum(String(m.stats?.totalDebit ?? 0))}
@@ -155,7 +178,9 @@ function StatementEntries({
             >
               {fmtNum(m.statement.closingBalance)}
               {m.closingBal !== 0 && (
-                <span className="ms-1 font-normal text-xs text-muted-foreground">{m.closingBal > 0 ? "Cr" : "Dr"}</span>
+                <span className="ms-1 font-normal text-xs text-muted-foreground">
+                  {m.closingBal > 0 ? t("transporterstatement.cr") : t("transporterstatement.dr")}
+                </span>
               )}
             </TableCell>
             <TableCell></TableCell>
@@ -180,14 +205,16 @@ function StatementEntryRow({
   fmtAmt: (value: string | null) => string;
   fmtNum: (value: string | null | undefined) => string;
 }) {
+  const { t } = useModuleTranslation(transporterstatementCatalog);
   const bal = parseFloat(row.runningBalance);
   const isOverdue = row.dateToBePaid && row.dateToBePaid < today() && row.status && row.status !== "paid";
   const isPaid = row.status === "paid";
-  const renderDueDateCell = () => m.isViewer || printCopy ? (
+  const renderDueDateCell = () =>
+    m.isViewer || printCopy ? (
       <span className="text-sm">
         {row.dateToBePaid ? m.formatDate(row.dateToBePaid) : "—"}
         {printCopy && !m.isViewer && row.dateToBePaid && row.hasManualDueDate && (
-          <span className="ms-1 text-xs text-muted-foreground">(manual)</span>
+          <span className="ms-1 text-xs text-muted-foreground">{t("transporterstatement.manual")}</span>
         )}
       </span>
     ) : (
@@ -225,9 +252,7 @@ function StatementEntryRow({
       >
         {fmtNum(row.runningBalance)}
       </TableCell>
-      <TableCell>
-        {renderDueDateCell()}
-      </TableCell>
+      <TableCell>{renderDueDateCell()}</TableCell>
       <TableCell>
         <StatusBadge status={row.status} paidAmount={row.paidAmount} total={row.credit} />
       </TableCell>

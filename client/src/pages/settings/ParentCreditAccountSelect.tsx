@@ -1,21 +1,39 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import { type Company, type LedgerAccount } from "@shared/schema";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog, settingsPreferencesText } from "@/i18n/catalog/settings-preferences";
+
+/** Liability accounts to choose from. */
+function CreditAccountOptions({ liabilityAccounts }: { liabilityAccounts: readonly { id: number; name: string }[] }) {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
+  return (
+    <SelectContent>
+      <SelectItem value="none">{t("settings-preferences.notSet")}</SelectItem>
+      {liabilityAccounts.map((acc) => (
+        <SelectItem key={acc.id} value={acc.id.toString()}>
+          {acc.name}
+        </SelectItem>
+      ))}
+      <SelectItem value="create_new" className="text-primary font-medium">
+        {t("settings-preferences.createNewAccount")}
+      </SelectItem>
+    </SelectContent>
+  );
+}
 
 export function ParentCreditAccountSelect({ company }: { company: Pick<Company, "id"> }) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const [isCreating, setIsCreating] = useState(false);
@@ -27,7 +45,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       try {
         const res = await fetch(`/api/company-settings?companyId=${company.id}`, { credentials: "include" });
         if (res.status === 404) return { companyId: company.id, parentCreditAccountId: null };
-        if (!res.ok) throw new Error("Failed to fetch settings");
+        if (!res.ok) throw new Error(settingsPreferencesText("settings-preferences.failedToFetchSettings"));
         return res.json();
       } catch {
         return { companyId: company.id, parentCreditAccountId: null };
@@ -54,7 +72,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
     (acc) => acc.accountType === "Liability" && acc.active && !acc.deletedAt
   );
 
-  const updateSettingsMutation = useMutation({
+  const updateSettingsMutation = useSaveAction({
     mutationFn: async (parentCreditAccountId: number | null) => {
       const res = await modeApiRequest("POST", "/api/company-settings", {
         companyId: company.id,
@@ -62,15 +80,15 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
-      void queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
-      toast({ title: "Saved", description: "Parent credit account updated" });
+    invalidate: [["/api/company-settings"], [API.companies.list.path]],
+    success: {
+      title: t("settings-preferences.saved"),
+      description: t("settings-preferences.parentCreditAccountUpdated"),
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("settings-preferences.saveFailed"),
   });
 
-  const createAccountMutation = useMutation({
+  const createAccountMutation = useSaveAction({
     mutationFn: async (name: string) => {
       const res = await modeApiRequest("POST", API.ledgerAccounts.list.path, {
         companyId: company.id,
@@ -80,13 +98,13 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       });
       return res.json();
     },
-    onSuccess: (newAccount) => {
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+    invalidate: [[API.ledgerAccounts.list.path]],
+    onSaved: (newAccount) => {
       updateSettingsMutation.mutate(newAccount.id);
       setIsCreating(false);
       setNewAccountName("");
     },
-    onError: saveErrorToast(toast, { title: "Error creating account" }),
+    errorTitle: t("settings-preferences.errorCreatingAccount"),
   });
 
   const currentAccountId = companySettings?.parentCreditAccountId;
@@ -98,8 +116,8 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
         <Input
           value={newAccountName}
           onChange={(e) => setNewAccountName(e.target.value)}
-          aria-label="Account name"
-          placeholder="Account name..."
+          aria-label={t("settings-preferences.accountName")}
+          placeholder={t("settings-preferences.accountName2")}
           className="h-8 w-32 text-xs"
           data-testid={`input-new-credit-account-${company.id}`}
         />
@@ -135,23 +153,15 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       disabled={updateSettingsMutation.isPending}
     >
       <SelectTrigger
-        aria-label="Parent Credit Account"
+        aria-label={t("settings-preferences.parentCreditAccount")}
         className="w-40 h-8 text-xs"
         data-testid={`select-credit-account-${company.id}`}
       >
-        <SelectValue placeholder="Not Set">{currentAccount ? currentAccount.name : "Not Set"}</SelectValue>
+        <SelectValue placeholder={t("settings-preferences.notSet")}>
+          {currentAccount ? currentAccount.name : t("settings-preferences.notSet")}
+        </SelectValue>
       </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="none">Not Set</SelectItem>
-        {liabilityAccounts.map((acc) => (
-          <SelectItem key={acc.id} value={acc.id.toString()}>
-            {acc.name}
-          </SelectItem>
-        ))}
-        <SelectItem value="create_new" className="text-primary font-medium">
-          + Create New Account
-        </SelectItem>
-      </SelectContent>
+      <CreditAccountOptions liabilityAccounts={liabilityAccounts} />
     </Select>
   );
 }
@@ -165,9 +175,10 @@ function CancelNewAccountButton({
   setNewAccountName: (value: string) => void;
   company: Pick<Company, "id">;
 }) {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   return (
     <Button
-      aria-label="Cancel"
+      aria-label={t("settings-preferences.cancel")}
       size="sm"
       variant="ghost"
       onClick={() => {

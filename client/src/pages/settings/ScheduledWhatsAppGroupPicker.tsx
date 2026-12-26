@@ -1,8 +1,8 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,6 +11,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, RefreshCw, Users } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
 
 export interface ScheduledGroup {
   id: number;
@@ -41,6 +43,7 @@ function matches(text: string, search: string): boolean {
  * A discovered group is not saved or subscribed until the user clicks Add.
  */
 export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange }: Props) {
+  const { t, tNode } = useModuleTranslation(settingsWhatsappCatalog);
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [showFinder, setShowFinder] = useState(false);
@@ -61,20 +64,19 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
     staleTime: 30000,
   });
 
-  const addRecipient = useMutation({
+  const addRecipient = useSaveAction({
     mutationFn: async (group: { name: string; chatId: string }) => {
       const response = await apiRequest("POST", "/api/whatsapp/recipients", group);
       return (await response.json()) as ScheduledGroup;
     },
-    onSuccess: (saved) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
-      // An added group becomes selected for THIS message; saving the message itself is separate.
+    invalidate: [["/api/whatsapp/recipients"]],
+    success: (saved) => ({ title: t("settings-whatsapp.groupAddedAndSelected"), description: saved.name }),
+    onSaved: (saved) => {
       onChange([...new Set([...selectedIds, saved.id])]);
       setManualName("");
       setManualChatId("");
-      toast({ title: "Group added and selected", description: saved.name });
     },
-    onError: saveErrorToast(toast, { title: "Could not add WhatsApp group" }),
+    errorTitle: t("settings-whatsapp.couldNotAddWhatsapp"),
   });
 
   const activeGroups = recipients.filter((r) => r.active && r.isGroup);
@@ -94,14 +96,14 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
     const chatId = manualChatId.trim();
     const name = manualName.trim();
     if (!name) {
-      toast({ title: "Enter a group name", variant: "destructive" });
+      toast({ title: t("settings-whatsapp.enterAGroupName"), variant: "destructive" });
       return;
     }
     // Names alone cannot route a WhatsApp message. A valid group chat ID is required.
     if (!/^[0-9-]+@g\.us$/i.test(chatId)) {
       toast({
-        title: "Invalid group chat ID",
-        description: "Use the WhatsApp group ID, for example 120363012345678901@g.us.",
+        title: t("settings-whatsapp.invalidGroupChatId"),
+        description: t("settings-whatsapp.useTheWhatsappGroup"),
         variant: "destructive",
       });
       return;
@@ -111,7 +113,7 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
       toggleGroup(existing.id, true);
       setManualName("");
       setManualChatId("");
-      toast({ title: "Existing group selected", description: existing.name });
+      toast({ title: t("settings-whatsapp.existingGroupSelected"), description: existing.name });
       return;
     }
     addRecipient.mutate({ name, chatId });
@@ -121,21 +123,23 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
     <div className="space-y-2 rounded-lg border p-3" data-testid="scheduled-wa-available-groups">
       <div className="flex items-center gap-2">
         <Users className="w-4 h-4" />
-        <p className="text-sm font-medium">Groups from your connected WhatsApp</p>
-        {chatsFetched && !chatsFailed && <Badge variant="outline">{providerGroups.length} to add</Badge>}
+        <p className="text-sm font-medium">{t("settings-whatsapp.groupsFromYourConnected")}</p>
+        {chatsFetched && !chatsFailed && (
+          <Badge variant="outline">{tNode("settings-whatsapp.toAdd", { count: providerGroups.length })}</Badge>
+        )}
       </div>
       {chatsFailed && (
         <ErrorText className="text-sm text-destructive">
-          Unable to load WhatsApp groups:{" "}
-          {chatsError instanceof Error ? chatsError.message : "Check your Green API connection."} You can still add a
-          group by chat ID below.
+          {tNode("settings-whatsapp.unableToLoadWhatsapp", {
+            value: chatsError instanceof Error ? chatsError.message : t("settings-whatsapp.checkYourGreenApi"),
+          })}
         </ErrorText>
       )}
       {!loadingChats && !chatsFailed && chatsFetched && !providerGroups.length && (
         <p className="text-sm text-muted-foreground">
           {search
-            ? "No additional connected WhatsApp groups match the search."
-            : "No additional groups were returned. You can add a group manually below."}
+            ? t("settings-whatsapp.noAdditionalConnectedWhatsapp")
+            : t("settings-whatsapp.noAdditionalGroupsWere")}
         </p>
       )}
       <div className="max-h-60 overflow-y-auto space-y-2">
@@ -151,9 +155,9 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
               variant="outline"
               disabled={addRecipient.isPending}
               onClick={() => addRecipient.mutate({ name: group.name, chatId: group.id })}
-              aria-label={"Add " + group.name}
+              aria-label={t("settings-whatsapp.addGroup", { name: group.name })}
             >
-              <Plus className="w-3 h-3 me-1" /> Add
+              <Plus className="w-3 h-3 me-1" /> {t("settings-whatsapp.add")}
             </Button>
           </div>
         ))}
@@ -163,12 +167,12 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
   return (
     <div className="space-y-4" data-testid="scheduled-whatsapp-group-picker">
       <div>
-        <Label htmlFor="scheduled-wa-search">Search WhatsApp groups</Label>
+        <Label htmlFor="scheduled-wa-search">{t("settings-whatsapp.searchWhatsappGroups")}</Label>
         <SearchField
           id="scheduled-wa-search"
           wrapperClassName="mt-2"
-          placeholder="Search group name or chat ID..."
-          aria-label="Search WhatsApp groups"
+          placeholder={t("settings-whatsapp.searchGroupNameOr")}
+          aria-label={t("settings-whatsapp.searchWhatsappGroups")}
           value={search}
           onValueChange={setSearch}
           data-testid="input-scheduled-wa-group-search"
@@ -177,7 +181,7 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-sm font-medium">
-          Saved groups ({activeGroups.length}) · Selected ({selectedIds.length})
+          {tNode("settings-whatsapp.savedGroupsSelected", { count: activeGroups.length, count2: selectedIds.length })}
         </p>
         <Button
           type="button"
@@ -191,7 +195,7 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
           data-testid="button-scheduled-wa-find-groups"
         >
           {loadingChats ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <RefreshCw className="w-4 h-4 me-2" />}
-          {loadingChats ? "Loading groups..." : "Find groups from WhatsApp"}
+          {loadingChats ? t("settings-whatsapp.loadingGroups2") : t("settings-whatsapp.findGroupsFromWhatsapp")}
         </Button>
       </div>
 
@@ -201,7 +205,7 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
             <Checkbox
               checked={selectedIds.includes(group.id)}
               onCheckedChange={(checked) => toggleGroup(group.id, checked === true)}
-              aria-label={"Select " + group.name}
+              aria-label={t("settings-whatsapp.selectGroup", { name: group.name })}
             />
             <span className="min-w-0 flex-1 text-sm truncate" title={group.name}>
               {group.name}
@@ -211,30 +215,27 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
       </div>
       {!visibleSaved.length && (
         <p className="text-sm text-muted-foreground">
-          {search ? "No saved groups match your search." : "No saved groups yet. Find or add one below."}
+          {search ? t("settings-whatsapp.noSavedGroupsMatch") : t("settings-whatsapp.noSavedGroupsYet")}
         </p>
       )}
       {showFinder && renderButton()}
 
       <div className="rounded-lg border p-4 space-y-3">
-        <h4 className="text-sm font-medium">Add group manually</h4>
-        <p className="text-xs text-muted-foreground">
-          Enter a group name and its WhatsApp group chat ID (ending in @g.us). A group name by itself cannot be used to
-          deliver messages.
-        </p>
+        <h4 className="text-sm font-medium">{t("settings-whatsapp.addGroupManually")}</h4>
+        <p className="text-xs text-muted-foreground">{t("settings-whatsapp.enterAGroupName2")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="scheduled-wa-manual-name">Group name</Label>
+            <Label htmlFor="scheduled-wa-manual-name">{t("settings-whatsapp.groupName")}</Label>
             <Input
               id="scheduled-wa-manual-name"
               value={manualName}
               onChange={(event) => setManualName(event.target.value)}
-              placeholder="e.g. Factory Staff"
+              placeholder={t("settings-whatsapp.eGFactoryStaff")}
               maxLength={255}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="scheduled-wa-manual-id">Group chat ID</Label>
+            <Label htmlFor="scheduled-wa-manual-id">{t("settings-whatsapp.groupChatId")}</Label>
             <Input
               id="scheduled-wa-manual-id"
               value={manualChatId}
@@ -256,12 +257,9 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
           ) : (
             <Plus className="w-4 h-4 me-2" />
           )}
-          Save group & select it
+          {t("settings-whatsapp.saveGroupSelectIt")}
         </Button>
-        <p className="text-xs text-muted-foreground">
-          Group changes are saved to the company's WhatsApp recipients. Click Save schedule afterward to apply the
-          selected groups to this daily message.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("settings-whatsapp.groupChangesAreSaved")}</p>
       </div>
     </div>
   );

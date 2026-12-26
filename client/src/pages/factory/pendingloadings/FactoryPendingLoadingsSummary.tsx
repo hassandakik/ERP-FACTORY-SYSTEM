@@ -2,6 +2,8 @@
 import { Package, Users, Truck, Weight } from "lucide-react";
 import { formatKg } from "@/lib/formatNumber";
 import type { PendingLoad } from "@/pages/factory/pendingloadings/FactoryPendingLoadingsTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function FactoryPendingLoadingsSummary({
   loads,
@@ -16,11 +18,12 @@ export function FactoryPendingLoadingsSummary({
   customerCount: number;
   isLoading: boolean;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Pending loadings summary">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={t("factory-loading.pendingLoadingsSummary")}>
       {[
         {
-          label: "Pending Loadings",
+          label: t("factory-loading.pendingLoadings"),
           value: loads.length.toLocaleString(),
           icon: Truck,
           accent: "text-primary",
@@ -28,7 +31,7 @@ export function FactoryPendingLoadingsSummary({
           border: "border-primary/20",
         },
         {
-          label: "Total Bales",
+          label: t("factory-loading.totalBales"),
           value: totalBales.toLocaleString(),
           icon: Package,
           accent: "text-primary",
@@ -36,7 +39,7 @@ export function FactoryPendingLoadingsSummary({
           border: "border-primary/20",
         },
         {
-          label: "Total Weight",
+          label: t("factory-loading.totalWeight"),
           value: formatKg(totalKg),
           icon: Weight,
           accent: "text-primary",
@@ -44,7 +47,7 @@ export function FactoryPendingLoadingsSummary({
           border: "border-primary/20",
         },
         {
-          label: "Customers",
+          label: t("factory-loading.customers"),
           value: customerCount.toLocaleString(),
           icon: Users,
           accent: "text-primary",

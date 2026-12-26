@@ -1,3 +1,4 @@
+import { resolveFormatSettings } from "@/lib/format/formatSettings";
 /**
  * Pure helpers and lookup tables for the PropertyRentalPage page.
  *
@@ -6,8 +7,7 @@
 
 import { formatMoneyDisplay, formatMoneyNumber } from "@/lib/moneyDisplay";
 import { getCurrencyDisplayMetadata } from "@shared/currencyCatalog";
-
-export const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+import { propertyRentalText } from "@/i18n/catalog/property-rental";
 
 export const CURRENCIES = ["USD", "EUR", "CFA", "ZMW"] as const;
 
@@ -30,7 +30,9 @@ export function billingDayLabel(dateStr: string | null | undefined): string | nu
   try {
     const d = new Date(dateStr);
     const day = d.getUTCDate();
-    return `${ordinal(day)} of each month`;
+    return propertyRentalText("property-rental.billingDay", {
+      day: resolveFormatSettings().language === "en" ? ordinal(day) : day,
+    });
   } catch {
     return null;
   }

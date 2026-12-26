@@ -1,11 +1,15 @@
+import type { RequestDelegate } from "@/lib/factoryApiHelpers";
+import type { BaleRow } from "@/pages/factory/baleshistory/useBalesHistoryModelTypes";
 // Extracted from ./useBalesHistoryModel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useBalesHistoryUiState } from "./useBalesHistoryUiState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** Bale list and loading-list queries that change whenever a bale's status changes. */
 function invalidateBaleStatusQueries() {
@@ -17,6 +21,7 @@ function invalidateBaleStatusQueries() {
 }
 
 export function useBalesHistoryDataModel() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const balesHistoryUiState = useBalesHistoryUiState();
   const {
     balesResponse,
@@ -45,12 +50,12 @@ export function useBalesHistoryDataModel() {
       invalidateBaleStatusQueries();
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      toast({ title: "Bale deleted" });
+      toast({ title: t("factory-stock.baleDeleted") });
       setDeleteConfirm(null);
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Error deleting bale", description: error.message, variant: "destructive" });
+      toast({ title: t("factory-stock.errorDeletingBale"), description: error.message, variant: "destructive" });
       setDeleteConfirm(null);
     },
   });
@@ -62,9 +67,9 @@ export function useBalesHistoryDataModel() {
     },
     onSuccess: () => {
       invalidateBaleStatusQueries();
-      toast({ title: "Status updated" });
+      toast({ title: t("factory-stock.statusUpdated") });
     },
-    onError: saveErrorToast(toast, { title: "Error updating status" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.errorUpdatingStatus") }),
   });
 
   const bulkUpdateStatus = useMutation({
@@ -76,9 +81,9 @@ export function useBalesHistoryDataModel() {
       invalidateBaleStatusQueries();
       setSelectedIds(new Set());
       setBulkStatus("");
-      toast({ title: "Bulk status updated" });
+      toast({ title: t("factory-stock.bulkStatusUpdated") });
     },
-    onError: saveErrorToast(toast, { title: "Error updating status" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.errorUpdatingStatus") }),
   });
 
   const updateProductName = useMutation({
@@ -90,18 +95,14 @@ export function useBalesHistoryDataModel() {
       void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setEditingNameId(null);
-      toast({ title: "Product name updated" });
+      toast({ title: t("factory-stock.productNameUpdated") });
     },
-    onError: saveErrorToast(toast, { title: "Error updating name" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.errorUpdatingName") }),
   });
 
   const { data: returnToStockOrderInfo, isLoading: orderInfoLoading } = useQuery({
     queryKey: companyQueryKey(API.factory.bales.path, selectedCompany?.id, returnToStockBale?.bale?.id, "order-info"),
-    queryFn: async () => {
-      if (!returnToStockBale) return null;
-      const res = await modeApiRequest("GET", `/api/factory/bales/${returnToStockBale.bale.id}/order-info`);
-      return res.json();
-    },
+    queryFn: createQueryFn({ returnToStockBale, modeApiRequest }),
     enabled: Boolean(selectedCompany?.id) && !!returnToStockBale,
   });
   return {
@@ -115,5 +116,19 @@ export function useBalesHistoryDataModel() {
     serverTotalPages,
     updateProductName,
     updateStatus,
+  };
+}
+
+function createQueryFn({
+  returnToStockBale,
+  modeApiRequest,
+}: {
+  returnToStockBale: BaleRow | null;
+  modeApiRequest: RequestDelegate;
+}) {
+  return async () => {
+    if (!returnToStockBale) return null;
+    const res = await modeApiRequest("GET", `/api/factory/bales/${returnToStockBale.bale.id}/order-info`);
+    return res.json();
   };
 }

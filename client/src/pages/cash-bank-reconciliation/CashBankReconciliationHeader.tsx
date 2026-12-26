@@ -20,7 +20,7 @@ export function CashBankReconciliationHeader({
   return (
     <PageHeader
       title={t("cash-bank-reconciliation.cashBankReconciliation")}
-      subtitle="ERP · Factory · Rentals — one accounting ledger, imported statement evidence and audited matches."
+      subtitle={t("cash-bank-reconciliation.erpFactoryRentalsOne")}
     >
       <a className="rounded-md border px-3 py-2 text-sm" href={createPath}>
         {t("cash-bank-reconciliation.createVoucher")}
@@ -29,40 +29,46 @@ export function CashBankReconciliationHeader({
         <RowsExportMenu
           title={t("cash-bank-reconciliation.cashBank")}
           filters={[
-            { label: "Account", value: detail.data.account.name },
-            { label: "Statement", value: `#${detail.data.statement.id} · ${detail.data.statement.currency}` },
+            { label: t("cash-bank-reconciliation.account"), value: detail.data.account.name },
+            {
+              label: t("cash-bank-reconciliation.statement"),
+              value: `#${detail.data.statement.id} · ${detail.data.statement.currency}`,
+            },
           ]}
           period={{ from: detail.data.statement.period_start, to: detail.data.statement.period_end }}
-          sheetName="Statement movements"
+          sheetName={t("cash-bank-reconciliation.statementMovements")}
           rows={detail.data.lines}
           columns={[
-            { header: "Date", value: (line) => line.date },
-            { header: "Reference", value: (line) => line.reference || line.description },
-            { header: "Amount", value: (line) => line.amount, type: "number" },
-            { header: "Status", value: (line) => line.status },
-            { header: "Review", value: (line) => line.reviewCategory?.replaceAll("_", " ") },
-            { header: "Matched voucher", value: (line) => line.matchedVoucherNumber },
+            { header: t("cash-bank-reconciliation.date"), value: (line) => line.date },
+            { header: t("cash-bank-reconciliation.reference"), value: (line) => line.reference || line.description },
+            { header: t("cash-bank-reconciliation.amount"), value: (line) => line.amount, type: "number" },
+            { header: t("cash-bank-reconciliation.status"), value: (line) => line.status },
+            {
+              header: t("cash-bank-reconciliation.review"),
+              value: (line) => line.reviewCategory?.replaceAll("_", " "),
+            },
+            { header: t("cash-bank-reconciliation.matchedVoucher"), value: (line) => line.matchedVoucherNumber },
           ]}
           extraSheets={[
             {
-              name: "Posted voucher movements",
+              name: t("cash-bank-reconciliation.postedVoucherMovements"),
               rows: bookEntriesShown,
               columns: [
-                { header: "Voucher", value: (item) => item.voucherNumber },
-                { header: "Date", value: (item) => item.date },
-                { header: "Entry", value: (item) => item.entryId, type: "number" },
-                { header: "Amount", value: (item) => item.amount, type: "number" },
-                { header: "Currency", value: (item) => item.currency },
+                { header: t("cash-bank-reconciliation.voucher"), value: (item) => item.voucherNumber },
+                { header: t("cash-bank-reconciliation.date"), value: (item) => item.date },
+                { header: t("cash-bank-reconciliation.entry2"), value: (item) => item.entryId, type: "number" },
+                { header: t("cash-bank-reconciliation.amount"), value: (item) => item.amount, type: "number" },
+                { header: t("cash-bank-reconciliation.currency"), value: (item) => item.currency },
                 {
-                  header: "Status",
+                  header: t("cash-bank-reconciliation.status"),
                   value: (item) =>
                     !item.currencyVerified
-                      ? "FX unverified"
+                      ? t("cash-bank-reconciliation.fxUnverified")
                       : item.matched
-                        ? "Matched"
+                        ? t("cash-bank-reconciliation.matched")
                         : item.eligible
-                          ? "Uncleared"
-                          : "Other currency",
+                          ? t("cash-bank-reconciliation.uncleared")
+                          : t("cash-bank-reconciliation.otherCurrency"),
                 },
               ],
             } satisfies RowsExportSheet<BookEntry>,

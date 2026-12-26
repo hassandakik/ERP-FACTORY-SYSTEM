@@ -2,6 +2,8 @@
 import type { KeyboardEvent } from "react";
 import { FormControl } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 /** Debit lines read green and credit lines red in the desktop grid. */
 export function journalTypeToneClass(type: string): string {
@@ -26,12 +28,13 @@ export function JournalTypeSelect({
   className: string;
   onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <Select value={value} onValueChange={(next) => (next === "DR" || next === "CR") && onChange(next)}>
       <FormControl>
         <SelectTrigger
           className={className}
-          aria-label={`DR or CR, line ${line}`}
+          aria-label={t("vouchers.drOrCrLine", { line })}
           data-testid={testId}
           onKeyDown={onKeyDown}
         >

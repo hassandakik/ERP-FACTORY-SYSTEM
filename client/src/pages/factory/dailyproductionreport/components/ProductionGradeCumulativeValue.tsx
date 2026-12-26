@@ -4,23 +4,27 @@ import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ReportData } from "../types";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 /** Display-only comparison with the existing cumulative table rate, not posted profit. */
 export function ProductionGradeCumulativeValue({ data }: { data: ReportData }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useCompactDisplayUsdFormatter();
   const value = data.production.totalValue;
   const weightKg = data.production.totalWeightKg;
   const rate = data.balanceOnTable.costPerKg;
   const materialValue = weightKg * rate;
   const difference = value - materialValue;
-  const valueLabel = data.valuationMode === "selling" ? "Selling Value" : "Cost Value";
+  const valueLabel =
+    data.valuationMode === "selling" ? t("factory-production.sellingValue") : t("factory-production.costValue");
   const valid = [value, weightKg, rate, materialValue, difference].every(Number.isFinite);
   // Show the rate's stored precision, rather than multiplying the rounded display rate.
   const rateText = valid ? fmtMoney(rate, 3, 10) + "/kg" : "—";
-  const formula = valueLabel + " − (Bales Produced Weight × Overall Balance on Table Cumulative Rate)";
+  const formula = factoryProductionText("factory-production.balesProducedWeightOverallBalance", { valueLabel });
   const breakdown = valid
     ? fmtMoney(value) + " − (" + formatKg(weightKg) + " × " + rateText + ") = " + fmtMoney(difference)
-    : "Calculation unavailable";
+    : factoryProductionText("factory-production.calculationUnavailable");
   const tone =
     !valid || Math.round(difference * 100) === 0
       ? "text-muted-foreground"
@@ -55,15 +59,13 @@ export function ProductionGradeCumulativeValue({ data }: { data: ReportData }) {
                 <p>
                   {valueLabel}: {fmtMoney(value)}
                 </p>
-                <p>Bales Produced Weight (excl. Wipers &amp; Garbage): {formatKg(weightKg)}</p>
-                <p>Overall Balance on Table Cumulative Rate: {rateText}</p>
-                <p>Weight × Cumulative Rate: {fmtMoney(materialValue)}</p>
+                <p>{tNode("factory-production.balesProducedWeightExcl2", { weightKg: formatKg(weightKg) })}</p>
+                <p>{tNode("factory-production.overallBalanceOnTable2", { rateText })}</p>
+                <p>{tNode("factory-production.weightCumulativeRate", { fmtMoney: fmtMoney(materialValue) })}</p>
               </>
             )}
             <p className="border-t pt-1 font-semibold tabular-nums">{breakdown}</p>
-            <p className="text-xs text-muted-foreground">
-              Display only; uses the unrounded rate and does not change posted profit.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("factory-production.displayOnlyUsesThe")}</p>
           </TooltipContent>
         </TooltipPortal>
       </Tooltip>

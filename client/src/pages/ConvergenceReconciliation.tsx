@@ -1,3 +1,4 @@
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
 
@@ -5,8 +6,15 @@ import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  convergenceReconciliationCatalog,
+  convergenceReconciliationText,
+  ConvergenceReconciliationMessage,
+} from "@/i18n/catalog/convergence-reconciliation";
 
 interface ConvergenceDiscrepancy {
   domain: "accounting" | "inventory";
@@ -28,6 +36,58 @@ interface RejectedEvidence {
   code: string;
   message: string;
 }
+
+const CONVERGENCE_RECONCILIATION_COLUMNS: DataTableColumn<ConvergenceDiscrepancy>[] = [
+  {
+    id: "domain",
+    get header() {
+      return convergenceReconciliationText("convergence-reconciliation.domain");
+    },
+    cell: (entry) => (
+      <Badge variant={entry.domain === "accounting" ? "default" : "secondary"}>
+        {entry.domain === "accounting" ? (
+          <ConvergenceReconciliationMessage k="convergence-reconciliation.accounting" />
+        ) : (
+          <ConvergenceReconciliationMessage k="convergence-reconciliation.inventory" />
+        )}
+      </Badge>
+    ),
+  },
+  {
+    id: "record",
+    get header() {
+      return convergenceReconciliationText("convergence-reconciliation.record");
+    },
+    className: "font-mono text-xs in-data-[mobile-cards=true]:break-all",
+    cell: (entry) => entry.identity,
+  },
+  {
+    id: "finding",
+    get header() {
+      return convergenceReconciliationText("convergence-reconciliation.finding");
+    },
+    className: "font-mono text-xs in-data-[mobile-cards=true]:break-all",
+    cell: (entry) => entry.code,
+  },
+  {
+    id: "expected",
+    get header() {
+      return convergenceReconciliationText("convergence-reconciliation.expected");
+    },
+    numeric: true,
+    className: "font-mono text-xs",
+    cell: (entry) => entry.expected,
+  },
+  {
+    id: "recorded",
+    get header() {
+      return convergenceReconciliationText("convergence-reconciliation.recorded");
+    },
+    numeric: true,
+    className: "font-mono text-xs",
+    cell: (entry) => entry.actual,
+  },
+];
 
 /**
  * The convergence report, for the active company.
@@ -57,6 +117,7 @@ interface RejectedEvidence {
  * that no longer holds.
  */
 export default function ConvergenceReconciliation() {
+  const { t } = useModuleTranslation(convergenceReconciliationCatalog);
   const { data, error, isFetching, refetch } = useQuery<ConvergenceReport>({
     queryKey: ["/api/admin/convergence-reconciliation"],
     retry: false,
@@ -70,7 +131,10 @@ export default function ConvergenceReconciliation() {
 
   return (
     <div className="space-y-4 sm:p-4" data-testid="page-convergence-reconciliation">
-      <PageHeader title="Convergence Reconciliation" subtitle="Check documents against the evidence behind them">
+      <PageHeader
+        title={t("convergence-reconciliation.convergenceReconciliation")}
+        subtitle={t("convergence-reconciliation.checkDocumentsAgainstThe")}
+      >
         <Button
           variant="outline"
           onClick={voidAsync(() => refetch())}
@@ -78,7 +142,7 @@ export default function ConvergenceReconciliation() {
           data-testid="button-refresh"
         >
           <RefreshCw className={`me-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
-          Refresh
+          {t("convergence-reconciliation.refresh")}
         </Button>
       </PageHeader>
 
@@ -89,17 +153,19 @@ export default function ConvergenceReconciliation() {
           <div className="grid gap-4 sm:grid-cols-3">
             <Card data-testid="card-status">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm text-muted-foreground">Status</CardTitle>
+                <CardTitle className="text-sm text-muted-foreground">
+                  {t("convergence-reconciliation.status")}
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 {data.clean ? (
                   <span className="flex items-center gap-2 font-medium text-success-soft-foreground">
-                    <CheckCircle2 className="h-5 w-5" /> Everything agrees
+                    <CheckCircle2 className="h-5 w-5" /> {t("convergence-reconciliation.everythingAgrees")}
                   </span>
                 ) : (
                   <span className="flex items-center gap-2 font-medium text-destructive">
                     <AlertTriangle className="h-5 w-5" />
-                    <span>To investigate</span>
+                    <span>{t("convergence-reconciliation.toInvestigate")}</span>
                     <span data-testid="text-discrepancy-count">{discrepancies.length}</span>
                   </span>
                 )}
@@ -108,14 +174,18 @@ export default function ConvergenceReconciliation() {
 
             <Card data-testid="card-accounting-snapshots">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm text-muted-foreground">Vouchers checked</CardTitle>
+                <CardTitle className="text-sm text-muted-foreground">
+                  {t("convergence-reconciliation.vouchersChecked")}
+                </CardTitle>
               </CardHeader>
               <CardContent className="text-2xl font-semibold">{data.accountingSnapshots}</CardContent>
             </Card>
 
             <Card data-testid="card-stock-snapshots">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm text-muted-foreground">Stock documents checked</CardTitle>
+                <CardTitle className="text-sm text-muted-foreground">
+                  {t("convergence-reconciliation.stockDocumentsChecked")}
+                </CardTitle>
               </CardHeader>
               <CardContent className="text-2xl font-semibold">{data.stockSnapshots}</CardContent>
             </Card>
@@ -124,15 +194,15 @@ export default function ConvergenceReconciliation() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
-                Discrepancies
+                {t("convergence-reconciliation.discrepancies")}
                 {discrepancies.length > 0 && (
                   <>
                     <Badge variant="outline" data-testid="badge-accounting-count">
-                      <span>Accounting</span>
+                      <span>{t("convergence-reconciliation.accounting")}</span>
                       <span className="ms-1">{accountingCount}</span>
                     </Badge>
                     <Badge variant="outline" data-testid="badge-inventory-count">
-                      <span>Inventory</span>
+                      <span>{t("convergence-reconciliation.inventory")}</span>
                       <span className="ms-1">{inventoryCount}</span>
                     </Badge>
                   </>
@@ -142,45 +212,22 @@ export default function ConvergenceReconciliation() {
             <CardContent>
               {discrepancies.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground" data-testid="text-no-discrepancies">
-                  Every document checked agrees with its evidence.
+                  {t("convergence-reconciliation.everyDocumentCheckedAgrees")}
                 </p>
               ) : (
-                <Table mobileLayout="cards" data-testid="table-discrepancies">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Domain</TableHead>
-                      <TableHead>Record</TableHead>
-                      <TableHead>Finding</TableHead>
-                      <TableHead className="text-end">Expected</TableHead>
-                      <TableHead className="text-end">Recorded</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {discrepancies.map((entry) => (
-                      <TableRow key={`${entry.identity}:${entry.code}`} data-testid={`row-${entry.identity}`}>
-                        <TableCell>
-                          <Badge variant={entry.domain === "accounting" ? "default" : "secondary"}>
-                            {entry.domain === "accounting" ? "Accounting" : "Inventory"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs in-data-[mobile-cards=true]:break-all">
-                          {entry.identity}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs in-data-[mobile-cards=true]:break-all">
-                          {entry.code}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-xs">{entry.expected}</TableCell>
-                        <TableCell className="text-end font-mono text-xs">{entry.actual}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <DataTable
+                  columns={CONVERGENCE_RECONCILIATION_COLUMNS}
+                  rows={discrepancies}
+                  rowKey={(entry) => `${entry.identity}:${entry.code}`}
+                  rowProps={(entry) => ({ "data-testid": `row-${entry.identity}` })}
+                  data-testid="table-discrepancies"
+                />
               )}
             </CardContent>
           </Card>
 
           <p className="text-xs text-muted-foreground" data-testid="text-read-only-notice">
-            This report never changes data.
+            {t("convergence-reconciliation.thisReportNeverChanges")}
           </p>
         </>
       )}
@@ -203,17 +250,16 @@ function readRejectedEvidence(error: unknown): RejectedEvidence | null {
 }
 
 function EvidenceRejectedCard({ rejected }: { rejected: RejectedEvidence }) {
+  const { t } = useModuleTranslation(convergenceReconciliationCatalog);
   return (
     <Card className="border-destructive/40" data-testid="card-evidence-rejected">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-destructive">
-          <ShieldAlert className="h-5 w-5" /> Evidence could not be trusted
+          <ShieldAlert className="h-5 w-5" /> {t("convergence-reconciliation.evidenceCouldNotBe")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
-        <p className="text-muted-foreground">
-          The reconciliation stopped instead of reporting a result. Nothing below is a clean bill of health.
-        </p>
+        <p className="text-muted-foreground">{t("convergence-reconciliation.theReconciliationStoppedInstea")}</p>
         <p>
           <span className="font-mono text-xs">{rejected.code}</span>
         </p>

@@ -1,3 +1,4 @@
+import type { Proforma } from "@/pages/factory/pendingloadings/FactoryPendingLoadingsTypes";
 // Extracted from ./FactoryPendingLoadings.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,8 @@ import {
 import { formatKg } from "@/lib/formatNumber";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { useFactoryPendingLoadingsState } from "./useFactoryPendingLoadingsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export function FactoryPendingLoadingsListPendingLoadings({
   collapsedCustomers,
@@ -24,6 +27,7 @@ export function FactoryPendingLoadingsListPendingLoadings({
   ReturnType<typeof useFactoryPendingLoadingsState>,
   "collapsedCustomers" | "groups" | "renderLoadCard" | "toggleCustomer"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const groupList = Array.from(groups.values());
   // A group counts as the cards it shows (a collapsed one only its header), so the
   // page mounts the cards near the screen and never splits one customer's group.
@@ -57,7 +61,11 @@ export function FactoryPendingLoadingsListPendingLoadings({
           type="button"
           onClick={() => toggleCustomer(group.customerId)}
           aria-expanded={isExpanded}
-          aria-label={(isExpanded ? "Collapse " : "Expand ") + group.customerName + " loadings"}
+          aria-label={
+            isExpanded
+              ? factoryLoadingText("factory-loading.collapseLoadings", { customer: group.customerName })
+              : factoryLoadingText("factory-loading.expandLoadings", { customer: group.customerName })
+          }
           className="flex w-full flex-wrap items-center justify-between gap-2 bg-primary/5 px-4 py-3 text-start transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           data-testid={"card-group-" + group.customerId}
         >
@@ -72,17 +80,20 @@ export function FactoryPendingLoadingsListPendingLoadings({
               {group.customerName}
             </span>
             <Badge variant="secondary" className="rounded-lg border border-border/70">
-              {group.loads.length} loadings
+              {tNode("factory-loading.loadings", { count: group.loads.length })}
             </Badge>
           </span>
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:text-sm">
             <span className="inline-flex items-center gap-1">
-              <Package className="h-3.5 w-3.5" /> {groupBales.toLocaleString()} bales total
+              <Package className="h-3.5 w-3.5" />{" "}
+              {tNode("factory-loading.balesTotal", { groupBales: groupBales.toLocaleString() })}
             </span>
             <span className="inline-flex items-center gap-1">
               <Weight className="h-3.5 w-3.5" /> {formatKg(groupKg)}
             </span>
-            <span className="hidden text-xs lg:inline">{isExpanded ? "Click to collapse" : "Click to expand"}</span>
+            <span className="hidden text-xs lg:inline">
+              {isExpanded ? t("factory-loading.clickToCollapse") : t("factory-loading.clickToExpand")}
+            </span>
           </span>
         </button>
         {isExpanded && (
@@ -117,6 +128,7 @@ export function FactoryPendingLoadingsDialogSection({
   | "selectedProformaId"
   | "setSelectedProformaId"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <Dialog
       open={!!linkTarget}
@@ -126,10 +138,9 @@ export function FactoryPendingLoadingsDialogSection({
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Link Proforma to Loading #{linkTarget?.id}</DialogTitle>
+          <DialogTitle>{tNode("factory-loading.linkProformaToLoading", { id: linkTarget?.id })}</DialogTitle>
           <DialogDescription>
-            Select a proforma for <strong>{linkTarget?.customerName}</strong> to link to this loading. The proforma will
-            be used to validate scanned bales.
+            {tNode("factory-loading.selectAProformaFor", { customerName: <strong>{linkTarget?.customerName}</strong> })}
           </DialogDescription>
         </DialogHeader>
 
@@ -141,7 +152,7 @@ export function FactoryPendingLoadingsDialogSection({
               ))}
             </div>
           ) : proformas.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-6">No proformas found for this customer.</p>
+            <p className="text-sm text-muted-foreground text-center py-6">{t("factory-loading.noProformasFoundFor")}</p>
           ) : (
             <>
               <button
@@ -154,7 +165,9 @@ export function FactoryPendingLoadingsDialogSection({
               >
                 <div className="flex items-center gap-2">
                   <X className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium text-muted-foreground">No proforma (unlink)</span>
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {t("factory-loading.noProformaUnlink")}
+                  </span>
                 </div>
               </button>
 
@@ -168,21 +181,10 @@ export function FactoryPendingLoadingsDialogSection({
                   }`}
                   data-testid={`option-proforma-${p.id}`}
                 >
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-sm">{p.name || `Proforma #${p.id}`}</span>
-                      <Badge
-                        variant={p.status === "ACTIVE" ? "default" : "secondary"}
-                        className="text-xs no-default-active-elevate"
-                      >
-                        {p.status}
-                      </Badge>
-                    </div>
-                    <span className="text-xs text-muted-foreground">{p.lines?.length ?? 0} lines</span>
-                  </div>
+                  <ProformaSection p={p} />
                   {p.createdAt && (
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Created {formatDisplayDate(p.createdAt.split("T")[0])}
+                      {tNode("factory-loading.created2", { split: formatDisplayDate(p.createdAt.split("T")[0]) })}
                     </p>
                   )}
                 </button>
@@ -193,17 +195,34 @@ export function FactoryPendingLoadingsDialogSection({
 
         <DialogFooter>
           <Button variant="outline" onClick={closeLinkDialog} data-testid="button-cancel-link">
-            Cancel
+            {t("factory-loading.cancel")}
           </Button>
           <Button
             onClick={handleConfirmLink}
             disabled={linkProformaMutation.isPending}
             data-testid="button-confirm-link"
           >
-            {linkProformaMutation.isPending ? "Linking…" : "Confirm"}
+            {linkProformaMutation.isPending ? t("factory-loading.linking") : t("factory-loading.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ProformaSection({ p }: { p: Proforma }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="flex items-center gap-2">
+        <span className="font-medium text-sm">{p.name || t("factory-loading.proforma2", { id: String(p.id) })}</span>
+        <Badge variant={p.status === "ACTIVE" ? "default" : "secondary"} className="text-xs no-default-active-elevate">
+          {p.status}
+        </Badge>
+      </div>
+      <span className="text-xs text-muted-foreground">
+        {tNode("factory-loading.lines", { count: p.lines?.length ?? 0 })}
+      </span>
+    </div>
   );
 }

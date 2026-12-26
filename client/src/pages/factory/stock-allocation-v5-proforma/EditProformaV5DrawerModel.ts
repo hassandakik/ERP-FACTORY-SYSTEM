@@ -1,7 +1,15 @@
 // Extracted from ./EditProformaV5Drawer.tsx: state, queries and handlers for EditProformaV5Drawer.
 import { useEditProformaV5DrawerState, type ArticleRow, type Props } from "./useEditProformaV5DrawerState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+
+function isGarbageOrWipers(row: ArticleRow) {
+  const n = row.productName.toLowerCase();
+  return n.includes("wiper") || n.includes("garbage");
+}
 
 export function useEditProformaV5DrawerModel(props: Props) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const {
     appliedPrice,
     applyCatalogProductionPrice,
@@ -55,8 +63,8 @@ export function useEditProformaV5DrawerModel(props: Props) {
     const matchedCodes = Object.keys(agreedPrices);
     if (matchedCodes.length === 0) {
       toast({
-        title: "No matching agreed prices",
-        description: "No saved customer prices match the articles in this allocation.",
+        title: t("factory-sales.noMatchingAgreedPrices"),
+        description: t("factory-sales.noSavedCustomerPrices"),
       });
       return;
     }
@@ -71,8 +79,11 @@ export function useEditProformaV5DrawerModel(props: Props) {
     });
     setAppliedPrice("customer");
     toast({
-      title: "Agreed prices applied",
-      description: `${matchedCodes.length} matching article price${matchedCodes.length === 1 ? "" : "s"} updated. Click Save to save the proforma.`,
+      title: t("factory-sales.agreedPricesApplied"),
+      description: t("factory-sales.matchingArticlePricesUpdated", {
+        count: matchedCodes.length,
+        count2: String(matchedCodes.length),
+      }),
     });
   }
 
@@ -97,11 +108,6 @@ export function useEditProformaV5DrawerModel(props: Props) {
   }
 
   const map = productMap();
-
-  function isGarbageOrWipers(row: ArticleRow) {
-    const n = row.productName.toLowerCase();
-    return n.includes("wiper") || n.includes("garbage");
-  }
 
   const zeroItemCount = articleRows.filter((r) => r.stockAvailable === 0).length;
   const nonPositiveCount = articleRows.filter((r) => r.freeToPromise <= 0).length;

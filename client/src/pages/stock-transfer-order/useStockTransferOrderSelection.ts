@@ -1,12 +1,12 @@
-import type { Location } from "../stocktransferorder/types";
+import type { Location, OrderItem, StockItemData } from "../stocktransferorder/types";
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect } from "react";
-import { getDefaultPeriodValue } from "@/components/ui/period-filter";
-import type { OrderItem, StockItemData } from "../stocktransferorder/types";
+import type { StockMovementDialogsState } from "./useStockMovementDialogs";
 import { useMatrixRows, useSelectedLocations } from "./useMatrixDerived";
 import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderDraftEffects } from "./useStockTransferOrderDraftEffects";
 import { useStockTransferDraftActions } from "./useStockTransferDraftActions";
+import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 export function useStockTransferOrderSelection({
   charges,
@@ -23,6 +23,7 @@ export function useStockTransferOrderSelection({
   isOptional,
   locations,
   matrixRef,
+  openHistory,
   orderItems,
   prevDialogOpen,
   quantityInputRef,
@@ -34,10 +35,6 @@ export function useStockTransferOrderSelection({
   setExpandedGroups,
   setFocusedCell,
   setHasDraft,
-  setHistoryDialogOpen,
-  setHistoryItem,
-  setHistoryLocation,
-  setHistoryPeriod,
   setIsOptional,
   setOrderItems,
   setPickerQuantity,
@@ -75,10 +72,6 @@ export function useStockTransferOrderSelection({
   | "setExpandedGroups"
   | "setFocusedCell"
   | "setHasDraft"
-  | "setHistoryDialogOpen"
-  | "setHistoryItem"
-  | "setHistoryLocation"
-  | "setHistoryPeriod"
   | "setIsOptional"
   | "setOrderItems"
   | "setPickerQuantity"
@@ -89,7 +82,7 @@ export function useStockTransferOrderSelection({
   | "summaryData"
   | "toast"
   | "transferDate"
->) {
+> & { openHistory: StockMovementDialogsState["openHistory"] }) {
   useStockTransferOrderDraftEffects({
     charges,
     draftKey,
@@ -169,8 +162,11 @@ export function useStockTransferOrderSelection({
     (item: StockItemData, locationId: number, locationName: string, availableQty: number) => {
       if (availableQty <= 0) {
         toast({
-          title: "No Stock",
-          description: `${item.name} has no available stock at ${locationName}`,
+          title: stockTransferOrderText("stock-transfer-order.noStock"),
+          description: stockTransferOrderText("stock-transfer-order.hasNoAvailableStock2", {
+            name: item.name,
+            locationName,
+          }),
           variant: "destructive",
         });
         return;
@@ -194,10 +190,7 @@ export function useStockTransferOrderSelection({
         const item = flatItems[focusedCell.row];
         const location = selectedLocations[focusedCell.col];
         if (item && location) {
-          setHistoryItem(item);
-          setHistoryLocation(location);
-          setHistoryPeriod(getDefaultPeriodValue("this_year"));
-          setHistoryDialogOpen(true);
+          openHistory(item, location);
         }
         return;
       }
@@ -232,18 +225,7 @@ export function useStockTransferOrderSelection({
         return { row, col };
       });
     },
-    [
-      flatItems,
-      selectedLocations,
-      quantityPicker.open,
-      openQuantityPicker,
-      focusedCell,
-      setFocusedCell,
-      setHistoryDialogOpen,
-      setHistoryItem,
-      setHistoryLocation,
-      setHistoryPeriod,
-    ]
+    [flatItems, selectedLocations, quantityPicker.open, openQuantityPicker, openHistory, focusedCell, setFocusedCell]
   );
 
   const handleCellClick = async (item: StockItemData, locationId: number, locationName: string, availableQty: number) =>

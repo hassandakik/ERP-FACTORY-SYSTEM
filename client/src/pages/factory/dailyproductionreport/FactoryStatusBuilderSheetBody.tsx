@@ -8,6 +8,8 @@ import type { StatusBuilderSheet } from "@/pages/factory/factorystatusbuilder/ty
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { PendingDelete } from "@/pages/factory/factorystatusbuilder/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 function StatusRowLabelCell({
   label,
@@ -24,6 +26,7 @@ function StatusRowLabelCell({
   canEdit: boolean;
   setPendingDelete: Dispatch<SetStateAction<PendingDelete | null>>;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <td className="border-b border-e border-border/50 bg-muted/20 px-2 py-1 group-hover:bg-muted/40">
       <div className="flex items-center gap-1">
@@ -32,19 +35,21 @@ function StatusRowLabelCell({
           onChange={(e) => setRowLabel(ri, e.target.value)}
           readOnly={!canEdit}
           className="h-9 flex-1 border-0 bg-transparent px-2 text-sm font-medium text-foreground shadow-none focus-visible:ring-1 focus-visible:ring-primary"
-          aria-label="Label"
+          aria-label={t("factory-production.label")}
           data-testid={`sb-input-row-label-${ri}`}
           dir="auto"
         />
         {canEdit && (
           <button
-            aria-label={`Delete ${fmtLabel(label) || `Row ${ri + 1}`}`}
+            aria-label={t("factory-production.delete2", {
+              fmtLabel: String(fmtLabel(label) || t("factory-production.row", { value: String(ri + 1) })),
+            })}
             data-testid={`sb-button-remove-row-${ri}`}
             onClick={() =>
               setPendingDelete({
                 type: "row",
                 idx: ri,
-                label: fmtLabel(label) || `Row ${ri + 1}`,
+                label: fmtLabel(label) || t("factory-production.row", { value: String(ri + 1) }),
               })
             }
             className="text-muted-foreground hover:text-destructive shrink-0 transition-colors opacity-0 group-hover:opacity-100 touch:opacity-100"

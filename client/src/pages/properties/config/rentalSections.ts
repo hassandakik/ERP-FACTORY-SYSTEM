@@ -1,5 +1,6 @@
 import { Building2, ClipboardList, Store, type LucideIcon } from "lucide-react";
 import type { RentalModule } from "./rentalModulePolicy";
+import { propertiesText } from "@/i18n/catalog/properties";
 
 /**
  * One navigation model for rentals in every company type: a Rentals hub with
@@ -16,9 +17,33 @@ export type RentalSection = (typeof RENTAL_SECTIONS)[number];
 type RentalSectionDefinition = Readonly<{ label: string; title: string; icon: LucideIcon }>;
 
 export const RENTAL_SECTION_DEFINITIONS: Readonly<Record<RentalSection, RentalSectionDefinition>> = {
-  warehouses: { label: "Warehouses", title: "Warehouse Rentals", icon: Building2 },
-  shops: { label: "Shops", title: "Shop Rentals", icon: Store },
-  payments: { label: "Payments", title: "Rental Payments Log", icon: ClipboardList },
+  warehouses: {
+    get label() {
+      return propertiesText("properties.warehouses");
+    },
+    get title() {
+      return propertiesText("properties.warehouseRentals");
+    },
+    icon: Building2,
+  },
+  shops: {
+    get label() {
+      return propertiesText("properties.shops");
+    },
+    get title() {
+      return propertiesText("properties.shopRentals");
+    },
+    icon: Store,
+  },
+  payments: {
+    get label() {
+      return propertiesText("properties.payments2");
+    },
+    get title() {
+      return propertiesText("properties.rentalPaymentsLog");
+    },
+    icon: ClipboardList,
+  },
 };
 
 export function rentalUnitSection(unitType: "WAREHOUSE" | "SHOP"): RentalSection {

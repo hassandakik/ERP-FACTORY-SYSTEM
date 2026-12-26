@@ -1,3 +1,5 @@
+import type { RequestDelegate } from "@/lib/factoryApiHelpers";
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./useFactoryContainerLoadingScanModel.ts to keep that module under the source-size cap.
 import { useCallback, useEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -16,6 +18,8 @@ import { useLoadingOrderMutations } from "./useLoadingOrderMutations";
 import { useFactoryContainerLoadingScanData } from "./useFactoryContainerLoadingScanData";
 import { useFactoryContainerLoadingScanCreateOrder } from "./useFactoryContainerLoadingScanCreateOrder";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function useFactoryContainerLoadingScanMutations({
   capacityProformaId,
@@ -91,6 +95,7 @@ export function useFactoryContainerLoadingScanMutations({
   | "toast"
   | "tr"
 >) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const factoryContainerLoadingScanCreateOrder = useFactoryContainerLoadingScanCreateOrder(
     modeApiRequest,
     setOrderId,
@@ -102,16 +107,7 @@ export function useFactoryContainerLoadingScanMutations({
   const { createOrderMutation } = factoryContainerLoadingScanCreateOrder;
 
   const addBaleMutation = useMutation({
-    mutationFn: async (data: {
-      scanCode: string;
-      locationId: number;
-      allowBypassProforma?: boolean;
-      allowBypassOverload?: boolean;
-    }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/bales`, data);
-      return await res.json();
-    },
+    mutationFn: createAddBaleRequest({ recordChanges, modeApiRequest, orderId }),
     onSuccess: (data: AddLoadingBaleResponse, variables: AddLoadingBaleInput) => {
       setPendingBypassBaleRef(null);
       setPendingBypassOverloadRef(null);
@@ -202,7 +198,7 @@ export function useFactoryContainerLoadingScanMutations({
       }, 1500);
       if (!handledGlobally) {
         toast({
-          title: "Scan Error",
+          title: t("factory-loading.scanError"),
           description: error.message,
           variant: "destructive",
         });
@@ -291,4 +287,25 @@ function buildLastScanned(variables: AddLoadingBaleInput, data: OrderDetail) {
     articleCode: newestForRef?.articleCode || "",
   };
   return lastScanned;
+}
+
+function createAddBaleRequest({
+  recordChanges,
+  modeApiRequest,
+  orderId,
+}: {
+  recordChanges: ExistingRecordChangeAccess;
+  modeApiRequest: RequestDelegate;
+  orderId: number | null;
+}) {
+  return async (data: {
+    scanCode: string;
+    locationId: number;
+    allowBypassProforma?: boolean;
+    allowBypassOverload?: boolean;
+  }) => {
+    if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+    const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/bales`, data);
+    return await res.json();
+  };
 }

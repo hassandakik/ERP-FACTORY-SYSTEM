@@ -3,7 +3,11 @@ import { queryClient, apiRequest } from "./queryClient";
 import { OFFLINE_MODE_ENABLED } from "./featureFlags";
 import { isKnownOffline } from "./offline/connectivityState";
 import { offlineWritesBlocked } from "./offline/coldStartState";
-import { attachAccountingRequestIdentity, hasPendingAccountingIdentity, releaseAccountingRequestIdentity } from "./accountingRequestIdentity";
+import {
+  attachAccountingRequestIdentity,
+  hasPendingAccountingIdentity,
+  releaseAccountingRequestIdentity,
+} from "./accountingRequestIdentity";
 import { isUnsafeFactoryLoadingScanRequest, purgeUnsafeFactoryLoadingScans } from "./factoryOfflineQueueSafety";
 import { isCustomerOrderBaleScanPatch, mergeCustomerOrderBaleScanPatch } from "./customerOrderBaleScanPatch";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -24,6 +28,7 @@ import {
 } from "./factoryApiHelpers";
 import { API } from "@/lib/api/endpoints";
 import { clientLog } from "@/lib/clientLog";
+import { panelsText } from "@/i18n/catalog/panels";
 export type { AppMode } from "./factoryApiHelpers";
 
 const FACTORY_PREFIX = "/api/factory/";
@@ -110,7 +115,7 @@ async function attachPostOffloadImpactPreview(
   const confirmed =
     typeof window === "undefined" ||
     (await confirmAction({
-      title: "Review post-offload cost impact",
+      title: panelsText("panels.reviewPostOffloadCost"),
       description: buildPostOffloadImpactConfirmation(prepared.preview),
     }));
   if (!confirmed) {
@@ -209,8 +214,11 @@ async function requestWithPreparedReplayState(
   url: string,
   data?: unknown
 ): Promise<Response> {
-  if (OFFLINE_MODE_ENABLED && !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase()) &&
-      (isKnownOffline() || offlineWritesBlocked())) {
+  if (
+    OFFLINE_MODE_ENABLED &&
+    !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase()) &&
+    (isKnownOffline() || offlineWritesBlocked())
+  ) {
     // Local capture supplies its own sealed identity. Never persist the form
     // as part of a plaintext accounting request key while offline.
     if (hasPendingAccountingIdentity(method, url, data)) {

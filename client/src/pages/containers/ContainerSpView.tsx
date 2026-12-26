@@ -55,7 +55,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
   );
   return (
     <div className="space-y-4 sm:space-y-6">
-      <PageHeader title={t("containers.containerTracking")} subtitle="Track containers and manage offloading">
+      <PageHeader title={t("containers.containerTracking")} subtitle={t("containers.trackContainersAndManage")}>
         <div className="flex flex-wrap gap-2">
           <ReportExportMenu
             align="start"
@@ -63,7 +63,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
             options={[
               {
                 id: "containers",
-                label: "Export Excel",
+                label: t("containers.exportExcel"),
                 kind: "excel",
                 onSelect: () => exportContainers(false),
                 disabled: !props.hasLoadedSources,
@@ -71,7 +71,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
               },
               {
                 id: "containers-full",
-                label: "Export Excel (Full)",
+                label: t("containers.exportExcelFull"),
                 kind: "excel",
                 onSelect: () => exportContainers(true),
                 disabled: !props.hasLoadedSources,
@@ -288,7 +288,7 @@ function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {
         </div>
         <p className="text-xs text-muted-foreground mt-0.5">
           {container.supplierName}
-          {container.subName ? ` ${t("containers.po", { subName: String(container.subName) })}` : ""}
+          {container.subName ? ` ${t("containers.po", { subName: container.subName })}` : ""}
         </p>
       </div>
     </div>

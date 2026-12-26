@@ -1,12 +1,11 @@
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCallback, useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useToast } from "@/hooks/use-toast";
 import type { AttendancePrintKind } from "../factoryattendance/components/AttendanceActionsMenu";
 import {
   type AttendanceAdminCredentials,
@@ -16,6 +15,8 @@ import {
 } from "../factoryattendance/attendanceEditPolicy";
 import { statusPillClass } from "@/lib/statusColors";
 import { StatCard, statToneFromClass, statValueToneFor } from "@/components/StatCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export type AttendanceStatus = "Present" | "Absent" | "Late" | "Half Day" | "Leave";
 
@@ -105,7 +106,7 @@ export function SummaryCard({
 }
 
 export function useFactoryEmployeeAttendanceTabState() {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const [mode, setMode] = useState<ViewMode>("daily");
@@ -123,7 +124,7 @@ export function useFactoryEmployeeAttendanceTabState() {
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch(`/api/factory/employee-attendance?date=${selectedDate}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch");
+      if (!res.ok) throw new Error(t("factory-payroll.failedToFetch"));
       return res.json();
     },
   });
@@ -147,23 +148,22 @@ export function useFactoryEmployeeAttendanceTabState() {
     setNotesMap(newNotes);
   }, [data]);
 
-  const saveMutation = useMutation({
-    mutationFn: (payload: { records: EmployeeAttendanceBulkRecord[]; credentials?: AttendanceAdminCredentials }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return apiRequest("POST", "/api/factory/employee-attendance/bulk", {
-        records: payload.records,
-        ...payload.credentials,
-      });
+  const saveMutation = useSaveAction({
+    mutationFn: createSaveRequest({ recordChanges }),
+    invalidate: [
+      {
+        queryKey: companyQueryKey("/api/factory/employee-attendance", selectedCompany?.id, selectedDate),
+      },
+    ],
+    success: {
+      title: t("factory-payroll.attendanceSaved"),
+      description: t("factory-payroll.savedFor", { selectedDate: String(selectedDate) }),
     },
-    onSuccess: () => {
+    onSaved: () => {
       setApprovalOpen(false);
       setPendingApprovalRecords(null);
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employee-attendance", selectedCompany?.id, selectedDate),
-      });
-      toast({ title: "Attendance saved", description: `Saved for ${selectedDate}` });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
   const handleSave = useCallback(() => {
@@ -241,5 +241,15 @@ export function useFactoryEmployeeAttendanceTabState() {
     setSelectedDate,
     printDialog,
     setPrintDialog,
+  };
+}
+
+function createSaveRequest({ recordChanges }: { recordChanges: ReturnType<typeof useExistingRecordChangeAccess> }) {
+  return (payload: { records: EmployeeAttendanceBulkRecord[]; credentials?: AttendanceAdminCredentials }) => {
+    if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+    return apiRequest("POST", "/api/factory/employee-attendance/bulk", {
+      records: payload.records,
+      ...payload.credentials,
+    });
   };
 }

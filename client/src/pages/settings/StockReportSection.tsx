@@ -1,3 +1,4 @@
+import { weekdayName } from "@/lib/format/dates";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -8,7 +9,7 @@ import { Package, Send, ChevronDown, ChevronRight, Loader2, Users, Clock, Calend
 import { DAYS, formatHour } from "./StockReportSectionHelpers";
 import { useStockReportSectionState } from "./useStockReportSectionState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { settingsCatalog, SettingsMessage } from "@/i18n/catalog/settings";
+import { settingsCatalog, SettingsMessage, settingsText } from "@/i18n/catalog/settings";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => ({ value: String(i), label: formatHour(i) }));
 
@@ -50,7 +51,7 @@ export function StockReportSection() {
             {t("settings.saving")}
           </>
         ) : (
-          "Save Settings"
+          t("settings.saveSettings")
         )}
       </Button>
 
@@ -269,7 +270,10 @@ function renderRecipientCompany(
           <SettingsMessage k="settings.sendsEveryDayEst" params={{ rSendHour: String(formatHour(rSendHour)) }} />
         )}
         {rFrequency === "weekly" &&
-          `Sends every ${DAYS.find((d) => d.value === String(rSendDayOfWeek))?.label ?? "Monday"} at ${formatHour(rSendHour)} EST`}
+          settingsText("settings.sendsWeekly", {
+            day: weekdayName(Number(rSendDayOfWeek ?? 1)),
+            time: formatHour(rSendHour),
+          })}
         {rFrequency === "monthly" && (
           <SettingsMessage k="settings.sends1stEachMonth" params={{ rSendHour: String(formatHour(rSendHour)) }} />
         )}

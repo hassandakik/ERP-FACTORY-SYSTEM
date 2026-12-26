@@ -12,6 +12,8 @@ import type { OtwTrackingTabProps } from "../factoryotwtrackingtab/types";
 import type { FactoryOtwTrackingTabModel } from "./FactoryOtwTrackingTabModel";
 import { formatNumber } from "@/lib/format/numbers";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 async function copyContainerNumber(
   containerNumber: string | null | undefined,
@@ -20,9 +22,9 @@ async function copyContainerNumber(
   if (!containerNumber) return;
   try {
     await navigator.clipboard.writeText(containerNumber);
-    toast({ title: "Container number copied" });
+    toast({ title: factoryProductionText("factory-production.containerNumberCopied") });
   } catch {
-    toast({ title: "Could not copy container number", variant: "destructive" });
+    toast({ title: factoryProductionText("factory-production.couldNotCopyContainer"), variant: "destructive" });
   }
 }
 
@@ -33,51 +35,19 @@ export function FactoryOtwTrackingTable({
   m: FactoryOtwTrackingTabModel;
   onEdit: OtwTrackingTabProps["onEdit"];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <section
-      aria-label="OTW container list"
+      aria-label={t("factory-production.otwContainerList")}
       className="min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          <span>
-            <strong className="text-foreground">{m.filtered.length}</strong> of {m.otwContainers.length} active
-            containers
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            On time {m.onTime}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-destructive" />
-            Overdue {m.delayed}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
-            No ETA {m.missingEta}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <FileCheck2 className="h-3.5 w-3.5 text-blue-500" />
-            Docs {m.docsReceived}/{m.filtered.length}
-          </span>
-        </div>
-        <Button
-          variant={m.detailedView ? "secondary" : "outline"}
-          size="sm"
-          className="h-8 rounded-lg"
-          onClick={() => m.setDetailedView((v) => !v)}
-          aria-pressed={m.detailedView}
-          data-testid="button-otw-detailed-view"
-        >
-          <LayoutList className="me-1.5 h-4 w-4" /> {m.detailedView ? "Compact view" : "Detailed view"}
-        </Button>
-      </div>
+      <OnTime2Section m={m} />
       {m.filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-16 text-muted-foreground">
           <Radio className="h-9 w-9 opacity-30" />
-          <p className="text-sm">No containers match your filters.</p>
+          <p className="text-sm">{t("factory-production.noContainersMatchYour")}</p>
           <Button variant="outline" size="sm" onClick={m.clearFilters}>
-            Clear filters
+            {t("factory-production.clearFilters")}
           </Button>
         </div>
       ) : (
@@ -90,19 +60,23 @@ export function FactoryOtwTrackingTable({
           <TableHeader className="sticky top-0 z-10">
             <TableRow className="bg-slate-100/90 hover:bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_49%_16%)] dark:hover:bg-[hsl(var(--factory-hue)_49%_16%)]">
               <TableHead className="w-10 font-semibold">#</TableHead>
-              <TableHead className="font-semibold">Container #</TableHead>
-              <TableHead className="font-semibold">Supplier</TableHead>
+              <TableHead className="font-semibold">{t("factory-production.container")}</TableHead>
+              <TableHead className="font-semibold">{t("factory-production.supplier")}</TableHead>
               <TableHead className="font-semibold">ETA</TableHead>
-              <TableHead className="text-end font-semibold">Cost</TableHead>
-              <TableHead className="text-end font-semibold">Freight</TableHead>
-              {m.detailedView && <TableHead className="text-end font-semibold">Commission</TableHead>}
-              {m.detailedView && <TableHead className="text-end font-semibold">Duty</TableHead>}
-              {m.detailedView && <TableHead className="font-semibold">Location</TableHead>}
-              <TableHead className="text-end font-semibold">Weight (KG)</TableHead>
-              <TableHead className="font-semibold">Delayed</TableHead>
-              <TableHead className="text-center font-semibold">Docs</TableHead>
-              <TableHead className="min-w-[150px] font-semibold">Notes</TableHead>
-              <TableHead className="w-20 text-end font-semibold">Actions</TableHead>
+              <TableHead className="text-end font-semibold">{t("factory-production.cost")}</TableHead>
+              <TableHead className="text-end font-semibold">{t("factory-production.freight")}</TableHead>
+              {m.detailedView && (
+                <TableHead className="text-end font-semibold">{t("factory-production.commission")}</TableHead>
+              )}
+              {m.detailedView && (
+                <TableHead className="text-end font-semibold">{t("factory-production.duty")}</TableHead>
+              )}
+              {m.detailedView && <TableHead className="font-semibold">{t("factory-production.location")}</TableHead>}
+              <TableHead className="text-end font-semibold">{t("factory-production.weightKg")}</TableHead>
+              <TableHead className="font-semibold">{t("factory-production.delayed")}</TableHead>
+              <TableHead className="text-center font-semibold">{t("factory-production.docs2")}</TableHead>
+              <TableHead className="min-w-[150px] font-semibold">{t("factory-production.notes")}</TableHead>
+              <TableHead className="w-20 text-end font-semibold">{t("factory-production.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -124,8 +98,10 @@ export function FactoryOtwTrackingTable({
                       <button
                         type="button"
                         className="cursor-pointer rounded-sm hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        title="Copy container number"
-                        aria-label={"Copy container number " + c.containerNumber}
+                        title={t("factory-production.copyContainerNumber")}
+                        aria-label={t("factory-production.copyContainerNumber2", {
+                          containerNumber: String(c.containerNumber),
+                        })}
                         data-testid={"button-otw-copy-number-" + c.id}
                         onClick={voidAsync(() => copyContainerNumber(c.containerNumber, m.toast))}
                       >
@@ -158,12 +134,12 @@ export function FactoryOtwTrackingTable({
                     ) : c.arrivalDate ? (
                       <span className="inline-flex items-center gap-1 rounded-lg bg-success-soft px-2 py-1 font-medium text-success-soft-foreground">
                         <CheckCircle2 className="h-3 w-3" />
-                        On time
+                        {t("factory-production.onTime")}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-lg bg-warning-soft px-2 py-1 text-warning-soft-foreground">
                         <AlertTriangle className="h-3 w-3" />
-                        No ETA
+                        {t("factory-production.noEta2")}
                       </span>
                     )}
                   </TableCell>
@@ -173,7 +149,9 @@ export function FactoryOtwTrackingTable({
                       onCheckedChange={voidAsync((v) => m.toggleDoc(c.id, !!v))}
                       disabled={!m.recordChanges.allowed}
                       data-testid={"checkbox-docs-" + c.id}
-                      aria-label={"Docs received for " + (c.containerNumber || "container")}
+                      aria-label={t("factory-production.docsReceivedFor", {
+                        containerNumber: String(c.containerNumber || t("factory-production.container2")),
+                      })}
                     />
                   </TableCell>
                   <TableCell className="py-3" onClick={(e) => e.stopPropagation()}>
@@ -190,8 +168,10 @@ export function FactoryOtwTrackingTable({
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 rounded-lg"
-                        title="Copy container number"
-                        aria-label={"Copy number " + (c.containerNumber || "")}
+                        title={t("factory-production.copyContainerNumber")}
+                        aria-label={t("factory-production.copyNumber", {
+                          containerNumber: String(c.containerNumber || ""),
+                        })}
                         data-testid={"button-otw-copy-" + c.id}
                         disabled={!c.containerNumber}
                         onClick={voidAsync(() => copyContainerNumber(c.containerNumber, m.toast))}
@@ -203,8 +183,10 @@ export function FactoryOtwTrackingTable({
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 rounded-lg"
-                          title="Edit container"
-                          aria-label={"Edit " + (c.containerNumber || "container")}
+                          title={t("factory-production.editContainer")}
+                          aria-label={t("factory-production.edit2", {
+                            containerNumber: String(c.containerNumber || t("factory-production.container2")),
+                          })}
                           onClick={() => onEdit(c)}
                           data-testid={"button-otw-edit-" + c.id}
                         >
@@ -221,10 +203,63 @@ export function FactoryOtwTrackingTable({
       )}
       <div className="flex items-center justify-between gap-3 border-t border-border/60 px-4 py-2.5 text-xs text-muted-foreground">
         <span>
-          Showing {m.filtered.length} of {m.otwContainers.length} containers
+          {tNode("factory-production.showingOfContainers", {
+            count: m.filtered.length,
+            count2: m.otwContainers.length,
+          })}
         </span>
-        {m.recordChanges.allowed && <span className="hidden sm:inline">Click an ETA or note to edit</span>}
+        {m.recordChanges.allowed && <span className="hidden sm:inline">{t("factory-production.clickAnEtaOr")}</span>}
       </div>
     </section>
+  );
+}
+
+function OnTime2Section({ m }: { m: FactoryOtwTrackingTabModel }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <OfActiveContainersSection m={m} />
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          {tNode("factory-production.onTime2", { onTime: m.onTime })}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-destructive" />
+          {tNode("factory-production.overdue2", { delayed: m.delayed })}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-amber-500" />
+          {tNode("factory-production.noEta", { missingEta: m.missingEta })}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <FileCheck2 className="h-3.5 w-3.5 text-blue-500" />
+          {tNode("factory-production.docs", { docsReceived: m.docsReceived, count: m.filtered.length })}
+        </span>
+      </div>
+      <Button
+        variant={m.detailedView ? "secondary" : "outline"}
+        size="sm"
+        className="h-8 rounded-lg"
+        onClick={() => m.setDetailedView((v) => !v)}
+        aria-pressed={m.detailedView}
+        data-testid="button-otw-detailed-view"
+      >
+        <LayoutList className="me-1.5 h-4 w-4" />{" "}
+        {m.detailedView ? t("factory-production.compactView") : t("factory-production.detailedView")}
+      </Button>
+    </div>
+  );
+}
+
+function OfActiveContainersSection({ m }: { m: FactoryOtwTrackingTabModel }) {
+  const { tNode } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <span>
+      {tNode("factory-production.ofActiveContainers", {
+        count: <strong className="text-foreground">{m.filtered.length}</strong>,
+        count2: m.otwContainers.length,
+      })}
+    </span>
   );
 }

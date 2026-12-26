@@ -2,12 +2,15 @@
 import { AlertCircle, CheckCircle, FileSpreadsheet, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { downloadExcelTemplate } from "./utils";
 import { useFactoryBaleRelabelingState2 } from "./useFactoryBaleRelabelingState2";
 import { RELABEL_FILE_INPUT } from "./relabelingA11y";
 import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function FactoryBaleRelabelingCardSection({
   fileName,
@@ -20,39 +23,34 @@ export function FactoryBaleRelabelingCardSection({
   ReturnType<typeof useFactoryBaleRelabelingState2>,
   "fileName" | "fileRef" | "handleFileSelect" | "parseError" | "parsedRows" | "validateMutation"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <Card>
-      <CardHeader>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
-          <CardTitle className="flex items-center gap-2">
-            <Upload className="h-4 w-4" />
-            Upload Excel File
-          </CardTitle>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={voidAsync(downloadExcelTemplate)}
-            className="w-full sm:w-auto"
-            data-testid="button-download-template"
-          >
-            <FileSpreadsheet className="h-4 w-4 me-2" />
-            Download Template
-          </Button>
-        </div>
-      </CardHeader>
+      <UploadExcelFileCardHeader />
       <CardContent className="space-y-4">
         <p className="wrap-break-word text-sm text-muted-foreground">
-          Upload a <code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code> file with a column containing current
-          bale reference codes. Accepted column names: <code>current_reference_code</code>, <code>reference_code</code>,{" "}
-          <code>barcode</code>, <code>ref</code>, etc.
+          {tNode("factory-stock.uploadAOrFileWith", {
+            xlsx: <code>.xlsx</code>,
+            xls: <code>.xls</code>,
+            csv: <code>.csv</code>,
+            columns: (
+              <>
+                {" "}
+                <code>current_reference_code</code>, <code>reference_code</code>, <code>barcode</code>,{" "}
+                <code>ref</code>{" "}
+              </>
+            ),
+          })}
         </p>
 
         {/* Template hint */}
         <div className="flex items-start gap-2 rounded-md bg-muted/50 border p-3 text-sm text-muted-foreground">
           <FileSpreadsheet className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
           <span className="min-w-0 wrap-break-word">
-            Not sure of the format? Click <strong>Download Template</strong> above to get a pre-formatted Excel file.
-            Fill in your bale reference codes in the <code>current_reference_code</code> column and upload it here.
+            {tNode("factory-stock.notSureOfThe", {
+              strong: <strong>{t("factory-stock.downloadTemplate")}</strong>,
+              code: <code>current_reference_code</code>,
+            })}
           </span>
         </div>
 
@@ -62,8 +60,12 @@ export function FactoryBaleRelabelingCardSection({
           data-testid="drop-zone-upload"
         >
           <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-          <p className="break-all text-sm font-medium">{fileName || "Click to select a file"}</p>
-          {fileName && <p className="text-xs text-muted-foreground mt-1">{parsedRows.length} row(s) parsed</p>}
+          <p className="break-all text-sm font-medium">{fileName || t("factory-stock.clickToSelectA")}</p>
+          {fileName && (
+            <p className="text-xs text-muted-foreground mt-1">
+              {tNode("factory-stock.rowSParsed", { count: parsedRows.length })}
+            </p>
+          )}
         </div>
         <input
           ref={fileRef}
@@ -84,7 +86,7 @@ export function FactoryBaleRelabelingCardSection({
           <div className="space-y-3">
             <div className="flex items-start gap-2 text-sm text-muted-foreground sm:items-center">
               <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-success-soft-foreground sm:mt-0" />
-              <span>{parsedRows.length} reference code(s) found in file</span>
+              <span>{tNode("factory-stock.referenceCodeSFound", { count: parsedRows.length })}</span>
             </div>
             <ParsedRowsPreviewTable parsedRows={parsedRows} />
             <Button
@@ -93,7 +95,7 @@ export function FactoryBaleRelabelingCardSection({
               className="w-full sm:w-auto"
               data-testid="button-validate"
             >
-              {validateMutation.isPending ? "Validating..." : "Validate References"}
+              {validateMutation.isPending ? t("factory-stock.validating") : t("factory-stock.validateReferences")}
             </Button>
           </div>
         )}
@@ -102,34 +104,62 @@ export function FactoryBaleRelabelingCardSection({
   );
 }
 
+function UploadExcelFileCardHeader() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <CardHeader>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
+        <CardTitle className="flex items-center gap-2">
+          <Upload className="h-4 w-4" />
+          {t("factory-stock.uploadExcelFile")}
+        </CardTitle>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={voidAsync(downloadExcelTemplate)}
+          className="w-full sm:w-auto"
+          data-testid="button-download-template"
+        >
+          <FileSpreadsheet className="h-4 w-4 me-2" />
+          {t("factory-stock.downloadTemplate")}
+        </Button>
+      </div>
+    </CardHeader>
+  );
+}
+
 type ParsedRowsPreviewTableProps = Pick<ReturnType<typeof useFactoryBaleRelabelingState2>, "parsedRows">;
 
 function ParsedRowsPreviewTable({ parsedRows }: ParsedRowsPreviewTableProps) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
-    <div className="max-h-48 overflow-auto rounded-md border">
-      <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30 bg-background">
-          <TableRow>
-            <TableHead className="w-16">Row</TableHead>
-            <TableHead>Current Reference Code</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {parsedRows.slice(0, 20).map((r) => (
-            <TableRow key={r.rowNum} data-testid={`row-preview-${r.rowNum}`}>
-              <TableCell className="text-muted-foreground text-xs">{r.rowNum}</TableCell>
-              <TableCell className="font-mono text-sm">{r.currentRef}</TableCell>
-            </TableRow>
-          ))}
-          {parsedRows.length > 20 && (
-            <TableRow>
-              <TableCell colSpan={2} className="text-center text-xs text-muted-foreground py-2">
-                +{parsedRows.length - 20} more rows
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <>
+      <DataTable
+        columns={[
+          {
+            id: "row",
+            header: t("factory-stock.row"),
+            headerClassName: "w-16",
+            className: "text-muted-foreground text-xs",
+            cell: (r) => r.rowNum,
+          },
+          {
+            id: "currentReferenceCode",
+            header: t("factory-stock.currentReferenceCode"),
+            className: "font-mono text-sm",
+            cell: (r) => r.currentRef,
+          },
+        ]}
+        rows={parsedRows.slice(0, 20)}
+        rowKey={(r) => r.rowNum}
+        rowProps={(r) => ({ "data-testid": `row-preview-${r.rowNum}` })}
+        maxHeight="12rem"
+      />
+      {parsedRows.length > 20 && (
+        <p className="px-3 py-2 text-center text-xs text-muted-foreground">
+          {tNode("factory-stock.moreRows", { value: parsedRows.length - 20 })}
+        </p>
+      )}
+    </>
   );
 }

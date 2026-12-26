@@ -11,12 +11,18 @@ import { cn } from "@/lib/utils";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
 import { FxAgentNativeBalance } from "../accounts/FxAgentNativeBalance";
 import { EmptyState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { type Account } from "@/pages/accounts/accountTypes";
 
 export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const { filteredAccounts, hideBalances } = model;
 
   if (filteredAccounts.length === 0) {
-    return <EmptyState icon={Search} title="No accounts found" description="Try a different name or account code" />;
+    return (
+      <EmptyState icon={Search} title={t("accounts.noAccountsFound")} description={t("accounts.tryADifferentName")} />
+    );
   }
 
   return (
@@ -36,14 +42,7 @@ export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) 
                   className="flex flex-1 min-w-0 items-center gap-3 text-start"
                   onClick={() => model.handleAccountChange(acc.id)}
                 >
-                  <div className="flex-1 min-w-0 flex items-center gap-2.5">
-                    <span className="text-sm font-medium truncate">{acc.name}</span>
-                    {acc.type === "employee" && <span className="text-[11px] text-muted-foreground">Payroll</span>}
-                    {acc.type === "ledger" && <span className="text-[11px] text-muted-foreground">Ledger</span>}
-                    {acc.accountId && (
-                      <span className="text-[11px] text-muted-foreground font-mono shrink-0">#{acc.accountId}</span>
-                    )}
-                  </div>
+                  <AccountResultLabel acc={acc} />
                   {!hideBalances && acc.fxWallet ? (
                     <FxAgentNativeBalance wallet={acc.fxWallet} />
                   ) : (
@@ -65,8 +64,8 @@ export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) 
                     type="button"
                     className="opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
                     onClick={() => model.openEditAccountDialog(acc)}
-                    title="Edit account"
-                    aria-label={`Edit ${acc.name}`}
+                    title={t("accounts.editAccount")}
+                    aria-label={t("accounts.edit", { name: acc.name })}
                     data-testid={`button-edit-account-${acc.accountId}`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -78,6 +77,18 @@ export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) 
           })
         }
       />
+    </div>
+  );
+}
+
+function AccountResultLabel({ acc }: { acc: Account }) {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <div className="flex-1 min-w-0 flex items-center gap-2.5">
+      <span className="text-sm font-medium truncate">{acc.name}</span>
+      {acc.type === "employee" && <span className="text-[11px] text-muted-foreground">{t("accounts.payroll")}</span>}
+      {acc.type === "ledger" && <span className="text-[11px] text-muted-foreground">{t("accounts.ledger")}</span>}
+      {acc.accountId && <span className="text-[11px] text-muted-foreground font-mono shrink-0">#{acc.accountId}</span>}
     </div>
   );
 }

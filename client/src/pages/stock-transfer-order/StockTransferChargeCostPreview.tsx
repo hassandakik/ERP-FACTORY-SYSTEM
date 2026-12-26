@@ -11,6 +11,8 @@ import type { LocationData, LocationSummaryResponse } from "../stocktransferorde
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 
 import { isTransferBaleUnit } from "./stockTransferCharges";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 type Model = Pick<
   ReturnType<typeof useStockTransferOrderModel>,
@@ -95,6 +97,7 @@ function TransferCostBreakdown({
   plan: NonNullable<ReturnType<typeof buildPreview>>;
   orderItems: Model["orderItems"];
 }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(stockTransferOrderCatalog);
   const t = useStockTransferChargeText();
   const byItem = new Map(orderItems.map((row) => [row.stockItemId, row.stockItemCode]));
   const byLine = new Map(
@@ -109,8 +112,11 @@ function TransferCostBreakdown({
     >
       <h3 className="font-semibold">{t("preview")}</h3>
       <p className="text-muted-foreground">
-        Current stock estimate. Source value {formatUsd(plan.sourceValue)} + charges {formatUsd(plan.chargeTotal)} =
-        receipt value {formatUsd(plan.receivedValue)}.
+        {mtNode("stock-transfer-order.currentStockEstimateSource", {
+          sourceValue: formatUsd(plan.sourceValue),
+          chargeTotal: formatUsd(plan.chargeTotal),
+          receivedValue: formatUsd(plan.receivedValue),
+        })}
       </p>
       <ul className="divide-y rounded-md border">
         {plan.lines.map((row) => {
@@ -119,7 +125,11 @@ function TransferCostBreakdown({
           return (
             <li key={key} className="min-w-0 space-y-1 p-3">
               <p className="break-words font-medium">
-                {byItem.get(row.itemId)} · {byLine.get(key)} · {row.quantity} units
+                {mtNode("stock-transfer-order.units", {
+                  byItem: byItem.get(row.itemId),
+                  byLine: byLine.get(key),
+                  quantity: row.quantity,
+                })}
               </p>
               <dl className="grid gap-2 tabular-nums sm:grid-cols-2 lg:grid-cols-4">
                 <div>
@@ -136,7 +146,7 @@ function TransferCostBreakdown({
                 </div>
                 <div>
                   <dt>{t("destinationAverage")}</dt>
-                  <dd>{weightedRate ? formatUsd(weightedRate, 2, 7) : "Needs stock review"}</dd>
+                  <dd>{weightedRate ? formatUsd(weightedRate, 2, 7) : mt("stock-transfer-order.needsStockReview")}</dd>
                 </div>
               </dl>
             </li>

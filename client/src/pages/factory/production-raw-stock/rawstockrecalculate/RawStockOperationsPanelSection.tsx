@@ -1,3 +1,4 @@
+import type { RecalcRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
 // Extracted from ./RawStockOperationsPanel.tsx to keep that module under the source-size cap.
 import { Fragment } from "react";
 import { ChevronDown, ChevronRight, Layers } from "lucide-react";
@@ -14,6 +15,8 @@ import { RawStockRecalcActions } from "./RawStockRecalcActions";
 import { RawStockRecalcContainersHeader } from "./RawStockRecalcContainersHeader";
 import { RawStockRecalcBatchesHeader } from "./RawStockRecalcBatchesHeader";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
 export function RawStockOperationsPanelSection({
   affectedBatches,
@@ -67,54 +70,31 @@ export function RawStockOperationsPanelSection({
   | "unchangedCount"
   | "visibleChangedRows"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const renderRawStockRecalcContainersHeader = () =>
     visibleChangedRows.length === 0 && rows !== undefined ? (
       <div className="text-sm text-muted-foreground py-12 text-center border rounded-md bg-card">
-        Nothing to fix — every container's cost/kg already matches its stored charges.
-        {unchangedCount > 0 && ` (${unchangedCount} container(s) checked, all correct.)`}
+        {tNode("factory-raw.nothingToFixEvery", {
+          value:
+            unchangedCount > 0 &&
+            ` ${t("factory-raw.containerSCheckedAll", { unchangedCount: String(unchangedCount) })}`,
+        })}
       </div>
     ) : (
       <>
         <div className="text-xs text-muted-foreground">
-          {visibleChangedRows.length} container(s) have a mismatch
-          {unchangedCount > 0 ? ` — ${unchangedCount} other container(s) are already correct and hidden.` : "."}
+          {tNode("factory-raw.containerSHaveA", {
+            count: visibleChangedRows.length,
+            value:
+              unchangedCount > 0
+                ? ` ${t("factory-raw.otherContainerSAre", { unchangedCount: String(unchangedCount) })}`
+                : ".",
+          })}
         </div>
         <div className="border rounded-md overflow-hidden bg-card shadow-xs">
           <Table mobileLayout="cards">
             <RawStockRecalcContainersHeader allSelected={allSelected} toggleAll={toggleAll} />
-            <TableBody>
-              {visibleChangedRows.map((row) => (
-                <TableRow key={row.containerId} className="group">
-                  <TableCell>
-                    <Checkbox
-                      checked={selected.has(row.containerId)}
-                      onCheckedChange={() => toggleOne(row.containerId)}
-                      {...labelled(`Select ${row.containerNumber}`, `checkbox-row-${row.containerId}`)}
-                    />
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">{row.containerNumber}</TableCell>
-                  <TableCell>{statusBadge(row.containerStatus)}</TableCell>
-                  <TableCell className="text-sm">{row.supplierName}</TableCell>
-                  <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                    {formatNumber(row.receivedKg)}
-                  </TableCell>
-                  <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                    {row.fullyUsed ? (
-                      <span className="text-warning-soft-foreground">fully used</span>
-                    ) : (
-                      formatNumber(row.remainingKg)
-                    )}
-                  </TableCell>
-                  <TableCell className="text-end font-mono text-xs text-muted-foreground">
-                    ${(row.old?.costPerKgUsd ?? 0).toFixed(6)}
-                  </TableCell>
-                  <TableCell className="text-end font-mono text-xs font-medium text-foreground">
-                    ${(row.next?.costPerKgUsd ?? 0).toFixed(6)}
-                  </TableCell>
-                  <TableCell className="text-end">{badgePct(row.diffPct)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
+            <SelectSection visibleChangedRows={visibleChangedRows} selected={selected} toggleOne={toggleOne} />
           </Table>
         </div>
       </>
@@ -132,22 +112,24 @@ export function RawStockOperationsPanelSection({
 
       {isPreviewError ? (
         <div className="border border-destructive-soft-border bg-destructive-soft rounded-md p-3 text-sm text-destructive-soft-foreground space-y-2">
-          <div className="font-medium">Failed to load recalculation preview.</div>
+          <div className="font-medium">{t("factory-raw.failedToLoadRecalculation")}</div>
           <div className="text-xs">
-            {getRawStockErrorMessage(previewErrorMsg, "An unexpected error occurred. Check server logs.")}
+            {getRawStockErrorMessage(previewErrorMsg, factoryRawText("factory-raw.anUnexpectedErrorOccurredCheck"))}
           </div>
           <Button size="sm" variant="outline" onClick={voidAsync(() => refetch())}>
-            Retry
+            {t("factory-raw.retry")}
           </Button>
         </div>
       ) : isLoading ? (
-        <div className="text-sm text-muted-foreground py-12 text-center">Computing recalculation preview...</div>
+        <div className="text-sm text-muted-foreground py-12 text-center">
+          {t("factory-raw.computingRecalculationPreview")}
+        </div>
       ) : (
         <>
           {fxUnresolvedRows.length > 0 && (
             <div className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground space-y-1">
               <div className="font-medium">
-                {fxUnresolvedRows.length} container(s) have an unresolved/unconfirmed exchange rate and were skipped.
+                {tNode("factory-raw.containerSHaveAn", { count: fxUnresolvedRows.length })}
               </div>
               <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono">
                 {fxUnresolvedRows.map((r) => (
@@ -156,14 +138,13 @@ export function RawStockOperationsPanelSection({
                   </span>
                 ))}
               </div>
-              <div>Resolve/confirm these containers' exchange rates first, then refresh.</div>
+              <div>{t("factory-raw.resolveConfirmTheseContainers")}</div>
             </div>
           )}
 
           {hiddenHistoricalCount > 0 && (
             <div className="text-xs text-muted-foreground bg-muted/40 border rounded-md px-3 py-2">
-              {hiddenHistoricalCount} CLOSED/COMPLETED container(s) with mismatches are hidden — enable "Include
-              CLOSED/COMPLETED containers" to see and repair them.
+              {tNode("factory-raw.closedCompletedContainerS", { hiddenHistoricalCount })}
             </div>
           )}
           {renderRawStockRecalcContainersHeader()}
@@ -171,13 +152,15 @@ export function RawStockOperationsPanelSection({
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Layers className="h-3.5 w-3.5" />
-                Mix batches that would be affected by the selected container(s)
-                {batchesLoading && " — loading..."}
+                {tNode("factory-raw.mixBatchesThatWould", {
+                  batchesLoading: batchesLoading && ` ${t("factory-raw.loading")}`,
+                })}
               </div>
               {matchesBatchesLoadingAffectedBatches() ? (
                 <div className="text-xs text-muted-foreground py-6 text-center border rounded-md bg-card">
-                  No mix batches are sourced from the selected container(s)
-                  {!includeCompletedBatches ? " (that are still open)." : "."}
+                  {tNode("factory-raw.noMixBatchesAre", {
+                    value: !includeCompletedBatches ? ` ${t("factory-raw.thatAreStillOpen")}` : ".",
+                  })}
                 </div>
               ) : (
                 <div className="border rounded-md overflow-hidden bg-card shadow-xs">
@@ -256,7 +239,7 @@ export function RawStockOperationsPanelSection({
                                 <TableCell />
                                 <TableCell />
                                 <TableCell className="text-end font-mono text-[11px] text-muted-foreground">
-                                  {formatNumber(sc.weightKg)} kg
+                                  {tNode("factory-raw.kg19", { weightKg: formatNumber(sc.weightKg) })}
                                 </TableCell>
                                 <TableCell className="text-end font-mono text-[11px] text-muted-foreground">
                                   ${(sc.oldCostPerKgUsd ?? 0).toFixed(6)}
@@ -273,13 +256,61 @@ export function RawStockOperationsPanelSection({
                   </Table>
                 </div>
               )}
-              <div className="text-xs text-muted-foreground">
-                Click a batch row to expand per-container sources · click the batch code to open its full detail.
-              </div>
+              <div className="text-xs text-muted-foreground">{t("factory-raw.clickABatchRow")}</div>
             </div>
           )}
         </>
       )}
     </>
+  );
+}
+
+function SelectSection({
+  visibleChangedRows,
+  selected,
+  toggleOne,
+}: {
+  visibleChangedRows: RecalcRow[];
+  selected: Set<number>;
+  toggleOne: (containerId: number) => void;
+}) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <TableBody>
+      {visibleChangedRows.map((row) => (
+        <TableRow key={row.containerId} className="group">
+          <TableCell>
+            <Checkbox
+              checked={selected.has(row.containerId)}
+              onCheckedChange={() => toggleOne(row.containerId)}
+              {...labelled(
+                t("factory-raw.select4", { containerNumber: String(row.containerNumber) }),
+                `checkbox-row-${row.containerId}`
+              )}
+            />
+          </TableCell>
+          <TableCell className="font-mono text-xs">{row.containerNumber}</TableCell>
+          <TableCell>{statusBadge(row.containerStatus)}</TableCell>
+          <TableCell className="text-sm">{row.supplierName}</TableCell>
+          <TableCell className="text-end font-mono text-xs text-muted-foreground">
+            {formatNumber(row.receivedKg)}
+          </TableCell>
+          <TableCell className="text-end font-mono text-xs text-muted-foreground">
+            {row.fullyUsed ? (
+              <span className="text-warning-soft-foreground">{t("factory-raw.fullyUsed")}</span>
+            ) : (
+              formatNumber(row.remainingKg)
+            )}
+          </TableCell>
+          <TableCell className="text-end font-mono text-xs text-muted-foreground">
+            ${(row.old?.costPerKgUsd ?? 0).toFixed(6)}
+          </TableCell>
+          <TableCell className="text-end font-mono text-xs font-medium text-foreground">
+            ${(row.next?.costPerKgUsd ?? 0).toFixed(6)}
+          </TableCell>
+          <TableCell className="text-end">{badgePct(row.diffPct)}</TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
   );
 }

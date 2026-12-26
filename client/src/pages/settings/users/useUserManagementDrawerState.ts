@@ -1,8 +1,8 @@
 // Extracted from ./UserManagementDrawer.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useMemo } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
 import { usePasswordConfirmedAction } from "@/hooks/use-password-confirmed-action";
@@ -17,6 +17,8 @@ import {
   userUpdatePayload,
   type UserDrawerForm,
 } from "./userManagementDrawerForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
 
 export interface UserManagementDrawerProps {
   user: SettingsUserRow;
@@ -31,7 +33,7 @@ function useErpHiddenCosts(user: SettingsUserRow, setHiddenErpCostFields: UserDr
     queryKey: ["/api/erp-user-hidden-costs", user?.id],
     queryFn: async () => {
       const res = await fetch(`/api/erp-user-hidden-costs/${user?.id}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch ERP hidden cost fields");
+      if (!res.ok) throw new Error(settingsUsersText("settings-users.failedToFetchErp"));
       return res.json();
     },
     enabled: !!user?.id,
@@ -45,69 +47,63 @@ function useErpHiddenCosts(user: SettingsUserRow, setHiddenErpCostFields: UserDr
   return erpHiddenCostData;
 }
 
-type Toast = ReturnType<typeof useToast>["toast"];
-
 function useUserUpdateAndDeleteMutations({
   user,
   form,
   onUserDeleted,
-  toast,
 }: {
   user: SettingsUserRow;
   form: UserDrawerForm;
   onUserDeleted: () => void;
-  toast: Toast;
 }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const { setNewPassword, setShowPasswordReset, setConfirmDelete } = form;
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async (data: unknown) => {
       const res = await factoryApiRequest("PUT", `/api/factory/users/${user.id}`, data);
       return res.json();
     },
-    onSuccess: () => {
+    success: { title: t("settings-users.saved"), description: t("settings-users.userUpdatedSuccessfully") },
+    onSaved: () => {
       refreshSettingsUsers();
-      toast({ title: "Saved", description: "User updated successfully" });
       setNewPassword("");
       setShowPasswordReset(false);
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    errorTitle: t("settings-users.updateFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async () => {
       const res = await factoryApiRequest("DELETE", `/api/factory/users/${user.id}`, {});
       return res.json();
     },
-    onSuccess: () => {
+    success: {
+      title: t("settings-users.removed"),
+      description: t("settings-users.hasBeenRemoved", { username: String(user.username) }),
+    },
+    onSaved: () => {
       refreshSettingsUsers();
-      toast({ title: "Removed", description: `${user.username} has been removed` });
       setConfirmDelete(false);
       onUserDeleted();
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    errorTitle: t("settings-users.deleteFailed"),
   });
 
   return { updateMutation, deleteMutation };
 }
 
-function useSaveErpRestrictionsMutation(
-  user: SettingsUserRow,
-  isPrivileged: boolean,
-  hiddenErpCostFields: string[],
-  toast: Toast
-) {
-  return useMutation({
+function useSaveErpRestrictionsMutation(user: SettingsUserRow, isPrivileged: boolean, hiddenErpCostFields: string[]) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
+  return useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("PUT", `/api/erp-user-hidden-costs/${user.id}`, {
         hiddenCostFields: isPrivileged ? [] : hiddenErpCostFields,
       });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/erp-user-hidden-costs", user.id] });
-      toast({ title: "Saved", description: "ERP cost field restrictions updated" });
-    },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    invalidate: [["/api/erp-user-hidden-costs", user.id]],
+    success: { title: t("settings-users.saved"), description: t("settings-users.erpCostFieldRestrictions") },
+    errorTitle: t("settings-users.saveFailed"),
   });
 }
 
@@ -156,6 +152,7 @@ export function useUserManagementDrawerState({
   user,
   onUserDeleted,
 }: Pick<UserManagementDrawerProps, "user" | "onUserDeleted">) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const { toast } = useToast();
   const { requestPasswordConfirmation, PasswordConfirmationDialog } = usePasswordConfirmedAction();
   const isPrivileged = ["admin", "owner", "developer"].includes(user?.role?.toLowerCase() ?? "");
@@ -168,8 +165,8 @@ export function useUserManagementDrawerState({
 
   useLoadUserIntoForm(user, isPrivileged, form);
   const erpHiddenCostData = useErpHiddenCosts(user, form.setHiddenErpCostFields);
-  const { updateMutation, deleteMutation } = useUserUpdateAndDeleteMutations({ user, form, onUserDeleted, toast });
-  const saveErpRestrictionsMutation = useSaveErpRestrictionsMutation(user, isPrivileged, hiddenErpCostFields, toast);
+  const { updateMutation, deleteMutation } = useUserUpdateAndDeleteMutations({ user, form, onUserDeleted });
+  const saveErpRestrictionsMutation = useSaveErpRestrictionsMutation(user, isPrivileged, hiddenErpCostFields);
 
   const toggleTabGroup = (group: string) => {
     setOpenTabGroups((prev) => {
@@ -192,8 +189,8 @@ export function useUserManagementDrawerState({
             if (erpHiddenCostData) return saveErpRestrictionsMutation.mutate();
             // Without the saved list, saving would lift restrictions nobody chose to lift.
             toast({
-              title: "ERP cost restrictions were not changed",
-              description: "They could not be loaded. Close and reopen this user to change them.",
+              title: t("settings-users.erpCostRestrictionsWere"),
+              description: t("settings-users.theyCouldNotBe"),
               variant: "destructive",
             });
           },

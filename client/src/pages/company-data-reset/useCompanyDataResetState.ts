@@ -1,4 +1,5 @@
 // Extracted from ./CompanyDataReset.tsx
+import { useSaveAction } from "@/hooks/use-save-action";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ export function useCompanyDataResetState() {
   // All ledger accounts - suppliers are stored separately in the suppliers table
   const allLedgerAccounts = accounts;
 
-  const resetMutation = useMutation({
+  const resetMutation = useSaveAction({
     mutationFn: async () => {
       return modeApiRequest("POST", "/api/admin/company-data-reset", {
         companyId: parseInt(selectedCompanyId),
@@ -40,15 +41,13 @@ export function useCompanyDataResetState() {
         clearStockOpeningBalances,
       });
     },
-    onSuccess: () => {
-      toast({ title: t("company-data-reset.resetComplete"), description: t("company-data-reset.selectedDataCleared") });
+    invalidate: [[API.ledgerAccounts.list.path], [API.vouchers.root.path], [API.accounts.all.path]],
+    success: { title: t("company-data-reset.resetComplete"), description: t("company-data-reset.selectedDataCleared") },
+    onSaved: () => {
       setSelectedAccountIds([]);
       setClearStockOpeningBalances(false);
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
     },
-    onError: saveErrorToast(toast, { title: t("company-data-reset.resetFailed") }),
+    errorTitle: t("company-data-reset.resetFailed"),
   });
 
   const undoMutation = useMutation({

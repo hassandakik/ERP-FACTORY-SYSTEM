@@ -15,6 +15,8 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
 import { supplierLedgerColumns } from "./supplierStatementColumns";
 import { SupplierStatementSummaryCards } from "./SupplierStatementSummaryCards";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 
 function supplierClosingBalanceLabel(
   currencyTotals: SupplierStatementRowsProps["currencyTotals"],
@@ -29,22 +31,27 @@ function supplierClosingBalanceLabel(
 }
 
 function SupplierStatementHeaders() {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <TableHeader className="sticky top-0 z-30">
       <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Date</TableHead>
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Type</TableHead>
         <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Reference
+          {t("factory-suppliers.date")}
+        </TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          {t("factory-suppliers.type")}
+        </TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          {t("factory-suppliers.reference")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Amount
+          {t("factory-suppliers.amount2")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Balance
+          {t("factory-suppliers.balance")}
         </TableHead>
         <TableHead className="w-8 py-2">
-          <span className="sr-only">Actions</span>
+          <span className="sr-only">{t("factory-suppliers.actions")}</span>
         </TableHead>
       </TableRow>
     </TableHeader>
@@ -69,10 +76,17 @@ export function SupplierStatementRows({
   typeBadge,
   statusDisplayLabel,
 }: SupplierStatementRowsProps) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   const columns = useMemo(() => supplierLedgerColumns(statusDisplayLabel), [statusDisplayLabel]);
-  const rules = useToolbarColumnRules(displayedRows, columns, filterScope, "factory-supplier-ledger", "Account Ledger");
+  const rules = useToolbarColumnRules(
+    displayedRows,
+    columns,
+    filterScope,
+    "factory-supplier-ledger",
+    t("factory-suppliers.accountLedger")
+  );
   if (displayedRows.length === 0 && statDateFilter === "all")
-    return <EmptyState icon={Package} title="No activity yet" />;
+    return <EmptyState icon={Package} title={t("factory-suppliers.noActivityYet")} />;
 
   const fmtCcAmt = (cc: string, amt: number) =>
     cc !== "USD" ? `${cc} ${formatNum(String(Math.abs(amt).toFixed(2)))}` : formatUsd(Math.abs(amt), 2);
@@ -100,24 +114,24 @@ export function SupplierStatementRows({
             data-testid={`button-stat-date-filter-${f}`}
           >
             {f === "all"
-              ? "All"
+              ? t("factory-suppliers.all")
               : f === "today"
-                ? "Today"
+                ? t("factory-suppliers.today")
                 : f === "yesterday"
-                  ? "Yesterday"
+                  ? t("factory-suppliers.yesterday")
                   : f === "this_month"
-                    ? "This Month"
-                    : "This Year"}
+                    ? t("factory-suppliers.thisMonth")
+                    : t("factory-suppliers.thisYear")}
           </Button>
         ))}
         {statDateFilter !== "all" && (
           <span className="ms-1 text-xs text-muted-foreground">
-            {sfTxCount} result{sfTxCount !== 1 ? "s" : ""}
+            {tNode("factory-suppliers.results", { count: Number(sfTxCount), sfTxCount })}
           </span>
         )}
         <RowsExportMenu<StatementExportRow>
-          title="Supplier Statement"
-          filters={[{ label: "Supplier", value: statementData.supplier.name }]}
+          title={t("factory-suppliers.supplierStatement")}
+          filters={[{ label: t("factory-suppliers.supplier"), value: statementData.supplier.name }]}
           rows={[
             ...displayedRows.map((row) => {
               const balEntry = balanceByKey[row.key];
@@ -138,14 +152,14 @@ export function SupplierStatementRows({
                 amount:
                   (!ledgerSide && row.amountIsNeg ? "−" : "") +
                   row.amount +
-                  (row.optional ? " (Optional)" : ledgerSide),
+                  (row.optional ? ` (${factorySuppliersText("factory-suppliers.optional3")})` : ledgerSide),
                 balance: fmtCcAmt(balEntry?.cc ?? row.rowCc, bal) + resolveBalCrDr(),
               };
             }),
             ...Object.entries(currencyTotals)
               .filter(([, v]) => v !== 0)
               .map(([cc, total]) => ({
-                date: `${cc} Net Balance`,
+                date: factorySuppliersText("factory-suppliers.netBalance2", { cc }),
                 type: "",
                 reference: "",
                 status: "",
@@ -155,13 +169,13 @@ export function SupplierStatementRows({
               })),
           ]}
           columns={[
-            { header: "Date", value: (row) => row.date },
-            { header: "Type", value: (row) => row.type },
-            { header: "Reference", value: (row) => row.reference },
-            { header: "Status", value: (row) => row.status },
-            { header: "Detail", value: (row) => row.detail },
-            { header: "Amount", value: (row) => row.amount },
-            { header: "Balance", value: (row) => row.balance },
+            { header: t("factory-suppliers.date"), value: (row) => row.date },
+            { header: t("factory-suppliers.type"), value: (row) => row.type },
+            { header: t("factory-suppliers.reference"), value: (row) => row.reference },
+            { header: t("factory-suppliers.status"), value: (row) => row.status },
+            { header: t("factory-suppliers.detail"), value: (row) => row.detail },
+            { header: t("factory-suppliers.amount2"), value: (row) => row.amount },
+            { header: t("factory-suppliers.balance"), value: (row) => row.balance },
           ]}
           resource="factory.accounting"
           className="ms-auto"
@@ -197,7 +211,9 @@ export function SupplierStatementRows({
                     {!row.optional && row.type === "payment" && (
                       <span className="ms-1 text-xs font-normal opacity-70">DR</span>
                     )}
-                    {row.optional && <span className="ms-1 text-xs font-normal opacity-70">(Optional)</span>}
+                    {row.optional && (
+                      <span className="ms-1 text-xs font-normal opacity-70">{t("factory-suppliers.optional2")}</span>
+                    )}
                   </TableCell>
                 );
                 return (
@@ -239,7 +255,7 @@ export function SupplierStatementRows({
               .map(([cc, total]) => (
                 <TableRow key={`total-${cc}`} className="border-t-2 bg-muted/30">
                   <TableCell colSpan={3} className="text-sm font-semibold text-muted-foreground">
-                    {cc} Net Balance
+                    {tNode("factory-suppliers.netBalance2", { cc })}
                   </TableCell>
                   <TableCell />
                   <TableCell
@@ -255,41 +271,55 @@ export function SupplierStatementRows({
         </Table>
       </div>
       {Object.entries(currencyTotals).some(([, v]) => v < -0.005) && (
-        <div className="mt-3 rounded-md border border-warning bg-warning-soft px-4 py-3 flex flex-col gap-1">
-          <p className="text-sm font-semibold text-warning-soft-foreground">Overpayment detected</p>
-          {Object.entries(currencyTotals)
-            .filter(([, v]) => v < -0.005)
-            .map(([cc, total]) => (
-              <p key={cc} className="text-sm text-warning-soft-foreground tabular-nums">
-                {fmtCcAmt(cc, Math.abs(total))} {cc} overpaid (excess credit on account)
-              </p>
-            ))}
-        </div>
+        <OverpaymentDetectedSection currencyTotals={currencyTotals} fmtCcAmt={fmtCcAmt} />
       )}
     </div>
   );
 }
 
 function StatementRowActions({ row }: { row: StatementDisplayRow }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <TableCell>
       <div className="flex items-center gap-1">
         {row.onMove && (
-          <Button variant="ghost" size="icon" title="Move to another supplier" onClick={row.onMove}>
+          <Button variant="ghost" size="icon" title={t("factory-suppliers.moveToAnotherSupplier")} onClick={row.onMove}>
             <ArrowRightLeft className="h-3.5 w-3.5 text-blue-500" />
           </Button>
         )}
         {row.onEdit && (
-          <Button aria-label="Edit" variant="ghost" size="icon" onClick={row.onEdit}>
+          <Button aria-label={t("factory-suppliers.edit")} variant="ghost" size="icon" onClick={row.onEdit}>
             <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
           </Button>
         )}
         {row.onDelete && (
-          <Button aria-label="Delete" variant="ghost" size="icon" onClick={row.onDelete}>
+          <Button aria-label={t("factory-suppliers.delete")} variant="ghost" size="icon" onClick={row.onDelete}>
             <Trash2 className="h-3.5 w-3.5 text-destructive" />
           </Button>
         )}
       </div>
     </TableCell>
+  );
+}
+
+function OverpaymentDetectedSection({
+  currencyTotals,
+  fmtCcAmt,
+}: {
+  currencyTotals: SupplierStatementRowsProps["currencyTotals"];
+  fmtCcAmt: (cc: string, amt: number) => string;
+}) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <div className="mt-3 rounded-md border border-warning bg-warning-soft px-4 py-3 flex flex-col gap-1">
+      <p className="text-sm font-semibold text-warning-soft-foreground">{t("factory-suppliers.overpaymentDetected")}</p>
+      {Object.entries(currencyTotals)
+        .filter(([, v]) => v < -0.005)
+        .map(([cc, total]) => (
+          <p key={cc} className="text-sm text-warning-soft-foreground tabular-nums">
+            {tNode("factory-suppliers.overpaidExcessCreditOn", { fmtCcAmt: fmtCcAmt(cc, Math.abs(total)), cc })}
+          </p>
+        ))}
+    </div>
   );
 }

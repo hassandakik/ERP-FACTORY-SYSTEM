@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { apiRequest, getQueryFn, queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
@@ -24,11 +24,14 @@ import {
 import { confirmAction } from "@/components/ConfirmHost";
 import { fetchFactoryCustomerStatement } from "@/lib/factoryCustomerStatementClient";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 const CUSTOMER_TABS = ["statement", "pricelist"] as const;
 type CustomerTab = (typeof CUSTOMER_TABS)[number];
 
 export function useFactoryCustomerStatementData() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { selectedCompany } = useCompany();
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
@@ -137,9 +140,9 @@ export function useFactoryCustomerStatementData() {
     if (
       hasPendingEdits &&
       !(await confirmAction({
-        title: "Discard unsaved price edits?",
-        description: "Changing destination will discard the price edits you have not saved.",
-        confirmText: "Discard",
+        title: t("factory-sales.discardUnsavedPriceEdits"),
+        description: t("factory-sales.changingDestinationWillDiscard"),
+        confirmText: t("factory-sales.discard"),
         tone: "warning",
       }))
     )
@@ -153,7 +156,7 @@ export function useFactoryCustomerStatementData() {
   const addPriceDestination = () => {
     const destination = normalizePriceDestination(newDestination);
     if (!destination || destination.length > 120 || destination === LEGACY_PRICE_DESTINATION.toUpperCase()) {
-      toast({ title: "Enter a valid destination (up to 120 characters)", variant: "destructive" });
+      toast({ title: t("factory-sales.enterAValidDestination"), variant: "destructive" });
       return;
     }
     void selectPriceDestination(destination);
@@ -184,10 +187,10 @@ export function useFactoryCustomerStatementData() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      toast({ title: "Note saved" });
+      toast({ title: t("factory-sales.noteSaved") });
     },
     onError: () => {
-      toast({ title: "Failed to save note", variant: "destructive" });
+      toast({ title: t("factory-sales.failedToSaveNote"), variant: "destructive" });
     },
   });
 
@@ -205,12 +208,17 @@ export function useFactoryCustomerStatementData() {
         setNewPrice("");
       }
       toast({
-        title: "Agreed prices saved",
-        description: `${data?.saved ?? 0} price(s) updated for ${variables.destination === LEGACY_PRICE_DESTINATION ? "legacy prices" : variables.destination}`,
+        title: t("factory-sales.agreedPricesSaved"),
+        description: t("factory-sales.priceSUpdatedFor", {
+          saved: String(data?.saved ?? 0),
+          value: String(
+            variables.destination === LEGACY_PRICE_DESTINATION ? t("factory-sales.legacyPrices") : variables.destination
+          ),
+        }),
       });
     },
     onError: () => {
-      toast({ title: "Failed to save destination prices", variant: "destructive" });
+      toast({ title: t("factory-sales.failedToSaveDestination"), variant: "destructive" });
     },
   });
 
@@ -219,19 +227,9 @@ export function useFactoryCustomerStatementData() {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return factoryApiRequest("DELETE", priceListUrl(customerId, payload.destination, payload.articleCode), {});
     },
-    onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-price-lists"] });
-      if (priceDestination === variables.destination) {
-        setPriceEdits((prev) => {
-          const next = { ...prev };
-          delete next[variables.articleCode];
-          return next;
-        });
-      }
-      toast({ title: "Price removed from selected destination" });
-    },
+    onSuccess: createDeletePriceOnSuccess({ priceDestination, setPriceEdits, toast, t }),
     onError: () => {
-      toast({ title: "Failed to remove destination price", variant: "destructive" });
+      toast({ title: t("factory-sales.failedToRemoveDestination"), variant: "destructive" });
     },
   });
   return {
@@ -278,5 +276,29 @@ export function useFactoryCustomerStatementData() {
     showStatementTab,
     statement,
     toast,
+  };
+}
+
+function createDeletePriceOnSuccess({
+  priceDestination,
+  setPriceEdits,
+  toast,
+  t,
+}: {
+  priceDestination: string;
+  setPriceEdits: Dispatch<SetStateAction<Record<string, string>>>;
+  toast: ReturnType<typeof useToast>["toast"];
+  t: typeof factorySalesText;
+}) {
+  return (_data: Response, variables: { articleCode: string; destination: string }) => {
+    void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-price-lists"] });
+    if (priceDestination === variables.destination) {
+      setPriceEdits((prev) => {
+        const next = { ...prev };
+        delete next[variables.articleCode];
+        return next;
+      });
+    }
+    toast({ title: t("factory-sales.priceRemovedFromSelected") });
   };
 }

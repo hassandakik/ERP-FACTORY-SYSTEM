@@ -17,6 +17,8 @@ import {
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { salesReportText, salesReportCatalog } from "@/i18n/catalog/sales-report";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 /*
  * /api/dashboard/sales-report-comparison returns every item line of the
  * selected companies the user may access for the period, with no limit. Only
@@ -25,7 +27,14 @@ import { API } from "@/lib/api/endpoints";
  */
 const comparisonColumns = defineLoadedTableColumns(
   ["item", "group"] as const,
-  { item: "Item", group: "Group" },
+  {
+    get item() {
+      return salesReportText("sales-report.item");
+    },
+    get group() {
+      return salesReportText("sales-report.group");
+    },
+  },
   { item: "text", group: "text" },
   {
     item: (row: ItemRow) => row.stockItemName.trim() || null,
@@ -34,6 +43,7 @@ const comparisonColumns = defineLoadedTableColumns(
 );
 
 export function useSalesReportComparisonModel() {
+  const { t } = useModuleTranslation(salesReportCatalog);
   const [, navigate] = useLocation();
   const { formatAmount } = useCurrencyContext();
   const { companies: allCompanies } = useCompany();
@@ -53,14 +63,10 @@ export function useSalesReportComparisonModel() {
     setSelectedCodes((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
   };
 
-  const queryString = useMemo(() => {
-    const p = new URLSearchParams();
-    if (startDate) p.set("startDate", startDate);
-    if (endDate) p.set("endDate", endDate);
-    if (selectedCodes.length > 0) p.set("companyFilter", selectedCodes.join(","));
-    p.set("offlineScope", "exact-v1");
-    return p.toString();
-  }, [startDate, endDate, selectedCodes]);
+  const queryString = useMemo(
+    () => buildQueryString(startDate, endDate, selectedCodes),
+    [startDate, endDate, selectedCodes]
+  );
 
   const enabled = selectedCodes.length >= 2;
 
@@ -144,7 +150,7 @@ export function useSalesReportComparisonModel() {
     comparisonColumns,
     `sales-report-comparison:${queryString}`,
     "sales-comparison",
-    "Comparison column filters"
+    t("sales-report.comparisonColumnFilters")
   );
   const tableData = enabled && !isLoading ? columnRules.filteredRows : toolbarRows;
 
@@ -200,6 +206,15 @@ export function useSalesReportComparisonModel() {
 }
 
 export type SalesReportComparisonModel = ReturnType<typeof useSalesReportComparisonModel>;
+
+function buildQueryString(startDate: string, endDate: string, selectedCodes: string[]) {
+  const p = new URLSearchParams();
+  if (startDate) p.set("startDate", startDate);
+  if (endDate) p.set("endDate", endDate);
+  if (selectedCodes.length > 0) p.set("companyFilter", selectedCodes.join(","));
+  p.set("offlineScope", "exact-v1");
+  return p.toString();
+}
 
 function buildProfitCell(fmt: (n: number) => string) {
   const fmtAvgPrice = (totalSales: number, totalQty: number) => {

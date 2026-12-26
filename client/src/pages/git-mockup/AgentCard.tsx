@@ -10,8 +10,31 @@ import { AgentCardSection, AgentCardStats } from "./AgentCardSection";
 import { AgentCardNote } from "./AgentCardNote";
 import { ReplacePrepaidContainerDialog } from "./ReplacePrepaidContainerDialog";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
+
+/** How sure the match between agent and ledger account is. */
+function AgentConfidenceBadge({
+  confidenceBadge,
+}: {
+  confidenceBadge: { label: string; cls: string } | { label: string; cls: string } | { label: string; cls: string };
+}) {
+  return (
+    <div className="flex min-w-0 justify-end">
+      <Badge
+        className={cn(
+          "max-w-full truncate border px-2 py-1 text-[10px] font-semibold no-default-active-elevate sm:text-[11px]",
+          confidenceBadge.cls
+        )}
+      >
+        {confidenceBadge.label}
+      </Badge>
+    </div>
+  );
+}
 
 export function AgentCard(props: { agent: AgentDutySummary; companyId: number; waGroupChatId?: string }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const {
     activePreviewRows,
     adjustedBalance,
@@ -86,7 +109,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
               type="button"
               onClick={voidAsync(sendToWhatsApp)}
               disabled={waSending}
-              title={`Send ${agentName} balance to WhatsApp`}
+              title={t("git-mockup.sendBalanceToWhatsapp", { agentName: String(agentName) })}
               data-testid={`button-wa-send-${agentName}`}
               className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-success-soft-border bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-900/15 transition-colors hover:bg-emerald-500 disabled:opacity-60"
             >
@@ -95,7 +118,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
               ) : (
                 <MessageCircle className="h-3.5 w-3.5" />
               )}
-              {waSending ? "Sending…" : "Send to WhatsApp"}
+              {waSending ? t("git-mockup.sending") : t("git-mockup.sendToWhatsapp")}
             </button>
           </div>
         )}
@@ -113,16 +136,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
             >
               {agentName}
             </h3>
-            <div className="flex min-w-0 justify-end">
-              <Badge
-                className={cn(
-                  "max-w-full truncate border px-2 py-1 text-[10px] font-semibold no-default-active-elevate sm:text-[11px]",
-                  confidenceBadge.cls
-                )}
-              >
-                {confidenceBadge.label}
-              </Badge>
-            </div>
+            <AgentConfidenceBadge confidenceBadge={confidenceBadge} />
           </div>
 
           <AgentCardStats
@@ -177,21 +191,21 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
           {isReconciled && (
             <div className="flex items-center gap-2 px-3 py-1.5 bg-success-soft border-b border-success-soft-border text-xs text-success-soft-foreground">
               <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground shrink-0" />
-              <span>Manual entries reconcile with container remainder — balance confirmed</span>
+              <span>{t("git-mockup.manualEntriesReconcileWith")}</span>
             </div>
           )}
           {isCustomOrder && (
             <div className="mx-3 my-2 flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50/80 px-3 py-2 text-xs text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300">
               <ArrowUp className="h-3 w-3 shrink-0" />
-              <span className="font-semibold">Custom priority order active</span>
-              <span className="text-blue-600 dark:text-blue-400">— overpayment will be allocated top-to-bottom</span>
+              <span className="font-semibold">{t("git-mockup.customPriorityOrderActive")}</span>
+              <span className="text-blue-600 dark:text-blue-400">{t("git-mockup.overpaymentWillBeAllocated")}</span>
               <button
                 onClick={resetOrder}
                 className="ms-auto flex min-h-7 items-center gap-1 rounded-lg border border-sky-300 bg-background/70 px-2.5 py-1 font-medium text-sky-700 transition-colors hover:bg-sky-100 dark:border-sky-400/30 dark:text-sky-200 dark:hover:bg-sky-500/20"
                 data-testid={`button-reset-order-${agentName}`}
               >
                 <RotateCcw className="h-3 w-3" />
-                Reset to auto (FIFO)
+                {t("git-mockup.resetToAutoFifo")}
               </button>
             </div>
           )}
@@ -204,7 +218,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
                 data-testid={`button-reset-prepaid-transit-${agentName}`}
               >
                 <RotateCcw className="h-3 w-3" />
-                Reset to auto
+                {t("git-mockup.resetToAuto")}
               </button>
             </div>
           )}

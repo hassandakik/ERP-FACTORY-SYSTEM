@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { labelSet } from "@/i18n/labelSet";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -11,16 +13,22 @@ import { today } from "./FactoryEmployeeAdvancesTabTypes";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useFactoryEmployeeAdvancesTabState } from "./useFactoryEmployeeAdvancesTabState";
 import { ErrorState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 
 type Row = ReturnType<typeof useFactoryEmployeeAdvancesTabState>["advances"][number];
 const columns = defineLoadedTableColumns(
   ["employee", "date", "status"] as const,
-  { employee: "Employee", date: "Date", status: "Status" },
+  labelSet(
+    { employee: "factory-payroll.employee", date: "factory-payroll.date", status: "factory-payroll.status" },
+    factoryPayrollText
+  ),
   { employee: "text", date: "date", status: "text" },
   {
     employee: (r: Row) => [r.firstName, r.lastName].filter(Boolean).join(" ") || null,
     date: (r: Row) => r.advanceDate?.slice(0, 10) || null,
-    status: (r: Row) => (r.fullyPaid ? "Paid" : "Open"),
+    status: (r: Row) =>
+      r.fullyPaid ? factoryPayrollText("factory-payroll.paid2") : factoryPayrollText("factory-payroll.open"),
   }
 );
 
@@ -50,20 +58,25 @@ export function FactoryEmployeeAdvancesTabSection({
   | "isError"
   | "refetch"
 >) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { selectedCompany } = useCompany();
   const rules = useToolbarColumnRules(
     isLoading || isError ? [] : advances,
     columns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, empFilter, statusFilter]),
     "employee-advances",
-    "Advance column filters"
+    t("factory-payroll.advanceColumnFilters")
   );
   const shown = isError ? advances : rules.filteredRows;
   const renderEmployeeAdvanceRow = () =>
     isError && !advancesData ? (
       <TableRow>
         <TableCell colSpan={7}>
-          <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="border-0" />
+          <ErrorState
+            onAction={() => void refetch()}
+            actionLabel={t("factory-payroll.tryAgain")}
+            className="border-0"
+          />
         </TableCell>
       </TableRow>
     ) : shown.length === 0 ? (
@@ -74,12 +87,12 @@ export function FactoryEmployeeAdvancesTabSection({
               <Banknote className="h-5 w-5 text-muted-foreground" />
             </div>
             <p className="text-sm font-medium">
-              {rules.active ? "No advances match the column filters" : "No advances found"}
+              {rules.active ? t("factory-payroll.noAdvancesMatchThe") : t("factory-payroll.noAdvancesFound")}
             </p>
             <p className="text-xs text-muted-foreground">
               {statusFilter !== "all" || empFilter !== "all"
-                ? "Try adjusting your filters"
-                : "Add an advance to get started"}
+                ? t("factory-payroll.tryAdjustingYourFilters")
+                : t("factory-payroll.addAnAdvanceTo")}
             </p>
           </div>
         </TableCell>
@@ -94,50 +107,25 @@ export function FactoryEmployeeAdvancesTabSection({
       <div className="px-3 pt-2">{rules.controls}</div>
       <Table mobileLayout="cards">
         <EmployeeAdvancesHeader />
-        <TableBody>
-          {isLoading
-            ? [...Array(4)].map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell>
-                    <Skeleton className="h-4 w-28" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-16 ms-auto" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-16 ms-auto" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-5 w-16 rounded-full" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-24" />
-                  </TableCell>
-                  <TableCell></TableCell>
-                </TableRow>
-              ))
-            : renderEmployeeAdvanceRow()}
-        </TableBody>
+        <TableBodySection isLoading={isLoading} renderEmployeeAdvanceRow={renderEmployeeAdvanceRow} />
       </Table>
     </div>
   );
 }
 
 function EmployeeAdvancesHeader() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <TableHeader>
       <TableRow className="bg-muted/40 hover:bg-muted/40">
-        <TableHead className="text-xs h-9 font-semibold">Employee</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">Amount</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">Remaining</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">{t("factory-payroll.employee")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">{t("factory-payroll.date")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">{t("factory-payroll.amount")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">{t("factory-payroll.remaining2")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">{t("factory-payroll.status")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">{t("factory-payroll.notes")}</TableHead>
         <TableHead className="text-xs h-9 w-24">
-          <span className="sr-only">Actions</span>
+          <span className="sr-only">{t("factory-payroll.actions")}</span>
         </TableHead>
       </TableRow>
     </TableHeader>
@@ -154,6 +142,7 @@ function EmployeeAdvanceRow({
   ReturnType<typeof useFactoryEmployeeAdvancesTabState>,
   "recordChanges" | "setRepayOpen" | "setRepayForm" | "setDeleteConfirm"
 > & { adv: Row }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const fmtUsd = useDisplayUsdFormatter();
   return (
     <TableRow className="hover:bg-muted/40" data-testid={`row-advance-${adv.id}`}>
@@ -178,7 +167,7 @@ function EmployeeAdvanceRow({
               : "bg-warning-soft text-warning-soft-foreground"
           }`}
         >
-          {adv.fullyPaid ? "Paid" : "Open"}
+          {adv.fullyPaid ? t("factory-payroll.paid2") : t("factory-payroll.open")}
         </Badge>
       </TableCell>
       <TableCell className="py-3 text-sm text-muted-foreground max-w-32 truncate">{adv.notes || "—"}</TableCell>
@@ -196,6 +185,7 @@ function EmployeeAdvanceActions({
   setRepayForm,
   setDeleteConfirm,
 }: Parameters<typeof EmployeeAdvanceRow>[0]) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   if (!recordChanges.allowed) return null;
   return (
     <div className="flex gap-1 justify-end">
@@ -214,11 +204,11 @@ function EmployeeAdvanceActions({
           }}
           data-testid={`button-repay-${adv.id}`}
         >
-          <RotateCcw className="h-3 w-3 me-1" /> Repay
+          <RotateCcw className="h-3 w-3 me-1" /> {t("factory-payroll.repay")}
         </Button>
       )}
       <Button
-        aria-label="Delete"
+        aria-label={t("factory-payroll.delete")}
         size="icon"
         variant="ghost"
         onClick={() => setDeleteConfirm(adv)}
@@ -227,5 +217,43 @@ function EmployeeAdvanceActions({
         <Trash2 className="h-4 w-4 text-destructive" />
       </Button>
     </div>
+  );
+}
+
+function TableBodySection({
+  isLoading,
+  renderEmployeeAdvanceRow,
+}: {
+  isLoading: boolean;
+  renderEmployeeAdvanceRow: () => ReactNode | ReactNode[];
+}) {
+  return (
+    <TableBody>
+      {isLoading
+        ? [...Array(4)].map((_, i) => (
+            <TableRow key={i}>
+              <TableCell>
+                <Skeleton className="h-4 w-28" />
+              </TableCell>
+              <TableCell>
+                <Skeleton className="h-4 w-20" />
+              </TableCell>
+              <TableCell>
+                <Skeleton className="h-4 w-16 ms-auto" />
+              </TableCell>
+              <TableCell>
+                <Skeleton className="h-4 w-16 ms-auto" />
+              </TableCell>
+              <TableCell>
+                <Skeleton className="h-5 w-16 rounded-full" />
+              </TableCell>
+              <TableCell>
+                <Skeleton className="h-4 w-24" />
+              </TableCell>
+              <TableCell></TableCell>
+            </TableRow>
+          ))
+        : renderEmployeeAdvanceRow()}
+    </TableBody>
   );
 }

@@ -15,6 +15,8 @@ import type { MergeLogEntry } from "../types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
 
 export function RestoreMergedItemDialog({
   historicalRestoreTarget,
@@ -27,6 +29,7 @@ export function RestoreMergedItemDialog({
   isHistoricalRestoring: boolean;
   handleHistoricalRestore: () => Promise<void>;
 }) {
+  const { t, tNode } = useModuleTranslation(settingsDataToolsCatalog);
   return (
     <AlertDialog
       open={!!historicalRestoreTarget}
@@ -36,24 +39,28 @@ export function RestoreMergedItemDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Restore this item?</AlertDialogTitle>
+          <AlertDialogTitle>{t("settings-data-tools.restoreThisItem")}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
               <p>
-                This will restore <strong>{historicalRestoreTarget?.mergedItemName}</strong> (
-                {historicalRestoreTarget?.mergedItemCode}) as a separate active item.
+                {tNode("settings-data-tools.thisWillRestoreAs2", {
+                  mergedItemName: <strong>{historicalRestoreTarget?.mergedItemName}</strong>,
+                  mergedItemCode: historicalRestoreTarget?.mergedItemCode,
+                })}
               </p>
               <p className="text-sm">
-                The item will reappear in your stock list with its original name and code. Its code alias (which was
-                redirecting scans to <strong>{historicalRestoreTarget?.keptItemName}</strong>) will be removed.
+                {tNode("settings-data-tools.theItemWillReappear", {
+                  keptItemName: <strong>{historicalRestoreTarget?.keptItemName}</strong>,
+                })}
               </p>
               <Alert>
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>
-                  Because this merge happened before history tracking was added, inventory quantities{" "}
-                  <strong>cannot be restored automatically</strong>. The item will come back with zero stock. You will
-                  need to manually adjust quantities between <strong>{historicalRestoreTarget?.mergedItemName}</strong>{" "}
-                  and <strong>{historicalRestoreTarget?.keptItemName}</strong>.
+                  {tNode("settings-data-tools.becauseThisMergeHappened", {
+                    strong: <strong>{t("settings-data-tools.cannotBeRestoredAutomatically")}</strong>,
+                    mergedItemName: <strong>{historicalRestoreTarget?.mergedItemName}</strong>,
+                    keptItemName: <strong>{historicalRestoreTarget?.keptItemName}</strong>,
+                  })}
                 </AlertDescription>
               </Alert>
             </div>
@@ -61,7 +68,7 @@ export function RestoreMergedItemDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isHistoricalRestoring} data-testid="button-hist-restore-cancel">
-            Cancel
+            {t("settings-data-tools.cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={voidAsync(handleHistoricalRestore)}
@@ -71,10 +78,10 @@ export function RestoreMergedItemDialog({
             {isHistoricalRestoring ? (
               <>
                 <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                Restoring…
+                {t("settings-data-tools.restoring")}
               </>
             ) : (
-              "Yes, restore it"
+              settingsDataToolsText("settings-data-tools.yesRestore")
             )}
           </AlertDialogAction>
         </AlertDialogFooter>

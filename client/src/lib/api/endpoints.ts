@@ -273,7 +273,8 @@ export const API = {
     /** Suppliers of the company, falling back to the parent company's for PO import. */
     withParentFallback: list("/api/suppliers?allowParentFallback=true"),
     returnHistory: resource("/api/erp/supplier-returns/history"),
-    stats: resource("/api/suppliers/stats"),
+    /** Every supplier with its containers and balance. */
+    stats: list("/api/suppliers/stats"),
   },
   vouchers: {
     root: resource("/api/vouchers"),
@@ -305,6 +306,7 @@ export const API = {
     staffTracking: resource("/api/factory/staff-tracking"),
     staffTrackingBulk: resource("/api/factory/staff-tracking/bulk"),
     dailyBaleScans: resource("/api/factory/daily-bale-scans"),
+    advanceCashAdjustment: resource("/api/factory/advances/cash-adjustment"),
     advanceRepayments: resource("/api/factory/advance-repayments"),
     attendance: resource("/api/factory/attendance"),
     baleProducts: list("/api/factory/bale-products"),
@@ -333,10 +335,11 @@ export const API = {
     productionTargetBonusCheckout: resource("/api/factory/production-target-bonuses/checkout"),
     pressingReport: resource("/api/factory/pressing-machines/report"),
     rawStock: resource("/api/factory/raw-stock"),
+    sendMixBatchImageWhatsapp: resource("/api/factory/send-mix-batch-image-whatsapp"),
     settings: resource("/api/factory/settings"),
     sheetsSacksLog: resource("/api/factory/sheets-sacks/log"),
     suppliers: list("/api/factory/suppliers"),
-    suppliersWithBalances: resource("/api/factory/suppliers/with-balances"),
+    suppliersWithBalances: list("/api/factory/suppliers/with-balances"),
     workerDeductions: resource("/api/factory/worker-deductions"),
     workers: list("/api/factory/workers"),
   },

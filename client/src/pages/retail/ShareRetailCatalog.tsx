@@ -1,5 +1,5 @@
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailText, retailCatalog } from "@/i18n/catalog/retail";
 import { useEffect, useState } from "react";
 import { Share2 } from "lucide-react";
 import { z } from "zod";
@@ -14,9 +14,7 @@ import { voidAsync } from "@/lib/voidAsync";
 
 const shareLinkSchema = z.object({ link: z.string() });
 
-const SHARE_DESCRIPTION =
-  "Anyone with this link can see active products, photos and availability across all locations for 90 days, " +
-  "including new items. Prices, costs and quantities stay private.";
+const shareDescription = () => retailText("retail.anyoneWithThisLinkCan");
 
 function tokenOf(response: unknown): unknown {
   return response && typeof response === "object" && "token" in response ? response.token : undefined;
@@ -54,16 +52,16 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
     try {
       setLink(await requestCatalogLink(companyId));
     } catch {
-      setMessage("Could not create the link. Check your connection and company-wide access.");
+      setMessage(t("retail.couldNotCreateThe"));
     }
   }
 
   async function copyLink(value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      setMessage("Link copied");
+      setMessage(t("retail.linkCopied"));
     } catch {
-      setMessage("Select the link above and copy it manually.");
+      setMessage(t("retail.selectTheLinkAbove"));
     }
   }
 
@@ -77,10 +75,10 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
         onOpenChange={setOpen}
         form={form}
         title={t("retail.share.shareInventory")}
-        description={SHARE_DESCRIPTION}
+        description={shareDescription()}
         resetValues={() => ({ link })}
         onSubmit={(values) => copyLink(values.link)}
-        submitLabel="Copy link"
+        submitLabel={t("retail.copyLink")}
         hideSubmit={!link}
         hideCancel
         confirmDiscard={false}

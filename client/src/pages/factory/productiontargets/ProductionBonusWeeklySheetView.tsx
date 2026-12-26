@@ -16,8 +16,11 @@ import {
 } from "./ProductionBonusWeeklySheetProductionBonusMobileWorkers";
 import { ProductionBonusWeeklySheetTeamCell } from "./ProductionBonusWeeklySheetTeamCell";
 import { ProductionBonusWeeklySheetDayCell } from "./ProductionBonusWeeklySheetDayCell";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function ProductionBonusWeeklySheet(props: Props) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
   const {
     arrangedWorkers,
     dates,
@@ -72,7 +75,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
       <div
         className="hidden max-h-[75vh] w-full min-w-0 overflow-auto overscroll-contain md:block phone-land:hidden"
         role="region"
-        aria-label="Daily production table"
+        aria-label={mt("factory-production.dailyProductionTable")}
         tabIndex={0}
         data-testid="production-daily-sheet-scroll-area"
       >
@@ -166,7 +169,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                           >
                             <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300">
                               <UsersRound className="h-4 w-4" aria-hidden="true" />
-                              Linked team total · {members.length} workers
+                              {mtNode("factory-production.linkedTeamTotalWorkers", { count: members.length })}
                             </div>
                             <strong className="block text-end text-2xl font-bold tabular-nums">
                               {teamPeriod.produced}
@@ -177,7 +180,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                             <div
                               className="mt-3 h-2.5 overflow-hidden rounded-full bg-violet-500/15"
                               role="progressbar"
-                              aria-label="Linked team period target progress"
+                              aria-label={mt("factory-production.linkedTeamPeriodTarget")}
                               aria-valuemin={0}
                               aria-valuemax={100}
                               aria-valuenow={teamPeriod.percent}
@@ -197,16 +200,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                                 : "border-border/60 bg-muted/35")
                             }
                           >
-                            <span
-                              className={
-                                "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg " +
-                                (achievedWeek
-                                  ? "bg-success-soft text-success-soft-foreground"
-                                  : "bg-muted text-muted-foreground")
-                              }
-                            >
-                              <BarChart3 className="h-5 w-5" aria-hidden="true" />
-                            </span>
+                            <BarChartSection achievedWeek={achievedWeek} />
                             <div className="text-end">
                               <strong className="block text-xl font-bold tabular-nums">{made}</strong>
                               <span className="break-words text-xs text-muted-foreground">
@@ -228,8 +222,8 @@ export function ProductionBonusWeeklySheet(props: Props) {
                       {worker.weeklyAmount > 0 && (
                         <span className="mt-1 block text-xs font-medium text-warning-soft-foreground">
                           {worker.weeklyProjected
-                            ? "Projected · finish week and approve before payment"
-                            : "Weekly approved · pay in the section below"}
+                            ? mt("factory-production.projectedFinishWeekAnd")
+                            : mt("factory-production.weeklyApprovedPayIn")}
                         </span>
                       )}
                     </td>
@@ -283,5 +277,18 @@ function DailySheetStatus({
         </tr>
       )}
     </>
+  );
+}
+
+function BarChartSection({ achievedWeek }: { achievedWeek: boolean }) {
+  return (
+    <span
+      className={
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg " +
+        (achievedWeek ? "bg-success-soft text-success-soft-foreground" : "bg-muted text-muted-foreground")
+      }
+    >
+      <BarChart3 className="h-5 w-5" aria-hidden="true" />
+    </span>
   );
 }

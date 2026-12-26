@@ -9,6 +9,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { customPermissions, type CustomUserType, type TypeEditorData } from "@shared/customUserTypes";
 import { CustomEmployeeAccessSimulation } from "./CustomEmployeeAccessSimulation";
 import type { IndividualAccessResponse } from "./useIndividualAccessState";
+import { settingsUsersText } from "@/i18n/catalog/settings-users";
 
 /** Reads the server's existing effective-access response, without impersonation or writes. */
 export function CustomTypeMemberPreview({ entry, data }: { entry: CustomUserType; data: TypeEditorData }) {
@@ -26,7 +27,7 @@ export function CustomTypeMemberPreview({ entry, data }: { entry: CustomUserType
       const response = await apiRequest("GET", path);
       const result: IndividualAccessResponse = await response.json();
       if (result.companyId !== data.companyId || result.userId !== person?.userId)
-        throw new Error("Company or member changed.");
+        throw new Error(settingsUsersText("settings-users.companyOrMemberChanged"));
       return result;
     },
   });

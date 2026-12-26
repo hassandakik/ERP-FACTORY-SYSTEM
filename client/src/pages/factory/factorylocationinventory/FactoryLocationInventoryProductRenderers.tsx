@@ -12,6 +12,8 @@ import {
 } from "./createFactoryLocationProductRowRenderer";
 import { DELETE_BUTTON, labelledCheck, PRICE_INPUT, QTY_INPUT, REPRINT_BUTTON } from "../shared/proformaA11y";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 
 type ProductRowRenderer = ReturnType<typeof createFactoryLocationProductRowRenderer>;
 type MobileCardPartProps = { prod: FactoryBaleProduct; testIdSuffix: string; renderer: ProductRowRenderer };
@@ -66,7 +68,7 @@ export function createFactoryLocationProductRenderers(
           </button>
           {prod.isInactive && (
             <Badge variant="outline" className="text-xs text-muted-foreground no-default-active-elevate shrink-0">
-              Inactive
+              <FactoryStockMessage k="factory-stock.inactive" />
             </Badge>
           )}
           {!proformaMode && (
@@ -111,10 +113,11 @@ function MobileCardSelectionInputs({
   testIdSuffix,
   renderer,
 }: MobileCardPartProps & { selection: ProformaSelection }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { updateSelectionPrice, updateSelectionQty } = renderer;
   return (
     <div className="mt-2 pt-2 border-t flex items-center gap-2 flex-wrap">
-      <span className="text-xs text-muted-foreground">Qty:</span>
+      <span className="text-xs text-muted-foreground">{t("factory-stock.qty2")}</span>
       <NumericInput
         value={selection.selectedQty}
         onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
@@ -123,7 +126,7 @@ function MobileCardSelectionInputs({
         data-testid={`input-qty-mobile${testIdSuffix}-${prod.productId}`}
       />
       <span className="text-xs text-muted-foreground">/ {prod.baleCount}</span>
-      <span className="text-xs text-muted-foreground ms-2">Price:</span>
+      <span className="text-xs text-muted-foreground ms-2">{t("factory-stock.price3")}</span>
       <NumericInput
         value={selection.pricePerBale}
         onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
@@ -190,11 +193,16 @@ function renderBaleQuantities({
   return (
     <div className="grid grid-cols-2 gap-2 text-sm">
       <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-muted-foreground">Bales: </span>
+        <span className="text-muted-foreground">
+          <FactoryStockMessage k="factory-stock.bales5" />{" "}
+        </span>
         <span className="font-mono">{prod.baleCount - (prod.loadingCount ?? 0)}</span>
         {!proformaMode && !!prod.lostCount && (
           <Badge variant="outline" className="text-warning-soft-foreground">
-            {prod.lostCount} lost · {availableBales} available
+            <FactoryStockMessage
+              k="factory-stock.lostAvailable"
+              params={{ lostCount: prod.lostCount, availableBales }}
+            />
           </Badge>
         )}
       </div>
@@ -203,12 +211,16 @@ function renderBaleQuantities({
         <span className="font-mono">{fmt(weightPerBale)} KG</span>
       </div>
       <div>
-        <span className="text-muted-foreground">Total KG: </span>
+        <span className="text-muted-foreground">
+          <FactoryStockMessage k="factory-stock.totalKg2" />{" "}
+        </span>
         <span className="font-mono">{fmt(prod.totalWeight)}</span>
       </div>
       {!hideSellingPrice && (
         <div className="text-end">
-          <span className="text-muted-foreground">Sell Value: </span>
+          <span className="text-muted-foreground">
+            <FactoryStockMessage k="factory-stock.sellValue" />{" "}
+          </span>
           <span className="font-mono font-medium">
             {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * parseFloat(prod.sellingPrice || "0"))}
           </span>

@@ -188,7 +188,7 @@ export function DaybookTable({
       {/* ── Desktop table (hidden below sm) ── */}
       <div className="hidden sm:block">
         {/* prettier-ignore */}
-        <ErpListTable pageKey="daybook-detailed" scrollLabel="Detailed daybook" scrollRef={daybookDesktopWindow.scrollRef} wrapperClassName="max-h-(--workspace-table-max-height)">
+        <ErpListTable pageKey="daybook-detailed" scrollLabel={t("daybook.detailedDaybook")} scrollRef={daybookDesktopWindow.scrollRef} wrapperClassName="max-h-(--workspace-table-max-height)">
           <DateTimeTableHeader columnHeaders={columnHeaders} hideAmounts={hideAmounts} />
           <TableBody className="text-foreground dark:[&_tr]:border-border/70 dark:[&_td]:border-border/70">
             {tableRows}

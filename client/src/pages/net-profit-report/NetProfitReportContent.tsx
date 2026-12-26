@@ -3,6 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { ShoppingCart, Receipt, TrendingUp } from "lucide-react";
 import { AccountSection, KpiCard, formatAmount, useNetProfitReportState } from "./useNetProfitReportState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netProfitReportCatalog, NetProfitReportMessage } from "@/i18n/catalog/net-profit-report";
 
 export function NetProfitReportContent(
   props: Pick<
@@ -23,46 +25,35 @@ export function NetProfitReportContent(
     | "totalIncome"
   >
 ) {
+  const { t, tNode } = useModuleTranslation(netProfitReportCatalog);
   return (
     <>
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <KpiCard
-          title="Total Revenue"
-          value={props.salesTotal + props.directIncTotal + props.indirectIncTotal}
-          icon={ShoppingCart}
-          color="bg-blue-600"
-        />
-        <KpiCard
-          title="Total Expenses"
-          value={props.purchasesTotal + props.directExpTotal + props.indirectExpTotal}
-          icon={Receipt}
-          color="bg-destructive"
-        />
-        <KpiCard
-          title="Net Profit"
-          value={props.netProfit}
-          icon={TrendingUp}
-          color={props.netProfit >= 0 ? "bg-green-600" : "bg-orange-600"}
-          isProfit
-        />
-      </div>
+      <ProfitTotals
+        revenue={props.salesTotal + props.directIncTotal + props.indirectIncTotal}
+        expenses={props.purchasesTotal + props.directExpTotal + props.indirectExpTotal}
+        netProfit={props.netProfit}
+      />
 
       {/* Profit & Loss Summary */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Profit & Loss — {props.periodLabel}</CardTitle>
+          <CardTitle className="text-base">
+            {tNode("net-profit-report.profitLoss", { periodLabel: props.periodLabel })}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Income side */}
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Income</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                {t("net-profit-report.income")}
+              </p>
               {[
-                { label: "Sales (Revenue)", value: props.salesTotal },
-                { label: "Closing Stock", value: props.closingStock },
-                { label: "Direct Incomes", value: props.directIncTotal },
-                { label: "Indirect Incomes", value: props.indirectIncTotal },
+                { label: t("net-profit-report.salesRevenue"), value: props.salesTotal },
+                { label: t("net-profit-report.closingStock"), value: props.closingStock },
+                { label: t("net-profit-report.directIncomes"), value: props.directIncTotal },
+                { label: t("net-profit-report.indirectIncomes"), value: props.indirectIncTotal },
               ].map(({ label, value }) => (
                 <div key={label} className="flex justify-between text-sm">
                   <span className="text-muted-foreground">{label}</span>
@@ -71,19 +62,21 @@ export function NetProfitReportContent(
               ))}
               <Separator className="my-2" />
               <div className="flex justify-between text-sm font-semibold">
-                <span>Total Income</span>
+                <span>{t("net-profit-report.totalIncome")}</span>
                 <span className="text-success-soft-foreground font-mono">{formatAmount(props.totalIncome)}</span>
               </div>
             </div>
 
             {/* Expense side */}
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Expenses</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                {t("net-profit-report.expenses")}
+              </p>
               {[
-                { label: "Opening Stock", value: props.openingStock },
-                { label: "Purchases", value: props.purchasesTotal },
-                { label: "Direct Expenses", value: props.directExpTotal },
-                { label: "Indirect Expenses", value: props.indirectExpTotal },
+                { label: t("net-profit-report.openingStock"), value: props.openingStock },
+                { label: t("net-profit-report.purchases"), value: props.purchasesTotal },
+                { label: t("net-profit-report.directExpenses"), value: props.directExpTotal },
+                { label: t("net-profit-report.indirectExpenses"), value: props.indirectExpTotal },
               ].map(({ label, value }) => (
                 <div key={label} className="flex justify-between text-sm">
                   <span className="text-muted-foreground">{label}</span>
@@ -92,7 +85,7 @@ export function NetProfitReportContent(
               ))}
               <Separator className="my-2" />
               <div className="flex justify-between text-sm font-semibold">
-                <span>Total Expenses</span>
+                <span>{t("net-profit-report.totalExpenses")}</span>
                 <span className="text-destructive-soft-foreground font-mono">{formatAmount(props.totalExpenses)}</span>
               </div>
             </div>
@@ -106,7 +99,7 @@ export function NetProfitReportContent(
               props.netProfit >= 0 ? "bg-success-soft" : "bg-destructive-soft"
             }`}
           >
-            <span>{props.netProfit >= 0 ? "Net Profit" : "Net Loss"}</span>
+            <span>{props.netProfit >= 0 ? t("net-profit-report.netProfit") : t("net-profit-report.netLoss")}</span>
             <span
               className={`font-mono ${
                 props.netProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
@@ -123,47 +116,50 @@ export function NetProfitReportContent(
       <Card>
         {renderCardHeader()}
         <CardContent className="space-y-1">
-          <p className="text-xs text-muted-foreground">
-            Sales revenue uses the workbook calculation (POS sales plus applicable non-POS income). The Sales account
-            rows show ledger movements; their sum may differ from that revenue total.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("net-profit-report.salesRevenueUsesThe")}</p>
           <AccountSection
-            title="Sales"
+            id="sales"
+            title={t("net-profit-report.sales")}
             accounts={props.rp?.salesAccounts?.accounts || []}
             total={props.salesTotal}
             type="income"
             badgeColor="bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300"
           />
           <AccountSection
-            title="Purchases"
+            id="purchases"
+            title={t("net-profit-report.purchases")}
             accounts={props.lp?.purchaseAccounts?.accounts || []}
             total={props.purchasesTotal}
             type="expense"
             badgeColor="bg-destructive-soft text-destructive-soft-foreground"
           />
           <AccountSection
-            title="Direct Incomes"
+            id="direct-incomes"
+            title={t("net-profit-report.directIncomes")}
             accounts={props.rp?.directIncomes?.accounts || []}
             total={props.directIncTotal}
             type="income"
             badgeColor="bg-success-soft text-success-soft-foreground"
           />
           <AccountSection
-            title="Direct Expenses"
+            id="direct-expenses"
+            title={t("net-profit-report.directExpenses")}
             accounts={props.lp?.directExpenses?.accounts || []}
             total={props.directExpTotal}
             type="expense"
             badgeColor="bg-warning-soft text-warning-soft-foreground"
           />
           <AccountSection
-            title="Indirect Incomes"
+            id="indirect-incomes"
+            title={t("net-profit-report.indirectIncomes")}
             accounts={props.rp?.indirectIncomes?.accounts || []}
             total={props.indirectIncTotal}
             type="income"
             badgeColor="bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300"
           />
           <AccountSection
-            title="Indirect Expenses"
+            id="indirect-expenses"
+            title={t("net-profit-report.indirectExpenses")}
             accounts={props.lp?.indirectExpenses?.accounts || []}
             total={props.indirectExpTotal}
             type="expense"
@@ -178,7 +174,26 @@ export function NetProfitReportContent(
 function renderCardHeader() {
   return (
     <CardHeader className="pb-3">
-      <CardTitle className="text-base">Account Breakdown</CardTitle>
+      <CardTitle className="text-base">
+        <NetProfitReportMessage k="net-profit-report.accountBreakdown" />
+      </CardTitle>
     </CardHeader>
+  );
+}
+
+function ProfitTotals({ revenue, expenses, netProfit }: { revenue: number; expenses: number; netProfit: number }) {
+  const { t } = useModuleTranslation(netProfitReportCatalog);
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <KpiCard title={t("net-profit-report.totalRevenue")} value={revenue} icon={ShoppingCart} color="bg-blue-600" />
+      <KpiCard title={t("net-profit-report.totalExpenses")} value={expenses} icon={Receipt} color="bg-destructive" />
+      <KpiCard
+        title={t("net-profit-report.netProfit")}
+        value={netProfit}
+        icon={TrendingUp}
+        color={netProfit >= 0 ? "bg-green-600" : "bg-orange-600"}
+        isProfit
+      />
+    </div>
   );
 }

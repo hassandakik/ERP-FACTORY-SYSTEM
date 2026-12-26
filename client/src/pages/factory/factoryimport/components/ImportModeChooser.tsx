@@ -3,10 +3,12 @@
  *
  * Extracted from FactoryImport.tsx during the Phase 4 god-file split.
  */
-import {Upload, Plus, Download} from "lucide-react";
-import {Button} from "@/components/ui/button";
-import {Card, CardContent} from "@/components/ui/card";
-import {downloadTemplate} from "../utils";
+import { Upload, Plus, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { downloadTemplate } from "../utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 export function ImportModeChooser({
   title,
@@ -21,6 +23,7 @@ export function ImportModeChooser({
   onFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onManual: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   return (
     <div className="space-y-4">
       <div>
@@ -36,8 +39,8 @@ export function ImportModeChooser({
                 <Upload className="h-6 w-6 text-primary" />
               </div>
               <div className="text-center">
-                <p className="font-medium">Upload CSV / Excel</p>
-                <p className="text-sm text-muted-foreground mt-1">Upload a .csv or .xlsx file with your data</p>
+                <p className="font-medium">{t("factory-containers.uploadCsvExcel")}</p>
+                <p className="text-sm text-muted-foreground mt-1">{t("factory-containers.uploadACsvOr")}</p>
               </div>
               <input
                 type="file"
@@ -57,8 +60,8 @@ export function ImportModeChooser({
                 <Plus className="h-6 w-6 text-primary" />
               </div>
               <div className="text-center">
-                <p className="font-medium">Enter Manually</p>
-                <p className="text-sm text-muted-foreground mt-1">Add records one by one using a form</p>
+                <p className="font-medium">{t("factory-containers.enterManually")}</p>
+                <p className="text-sm text-muted-foreground mt-1">{t("factory-containers.addRecordsOneBy")}</p>
               </div>
             </div>
           </CardContent>
@@ -70,7 +73,7 @@ export function ImportModeChooser({
         onClick={() => downloadTemplate(templateType)}
         data-testid={`button-template-${templateType}`}
       >
-        <Download className="h-4 w-4 me-2" /> Download CSV Template
+        <Download className="h-4 w-4 me-2" /> {t("factory-containers.downloadCsvTemplate")}
       </Button>
     </div>
   );

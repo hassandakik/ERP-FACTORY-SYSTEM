@@ -6,6 +6,8 @@ import type { AccountDisplayLayout } from "../../accounts/DisplayAccountGroups";
 import type { InlineOrderActions } from "@/components/accounts/InlineOrderButtons";
 import type { AccountItem } from "./detailsTypes";
 import { CategoryGroup } from "./FactoryNetPositionDetailsCategoryGroup";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog, factoryBooksText } from "@/i18n/catalog/factory-books";
 
 export function CollapsibleSection({
   id,
@@ -38,6 +40,7 @@ export function CollapsibleSection({
   orderActions?: InlineOrderActions;
   onFxClick?: (side: "gain" | "loss") => void;
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const [open, setOpen] = useState(true);
 
   const layoutGroups = (displayLayout?.nodes || []).filter((n) => n.type === "group");
@@ -46,7 +49,9 @@ export function CollapsibleSection({
       .filter((n) => n.type === "ledger" && n.parentKey)
       .map((n) => [Number(n.key.slice(7)), n])
   );
-  const labels = new Map(layoutGroups.map((n) => [`display:${n.key}`, n.name || "Group"]));
+  const labels = new Map(
+    layoutGroups.map((n) => [`display:${n.key}`, n.name || factoryBooksText("factory-books.group")])
+  );
   const groupOrder = new Map(layoutGroups.map((n) => [`display:${n.key}`, n.order]));
   const grouped = accounts.reduce<Record<string, AccountItem[]>>((acc, item) => {
     const member = item.id ? membership.get(item.id) : undefined;
@@ -77,13 +82,7 @@ export function CollapsibleSection({
     <Card data-testid={`card-${id}`} className="flex flex-col">
       <CardHeader className="cursor-pointer select-none pb-3" onClick={() => setOpen((v) => !v)}>
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <span className={accentColor}>{icon}</span>
-            <div>
-              <CardTitle className={`flex items-center gap-2 text-lg ${accentColor}`}>{title}</CardTitle>
-              {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
-            </div>
-          </div>
+          <CardTitleSection accentColor={accentColor} icon={icon} title={title} subtitle={subtitle} />
           <div className="flex items-center gap-3">
             <span className={`shrink-0 whitespace-nowrap text-2xl font-bold font-mono ${totalColor}`}>
               {formatAmount(total)}
@@ -121,10 +120,32 @@ export function CollapsibleSection({
               </div>
             </>
           ) : (
-            <p className="text-muted-foreground text-center py-4">No data recorded</p>
+            <p className="text-muted-foreground text-center py-4">{t("factory-books.noDataRecorded")}</p>
           )}
         </CardContent>
       )}
     </Card>
+  );
+}
+
+function CardTitleSection({
+  accentColor,
+  icon,
+  title,
+  subtitle,
+}: {
+  accentColor: string;
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string | undefined;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className={accentColor}>{icon}</span>
+      <div>
+        <CardTitle className={`flex items-center gap-2 text-lg ${accentColor}`}>{title}</CardTitle>
+        {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+      </div>
+    </div>
   );
 }

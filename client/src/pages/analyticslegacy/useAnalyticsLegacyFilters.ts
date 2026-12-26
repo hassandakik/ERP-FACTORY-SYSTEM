@@ -26,6 +26,7 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { Account } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { analyticsText } from "@/i18n/catalog/analytics";
 
 export function useAnalyticsLegacyFilters() {
   const { formatDisplayDate } = useDateFormat();
@@ -73,33 +74,7 @@ export function useAnalyticsLegacyFilters() {
   const [activeSection, setActiveSection] = useState("assets");
   useEscapeBack(activeSection !== "assets" ? () => setActiveSection("assets") : null, { priority: "layer" });
 
-  const sidebarGroups: { label: string; items: { key: string; label: string; icon: LucideIcon }[] }[] = [
-    {
-      label: "Account Balances",
-      items: [
-        { key: "assets", label: "Assets", icon: Package },
-        { key: "liabilities", label: "Liabilities", icon: FileText },
-        { key: "cash", label: "Cash", icon: Wallet },
-        { key: "loans-banks", label: "Loans / Banks", icon: Landmark },
-        { key: "suppliers", label: "Suppliers", icon: Truck },
-      ],
-    },
-    {
-      label: "Expenses",
-      items: [
-        { key: "expenses", label: "All Expenses", icon: TrendingDown },
-        { key: "direct-expenses", label: "Direct Expenses", icon: DollarSign },
-        { key: "indirect-expenses", label: "Indirect Expenses", icon: FileText },
-      ],
-    },
-    {
-      label: "Sales & Containers",
-      items: [
-        { key: "sales", label: "Sales Analytics", icon: ShoppingCart },
-        { key: "containers", label: "Container Report", icon: ContainerIcon },
-      ],
-    },
-  ];
+  const sidebarGroups: { label: string; items: { key: string; label: string; icon: LucideIcon }[] }[] = reportGroups();
 
   // Factory mode must use a factory-namespaced endpoint so account balances
   // follow the server-pinned factoryCompanyId instead of the shared ERP
@@ -175,4 +150,34 @@ export function useAnalyticsLegacyFilters() {
     accountsFailed,
     refetchAccounts,
   };
+}
+
+function reportGroups(): { label: string; items: { key: string; label: string; icon: LucideIcon }[] }[] {
+  return [
+    {
+      label: analyticsText("analytics.accountBalances"),
+      items: [
+        { key: "assets", label: analyticsText("analytics.assets"), icon: Package },
+        { key: "liabilities", label: analyticsText("analytics.liabilities"), icon: FileText },
+        { key: "cash", label: analyticsText("analytics.cash"), icon: Wallet },
+        { key: "loans-banks", label: analyticsText("analytics.loansBanks"), icon: Landmark },
+        { key: "suppliers", label: analyticsText("analytics.suppliers"), icon: Truck },
+      ],
+    },
+    {
+      label: analyticsText("analytics.expenses"),
+      items: [
+        { key: "expenses", label: analyticsText("analytics.allExpenses"), icon: TrendingDown },
+        { key: "direct-expenses", label: analyticsText("analytics.directExpenses"), icon: DollarSign },
+        { key: "indirect-expenses", label: analyticsText("analytics.indirectExpenses"), icon: FileText },
+      ],
+    },
+    {
+      label: analyticsText("analytics.salesContainers"),
+      items: [
+        { key: "sales", label: analyticsText("analytics.salesAnalytics"), icon: ShoppingCart },
+        { key: "containers", label: analyticsText("analytics.containerReport2"), icon: ContainerIcon },
+      ],
+    },
+  ];
 }

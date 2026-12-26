@@ -3,6 +3,7 @@ import { asRecord, isRecord, toPositiveInteger } from "@shared/typeGuards";
 import { type CachedEntity } from "./db";
 import { extractArray, type PrepPack } from "./offlinePrepBuildPacksHelpers";
 import { API } from "@/lib/api/endpoints";
+import { panelsText } from "@/i18n/catalog/panels";
 export {
   _inProgress,
   _lastPreparedAt,
@@ -58,18 +59,18 @@ export function buildPacks(): PrepPack[] {
   return [
     {
       id: "shared",
-      label: "Shared (user & settings)",
+      label: panelsText("panels.sharedUserSettings"),
       datasets: [
         {
           id: "user",
-          label: "Current user",
+          label: panelsText("panels.currentUser"),
           endpoint: API.auth.me.path,
           tableKey: "users",
           extractItems: (data, cid) => [toEntity(entityId(asRecord(data)?.id, "me"), cid, data)],
         },
         {
           id: "companies",
-          label: "Companies",
+          label: panelsText("panels.companies"),
           endpoint: "/api/user/companies",
           tableKey: "companies",
           extractItems: (data, _cid) =>
@@ -83,21 +84,21 @@ export function buildPacks(): PrepPack[] {
         },
         {
           id: "companySettings",
-          label: "Company settings",
+          label: panelsText("panels.companySettings"),
           endpoint: "/api/company-settings",
           tableKey: "companySettings",
           extractItems: (data, cid) => [toEntity(cid, cid, data)],
         },
         {
           id: "permissions",
-          label: "Page permissions",
+          label: panelsText("panels.pagePermissions"),
           endpoint: "/api/my-erp-pages",
           tableKey: "permissions",
           extractItems: (data, cid) => [toEntity(cid, cid, data)],
         },
         {
           id: "exchangeRates",
-          label: "Exchange rates",
+          label: panelsText("panels.exchangeRates"),
           endpoint: "/api/exchange-rates",
           tableKey: null,
           extractItems: (data, cid) =>
@@ -109,39 +110,39 @@ export function buildPacks(): PrepPack[] {
     },
     {
       id: "erp",
-      label: "ERP (accounts, suppliers, stock)",
+      label: panelsText("panels.erpAccountsSuppliersStock"),
       datasets: [
         {
           id: "locations",
-          label: "Locations",
+          label: panelsText("panels.locations"),
           endpoint: API.locations.list.path,
           tableKey: "locations",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "ledgerAccounts",
-          label: "Ledger accounts",
+          label: panelsText("panels.ledgerAccounts"),
           endpoint: API.ledgerAccounts.list.path,
           tableKey: "ledgerAccounts",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "suppliers",
-          label: "ERP suppliers",
+          label: panelsText("panels.erpSuppliers"),
           endpoint: API.suppliers.list.path,
           tableKey: "suppliers",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "customers",
-          label: "Customers",
+          label: panelsText("panels.customers"),
           endpoint: API.customers.list.path,
           tableKey: "customers",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "stockItems",
-          label: "Stock items",
+          label: panelsText("panels.stockItems2"),
           // Use the lightweight endpoint — only id/code/name/uom/barcode/active needed
           // for offline lookups.  The full 649 KB payload is not required here.
           endpoint: API.stockItems.light.path,
@@ -150,7 +151,7 @@ export function buildPacks(): PrepPack[] {
         },
         {
           id: "inventory",
-          label: "Inventory levels",
+          label: panelsText("panels.inventoryLevels"),
           endpoint: "/api/inventory",
           tableKey: "inventoryByLocation",
           extractItems: (data, cid) =>
@@ -168,25 +169,25 @@ export function buildPacks(): PrepPack[] {
     },
     {
       id: "pos",
-      label: "POS (drafts & bale products)",
+      label: panelsText("panels.posDraftsBaleProducts"),
       datasets: [
         {
           id: "posDrafts",
-          label: "POS drafts",
+          label: panelsText("panels.posDrafts"),
           endpoint: "/api/pos/drafts",
           tableKey: null,
           extractItems: (data, cid) => entitiesById(data, cid, "pos_draft_"),
         },
         {
           id: "baleProducts",
-          label: "Bale products (ERP)",
+          label: panelsText("panels.baleProductsErp"),
           endpoint: "/api/bale-products",
           tableKey: null,
           extractItems: (data, cid) => entitiesById(data, cid, "bp_"),
         },
         {
           id: "employees",
-          label: "Employees",
+          label: panelsText("panels.employees"),
           endpoint: API.employees.list.path,
           tableKey: "employees",
           extractItems: (data, cid) => entitiesById(data, cid),
@@ -195,60 +196,60 @@ export function buildPacks(): PrepPack[] {
     },
     {
       id: "factory",
-      label: "Factory (containers, stock, bales)",
+      label: panelsText("panels.factoryContainersStockBales"),
       datasets: [
         {
           id: "factorySuppliers",
-          label: "Factory suppliers",
+          label: panelsText("panels.factorySuppliers2"),
           endpoint: API.factory.suppliers.path,
           tableKey: "factorySuppliers",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "factoryCategories",
-          label: "Factory categories",
+          label: panelsText("panels.factoryCategories"),
           endpoint: API.factory.categories.path,
           tableKey: "factoryCategories",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "factoryBaleProducts",
-          label: "Factory bale products",
+          label: panelsText("panels.factoryBaleProducts"),
           endpoint: API.factory.baleProducts.path,
           tableKey: "factoryBaleProducts",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "factoryContainers",
-          label: "Containers",
+          label: panelsText("panels.containers"),
           endpoint: API.factory.containers.path,
           tableKey: "factoryContainers",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "factoryRawStock",
-          label: "Raw stock entries",
+          label: panelsText("panels.rawStockEntries"),
           endpoint: API.factory.rawStock.path,
           tableKey: "factoryRawStock",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "factorySuppliersWithBalances",
-          label: "Supplier balances",
+          label: panelsText("panels.supplierBalances"),
           endpoint: "/api/factory/suppliers/with-balances",
           tableKey: null,
           extractItems: (data, cid) => entitiesById(data, cid, "fsb_"),
         },
         {
           id: "factoryDaybook",
-          label: "Factory daybook",
+          label: panelsText("panels.factoryDaybook2"),
           endpoint: API.factory.daybook.path,
           tableKey: null,
           extractItems: (data, cid) => extractArray(data).map((e) => toEntity(entityId(e.id, Math.random()), cid, e)),
         },
         {
           id: "factoryFxRates",
-          label: "FX rates",
+          label: panelsText("panels.fxRates"),
           endpoint: "/api/factory/fx-rates",
           tableKey: null,
           extractItems: (data, cid) => extractArray(data).map((r) => toEntity(entityId(r.id, Math.random()), cid, r)),

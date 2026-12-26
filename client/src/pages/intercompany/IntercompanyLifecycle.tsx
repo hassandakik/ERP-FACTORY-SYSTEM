@@ -10,8 +10,11 @@ import { Label } from "@/components/ui/label";
 import { useIntercompanyLifecycleContentState } from "./useIntercompanyLifecycleContentState";
 import { IntercompanyLifecycleContentCard } from "./IntercompanyLifecycleContentCard";
 import { LifecycleTradeHeader } from "./LifecycleTradeHeader";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { intercompanyCatalog } from "@/i18n/catalog/intercompany";
 
 export function IntercompanyLifecycleContent(props: { physicalContainerId?: number; embedded?: boolean }) {
+  const { t, tNode } = useModuleTranslation(intercompanyCatalog);
   const state = useIntercompanyLifecycleContentState(props);
   const {
     canCancel,
@@ -41,24 +44,24 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
   } = state;
   const renderDeleteLinkedOrders = (activeTrade: NonNullable<typeof trade>) => (
     <CardContent className="space-y-4">
-      {activeTrade.canceled && (
-        <p>Trade canceled. Original supplier invoices and real cash transactions remain auditable.</p>
-      )}
+      {activeTrade.canceled && <p>{t("intercompany.tradeCanceledOriginalSupplier")}</p>}
       {activeTrade.received && (
         <p>
-          Stock received in ERP location #{activeTrade.received.locationId}, voucher #{activeTrade.received.voucherId}.
-          Further receipt and cancellation are disabled.
+          {tNode("intercompany.stockReceivedInErp", {
+            locationId: activeTrade.received.locationId,
+            voucherId: activeTrade.received.voucherId,
+          })}
         </p>
       )}
       {activeTrade.state === "active" && !activeTrade.received && (
         <>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="ic-phase5-date">Actual posting date</Label>
+              <Label htmlFor="ic-phase5-date">{t("intercompany.actualPostingDate")}</Label>
               <Input id="ic-phase5-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="ic-phase5-evidence">Arrival or cancellation supporting evidence</Label>
+              <Label htmlFor="ic-phase5-evidence">{t("intercompany.arrivalOrCancellationSupportin")}</Label>
               <Input id="ic-phase5-evidence" value={evidence} onChange={(e) => setEvidence(e.target.value)} />
             </div>
           </div>
@@ -66,33 +69,29 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
           <NormalizeAccounts state={state} trade={activeTrade} />
           <DeleteLinkedOrders state={state} trade={activeTrade} />
           <div className="space-y-3 rounded-lg border p-4">
-            <h3 className="font-semibold">Cancel before goods are received</h3>
-            <p className="text-sm text-muted-foreground">
-              Requires Owner/Developer permission. Cancels the internal sale and GIT/payable with balancing vouchers;
-              keeps the external supplier purchase, bank movements and original-pair credit history.
-            </p>
+            <h3 className="font-semibold">{t("intercompany.cancelBeforeGoodsAre")}</h3>
+            <p className="text-sm text-muted-foreground">{t("intercompany.requiresOwnerDeveloperPermissi")}</p>
             {activeTrade.pendingSharedAllocation && (
               <ErrorText role="alert" className="text-destructive">
-                A confirmed shared invoice still allocates cost to this container. A dedicated Shared Charge Editor must
-                first redistribute that amount to other active linked containers while preserving the invoice total.
+                {t("intercompany.aConfirmedSharedInvoice")}
               </ErrorText>
             )}
             {activeTrade.hasSharedInvoices && !activeTrade.pendingSharedAllocation && (
               <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={redistributed} onCheckedChange={(v) => setRedistributed(v === true)} />I reviewed the
-                authorized shared-invoice redistribution and unchanged external face total
+                <Checkbox checked={redistributed} onCheckedChange={(v) => setRedistributed(v === true)} />
+                {t("intercompany.iReviewedTheAuthorized")}
               </label>
             )}
             <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={goodsNotReceived} onCheckedChange={(v) => setGoodsNotReceived(v === true)} />I confirm
-              neither destination inventory nor downstream sales/transfers have received these goods
+              <Checkbox checked={goodsNotReceived} onCheckedChange={(v) => setGoodsNotReceived(v === true)} />
+              {t("intercompany.iConfirmNeitherDestination")}
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={cashUnchanged} onCheckedChange={(v) => setCashUnchanged(v === true)} />I understand
-              this does not refund or reverse any real cash or bank payment
+              <Checkbox checked={cashUnchanged} onCheckedChange={(v) => setCashUnchanged(v === true)} />
+              {t("intercompany.iUnderstandThisDoes")}
             </label>
             <Button variant="destructive" disabled={!canCancel} onClick={() => cancel.mutate()}>
-              {cancel.isPending ? "Checking both ledgers…" : "Cancel internal trade with paired accounting"}
+              {cancel.isPending ? t("intercompany.checkingBothLedgers") : t("intercompany.cancelInternalTradeWith")}
             </Button>
           </div>
         </>
@@ -106,8 +105,8 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
     >
       {!embedded && (
         <PageHeader
-          title="Intercompany Receiving & Cancellation"
-          subtitle="Receive into the actual destination ERP, or reverse an unreceived internal sale. The original physical container and cash transfers are never duplicated."
+          title={t("intercompany.intercompanyReceivingCancellat")}
+          subtitle={t("intercompany.receiveIntoTheActual")}
         />
       )}
       {!embedded && (
@@ -132,7 +131,7 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
         <ErrorState
           title={copy.failed}
           description={query.error?.message}
-          actionLabel="Retry"
+          actionLabel={t("intercompany.retry")}
           onAction={() => void query.refetch()}
           actionPending={query.isFetching}
         />

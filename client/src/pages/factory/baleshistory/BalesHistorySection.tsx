@@ -26,6 +26,8 @@ import {
 } from "./balesHistoryA11y";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 export function BalesHistorySection({
   bulkUpdateNamesMutation,
   canChangeExistingRecords,
@@ -63,12 +65,13 @@ export function BalesHistorySection({
   | "setStatusFilter"
   | "statusFilter"
 > & { scopeKey: string }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="bales-modern-toolbar">
       <SearchField
         value={searchTerm}
         onValueChange={setSearchTerm}
-        placeholder="Search by item name, ref #, code, batch..."
+        placeholder={t("factory-stock.searchByItemName")}
         wrapperClassName="bales-modern-search flex-1 min-w-[180px]"
         className="text-sm"
         data-testid="input-bales-search"
@@ -91,37 +94,37 @@ export function BalesHistorySection({
         </SingleDateNavigation>
         {dateFilter && (
           <Button variant="ghost" size="sm" onClick={() => setDateFilter("")} data-testid="button-clear-date">
-            Clear
+            {t("factory-stock.clear")}
           </Button>
         )}
       </div>
       <Select value={statusFilter} onValueChange={setStatusFilter}>
         <SelectTrigger className="w-[150px] h-8 text-sm" {...STATUS_FILTER_TRIGGER}>
-          <SelectValue placeholder="All Status" />
+          <SelectValue placeholder={t("factory-stock.allStatus")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Status</SelectItem>
-          <SelectItem value="PENDING_PRESSING">Pending Pressing</SelectItem>
-          <SelectItem value="LABEL_PRINTED">Label Printed</SelectItem>
-          <SelectItem value="PRESSED">Pressed</SelectItem>
-          <SelectItem value="FINALIZED">Finalized</SelectItem>
-          <SelectItem value="IN_STOCK">In Stock</SelectItem>
-          <SelectItem value="LOST">Lost</SelectItem>
-          <SelectItem value="RESERVED">Reserved</SelectItem>
-          <SelectItem value="SOLD">Sold</SelectItem>
-          <SelectItem value="REPACKED">Repacked</SelectItem>
+          <SelectItem value="all">{t("factory-stock.allStatus")}</SelectItem>
+          <SelectItem value="PENDING_PRESSING">{t("factory-stock.pendingPressing")}</SelectItem>
+          <SelectItem value="LABEL_PRINTED">{t("factory-stock.labelPrinted")}</SelectItem>
+          <SelectItem value="PRESSED">{t("factory-stock.pressed")}</SelectItem>
+          <SelectItem value="FINALIZED">{t("factory-stock.finalized")}</SelectItem>
+          <SelectItem value="IN_STOCK">{t("factory-stock.inStock")}</SelectItem>
+          <SelectItem value="LOST">{t("factory-stock.lost")}</SelectItem>
+          <SelectItem value="RESERVED">{t("factory-stock.reserved")}</SelectItem>
+          <SelectItem value="SOLD">{t("factory-stock.sold")}</SelectItem>
+          <SelectItem value="REPACKED">{t("factory-stock.repacked")}</SelectItem>
         </SelectContent>
       </Select>
       <LabelPrintSettings />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" data-testid="button-tools-menu">
-            Tools
+            {t("factory-stock.tools")}
             <ChevronDown className="h-3.5 w-3.5 ms-1.5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Export / Import</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("factory-stock.exportImport")}</DropdownMenuLabel>
           <DropdownMenuItem
             onClick={() => {
               const exportDate = dateFilter || toIsoLocalDate(new Date());
@@ -133,7 +136,7 @@ export function BalesHistorySection({
             data-testid="button-export-bales-full"
           >
             <FileSpreadsheet className="h-4 w-4 me-2" />
-            Export Excel (Bales, {dateFilter || "Today"})
+            {tNode("factory-stock.exportExcelBales", { dateFilter: dateFilter || t("factory-stock.today") })}
           </DropdownMenuItem>
           {canChangeExistingRecords && (
             <DropdownMenuItem
@@ -142,19 +145,11 @@ export function BalesHistorySection({
               data-testid="button-reimport-bales"
             >
               <Upload className="h-4 w-4 me-2" />
-              {reimportMutation.isPending ? "Reimporting..." : "Reimport Bales"}
+              {reimportMutation.isPending ? t("factory-stock.reimporting") : t("factory-stock.reimportBales")}
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={() =>
-              void downloadExport("/api/factory/bales/export-names.xlsx", exportFileName("bale names", "xlsx"))
-            }
-            data-testid="button-export-bale-names"
-          >
-            <FileSpreadsheet className="h-4 w-4 me-2" />
-            Export Excel (Names)
-          </DropdownMenuItem>
+          <ExportExcelNamesSection downloadExport={downloadExport} />
           {canChangeExistingRecords && (
             <DropdownMenuItem
               onClick={() => namesFileRef.current?.click()}
@@ -162,7 +157,7 @@ export function BalesHistorySection({
               data-testid="button-import-bale-names"
             >
               <Upload className="h-4 w-4 me-2" />
-              {bulkUpdateNamesMutation.isPending ? "Importing..." : "Import Names"}
+              {bulkUpdateNamesMutation.isPending ? t("factory-stock.importing") : t("factory-stock.importNames")}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -217,22 +212,23 @@ export function BalesHistoryRemovalAuthFields({
   | "supervisorPassword"
   | "supervisorUsername"
 >) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-sm text-muted-foreground mb-1">Supervisor Username</p>
+        <p className="text-sm text-muted-foreground mb-1">{t("factory-stock.supervisorUsername")}</p>
         <Input
           value={supervisorUsername}
           onChange={(e) => {
             setSupervisorUsername(e.target.value);
             setAuthError("");
           }}
-          placeholder="Enter supervisor username..."
+          placeholder={t("factory-stock.enterSupervisorUsername")}
           data-testid="input-supervisor-username"
         />
       </div>
       <div>
-        <p className="text-sm text-muted-foreground mb-1">Supervisor Password</p>
+        <p className="text-sm text-muted-foreground mb-1">{t("factory-stock.supervisorPassword")}</p>
         <Input
           type="password"
           value={supervisorPassword}
@@ -240,7 +236,7 @@ export function BalesHistoryRemovalAuthFields({
             setSupervisorPassword(e.target.value);
             setAuthError("");
           }}
-          placeholder="Enter supervisor password..."
+          placeholder={t("factory-stock.enterSupervisorPassword")}
           data-testid="input-supervisor-password"
         />
       </div>
@@ -251,5 +247,22 @@ export function BalesHistoryRemovalAuthFields({
         </div>
       )}
     </div>
+  );
+}
+
+function ExportExcelNamesSection({
+  downloadExport,
+}: {
+  downloadExport: (url: string, fileName: string) => Promise<void>;
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <DropdownMenuItem
+      onClick={() => void downloadExport("/api/factory/bales/export-names.xlsx", exportFileName("bale names", "xlsx"))}
+      data-testid="button-export-bale-names"
+    >
+      <FileSpreadsheet className="h-4 w-4 me-2" />
+      {t("factory-stock.exportExcelNames")}
+    </DropdownMenuItem>
   );
 }

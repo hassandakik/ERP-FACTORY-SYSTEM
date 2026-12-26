@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { VoucherPhoneActionBar, useVoucherEditCancel } from "./VoucherPhoneActionBar";
 import { useVoucherShortcuts, voucherShortcutLabels } from "./useVoucherShortcuts";
 import { voucherStickyActionsProps } from "./voucherStickyScrollContainer";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 /** The one pair of save labels every voucher form uses. */
 export const VOUCHER_SAVE_LABEL = "Save Voucher";
@@ -85,6 +87,7 @@ export function VoucherActionBar({
   "data-testid": testId = "voucher-action-bar",
   className,
 }: VoucherActionBarProps) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const isPhone = useErpPhoneLayout();
   const containerRef = useVoucherEditGuard(saving);
   const backToParent = useVoucherEditCancel(isEditing);
@@ -130,34 +133,36 @@ export function VoucherActionBar({
     );
   }
 
-  const renderButton = () => <div className="flex flex-col items-end gap-1">
-              <Button
-                type={onSave ? "button" : "submit"}
-                onClick={onSave}
-                disabled={disabled || saving}
-                aria-busy={saving || undefined}
-                title={`${label} (${keys.save})`}
-                aria-keyshortcuts="Control+Enter Meta+Enter"
-                className={cn("voucher-save-button", saveClassName)}
-                data-voucher-save=""
-                data-testid={saveTestId}
-              >
-                {saving ? pendingLabel : label}
-                {!saving && (
-                  <kbd
-                    aria-hidden="true"
-                    className="ms-2 rounded-sm bg-primary-foreground/20 px-1 py-0.5 text-[10px] font-normal"
-                  >
-                    {keys.save}
-                  </kbd>
-                )}
-              </Button>
-              {hint && (
-                <span className="text-[11px] text-muted-foreground" data-testid={`${testId}-hint`}>
-                  {hint}
-                </span>
-              )}
-            </div>;
+  const renderButton = () => (
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        type={onSave ? "button" : "submit"}
+        onClick={onSave}
+        disabled={disabled || saving}
+        aria-busy={saving || undefined}
+        title={`${label} (${keys.save})`}
+        aria-keyshortcuts="Control+Enter Meta+Enter"
+        className={cn("voucher-save-button", saveClassName)}
+        data-voucher-save=""
+        data-testid={saveTestId}
+      >
+        {saving ? pendingLabel : label}
+        {!saving && (
+          <kbd
+            aria-hidden="true"
+            className="ms-2 rounded-sm bg-primary-foreground/20 px-1 py-0.5 text-[10px] font-normal"
+          >
+            {keys.save}
+          </kbd>
+        )}
+      </Button>
+      {hint && (
+        <span className="text-[11px] text-muted-foreground" data-testid={`${testId}-hint`}>
+          {hint}
+        </span>
+      )}
+    </div>
+  );
   return (
     <div ref={containerRef} className="contents">
       <div
@@ -171,22 +176,7 @@ export function VoucherActionBar({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 flex-wrap items-center gap-4">
             {summary && <div className="min-w-0">{summary}</div>}
-            {status && (
-              <div
-                className={cn(
-                  "flex shrink-0 items-center gap-1 text-xs font-medium",
-                  status.ok ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
-                )}
-                data-testid={`${testId}-status`}
-              >
-                {status.ok ? (
-                  <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                {status.label}
-              </div>
-            )}
+            {status && <VoucherActionStatus status={status} testId={testId} />}
           </div>
           <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-3">
             {optional}
@@ -196,17 +186,20 @@ export function VoucherActionBar({
                 type="button"
                 variant="outline"
                 onClick={cancel}
-                title={`Cancel (${keys.cancel})`}
+                title={t("vouchers.cancel3", { cancel: keys.cancel })}
                 aria-keyshortcuts="Escape"
                 data-testid={`${testId}-cancel`}
               >
-                Cancel
-                <kbd
-                  aria-hidden="true"
-                  className="ms-2 rounded-sm bg-muted px-1 py-0.5 text-[10px] font-normal text-muted-foreground"
-                >
-                  {keys.cancel}
-                </kbd>
+                {tNode("vouchers.cancel2", {
+                  cancel: (
+                    <kbd
+                      aria-hidden="true"
+                      className="ms-2 rounded-sm bg-muted px-1 py-0.5 text-[10px] font-normal text-muted-foreground"
+                    >
+                      {keys.cancel}
+                    </kbd>
+                  ),
+                })}
               </Button>
             )}
             {renderButton()}
@@ -231,13 +224,39 @@ export function VoucherOptionalSwitch({
   disabled = false,
   "data-testid": testId,
 }: VoucherOptionalSwitchProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const id = useId();
   return (
-    <div className="flex items-center gap-2" title="Excluded from required balance checks">
+    <div className="flex items-center gap-2" title={t("vouchers.excludedFromRequiredBalance")}>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} data-testid={testId} />
       <Label htmlFor={id} className="cursor-pointer text-xs font-normal text-muted-foreground">
-        Optional
+        {t("vouchers.optional")}
       </Label>
+    </div>
+  );
+}
+
+function VoucherActionStatus({
+  status,
+  testId,
+}: {
+  status: NonNullable<VoucherActionBarProps["status"]>;
+  testId: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex shrink-0 items-center gap-1 text-xs font-medium",
+        status.ok ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
+      )}
+      data-testid={`${testId}-status`}
+    >
+      {status.ok ? (
+        <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
+      ) : (
+        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
+      {status.label}
     </div>
   );
 }

@@ -14,12 +14,38 @@ import { useAuditLogData } from "./useAuditLogData";
 import { useAuditLogStatus } from "./useAuditLogStatus";
 import { renderAuditLogFilters } from "./renderAuditLogFilters";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsEditLogCatalog, SettingsEditLogMessage } from "@/i18n/catalog/settings-edit-log";
+
+/** Column headings of the edit log. */
+function AuditLogHeadings() {
+  const { t } = useModuleTranslation(settingsEditLogCatalog);
+  return (
+    <TableHeader>
+      <TableRow className="bg-muted/30 hover:bg-muted/30">
+        <TableHead className="w-[150px] h-10 ps-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("settings-edit-log.time")}
+        </TableHead>
+        <TableHead className="w-[220px] h-10 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("settings-edit-log.user")}
+        </TableHead>
+        <TableHead className="w-[170px] h-10 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("settings-edit-log.action")}
+        </TableHead>
+        <TableHead className="h-10 pe-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("settings-edit-log.module")}
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
 
 export function AuditLog({
   defaultActions = "update,delete",
   context = "settings",
   showHeading = false,
 }: AuditLogProps = {}) {
+  const { t } = useModuleTranslation(settingsEditLogCatalog);
   const filterState = useAuditLogFilters(defaultActions);
   const {
     selectedCompany,
@@ -81,74 +107,57 @@ export function AuditLog({
   );
   const { handleReset, isPermissionError, isCompanyError } = statusState;
 
-  const renderAuditLogDayCards = () => error ? (
-        isPermissionError ? (
-          <div className="flex flex-col items-center gap-3 p-8 text-muted-foreground border rounded-md bg-muted/20">
-            <p className="text-sm font-medium">You do not have permission to view activity history.</p>
-            <p className="text-xs">Contact your administrator to request access.</p>
-          </div>
-        ) : isCompanyError ? (
-          <div className="flex flex-col items-center gap-3 p-8 text-muted-foreground border rounded-md bg-muted/20">
-            <p className="text-sm font-medium">The selected company is still being confirmed.</p>
-            <p className="text-xs">Select the company again, then refresh this page.</p>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-3 p-6 text-destructive bg-destructive/10 rounded-md">
-            <p className="text-sm font-medium">Error loading activity history.</p>
-            <Button variant="outline" size="sm" onClick={voidAsync(() => refetch())}>
-              Try again
-            </Button>
-          </div>
-        )
-      ) : auditLogs.length === 0 ? (
-        <EmptyState
-          title={`No activity found for ${selectedCompany?.name || "this company"}`}
-          description="Try adjusting the filters or date range."
-          className="py-12"
-        />
-      ) : erpPhone ? (
-        <div className="space-y-3" data-testid="activity-cards">
-          {groupedDays.map(({ dateKey, dateLabel, logs }) => (
-            <AuditLogDayCards
-              key={`day-${dateKey}`}
-              dateLabel={dateLabel}
-              logs={logs}
-              setSelectedLog={setSelectedLog}
-            />
-          ))}
+  const renderAuditLogDayCards = () =>
+    error ? (
+      isPermissionError ? (
+        <div className="flex flex-col items-center gap-3 p-8 text-muted-foreground border rounded-md bg-muted/20">
+          <p className="text-sm font-medium">{t("settings-edit-log.youDoNotHave")}</p>
+          <p className="text-xs">{t("settings-edit-log.contactYourAdministratorTo")}</p>
+        </div>
+      ) : isCompanyError ? (
+        <div className="flex flex-col items-center gap-3 p-8 text-muted-foreground border rounded-md bg-muted/20">
+          <p className="text-sm font-medium">{t("settings-edit-log.theSelectedCompanyIs")}</p>
+          <p className="text-xs">{t("settings-edit-log.selectTheCompanyAgain")}</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow className="bg-muted/30 hover:bg-muted/30">
-                <TableHead className="w-[150px] h-10 ps-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Time
-                </TableHead>
-                <TableHead className="w-[220px] h-10 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  User
-                </TableHead>
-                <TableHead className="w-[170px] h-10 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Action
-                </TableHead>
-                <TableHead className="h-10 pe-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Module
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {groupedDays.map(({ dateKey, dateLabel, logs }) => (
-                <AuditLogDayRows
-                  key={`day-${dateKey}`}
-                  dateLabel={dateLabel}
-                  logs={logs}
-                  setSelectedLog={setSelectedLog}
-                />
-              ))}
-            </TableBody>
-          </Table>
+        <div className="flex flex-col items-center gap-3 p-6 text-destructive bg-destructive/10 rounded-md">
+          <p className="text-sm font-medium">{t("settings-edit-log.errorLoadingActivityHistory")}</p>
+          <Button variant="outline" size="sm" onClick={voidAsync(() => refetch())}>
+            {t("settings-edit-log.tryAgain")}
+          </Button>
         </div>
-      );
+      )
+    ) : auditLogs.length === 0 ? (
+      <EmptyState
+        title={t("settings-edit-log.noActivityFoundFor", {
+          name: String(selectedCompany?.name || t("settings-edit-log.thisCompany")),
+        })}
+        description={t("settings-edit-log.tryAdjustingTheFilters")}
+        className="py-12"
+      />
+    ) : erpPhone ? (
+      <div className="space-y-3" data-testid="activity-cards">
+        {groupedDays.map(({ dateKey, dateLabel, logs }) => (
+          <AuditLogDayCards key={`day-${dateKey}`} dateLabel={dateLabel} logs={logs} setSelectedLog={setSelectedLog} />
+        ))}
+      </div>
+    ) : (
+      <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+        <Table mobileLayout="cards">
+          <AuditLogHeadings />
+          <TableBody>
+            {groupedDays.map(({ dateKey, dateLabel, logs }) => (
+              <AuditLogDayRows
+                key={`day-${dateKey}`}
+                dateLabel={dateLabel}
+                logs={logs}
+                setSelectedLog={setSelectedLog}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    );
   return (
     <div className="space-y-4">
       {renderAuditHeading(showHeading, context, selectedCompany)}
@@ -187,10 +196,16 @@ export function AuditLog({
           {total !== null && !activityLoading && (
             <span className="tabular-nums">
               {total === 0
-                ? "No results"
-                : `${total.toLocaleString()} activit${total === 1 ? "y" : "ies"}${
-                    totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ""
-                  }`}
+                ? t("settings-edit-log.noResults")
+                : t("settings-edit-log.activities", {
+                    count: Number(total),
+                    total: String(total.toLocaleString()),
+                    value: String(
+                      totalPages > 1
+                        ? ` ${t("settings-edit-log.pageOf", { page: String(page), totalPages: String(totalPages) })}`
+                        : ""
+                    ),
+                  })}
             </span>
           )}
         </div>
@@ -201,7 +216,9 @@ export function AuditLog({
             <Skeleton key={item} className="h-12 w-full" />
           ))}
         </div>
-      ) : renderAuditLogDayCards()}
+      ) : (
+        renderAuditLogDayCards()
+      )}
       {!activityLoading && !error && (
         <PaginationBar
           page={page}
@@ -209,7 +226,7 @@ export function AuditLog({
           total={total ?? 0}
           pageSize={50}
           onPageChange={setPage}
-          noun="items"
+          noun={t("settings-edit-log.items2")}
         />
       )}
 
@@ -222,9 +239,22 @@ function renderAuditHeading(showHeading: boolean, context: "daybook" | "settings
   return (
     showHeading && (
       <div>
-        <h3 className="text-base font-semibold">{context === "daybook" ? "Edits & Activity" : "Activity History"}</h3>
+        <h3 className="text-base font-semibold">
+          {context === "daybook" ? (
+            <SettingsEditLogMessage k="settings-edit-log.editsActivity" />
+          ) : (
+            <SettingsEditLogMessage k="settings-edit-log.activityHistory" />
+          )}
+        </h3>
         <p className="text-xs text-muted-foreground">
-          {selectedCompany ? `Showing activity for ${selectedCompany.name} only.` : "Selecting company…"}
+          {selectedCompany ? (
+            <SettingsEditLogMessage
+              k="settings-edit-log.showingActivityForOnly"
+              params={{ name: String(selectedCompany.name) }}
+            />
+          ) : (
+            <SettingsEditLogMessage k="settings-edit-log.selectingCompany" />
+          )}
         </p>
       </div>
     )

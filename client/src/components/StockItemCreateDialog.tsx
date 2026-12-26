@@ -6,8 +6,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStockItemCreateForm, type StockItemCreateDialogProps } from "./useStockItemCreateForm";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDialogProps) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const stockItemCreateForm = useStockItemCreateForm(open, onOpenChange);
   const { stockGroups, stockGrades, stockCategories, form, createMutation, onSubmit, onInvalid } = stockItemCreateForm;
 
@@ -20,40 +23,12 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle data-testid="text-dialog-title">Create Stock Item</DialogTitle>
+          <DialogTitle data-testid="text-dialog-title">{t("stock-items.createStockItem")}</DialogTitle>
         </DialogHeader>
 
         <Form {...form}>
           <form onSubmit={voidAsync(form.handleSubmit(onSubmit, onInvalid))} className="space-y-4 py-4" noValidate>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="code"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Code *</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="e.g., ITEM001" data-testid="input-code" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Name *</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Item name" data-testid="input-name" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <CodeAndNameFields form={form} />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField
@@ -61,9 +36,9 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                 name="uom"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Unit of Measure *</FormLabel>
+                    <FormLabel>{t("stock-items.unitOfMeasure")}</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="e.g., Pieces, Kg, Box" data-testid="input-uom" />
+                      <Input {...field} placeholder={t("stock-items.eGPiecesKg")} data-testid="input-uom" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -75,14 +50,14 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                 name="stockGroupId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Stock Group *</FormLabel>
+                    <FormLabel>{t("stock-items.stockGroup")}</FormLabel>
                     <Select
                       value={field.value?.toString() || ""}
                       onValueChange={(value) => field.onChange(parseInt(value))}
                     >
                       <FormControl>
                         <SelectTrigger data-testid="select-stock-group">
-                          <SelectValue placeholder="Select a group (required)" />
+                          <SelectValue placeholder={t("stock-items.selectAGroupRequired")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -106,18 +81,18 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                   name="gradeId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Grade</FormLabel>
+                      <FormLabel>{t("stock-items.grade")}</FormLabel>
                       <Select
                         value={field.value?.toString() || "none"}
                         onValueChange={(value) => field.onChange(value === "none" ? null : parseInt(value))}
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-grade">
-                            <SelectValue placeholder="Select grade (optional)" />
+                            <SelectValue placeholder={t("stock-items.selectGradeOptional")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="none">— No Grade —</SelectItem>
+                          <SelectItem value="none">{t("stock-items.noGrade")}</SelectItem>
                           {stockGrades.map((grade) => (
                             <SelectItem key={grade.id} value={grade.id.toString()}>
                               {grade.name}
@@ -135,18 +110,18 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                   name="categoryId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Category</FormLabel>
+                      <FormLabel>{t("stock-items.category")}</FormLabel>
                       <Select
                         value={field.value?.toString() || "none"}
                         onValueChange={(value) => field.onChange(value === "none" ? null : parseInt(value))}
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-category">
-                            <SelectValue placeholder="Select category (optional)" />
+                            <SelectValue placeholder={t("stock-items.selectCategoryOptional")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="none">— No Category —</SelectItem>
+                          <SelectItem value="none">{t("stock-items.noCategory")}</SelectItem>
                           {stockCategories.map((cat) => (
                             <SelectItem key={cat.id} value={cat.id.toString()}>
                               {cat.name}
@@ -167,7 +142,7 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                 name="openingQty"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Opening Qty</FormLabel>
+                    <FormLabel>{t("stock-items.openingQty")}</FormLabel>
                     <FormControl>
                       <NumericInput {...field} value={field.value ?? ""} step="0.001" placeholder="0" />
                     </FormControl>
@@ -180,7 +155,7 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                 name="openingRate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Opening Rate</FormLabel>
+                    <FormLabel>{t("stock-items.openingRate")}</FormLabel>
                     <FormControl>
                       <NumericInput {...field} value={field.value ?? ""} step="0.01" placeholder="0.00" />
                     </FormControl>
@@ -193,7 +168,7 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                 name="openingValue"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Opening Value</FormLabel>
+                    <FormLabel>{t("stock-items.openingValue")}</FormLabel>
                     <FormControl>
                       <NumericInput {...field} value={field.value ?? ""} step="0.01" placeholder="0.00" />
                     </FormControl>
@@ -211,15 +186,50 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                 disabled={createMutation.isPending}
                 data-testid="button-cancel"
               >
-                Cancel
+                {t("stock-items.cancel")}
               </Button>
               <Button type="submit" disabled={createMutation.isPending} data-testid="button-create">
-                {createMutation.isPending ? "Creating..." : "Create Item"}
+                {createMutation.isPending ? t("stock-items.creating") : t("stock-items.createItem")}
               </Button>
             </DialogFooter>
           </form>
         </Form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CodeAndNameFields({ form }: { form: ReturnType<typeof useStockItemCreateForm>["form"] }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <FormField
+        control={form.control}
+        name="code"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("stock-items.code")}</FormLabel>
+            <FormControl>
+              <Input {...field} placeholder={t("stock-items.eGItem001")} data-testid="input-code" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={form.control}
+        name="name"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("stock-items.name")}</FormLabel>
+            <FormControl>
+              <Input {...field} placeholder={t("stock-items.itemName")} data-testid="input-name" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </div>
   );
 }

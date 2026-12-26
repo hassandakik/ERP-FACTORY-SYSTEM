@@ -1,6 +1,8 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsText, panelsCatalog } from "@/i18n/catalog/panels";
 
 export interface LoadingSkeletonProps {
   variant?: "page" | "card" | "table" | "list" | "kpi-grid" | "form";
@@ -19,10 +21,12 @@ export interface LoadingSkeletonProps {
 export function LoadingSkeleton({
   variant = "card",
   rows = 5,
-  label = "Loading content",
+  label = panelsText("panels.loadingContent"),
   className,
   "data-testid": testId,
 }: LoadingSkeletonProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(panelsCatalog);
   const tid = testId ?? `skeleton-${variant}`;
 
   if (variant === "page") {
@@ -32,13 +36,7 @@ export function LoadingSkeleton({
           <Skeleton className="h-8 w-1/3" />
           <Skeleton className="h-4 w-1/2" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Card key={i} className="p-5">
-              <Skeleton className="h-16 w-full" />
-            </Card>
-          ))}
-        </div>
+        <SkeletonCards />
         <Card className="p-5">
           <Skeleton className="h-64 w-full" />
         </Card>
@@ -119,5 +117,17 @@ export function LoadingSkeleton({
         <Skeleton key={i} className="h-4 w-full" />
       ))}
     </Card>
+  );
+}
+
+function SkeletonCards() {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <Card key={i} className="p-5">
+          <Skeleton className="h-16 w-full" />
+        </Card>
+      ))}
+    </div>
   );
 }

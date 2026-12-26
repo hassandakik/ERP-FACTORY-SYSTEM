@@ -4,6 +4,8 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useSackReviewGuard } from "./useSackReviewGuard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function SackReportExcelButton({
   companyId,
@@ -18,6 +20,7 @@ export function SackReportExcelButton({
   allowed: boolean;
   disabled: boolean;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ path: string; message: string } | null>(null);
   const current = useSackReviewGuard(companyId, allowed, path);
@@ -36,7 +39,7 @@ export function SackReportExcelButton({
       if (current())
         setError({
           path,
-          message: failure instanceof Error ? failure.message : "Excel export failed.",
+          message: failure instanceof Error ? failure.message : t("retail.excelExportFailed"),
         });
     } finally {
       setBusy(false);
@@ -47,7 +50,7 @@ export function SackReportExcelButton({
     <div className="flex flex-col items-start gap-1">
       <Button disabled={disabled || busy} onClick={() => void download()}>
         <Download className="h-4 w-4" />
-        {busy ? "Preparing Excel…" : "Export Excel"}
+        {busy ? t("retail.preparingExcel") : t("retail.exportExcel")}
       </Button>
       {error?.path === path && (
         <ErrorText role="alert" className="text-sm text-destructive">

@@ -11,9 +11,12 @@ import {
 import { ContainerFormBody } from "./ContainerFormBody";
 import type { ContainerFormDialogProps } from "./ContainerFormDialogEnsureDatedAutoFxRate";
 import { useContainerFormDialogState } from "./useContainerFormDialogState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 export { ensureDatedAutoFxRate } from "./ContainerFormDialogEnsureDatedAutoFxRate";
 
 export function ContainerFormDialog(props: ContainerFormDialogProps) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const {
     AdminDialog,
     activeSuppliers,
@@ -53,8 +56,8 @@ export function ContainerFormDialog(props: ContainerFormDialogProps) {
       >
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Edit Container</DialogTitle>
-            <DialogDescription>Update container details</DialogDescription>
+            <DialogTitle>{t("factory-containers.editContainer")}</DialogTitle>
+            <DialogDescription>{t("factory-containers.updateContainerDetails")}</DialogDescription>
           </DialogHeader>
 
           <ContainerFormBody
@@ -77,29 +80,42 @@ export function ContainerFormDialog(props: ContainerFormDialogProps) {
           />
 
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                resetForm();
-                onClose();
-              }}
-            >
-              Cancel
-            </Button>
+            <CancelButton resetForm={resetForm} onClose={onClose} />
             <FormSubmitButton
               type="button"
               onClick={handleSubmit}
               disabled={!formData.containerNumber || brokerMismatch || !otherChargesLoaded}
               pending={updateMutation.isPending}
-              pendingLabel="Saving…"
+              pendingLabel={t("factory-containers.saving")}
               data-testid="button-save-container"
             >
-              Update
+              {t("factory-containers.update")}
             </FormSubmitButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       {AdminDialog}
     </>
+  );
+}
+
+function CancelButton({
+  resetForm,
+  onClose,
+}: {
+  resetForm: ReturnType<typeof useContainerFormDialogState>["resetForm"];
+  onClose: ReturnType<typeof useContainerFormDialogState>["onClose"];
+}) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        resetForm();
+        onClose();
+      }}
+    >
+      {t("factory-containers.cancel")}
+    </Button>
   );
 }

@@ -9,6 +9,8 @@ import { voidAsync } from "@/lib/voidAsync";
 import { clientLog } from "@/lib/clientLog";
 import { toast } from "@/hooks/use-toast";
 import { getErrorDetails } from "@shared/errorUtils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog } from "@/i18n/catalog/settings-data-tools";
 
 /** Manual-entry mode of the silent production dialog; the dialog owns the state. */
 export interface SilentProductionManualEntryProps {
@@ -28,6 +30,37 @@ export interface SilentProductionManualEntryProps {
   silentProdType: SilentProdType;
 }
 
+/** Choose between production and consumption. */
+function SilentTypeButtons({
+  silentProdType,
+  setSilentProdType,
+}: {
+  silentProdType: SilentProdType;
+  setSilentProdType: (type: SilentProdType) => void;
+}) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
+  return (
+    <div className="flex gap-2">
+      <Button
+        variant={silentProdType === "Production" ? "default" : "outline"}
+        size="sm"
+        onClick={() => setSilentProdType("Production")}
+        data-testid="button-type-production"
+      >
+        {t("settings-data-tools.production2")}
+      </Button>
+      <Button
+        variant={silentProdType === "Consumption" ? "default" : "outline"}
+        size="sm"
+        onClick={() => setSilentProdType("Consumption")}
+        data-testid="button-type-consumption"
+      >
+        {t("settings-data-tools.consumption2")}
+      </Button>
+    </div>
+  );
+}
+
 export function SilentProductionDialogSection({
   allStockItems,
   setSilentProdApplying,
@@ -44,26 +77,10 @@ export function SilentProductionDialogSection({
   silentProdSearchTerm,
   silentProdType,
 }: SilentProductionManualEntryProps) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
   return (
     <>
-      <div className="flex gap-2">
-        <Button
-          variant={silentProdType === "Production" ? "default" : "outline"}
-          size="sm"
-          onClick={() => setSilentProdType("Production")}
-          data-testid="button-type-production"
-        >
-          Production (+)
-        </Button>
-        <Button
-          variant={silentProdType === "Consumption" ? "default" : "outline"}
-          size="sm"
-          onClick={() => setSilentProdType("Consumption")}
-          data-testid="button-type-consumption"
-        >
-          Consumption (−)
-        </Button>
-      </div>
+      <SilentTypeButtons silentProdType={silentProdType} setSilentProdType={setSilentProdType} />
 
       <SilentProductionDialogSectionContent
         allStockItems={allStockItems}
@@ -79,7 +96,7 @@ export function SilentProductionDialogSection({
 
       <div className="flex gap-2">
         <Button variant="outline" onClick={() => setSilentProdOpen(false)} data-testid="button-silent-prod-cancel">
-          Cancel
+          {t("settings-data-tools.cancel")}
         </Button>
         <Button
           disabled={
@@ -103,7 +120,11 @@ export function SilentProductionDialogSection({
               setSilentProdDone(data.applied || validItems.length);
             } catch (error: unknown) {
               clientLog.error("Silent production error:", error);
-              toast({ title: "Save failed", description: getErrorDetails(error).message, variant: "destructive" });
+              toast({
+                title: t("settings-data-tools.saveFailed"),
+                description: getErrorDetails(error).message,
+                variant: "destructive",
+              });
             } finally {
               setSilentProdApplying(false);
             }
@@ -111,7 +132,9 @@ export function SilentProductionDialogSection({
           data-testid="button-silent-prod-apply"
         >
           {silentProdApplying && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
-          {silentProdApplying ? "Applying..." : `Apply ${silentProdType}`}
+          {silentProdApplying
+            ? t("settings-data-tools.applying2")
+            : t("settings-data-tools.apply", { silentProdType: String(silentProdType) })}
         </Button>
       </div>
     </>

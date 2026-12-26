@@ -1,3 +1,4 @@
+import type { DataTableColumn } from "@/components/ui/data-table";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -9,13 +10,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { useToast } from "@/hooks/use-toast";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { accountsCatalog, AccountsMessage } from "@/i18n/catalog/accounts";
+
+type HistoricalOpeningResolverRow = {
+  row: UnresolvedOpening;
+  key: string;
+  draft: Draft;
+  isSaving: boolean;
+  invalidRate: boolean;
+};
 
 interface UnresolvedOpening {
   entity_type: "ledger" | "bank" | "customer" | "supplier" | "employee" | "fixedAsset";
@@ -30,6 +40,34 @@ interface Draft {
   currency: "USD" | "CFA" | "ZMW";
   historicalRate: string;
 }
+
+const TYPE_TO_ORIGINAL_RAW_AMOUNT_COLUMNS: DataTableColumn<HistoricalOpeningResolverRow>[] = [
+  {
+    id: "type",
+    header: <AccountsMessage k="accounts.type" />,
+    className: "capitalize",
+    cell: ({ row }) =>
+      row.entity_type === "fixedAsset" ? <AccountsMessage k="accounts.fixedAsset" /> : row.entity_type,
+  },
+  {
+    id: "name",
+    header: <AccountsMessage k="accounts.name" />,
+    cell: ({ row }) => (
+      <>
+        <div className="font-medium">{row.name}</div>
+        <div className="text-xs text-muted-foreground">
+          {row.code || `#${row.id}`} · {row.side}
+        </div>
+      </>
+    ),
+  },
+  {
+    id: "originalRawAmount",
+    header: <AccountsMessage k="accounts.originalRawAmount" />,
+    className: "font-mono",
+    cell: ({ row }) => Number(row.raw_amount || 0).toLocaleString(),
+  },
+];
 
 export function HistoricalOpeningResolver() {
   const { t, tNode } = useModuleTranslation(accountsCatalog);
@@ -131,101 +169,93 @@ export function HistoricalOpeningResolver() {
           <AlertDescription>{t("accounts.chooseCurrency")}</AlertDescription>
         </Alert>
 
-        <div className="overflow-x-auto rounded-md border">
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("accounts.type")}</TableHead>
-                <TableHead>{t("accounts.name")}</TableHead>
-                <TableHead>{t("accounts.originalRawAmount")}</TableHead>
-                <TableHead>{t("accounts.currency")}</TableHead>
-                <TableHead>{t("accounts.historicalRate")}</TableHead>
-                <TableHead className="text-end">{t("accounts.action")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => {
-                const key = `${row.entity_type}:${row.id}`;
-                const draft = drafts[key] || { currency: "USD" as const, historicalRate: "" };
-                const isSaving =
-                  mutation.isPending &&
-                  mutation.variables?.row.entity_type === row.entity_type &&
-                  mutation.variables?.row.id === row.id;
-                const invalidRate =
-                  draft.currency !== "USD" &&
-                  (!draft.historicalRate ||
-                    !Number.isFinite(Number(draft.historicalRate)) ||
-                    Number(draft.historicalRate) <= 0);
-                return (
-                  <TableRow key={key}>
-                    <TableCell className="capitalize">
-                      {row.entity_type === "fixedAsset" ? t("accounts.fixedAsset") : row.entity_type}
-                    </TableCell>
-                    <TableCell>
-                      <div className="font-medium">{row.name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {row.code || `#${row.id}`} · {row.side}
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono">{Number(row.raw_amount || 0).toLocaleString()}</TableCell>
-                    <TableCell className="min-w-[120px]">
-                      <Select
-                        value={draft.currency}
-                        onValueChange={(currency) => {
-                          if (currency !== "USD" && currency !== displayCurrency) return;
-                          if (currency !== "USD" && currency !== "CFA" && currency !== "ZMW") return;
-                          setDrafts((current) => ({ ...current, [key]: { ...draft, currency } }));
-                        }}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="USD">USD</SelectItem>
-                          {displayCurrency === "CFA" && <SelectItem value="CFA">CFA</SelectItem>}
-                          {displayCurrency === "ZMW" && <SelectItem value="ZMW">{t("accounts.zmwKwacha")}</SelectItem>}
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell className="min-w-[170px]">
-                      {draft.currency !== "USD" ? (
-                        <div className="space-y-1">
-                          <Label className="sr-only">
-                            {tNode("accounts.historicalPerUsdRate", { currency: draft.currency })}
-                          </Label>
-                          <NumericInput
-                            min="0.0000000001"
-                            step="0.0000000001"
-                            placeholder="e.g. 600"
-                            value={draft.historicalRate}
-                            onChange={(event) =>
-                              setDrafts((current) => ({
-                                ...current,
-                                [key]: { ...draft, historicalRate: event.target.value },
-                              }))
-                            }
-                          />
-                        </div>
-                      ) : (
-                        <span className="text-sm text-muted-foreground">1.0000000000</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-end">
-                      <Button
-                        size="sm"
-                        disabled={isSaving || invalidRate || !rowKeys.has(key)}
-                        onClick={() => mutation.mutate({ row, draft })}
-                      >
-                        {isSaving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                        {t("accounts.resolve")}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          columns={[
+            ...TYPE_TO_ORIGINAL_RAW_AMOUNT_COLUMNS,
+            {
+              id: "currency",
+              header: t("accounts.currency"),
+              className: "min-w-[120px]",
+              cell: ({ key, draft }) => (
+                <Select
+                  value={draft.currency}
+                  onValueChange={(currency) => {
+                    if (currency !== "USD" && currency !== displayCurrency) return;
+                    if (currency !== "USD" && currency !== "CFA" && currency !== "ZMW") return;
+                    setDrafts((current) => ({ ...current, [key]: { ...draft, currency } }));
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="USD">USD</SelectItem>
+                    {displayCurrency === "CFA" && <SelectItem value="CFA">CFA</SelectItem>}
+                    {displayCurrency === "ZMW" && <SelectItem value="ZMW">{t("accounts.zmwKwacha")}</SelectItem>}
+                  </SelectContent>
+                </Select>
+              ),
+            },
+            {
+              id: "historicalRate",
+              header: t("accounts.historicalRate"),
+              className: "min-w-[170px]",
+              cell: ({ key, draft }) =>
+                draft.currency !== "USD" ? (
+                  <div className="space-y-1">
+                    <Label className="sr-only">
+                      {tNode("accounts.historicalPerUsdRate", { currency: draft.currency })}
+                    </Label>
+                    <NumericInput
+                      min="0.0000000001"
+                      step="0.0000000001"
+                      placeholder="e.g. 600"
+                      value={draft.historicalRate}
+                      onChange={(event) =>
+                        setDrafts((current) => ({
+                          ...current,
+                          [key]: { ...draft, historicalRate: event.target.value },
+                        }))
+                      }
+                    />
+                  </div>
+                ) : (
+                  <span className="text-sm text-muted-foreground">1.0000000000</span>
+                ),
+            },
+            {
+              id: "action",
+              header: t("accounts.action"),
+              align: "end",
+              phone: "actions",
+              cell: ({ row, key, draft, isSaving, invalidRate }) => (
+                <Button
+                  size="sm"
+                  disabled={isSaving || invalidRate || !rowKeys.has(key)}
+                  onClick={() => mutation.mutate({ row, draft })}
+                >
+                  {isSaving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+                  {t("accounts.resolve")}
+                </Button>
+              ),
+            },
+          ]}
+          rows={rows.map((row) => {
+            const key = `${row.entity_type}:${row.id}`;
+            const draft = drafts[key] || { currency: "USD" as const, historicalRate: "" };
+            const isSaving =
+              mutation.isPending &&
+              mutation.variables?.row.entity_type === row.entity_type &&
+              mutation.variables?.row.id === row.id;
+            const invalidRate =
+              draft.currency !== "USD" &&
+              (!draft.historicalRate ||
+                !Number.isFinite(Number(draft.historicalRate)) ||
+                Number(draft.historicalRate) <= 0);
+            return { row, key, draft, isSaving, invalidRate };
+          })}
+          rowKey={({ key }) => key}
+        />
       </CardContent>
     </Card>
   );

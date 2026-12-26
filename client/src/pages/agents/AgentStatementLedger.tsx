@@ -6,6 +6,8 @@ import { balanceSideLabel } from "./agentStatementMath";
 import { agentStatementColumns } from "./agentStatementColumns";
 import type { AgentStatementPanelProps } from "./AgentStatementPanelTypes";
 import { AgentStatementTransactionsTable } from "./AgentStatementTransactionsTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 
 type LedgerProps = Pick<AgentStatementPanelProps, "companyName" | "selectedAccount" | "formatAmount"> & {
   statement: NonNullable<AgentStatementPanelProps["statement"]>;
@@ -23,6 +25,7 @@ type LedgerProps = Pick<AgentStatementPanelProps, "companyName" | "selectedAccou
  * account and period, so each statement starts with no rules.
  */
 export function AgentStatementLedger(props: LedgerProps) {
+  const { t } = useModuleTranslation(agentsCatalog);
   const { companyName, selectedAccount, statement, phone, formatAmount, periodLabel, printRef, children } = props;
   const { selectedCompany } = useCompany();
   const { openingBalance, periodDebit, periodCredit, closingBalance, vouchersWithBalance } = statement;
@@ -32,7 +35,7 @@ export function AgentStatementLedger(props: LedgerProps) {
     agentStatementColumns,
     scope,
     "agent-statement",
-    "Agent statement filters"
+    t("agents.agentStatementFilters")
   );
   const shownIds = useMemo(() => new Set(rules.filteredRows.map((v) => v.voucherId)), [rules.filteredRows]);
   return (

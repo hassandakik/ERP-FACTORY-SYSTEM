@@ -12,6 +12,8 @@ import {
 import { useErpCostFields } from "@/hooks/useErpCostFields";
 import type { ApiErrorBody } from "@shared/i18n/serverMessages";
 import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { inventoryRepairCatalog, inventoryRepairText } from "@/i18n/catalog/inventory-repair";
 
 interface Discrepancy {
   locationId: number;
@@ -43,40 +45,52 @@ export interface RebuildResult {
 const DISCREPANCY_COLUMNS: DataTableColumn<Discrepancy>[] = [
   {
     id: "location",
-    header: "Location",
+    get header() {
+      return inventoryRepairText("inventory-repair.location");
+    },
     phone: "title",
     cellProps: (_d, i) => ({ "data-testid": `text-location-${i}` }),
     cell: (d) => d.locationName,
   },
   {
     id: "item",
-    header: "Stock Item",
+    get header() {
+      return inventoryRepairText("inventory-repair.stockItem");
+    },
     cellProps: (_d, i) => ({ "data-testid": `text-item-${i}` }),
     cell: (d) => d.stockItemName,
   },
   {
     id: "code",
-    header: "Code",
+    get header() {
+      return inventoryRepairText("inventory-repair.code");
+    },
     cellProps: (_d, i) => ({ "data-testid": `text-code-${i}` }),
     cell: (d) => d.stockItemCode,
   },
   {
     id: "currentQty",
-    header: "Current Qty",
+    get header() {
+      return inventoryRepairText("inventory-repair.currentQty");
+    },
     numeric: true,
     cellProps: (_d, i) => ({ "data-testid": `text-current-qty-${i}` }),
     cell: (d) => d.currentQty.toFixed(3),
   },
   {
     id: "expectedQty",
-    header: "Expected Qty",
+    get header() {
+      return inventoryRepairText("inventory-repair.expectedQty");
+    },
     numeric: true,
     cellProps: (_d, i) => ({ "data-testid": `text-expected-qty-${i}` }),
     cell: (d) => d.expectedQty.toFixed(3),
   },
   {
     id: "difference",
-    header: "Qty Diff",
+    get header() {
+      return inventoryRepairText("inventory-repair.qtyDiff");
+    },
     numeric: true,
     cellProps: (_d, i) => ({ "data-testid": `text-difference-${i}` }),
     cell: (d) => (
@@ -88,19 +102,64 @@ const DISCREPANCY_COLUMNS: DataTableColumn<Discrepancy>[] = [
   },
   {
     id: "currentValue",
-    header: "Current Value",
+    get header() {
+      return inventoryRepairText("inventory-repair.currentValue2");
+    },
     numeric: true,
     cellProps: (_d, i) => ({ "data-testid": `text-current-value-${i}` }),
     cell: (d) => d.currentValue.toFixed(2),
   },
   {
     id: "expectedValue",
-    header: "Expected Value",
+    get header() {
+      return inventoryRepairText("inventory-repair.expectedValue");
+    },
     numeric: true,
     cellProps: (_d, i) => ({ "data-testid": `text-expected-value-${i}` }),
     cell: (d) => d.expectedValue.toFixed(2),
   },
 ];
+
+/** Checked, differing and corrected record counts. */
+function InventoryRepairTotals({ result }: { result: RebuildResult }) {
+  const { t } = useModuleTranslation(inventoryRepairCatalog);
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div>
+        <p className="text-sm text-muted-foreground" data-testid="text-label-total-records">
+          {t("inventory-repair.totalRecordsChecked")}
+        </p>
+        <p className="text-2xl font-bold" data-testid="text-total-records">
+          {result.totalInventoryRecords}
+        </p>
+      </div>
+      <div>
+        <p className="text-sm text-muted-foreground" data-testid="text-label-discrepancies">
+          {t("inventory-repair.discrepanciesFound")}
+        </p>
+        <p className="text-2xl font-bold" data-testid="text-discrepancies-count">
+          {result.discrepanciesFound}
+        </p>
+      </div>
+      <div>
+        <p className="text-sm text-muted-foreground" data-testid="text-label-stale-flags">
+          {t("inventory-repair.staleTransferFlags")}
+        </p>
+        <p className="text-2xl font-bold" data-testid="text-stale-flags">
+          {result.staleFlagsFound}
+        </p>
+      </div>
+      <div>
+        <p className="text-sm text-muted-foreground" data-testid="text-label-fixes">
+          {t("inventory-repair.fixesApplied")}
+        </p>
+        <p className="text-2xl font-bold" data-testid="text-fixes-applied">
+          {result.fixesApplied}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export function InventoryRepairSummaryCard({
   result,
@@ -109,27 +168,28 @@ export function InventoryRepairSummaryCard({
   result: RebuildResult;
   mode: "idle" | "preview" | "applied";
 }) {
+  const { t, tNode } = useModuleTranslation(inventoryRepairCatalog);
   const costFields = useErpCostFields();
   const appliedComplete =
     mode === "applied" && result.success && !result.dryRun && result.discrepancies.length === result.discrepanciesFound;
   const definitions: StockReportColumn<Discrepancy>[] = [
-    { id: "location", label: "Location", kind: "text", value: (r) => r.locationName },
-    { id: "item", label: "Stock Item", kind: "text", value: (r) => r.stockItemName },
-    { id: "code", label: "Code", kind: "text", value: (r) => r.stockItemCode },
-    { id: "currentQty", label: "Current Qty", kind: "number", value: (r) => r.currentQty },
-    { id: "expectedQty", label: "Expected Qty", kind: "number", value: (r) => r.expectedQty },
-    { id: "difference", label: "Qty Diff", kind: "number", value: (r) => r.difference },
+    { id: "location", label: t("inventory-repair.location"), kind: "text", value: (r) => r.locationName },
+    { id: "item", label: t("inventory-repair.stockItem"), kind: "text", value: (r) => r.stockItemName },
+    { id: "code", label: t("inventory-repair.code"), kind: "text", value: (r) => r.stockItemCode },
+    { id: "currentQty", label: t("inventory-repair.currentQty"), kind: "number", value: (r) => r.currentQty },
+    { id: "expectedQty", label: t("inventory-repair.expectedQty"), kind: "number", value: (r) => r.expectedQty },
+    { id: "difference", label: t("inventory-repair.qtyDiff"), kind: "number", value: (r) => r.difference },
     ...(costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates")
       ? [
           {
             id: "currentValue",
-            label: "Current Value",
+            label: t("inventory-repair.currentValue2"),
             kind: "number" as const,
             value: (r: Discrepancy) => r.currentValue,
           },
           {
             id: "expectedValue",
-            label: "Expected Value",
+            label: t("inventory-repair.expectedValue"),
             kind: "number" as const,
             value: (r: Discrepancy) => r.expectedValue,
           },
@@ -146,50 +206,19 @@ export function InventoryRepairSummaryCard({
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Summary</CardTitle>
+          <CardTitle>{t("inventory-repair.summary")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground" data-testid="text-label-total-records">
-                Total Records Checked
-              </p>
-              <p className="text-2xl font-bold" data-testid="text-total-records">
-                {result.totalInventoryRecords}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground" data-testid="text-label-discrepancies">
-                Discrepancies Found
-              </p>
-              <p className="text-2xl font-bold" data-testid="text-discrepancies-count">
-                {result.discrepanciesFound}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground" data-testid="text-label-stale-flags">
-                Stale Transfer Flags
-              </p>
-              <p className="text-2xl font-bold" data-testid="text-stale-flags">
-                {result.staleFlagsFound}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground" data-testid="text-label-fixes">
-                Fixes Applied
-              </p>
-              <p className="text-2xl font-bold" data-testid="text-fixes-applied">
-                {result.fixesApplied}
-              </p>
-            </div>
-          </div>
+          <InventoryRepairTotals result={result} />
 
           {mode === "applied" && result.fixesApplied > 0 && (
             <Alert className="mt-4">
               <CheckCircle className="h-4 w-4" />
               <AlertDescription>
-                Successfully applied {result.fixesApplied} inventory corrections and fixed {result.staleFlagsFixed}{" "}
-                stale transfer flags.
+                {tNode("inventory-repair.successfullyAppliedInventoryCo", {
+                  fixesApplied: result.fixesApplied,
+                  staleFlagsFixed: result.staleFlagsFixed,
+                })}
               </AlertDescription>
             </Alert>
           )}
@@ -200,7 +229,7 @@ export function InventoryRepairSummaryCard({
         <Card>
           <CardHeader>
             <CardTitle>
-              {mode === "applied" ? "Corrections Made" : "Discrepancies"}
+              {mode === "applied" ? t("inventory-repair.correctionsMade") : t("inventory-repair.discrepancies")}
               <Badge variant="secondary" className="ms-2">
                 {result.discrepancies.length}
               </Badge>
@@ -211,11 +240,11 @@ export function InventoryRepairSummaryCard({
               <StockReportColumnControls
                 menus={menus}
                 allSurfaces
-                note="Display only. Repair totals and any subsequent repair operation are unchanged."
+                note={t("inventory-repair.displayOnlyRepairTotals")}
               />
             )}
             <DataTable
-              emptyMessage={appliedComplete ? "No corrections match these filters." : ""}
+              emptyMessage={appliedComplete ? t("inventory-repair.noCorrectionsMatchThese") : ""}
               rows={appliedComplete ? menus.filteredRows : result.discrepancies}
               rowKey={(d) => `${d.locationId}-${d.stockItemId}`}
               rowProps={(_d, i) => ({ "data-testid": `row-discrepancy-${i}` })}
@@ -230,11 +259,9 @@ export function InventoryRepairSummaryCard({
           <CardContent className="py-8 text-center">
             <CheckCircle className="mx-auto h-12 w-12 text-success-soft-foreground mb-3" />
             <p className="text-lg font-medium" data-testid="text-no-discrepancies">
-              No discrepancies found
+              {t("inventory-repair.noDiscrepanciesFound")}
             </p>
-            <p className="text-muted-foreground mt-1">
-              Inventory quantities match expected values from all voucher-backed operations.
-            </p>
+            <p className="text-muted-foreground mt-1">{t("inventory-repair.inventoryQuantitiesMatchExpect")}</p>
           </CardContent>
         </Card>
       )}

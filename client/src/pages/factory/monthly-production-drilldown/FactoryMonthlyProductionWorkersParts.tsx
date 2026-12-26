@@ -9,6 +9,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { Button } from "@/components/ui/button";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { duoMobileText } from "@/i18n/iphoneDuoMobileTranslations";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export type Product = { id: number; name: string; articleCode: string };
 
@@ -76,7 +77,7 @@ export const requestJson = async <T,>(url: string): Promise<T> => {
   const response = await fetch(url, { credentials: "include" });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.message || "Unable to load production details");
+    throw new Error(payload.message || factoryProductionText("factory-production.unableToLoadProduction"));
   }
   return response.json();
 };
@@ -106,7 +107,13 @@ export function useFactoryMonthlyProductionWorkersState() {
   const [search, setSearch] = useState("");
   const enabled = Number.isSafeInteger(productId) && productId > 0 && validMonths(months);
   const { data, error, isLoading, refetch } = useQuery<WorkerResponse>({
-    queryKey: companyQueryKey("/api/factory/monthly-production-matrix/workers", selectedCompany?.id, productId, months, selectedCompany?.role ?? null),
+    queryKey: companyQueryKey(
+      "/api/factory/monthly-production-matrix/workers",
+      selectedCompany?.id,
+      productId,
+      months,
+      selectedCompany?.role ?? null
+    ),
     enabled: !!selectedCompany?.id && enabled,
     queryFn: () =>
       requestJson<WorkerResponse>("/api/factory/monthly-production-matrix/workers?" + periodQuery(productId, months)),
@@ -129,5 +136,19 @@ export function useFactoryMonthlyProductionWorkersState() {
     navigate(root + "/" + productId + "/bales/" + worker.workerId + "?" + params.toString());
   };
   const filterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, productId, months, search]);
-  return { backToMatrix, data, dt, enabled, error, filtered, filterScope, isLoading, months, openBales, refetch, search, setSearch };
+  return {
+    backToMatrix,
+    data,
+    dt,
+    enabled,
+    error,
+    filtered,
+    filterScope,
+    isLoading,
+    months,
+    openBales,
+    refetch,
+    search,
+    setSearch,
+  };
 }

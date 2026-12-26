@@ -5,6 +5,8 @@ import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { inlineDrag, type InlineOrderActions, InlineOrderButtons } from "@/components/accounts/InlineOrderButtons";
 import type { AccountItem } from "./detailsTypes";
 import { FactoryFxDisplayAmount } from "./components/FactoryFxDisplayAmount";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 function InsuranceSubGroup({
   accounts,
@@ -15,6 +17,7 @@ function InsuranceSubGroup({
   amountColor: string;
   formatAmount: (n: number) => string;
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const [open, setOpen] = useState(false);
   const total = accounts.reduce((s, a) => s + a.value, 0);
 
@@ -32,7 +35,7 @@ function InsuranceSubGroup({
           ) : (
             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
           )}
-          Insurance
+          {t("factory-books.insurance")}
           <Badge variant="outline" className="text-xs font-normal ms-0.5">
             {accounts.length}
           </Badge>

@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx-js-style";
 import { type LedgerSplitFields, type NotInLedgerRowFields } from "./NotInLedgerParts";
 import { formatNumber } from "@/lib/format/numbers";
+import { factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export interface CustomerInfo {
   id: number;
@@ -117,11 +118,11 @@ export async function downloadPriceListTemplate(): Promise<void> {
   XLSX.utils.book_append_sheet(workbook, sheet, "Price List");
 
   const guide = XLSX.utils.aoa_to_sheet([
-    ["How to upload agreed prices"],
-    ["1. In Price List, enter existing article codes under article_code and positive USD prices per bale under price."],
-    ["2. Keep both headers unchanged. Enter prices as numbers without a dollar sign."],
-    ["3. In the ERP, select the correct customer and destination, then use Upload Excel."],
-    ["4. Only that customer and destination are updated; existing proforma line prices are not changed."],
+    [factorySalesText("factory-sales.howToUploadAgreedPrices")],
+    [factorySalesText("factory-sales.1InPriceListEnter")],
+    [factorySalesText("factory-sales.2KeepBothHeadersUnchanged")],
+    [factorySalesText("factory-sales.3InTheErpSelect")],
+    [factorySalesText("factory-sales.4OnlyThatCustomerAnd")],
   ]);
   guide["!cols"] = [{ wch: 110 }];
   guide["A1"].s = {

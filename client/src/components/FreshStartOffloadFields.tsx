@@ -14,6 +14,8 @@ import {
   type SpOffloadDialogView,
 } from "./SpOffloadDialogModel";
 import type { ChargeLine } from "./spOffloadDialogTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadCatalog } from "@/i18n/catalog/offload";
 
 function blankCharge(chargeType: string, description: string, amountUsd: string): ChargeLine {
   return {
@@ -28,6 +30,7 @@ function blankCharge(chargeType: string, description: string, amountUsd: string)
 }
 
 export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogModel; costs: SpOffloadDialogView }) {
+  const { t } = useModuleTranslation(offloadCatalog);
   function updateFixedCharge(kind: "duty" | "transport", description: string, amount: string) {
     sp.setChargeLines((rows) => {
       const existing = rows.find((row) => row.chargeType === kind);
@@ -44,7 +47,7 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
         }
         accounts={sp.fundingOptions}
         disabled={!Number(charge.amountUsd) || index < 0}
-        placeholder="Select account"
+        placeholder={t("offload.selectAccount")}
         testId={testId}
       />
     );
@@ -56,7 +59,7 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
     <>
       <div className="space-y-1.5">
         <Label htmlFor="sp-offload-date" className="text-sm font-medium">
-          Offload Date
+          {t("offload.offloadDate")}
         </Label>
         <Input
           id="sp-offload-date"
@@ -67,12 +70,12 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
         />
       </div>
       <fieldset disabled={sp.offloadMutation.isPending} className="rounded-lg border bg-muted/30 p-4 space-y-4">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Landed Charges</p>
-        <p className="text-sm text-muted-foreground">
-          Enter new local charges only. Choose a payment account for each charge.
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          {t("offload.landedCharges")}
         </p>
+        <p className="text-sm text-muted-foreground">{t("offload.enterNewLocalCharges")}</p>
         {(["duty", "transport"] as const).map((kind) => {
-          const label = kind === "duty" ? "Duties" : "Transport Fees";
+          const label = kind === "duty" ? t("offload.duties") : t("offload.transportFees");
           const index = sp.chargeLines.findIndex((row) => row.chargeType === kind);
           const charge = sp.chargeLines[index] ?? blankCharge(kind, label, "0");
           const amount = charge.amountUsd;
@@ -84,7 +87,7 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
                   min="0"
                   step="0.01"
                   value={amount}
-                  placeholder="Amount"
+                  placeholder={t("offload.amount")}
                   aria-label={label}
                   onChange={(e) => updateFixedCharge(kind, label, e.target.value)}
                   data-testid={kind === "duty" ? "input-sp-duties" : "input-sp-transport"}
@@ -94,66 +97,15 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
             </div>
           );
         })}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <Label className="text-sm font-medium text-muted-foreground">Additional Charges</Label>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={costs.addCharge}
-              disabled={sp.chargeLines.filter((row) => row.chargeType === "other").length >= 48}
-              className="gap-1.5 h-7 text-xs"
-              data-testid="button-sp-add-charge"
-            >
-              <Plus className="h-3 w-3" /> Add
-            </Button>
-          </div>
-          {sp.chargeLines.map(
-            (charge, index) =>
-              charge.chargeType === "other" && (
-                <div key={index} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-start">
-                  <Input
-                    placeholder="Description"
-                    aria-label="Charge description"
-                    value={charge.description}
-                    onChange={(e) => costs.updateCharge(index, "description", e.target.value)}
-                    className="col-span-2 sm:col-span-4"
-                  />
-                  <NumericInput
-                    min="0"
-                    step="0.01"
-                    placeholder="Amount"
-                    aria-label="Charge amount"
-                    value={charge.amountUsd}
-                    onChange={(e) => costs.updateCharge(index, "amountUsd", e.target.value)}
-                    className="col-span-1 sm:col-span-3"
-                  />
-                  <div className="col-span-2 sm:col-span-4">
-                    {accountPicker(charge, index, "select-sp-extra-" + index)}
-                  </div>
-                  <Button
-                    aria-label="Remove charge"
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => costs.removeCharge(index)}
-                    className="col-span-1 justify-self-end sm:col-span-1"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              )
-          )}
-        </div>
+        <LocalChargeFields accountPicker={accountPicker} costs={costs} sp={sp} />
         {(sp.accountsError || sp.statusError) && (
           <ErrorText role="alert" className="text-sm text-destructive">
-            Some payment accounts could not be loaded. Reopen the dialog to retry.
+            {t("offload.somePaymentAccountsCould")}
           </ErrorText>
         )}
         {costs.invoiceCharges.length > 0 && (
           <div className="border-t pt-2 space-y-1 text-xs" data-testid="sp-invoice-charges">
-            <p className="text-muted-foreground">Already included in Goods OTW</p>
+            <p className="text-muted-foreground">{t("offload.alreadyIncludedInGoods")}</p>
             {costs.invoiceCharges.map((charge) => (
               <div key={charge.kind} className="flex justify-between gap-2">
                 <span>{charge.description}</span>
@@ -164,17 +116,17 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
         )}
       </fieldset>
       <div className="space-y-1.5">
-        <Label className="text-sm font-medium">Destination Location</Label>
+        <Label className="text-sm font-medium">{t("offload.destinationLocation")}</Label>
         <LocationCombobox
           value={sp.selectedLocationId}
           onValueChange={sp.setSelectedLocationId}
           locations={locations}
-          placeholder="Select a location"
+          placeholder={t("offload.selectALocation2")}
           testId="select-sp-offload-location"
         />
         {sp.locationsError && (
           <ErrorText role="alert" className="text-sm text-destructive">
-            Locations could not be loaded.
+            {t("offload.locationsCouldNotBe")}
           </ErrorText>
         )}
       </div>
@@ -188,20 +140,91 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
             costs.totalQty > 0 ? (costs.invoiceChargesTotal + costs.manualCharges) / costs.totalQty : 0,
         }}
       />
-      <div className="rounded-lg border bg-muted/30 p-4 space-y-2 text-sm">
-        <div className="flex justify-between">
-          <span>Goods OTW</span>
-          <ViewUsdText value={costs.invoiceTotal} />
-        </div>
-        <div className="flex justify-between">
-          <span>New local charges</span>
-          <ViewUsdText value={costs.manualCharges} />
-        </div>
-        <div className="flex justify-between font-semibold border-t pt-2">
-          <span>Final Stock Cost</span>
-          <ViewUsdText value={costs.totalFinalCost} />
-        </div>
-      </div>
+      <OffloadCostTotals costs={costs} />
     </>
+  );
+}
+
+function OffloadCostTotals({ costs }: { costs: SpOffloadDialogView }) {
+  const { t } = useModuleTranslation(offloadCatalog);
+  return (
+    <div className="rounded-lg border bg-muted/30 p-4 space-y-2 text-sm">
+      <div className="flex justify-between">
+        <span>{t("offload.goodsOtw")}</span>
+        <ViewUsdText value={costs.invoiceTotal} />
+      </div>
+      <div className="flex justify-between">
+        <span>{t("offload.newLocalCharges")}</span>
+        <ViewUsdText value={costs.manualCharges} />
+      </div>
+      <div className="flex justify-between font-semibold border-t pt-2">
+        <span>{t("offload.finalStockCost")}</span>
+        <ViewUsdText value={costs.totalFinalCost} />
+      </div>
+    </div>
+  );
+}
+
+function LocalChargeFields({
+  accountPicker,
+  costs,
+  sp,
+}: {
+  accountPicker: (charge: ChargeLine, index: number, testId: string) => React.JSX.Element;
+  costs: SpOffloadDialogView;
+  sp: SpOffloadDialogModel;
+}) {
+  const { t } = useModuleTranslation(offloadCatalog);
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <Label className="text-sm font-medium text-muted-foreground">{t("offload.additionalCharges")}</Label>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={costs.addCharge}
+          disabled={sp.chargeLines.filter((row) => row.chargeType === "other").length >= 48}
+          className="gap-1.5 h-7 text-xs"
+          data-testid="button-sp-add-charge"
+        >
+          <Plus className="h-3 w-3" /> {t("offload.add")}
+        </Button>
+      </div>
+      {sp.chargeLines.map(
+        (charge, index) =>
+          charge.chargeType === "other" && (
+            <div key={index} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-start">
+              <Input
+                placeholder={t("offload.description")}
+                aria-label={t("offload.chargeDescription")}
+                value={charge.description}
+                onChange={(e) => costs.updateCharge(index, "description", e.target.value)}
+                className="col-span-2 sm:col-span-4"
+              />
+              <NumericInput
+                min="0"
+                step="0.01"
+                placeholder={t("offload.amount")}
+                aria-label={t("offload.chargeAmount")}
+                value={charge.amountUsd}
+                onChange={(e) => costs.updateCharge(index, "amountUsd", e.target.value)}
+                className="col-span-1 sm:col-span-3"
+              />
+              <div className="col-span-2 sm:col-span-4">{accountPicker(charge, index, "select-sp-extra-" + index)}</div>
+              <Button
+                aria-label={t("offload.removeCharge")}
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => costs.removeCharge(index)}
+                className="col-span-1 justify-self-end sm:col-span-1"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          )
+      )}
+    </div>
   );
 }

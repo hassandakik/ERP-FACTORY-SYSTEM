@@ -1,3 +1,4 @@
+import { monthShortName } from "@/lib/format/dates";
 import { EtaDateRow } from "./EtaDateFilterRow";
 import { useState, useMemo } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -5,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EtaFilterValue } from "./gitContainerTypes";
-
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 
 type CheckState = "checked" | "unchecked" | "indeterminate";
 
@@ -37,7 +38,38 @@ interface EtaDateFilterProps {
   testId?: string;
 }
 
+/** Button showing the active ETA filter; opens its panel. */
+function EtaFilterTrigger({
+  value,
+  label,
+  testId,
+}: {
+  value: EtaFilterValue;
+  label: string;
+  testId: string | undefined;
+}) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
+  return (
+    <PopoverTrigger asChild>
+      <Button
+        variant="outline"
+        size="sm"
+        className={cn(
+          "h-8 text-xs w-full justify-between font-normal px-2",
+          value !== "ALL" && "border-primary/60 bg-primary/5"
+        )}
+        aria-label={t("git-containers.eta", { label: String(label) })}
+        data-testid={testId ?? "select-filter-eta"}
+      >
+        <span className="truncate">{label}</span>
+        <ChevronDown className="h-3 w-3 shrink-0 ms-1 opacity-50" />
+      </Button>
+    </PopoverTrigger>
+  );
+}
+
 export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithNoEta, testId }: EtaDateFilterProps) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   const [expandedYears, setExpandedYears] = useState<Set<string>>(new Set());
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set());
 
@@ -152,41 +184,30 @@ export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithN
 
   // ── Trigger label ───────────────────────────────────────────────────────────
   const label = useMemo(() => {
-    if (value === "ALL") return "All";
+    if (value === "ALL") return t("git-containers.all");
     const { selectedDates: sd, includeNoEta: noEta } = value;
-    if (sd.length === 0 && !noEta) return "None";
-    if (sd.length === 0 && noEta) return "No ETA";
+    if (sd.length === 0 && !noEta) return t("git-containers.none");
+    if (sd.length === 0 && noEta) return t("git-containers.noEta2");
     if (sd.length === 1 && !noEta) return sd[0];
-    const suffix = noEta ? " + No ETA" : "";
-    return `${sd.length} date${sd.length !== 1 ? "s" : ""}${suffix}`;
-  }, [value]);
+    return noEta
+      ? t("git-containers.datesAndNoEta", { count: sd.length })
+      : t("git-containers.dates", { count: sd.length });
+  }, [value, t]);
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn(
-            "h-8 text-xs w-full justify-between font-normal px-2",
-            value !== "ALL" && "border-primary/60 bg-primary/5"
-          )}
-          aria-label={`ETA: ${label}`}
-          data-testid={testId ?? "select-filter-eta"}
-        >
-          <span className="truncate">{label}</span>
-          <ChevronDown className="h-3 w-3 shrink-0 ms-1 opacity-50" />
-        </Button>
-      </PopoverTrigger>
+      <EtaFilterTrigger value={value} label={label} testId={testId} />
 
       <PopoverContent aria-label="ETA" className="w-52 p-1" align="start" sideOffset={4}>
         {/* ── Select All ── */}
-        <EtaDateRow checked={toRadix(overallState())} label="(Select All)" onClick={toggleAll} />
+        <EtaDateRow checked={toRadix(overallState())} label={t("git-containers.selectAll")} onClick={toggleAll} />
 
         <div className="border-t my-1" />
 
         {/* ── No ETA ── */}
-        {hasContainersWithNoEta && <EtaDateRow checked={includeNoEta} label="(No ETA)" onClick={toggleNoEta} />}
+        {hasContainersWithNoEta && (
+          <EtaDateRow checked={includeNoEta} label={t("git-containers.noEta")} onClick={toggleNoEta} />
+        )}
 
         {/* ── Year / Month / Day tree ── */}
         <div className="max-h-64 overflow-y-auto">
@@ -211,7 +232,7 @@ export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithN
                       const ms = monthState(year, month);
                       const mKey = `${year}-${month}`;
                       const mExpanded = expandedMonths.has(mKey);
-                      const monthName = MONTH_NAMES[parseInt(month) - 1];
+                      const monthName = monthShortName(parseInt(month));
                       return (
                         <div key={month}>
                           <EtaDateRow

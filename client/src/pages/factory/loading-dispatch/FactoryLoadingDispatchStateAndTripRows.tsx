@@ -25,8 +25,11 @@ import {
   type TripForm,
 } from "./FactoryLoadingDispatchTripEditor";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export function useFactoryLoadingDispatchState() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { orderId, dispatchId, validOrder, validDispatch } = useDispatchRoute();
 
   const [, navigate] = useLocation();
@@ -99,30 +102,23 @@ export function useFactoryLoadingDispatchState() {
   };
 
   const createMutation = useMutation({
-    mutationFn: async (form: TripForm) => {
-      const response = await apiRequest("POST", listUrl, {
-        tripNumber: Number(form.tripNumber),
-        notes: form.notes,
-      });
-      return response.json() as Promise<DispatchTrip>;
-    },
+    mutationFn: createRequest({ listUrl }),
     onSuccess: (trip) => {
       setCreateOpen(false);
       setNewTrip(blankForm);
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(listUrl, companyId) });
       toast({
-        title: "Dispatch created",
-        description: "Trip #" + trip.dispatchNumber + " is now open for verification.",
+        title: t("factory-loading.dispatchCreated"),
+        description: t("factory-loading.tripIsNowOpen", { dispatchNumber: String(trip.dispatchNumber) }),
       });
       navigate(tripPath(orderId, trip.id));
     },
-    onError: (error) =>
-      toast({ title: "Could not create dispatch", description: getError(error), variant: "destructive" }),
+    onError: createOnError({ toast, t }),
   });
 
   const editMutation = useMutation({
     mutationFn: async (form: TripForm) => {
-      if (!selectedUrl) throw new Error("Choose a dispatch to edit");
+      if (!selectedUrl) throw new Error(t("factory-loading.chooseADispatchTo"));
       const response = await apiRequest("PATCH", selectedUrl, {
         tripNumber: Number(form.tripNumber),
         notes: form.notes,
@@ -133,16 +129,16 @@ export function useFactoryLoadingDispatchState() {
       setEditOpen(false);
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(listUrl, companyId) });
       if (selectedUrl) void queryClient.invalidateQueries({ queryKey: companyQueryKey(selectedUrl, companyId) });
-      toast({ title: "Dispatch details saved" });
+      toast({ title: t("factory-loading.dispatchDetailsSaved") });
     },
     onError: (error) =>
-      toast({ title: "Could not save changes", description: getError(error), variant: "destructive" }),
+      toast({ title: t("factory-loading.couldNotSaveChanges"), description: getError(error), variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (reason: string) => {
       if (!selectedUrl || !selectedTrip || selectedTrip.status !== "OPEN") {
-        throw new Error("Only an open dispatch can be deleted");
+        throw new Error(t("factory-loading.onlyAnOpenDispatch"));
       }
       const response = await apiRequest("POST", selectedUrl + "/cancel", { reason });
       return response.json() as Promise<{ success: boolean; removedScans: number }>;
@@ -153,13 +149,17 @@ export function useFactoryLoadingDispatchState() {
       if (selectedUrl) void queryClient.invalidateQueries({ queryKey: companyQueryKey(selectedUrl, companyId) });
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(listUrl + "/comparison", companyId) });
       toast({
-        title: "Dispatch deleted",
-        description: result.removedScans + " verification scans released. Audit history is preserved.",
+        title: t("factory-loading.dispatchDeleted"),
+        description: t("factory-loading.verificationScansReleasedAudit", { removedScans: String(result.removedScans) }),
       });
       navigate(tripPath(orderId));
     },
     onError: (error) =>
-      toast({ title: "Could not delete dispatch", description: getError(error), variant: "destructive" }),
+      toast({
+        title: t("factory-loading.couldNotDeleteDispatch"),
+        description: getError(error),
+        variant: "destructive",
+      }),
   });
 
   const backToLoading = () => navigate("/factory/sales/loading/new?orderId=" + orderId);
@@ -236,24 +236,29 @@ export function FactoryLoadingDispatchTripRows({
   >["navigate"];
   orderId: number;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <tbody className="divide-y divide-border">
       {visibleTrips.map((trip) => (
         <tr key={trip.id} className="transition-colors hover:bg-muted/30">
           <td className="px-4 py-3">
-            <strong className="font-semibold">Trip #{String(trip.dispatchNumber).padStart(3, "0")}</strong>
+            <strong className="font-semibold">
+              {tNode("factory-loading.trip2", { dispatchNumber: String(trip.dispatchNumber).padStart(3, "0") })}
+            </strong>
             <p className="max-w-[240px] truncate text-xs text-muted-foreground">
-              {trip.truckPlate || trip.notes || "No truck details"}
+              {trip.truckPlate || trip.notes || t("factory-loading.noTruckDetails")}
             </p>
           </td>
           <td className="px-4 py-3">
             {formatDisplayDateTime(trip.createdAt)}
-            <p className="text-xs text-muted-foreground">{trip.createdByUsername || "Unknown operator"}</p>
+            <p className="text-xs text-muted-foreground">
+              {trip.createdByUsername || t("factory-loading.unknownOperator")}
+            </p>
           </td>
           <td className="px-4 py-3 font-mono">
             {printNumber(numberValue(trip.scannedBales))}
             <span className="ms-2 font-sans text-xs text-muted-foreground">
-              ({printNumber(numberValue(trip.scannedWeightKg), 2)} kg)
+              {tNode("factory-loading.kg4", { printNumber: printNumber(numberValue(trip.scannedWeightKg), 2) })}
             </span>
           </td>
           <td className="px-4 py-3">
@@ -266,13 +271,32 @@ export function FactoryLoadingDispatchTripRows({
               variant="outline"
               onClick={() => navigate(tripPath(orderId, trip.id))}
               data-testid={"dispatch-trip-" + trip.id}
-              aria-label={"Open trip " + trip.dispatchNumber}
+              aria-label={t("factory-loading.openTrip2", { dispatchNumber: String(trip.dispatchNumber) })}
             >
-              Open <ArrowRight className="ms-1.5 h-4 w-4 rtl:-scale-x-100" />
+              {t("factory-loading.open")} <ArrowRight className="ms-1.5 h-4 w-4 rtl:-scale-x-100" />
             </Button>
           </td>
         </tr>
       ))}
     </tbody>
   );
+}
+
+function createRequest({ listUrl }: { listUrl: string }) {
+  return async (form: TripForm) => {
+    const response = await apiRequest("POST", listUrl, {
+      tripNumber: Number(form.tripNumber),
+      notes: form.notes,
+    });
+    return response.json() as Promise<DispatchTrip>;
+  };
+}
+
+function createOnError({ toast, t }: { toast: ReturnType<typeof useToast>["toast"]; t: typeof factoryLoadingText }) {
+  return (error: Error) =>
+    toast({
+      title: t("factory-loading.couldNotCreateDispatch"),
+      description: getError(error),
+      variant: "destructive",
+    });
 }

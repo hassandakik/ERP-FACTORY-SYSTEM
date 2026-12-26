@@ -17,8 +17,7 @@ function collectPageMatches(
     for (const variant of visibleVariants(product, catalogFilters)) {
       matches.set(variant.id, labelItemFor(product, variant));
     }
-    if (matches.size > 500)
-      throw new Error("More than 500 variants match. Narrow the filters or select smaller batches.");
+    if (matches.size > 500) throw new Error(retailText("retail.moreThan500Variants"));
   }
 }
 
@@ -37,7 +36,7 @@ async function fetchAllMatchingLabelItems(
     if (signal.aborted) return null;
     if (index === 1) totalPages = result.totalPages;
     if (result.page !== index || result.totalPages !== totalPages) {
-      throw new Error("Inventory changed during selection. Please try again.");
+      throw new Error(retailText("retail.inventoryChangedDuringSelectio"));
     }
     collectPageMatches(result.items, ctx.catalogFilters, labelItemFor, matches);
   }

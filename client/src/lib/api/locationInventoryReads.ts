@@ -5,6 +5,7 @@
  * that pipeline adds headers and throws on 401.
  */
 import { API } from "@/lib/api/endpoints";
+import { panelsText } from "@/i18n/catalog/panels";
 
 /** Paths the Location Inventory page reads, keys and writes (one place, so keys match URLs). */
 export const LOCATION_INVENTORY_PATHS = {
@@ -40,7 +41,7 @@ export async function fetchLocationWhatsappGroups<T>(): Promise<T[]> {
   const res = await fetch(PATHS.whatsappGroups, { credentials: "include" });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.message || `Failed to fetch WhatsApp groups: ${res.status}`);
+    throw new Error(body?.message || panelsText("panels.failedToFetchWhatsapp", { status: res.status }));
   }
   return res.json();
 }
@@ -48,7 +49,7 @@ export async function fetchLocationWhatsappGroups<T>(): Promise<T[]> {
 /** The session company's locations (the company comes from the session, never the URL). */
 export async function fetchCompanyLocations<T>(): Promise<T[]> {
   const res = await fetch(API.locations.list.path, { credentials: "include" });
-  if (!res.ok) throw new Error(`Failed to fetch locations: ${res.status}`);
+  if (!res.ok) throw new Error(panelsText("panels.failedToFetchLocations", { status: res.status }));
   return res.json();
 }
 

@@ -5,6 +5,8 @@ import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
 import { requiredChoice } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { SupplierWithBalance } from "./factorySupplierTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 interface Props {
   supplier: SupplierWithBalance;
@@ -17,6 +19,7 @@ interface Props {
 const linkSchema = z.object({ destination: requiredChoice() });
 
 export function SupplierBrokerLinkDialog({ supplier, allSuppliers, onClose, isPending, onConfirm }: Props) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const form = useFormDialogForm(linkSchema, { destination: "" });
   const destination = form.watch("destination");
   const currentBroker = allSuppliers.find((account) => account.id === supplier.parentId);
@@ -38,10 +41,11 @@ export function SupplierBrokerLinkDialog({ supplier, allSuppliers, onClose, isPe
       open
       onOpenChange={(open) => !open && onClose()}
       form={form}
-      title="Change Broker / Unlink Supplier"
+      title={t("factory-suppliers.changeBrokerUnlinkSupplier")}
       description={
         <>
-          {supplier.name} — <span>Current broker</span>: {currentBroker?.name ?? supplier.parentId}
+          {supplier.name} — <span>{t("factory-suppliers.currentBroker")}</span>:{" "}
+          {currentBroker?.name ?? supplier.parentId}
         </>
       }
       onSubmit={() => {
@@ -49,24 +53,26 @@ export function SupplierBrokerLinkDialog({ supplier, allSuppliers, onClose, isPe
         else if (selectedBroker) onConfirm(selectedBroker.id);
       }}
       pending={isPending}
-      pendingLabel="Saving..."
+      pendingLabel={t("factory-suppliers.saving")}
       submitDisabled={!validDestination}
-      submitLabel={destination === "standalone" ? "Confirm Unlink" : "Confirm Move"}
+      submitLabel={
+        destination === "standalone" ? t("factory-suppliers.confirmUnlink") : t("factory-suppliers.confirmMove")
+      }
       otherErrors="caller"
       submitTestId="button-confirm-supplier-broker-link"
     >
       <FormSelectField
         control={form.control}
         name="destination"
-        label="New broker"
+        label={t("factory-suppliers.newBroker")}
         testId="select-supplier-broker-destination"
-        placeholder="Choose a destination"
+        placeholder={t("factory-suppliers.chooseADestination")}
         disabled={isPending}
         options={[
-          { value: "standalone", label: "Unlink — standalone supplier" },
+          { value: "standalone", label: t("factory-suppliers.unlinkStandaloneSupplier") },
           ...brokers.map((broker) => ({ value: String(broker.id), label: broker.name })),
         ]}
-        description="No supplier, container, payment, voucher or FX transfer will be deleted or rewritten. Existing broker statement and settlement balances may be regrouped, including historical reports that use the current supplier link. Review the old and new broker balances before confirming."
+        description={t("factory-suppliers.noSupplierContainerPayment")}
       />
     </FormDialog>
   );

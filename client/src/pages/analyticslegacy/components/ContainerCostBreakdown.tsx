@@ -16,18 +16,18 @@ function ContainerCostBreakdown({
   const money = (value: string) => formatAmount(parseFloat(value || "0"));
   const breakdown = container.chargeBreakdown;
   const lines = [
-    ["Goods cost", container.itemsTotal],
-    ["Purchase charges (freight, documents, etc.)", container.chargesTotal],
-    ["Purchase grand total", container.grandTotal],
-    ["Duties", breakdown.duties],
-    ["Office charges", breakdown.officeCharges],
-    ["Transport fees", breakdown.transportFees],
-    ["Transfer charges", breakdown.transferCharges],
+    [t("analytics.goodsCost"), container.itemsTotal],
+    [t("analytics.purchaseChargesFreightDocument"), container.chargesTotal],
+    [t("analytics.purchaseGrandTotal2"), container.grandTotal],
+    [t("analytics.duties"), breakdown.duties],
+    [t("analytics.officeCharges"), breakdown.officeCharges],
+    [t("analytics.transportFees"), breakdown.transportFees],
+    [t("analytics.transferCharges"), breakdown.transferCharges],
     [
-      container.linkedTrade ? "Recorded local receipt charges" : "Other offloading charges",
+      container.linkedTrade ? t("analytics.recordedLocalReceiptCharges") : t("analytics.otherOffloadingCharges"),
       breakdown.additionalCharges,
     ],
-    ["Offloading & extras total", container.offloadingCharges],
+    [t("analytics.offloadingExtrasTotal"), container.offloadingCharges],
   ] as const;
   return (
     <div className="space-y-2 text-sm">
@@ -66,7 +66,7 @@ export function CostBreakdownButton({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={t("analytics.viewCostBreakdown", { containerNumber: String(container.containerNumber) })}
+          aria-label={t("analytics.viewCostBreakdown", { containerNumber: container.containerNumber })}
           className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
         >
           <span>{formatAmount(parseFloat(container.totalContainerCost || "0"))}</span>

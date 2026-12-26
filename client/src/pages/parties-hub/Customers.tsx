@@ -61,7 +61,7 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
     customerDirectoryColumns,
     `customers:${selectedCompany?.id ?? "none"}`,
     "customers",
-    "Customers"
+    t("parties-hub.customers")
   );
 
   const headerActions = buildHeaderActions(isCreateOpen, setIsCreateOpen, CustomerForm);
@@ -74,7 +74,7 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
       ) : (
         <PageHeader
           title={t("parties-hub.customers")}
-          subtitle="Manage customer accounts and receivables"
+          subtitle={t("parties-hub.manageCustomerAccountsAnd")}
           showBackButton={false}
         >
           {headerActions}
@@ -112,10 +112,10 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
       <ErpListFilters
         search={searchQuery}
         onSearchChange={(value) => setFilter("searchQuery", value)}
-        searchPlaceholder="Search customers..."
+        searchPlaceholder={t("parties-hub.searchCustomers")}
         searchTestId="input-search-customers"
         mobileFilters
-        filterLabel="Customer filters"
+        filterLabel={t("parties-hub.customerFilters")}
         activeFilterCount={hasActiveFilters ? 1 : 0}
         onResetFilters={resetFilters}
         filters={

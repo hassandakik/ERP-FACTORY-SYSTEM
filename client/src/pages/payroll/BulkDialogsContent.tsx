@@ -1,9 +1,11 @@
+import type { PayrollEmployee } from "./payrollContracts";
+import type { Dispatch, SetStateAction } from "react";
+import { DataTable } from "@/components/ui/data-table";
 import { usePayrollPaymentCurrency, PayrollCurrencyControl } from "./PayrollCurrencyControl";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./BulkDialogs.tsx
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -11,7 +13,69 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { LabelledInput } from "@/components/ui/labelled-input";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { payrollCatalog } from "@/i18n/catalog/payroll";
+import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
+
+/** One withdrawal amount per employee. */
+function BulkWithdrawalAmounts({
+  formatAmount,
+  fx,
+  bulkWithdrawalAmounts,
+  setBulkWithdrawalAmounts,
+  employeeStaff,
+}: {
+  formatAmount: (amount: number) => string;
+  fx: ReturnType<typeof usePayrollPaymentCurrency>;
+  bulkWithdrawalAmounts: Record<number, string>;
+  setBulkWithdrawalAmounts: Dispatch<SetStateAction<Record<number, string>>>;
+  employeeStaff: PayrollEmployee[];
+}) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <DataTable
+      columns={[
+        {
+          id: "employee",
+          header: t("payroll.employeeLabel"),
+          cell: (emp) => (
+            <>
+              {emp.firstName} {emp.lastName}
+            </>
+          ),
+        },
+        {
+          id: "balance",
+          header: t("payroll.balance"),
+          numeric: true,
+          className: "font-mono",
+          cell: (emp) => formatAmount(parseFloat(emp.calculatedBalance || "0")),
+        },
+        {
+          id: "amount",
+          header: t("payroll.withdrawalAmount", { currency: fx.currency }),
+          align: "end",
+          width: "10rem",
+          cell: (emp) => (
+            <NumericInput
+              step="0.01"
+              min="0"
+              placeholder="0.00"
+              className="text-end font-mono w-32 ms-auto"
+              value={bulkWithdrawalAmounts[emp.id] || ""}
+              onChange={(e) => setBulkWithdrawalAmounts((prev) => ({ ...prev, [emp.id]: e.target.value }))}
+              aria-label={t("payroll.withdrawalAmountFor", {
+                firstName: String(emp.firstName),
+                lastName: String(emp.lastName),
+              })}
+              data-testid={`input-withdrawal-${emp.id}`}
+            />
+          ),
+        },
+      ]}
+      rows={employeeStaff}
+      rowKey={(emp) => emp.id}
+    />
+  );
+}
 
 export function BulkDialogsContent({
   withdrawal,
@@ -85,7 +149,9 @@ export function BulkDialogsContent({
                 options={(bulkWithdrawalAccountType === "cash" ? (cashAccounts ?? []) : (bankAccounts ?? [])).map(
                   (account) => ({
                     value: String(account.id),
-                    name: String(account.accountName ?? account.name ?? account.bankName ?? "Unnamed account"),
+                    name: String(
+                      account.accountName ?? account.name ?? account.bankName ?? payrollText("payroll.unnamedAccount")
+                    ),
                   })
                 )}
                 value={bulkWithdrawalAccountId}
@@ -107,36 +173,13 @@ export function BulkDialogsContent({
 
           <div className="border rounded-md flex-1 overflow-hidden">
             <div className="max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
-              <Table mobileLayout="cards">
-                <EmployeeLabelTableHeader fx={fx} />
-                <TableBody>
-                  {employeeStaff.map((emp) => (
-                    <TableRow key={emp.id}>
-                      <TableCell>
-                        {emp.firstName} {emp.lastName}
-                      </TableCell>
-                      <TableCell className="text-end font-mono">
-                        {formatAmount(parseFloat(emp.calculatedBalance || "0"))}
-                      </TableCell>
-                      <TableCell className="text-end">
-                        <NumericInput
-                          step="0.01"
-                          min="0"
-                          placeholder="0.00"
-                          className="text-end font-mono w-32 ms-auto"
-                          value={bulkWithdrawalAmounts[emp.id] || ""}
-                          onChange={(e) => setBulkWithdrawalAmounts((prev) => ({ ...prev, [emp.id]: e.target.value }))}
-                          aria-label={t("payroll.withdrawalAmountFor", {
-                            firstName: String(emp.firstName),
-                            lastName: String(emp.lastName),
-                          })}
-                          data-testid={`input-withdrawal-${emp.id}`}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <BulkWithdrawalAmounts
+                formatAmount={formatAmount}
+                fx={fx}
+                bulkWithdrawalAmounts={bulkWithdrawalAmounts}
+                setBulkWithdrawalAmounts={setBulkWithdrawalAmounts}
+                employeeStaff={employeeStaff}
+              />
             </div>
           </div>
 
@@ -147,8 +190,9 @@ export function BulkDialogsContent({
                 {total.toFixed(2)} {fx.currency}
               </span>
               <span className="text-muted-foreground ms-2">
-                ({Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length}{" "}
-                {t("payroll.employees")}
+                {t("payroll.employeeCount", {
+                  count: Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length,
+                })}
               </span>
             </div>
             <div className="flex gap-2">
@@ -176,18 +220,5 @@ export function BulkDialogsContent({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function EmployeeLabelTableHeader({ fx }: { fx: ReturnType<typeof usePayrollPaymentCurrency> }) {
-  const { t, tNode } = useModuleTranslation(payrollCatalog);
-  return (
-    <TableHeader className="sticky top-0 bg-background">
-      <TableRow>
-        <TableHead>{t("payroll.employeeLabel")}</TableHead>
-        <TableHead className="text-end">{t("payroll.balance")}</TableHead>
-        <TableHead className="text-end w-40">{tNode("payroll.withdrawalAmount", { currency: fx.currency })}</TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }

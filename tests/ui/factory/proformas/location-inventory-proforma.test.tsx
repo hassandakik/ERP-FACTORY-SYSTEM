@@ -326,6 +326,7 @@ it("excludes lost and loading bales from the removable inventory", async () => {
   const dialog = await screen.findByRole("dialog", { name: "Remove Bales from Stock" });
   expect(dialog).toHaveTextContent("Current stock: 5 bale(s)");
   expect(within(dialog).getByTestId("input-delete-qty")).toHaveAttribute("max", "5");
+  expect(within(dialog).getByTestId("input-delete-qty")).toHaveValue("1");
   expect(screen.queryByTestId("button-delete-product-8")).not.toBeInTheDocument();
   await page.user.keyboard("{Escape}");
   const legacy = screen.getByTestId("row-product-9");

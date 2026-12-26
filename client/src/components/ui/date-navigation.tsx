@@ -16,7 +16,14 @@ import {
 } from "@/lib/date-navigation";
 import type { PeriodFilterValue } from "@/lib/period-filter-types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { panelsCatalog } from "@/i18n/catalog/panels";
+import { panelsCatalog, panelsText, type PanelsMessageKey } from "@/i18n/catalog/panels";
+
+const STEP_LABELS = {
+  day: { previous: "panels.previousDay", next: "panels.nextDay" },
+  week: { previous: "panels.previousWeek", next: "panels.nextWeek" },
+  month: { previous: "panels.previousMonth", next: "panels.nextMonth" },
+  year: { previous: "panels.previousYear", next: "panels.nextYear" },
+} as const satisfies Record<DateNavigationUnit, { previous: PanelsMessageKey; next: PanelsMessageKey }>;
 
 interface DateNavigationProps {
   children: ReactNode;
@@ -123,12 +130,14 @@ function ScopedDateNavigation({
   primary = false,
   previousTestId = "button-prev-day",
   nextTestId = "button-next-day",
-  previousLabel = "Previous " + unit,
-  nextLabel = "Next " + unit,
-  navigationLabel = "Date navigation",
+  previousLabel = panelsText(STEP_LABELS[unit].previous),
+  nextLabel = panelsText(STEP_LABELS[unit].next),
+  navigationLabel = panelsText("panels.dateNavigation"),
   className = "",
   showKeyboardDefault = false,
 }: DateNavigationProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(panelsCatalog);
   const { t } = useModuleTranslation(panelsCatalog);
   const { root, step, jumpOpen, setJumpOpen, jumpEnabled } = useScopedDateKeyboard({
     onStep,

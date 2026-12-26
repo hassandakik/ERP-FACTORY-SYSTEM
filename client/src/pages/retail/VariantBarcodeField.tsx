@@ -54,7 +54,7 @@ export function VariantBarcodeField({
             onClick={voidAsync(async () => {
               if (
                 await confirmAction({
-                  title: "Printed labels with the old barcode will stop scanning. Change this barcode?",
+                  title: t("retail.printedLabelsWithThe"),
                 })
               ) {
                 setUnlockedBarcodes((current) => new Set(current).add(variantIndex));

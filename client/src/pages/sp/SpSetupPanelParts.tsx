@@ -1,6 +1,8 @@
 // Extracted from ./SpSetupPanel.tsx
 import { promptText } from "@/components/ConfirmHost";
 import { CheckCircle2, AlertCircle } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { spCatalog, spText } from "@/i18n/catalog/sp";
 
 export interface GoldenCoastRoleStatus {
   role: string;
@@ -84,10 +86,10 @@ export async function requestSetupConfirmation(
   const reason = await promptText({
     title: actionLabel,
     description: targetCompanyId
-      ? `Apply this accounting setup with parent company #${targetCompanyId}. The change and your reason will be recorded.`
-      : "Apply the Supplier Partner setup to the current company. The change and your reason will be recorded.",
-    confirmText: "Confirm setup change",
-    label: "Enter a meaningful reason for this setup change (at least 5 characters):",
+      ? spText("sp.applyThisAccountingSetup", { targetCompanyId: String(targetCompanyId) })
+      : spText("sp.applyTheSupplierPartner"),
+    confirmText: spText("sp.confirmSetupChange"),
+    label: spText("sp.enterAMeaningfulReason"),
     minLength: 5,
   });
   if (reason == null || reason.trim().length < 5) return null;
@@ -103,6 +105,7 @@ export async function requestSetupConfirmation(
 }
 
 export function IntercompanyReadinessRow({ account }: { account: GoldenCoastIntercompanyAccountStatus }) {
+  const { t } = useModuleTranslation(spCatalog);
   const ok = account.status === "ok";
   return (
     <div className="flex items-start justify-between gap-3 text-sm py-1.5 border-b border-border/40 last:border-0">
@@ -120,7 +123,9 @@ export function IntercompanyReadinessRow({ account }: { account: GoldenCoastInte
           <p className="text-xs text-warning-soft-foreground mt-0.5">{account.issues.join(" · ")}</p>
         )}
       </div>
-      <span className="text-xs text-muted-foreground whitespace-nowrap">{account.accountType ?? "Intercompany"}</span>
+      <span className="text-xs text-muted-foreground whitespace-nowrap">
+        {account.accountType ?? t("sp.intercompany")}
+      </span>
     </div>
   );
 }

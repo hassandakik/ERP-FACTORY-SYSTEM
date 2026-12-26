@@ -1,6 +1,7 @@
 // Extracted from ./CurrencyContext.tsx
 import { formatNativeMoney } from "@/lib/moneyDisplay";
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
+import { shellText } from "@/i18n/catalog/shell";
 
 type AmountInput = number | string | null | undefined;
 
@@ -138,6 +139,6 @@ export function formatNewTransactionPreviewFor(state: CurrencyDisplayState, amou
   const { selectedCurrency, displayCurrency, exchangeRate } = state;
   const entry = formatNativeMoney(value, selectedCurrency);
   if (!displayCurrency) return entry;
-  if (!exchangeRate) return entry + " (exchange rate unavailable)";
+  if (!exchangeRate) return shellText("shell.entryExchangeRateUnavailable", { entry });
   return entry + transactionPreviewEquivalent(state, value, exchangeRate, displayCurrency);
 }

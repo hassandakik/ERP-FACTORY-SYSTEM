@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { Customer } from "./types";
+import { factorySalesText } from "@/i18n/catalog/factory-sales";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
 
@@ -12,7 +13,11 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const factoryCustomerColumns = defineLoadedTableColumns(
   ["name"] as const,
-  { name: "Name" },
+  {
+    get name() {
+      return factorySalesText("factory-sales.name");
+    },
+  },
   { name: "text" },
   { name: (row: Customer) => text(row.legalName) }
 );

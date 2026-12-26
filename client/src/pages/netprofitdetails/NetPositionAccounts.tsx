@@ -6,6 +6,8 @@ import { SidePanel } from "./NetPositionSidePanel";
 import type { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 import type { useNetProfitReportAccess } from "./useNetProfitReportAccess";
 import type { NetProfitData } from "./NetProfitDetailsTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netprofitdetailsCatalog } from "@/i18n/catalog/netprofitdetails";
 
 type ReportState = ReturnType<typeof useNetProfitDetailsState>;
 type Access = ReturnType<typeof useNetProfitReportAccess>;
@@ -20,6 +22,7 @@ function GroupControls({
   companyId?: number;
   setBulkGroups: (value: GroupExpansion) => void;
 }) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
   const labels = useReportControlLabels();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -34,7 +37,7 @@ function GroupControls({
       {accountOrder.canArrange && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">
-            {accountOrder.arranging ? "Drag grouped accounts or use the arrows. Saved for all users." : ""}
+            {accountOrder.arranging ? t("netprofitdetails.dragGroupedAccountsOr") : ""}
           </span>
           <Button
             size="sm"
@@ -43,7 +46,9 @@ function GroupControls({
             disabled={accountOrder.isSaving}
             data-testid="button-arrange-net-position"
           >
-            {accountOrder.arranging ? "Finish arranging" : "Arrange groups & accounts"}
+            {accountOrder.arranging
+              ? t("netprofitdetails.finishArranging")
+              : t("netprofitdetails.arrangeGroupsAccounts")}
           </Button>
         </div>
       )}
@@ -64,6 +69,7 @@ export function NetPositionAccounts({
   expansion?: GroupExpansion;
   setBulkGroups: (value: GroupExpansion) => void;
 }) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
   const { selectedCompany, roleReady } = access;
   const { accountOrder, displayLayout, formatAmount, orderActions, setFxHistorySide, toDate } = state;
   const { forUsTotal, onUsTotal } = data;
@@ -71,8 +77,8 @@ export function NetPositionAccounts({
     <SidePanel
       id="assets"
       onFxClick={setFxHistorySide}
-      title="What We Have"
-      subtitle={`${data?.forUs.accounts?.length || 0} asset accounts`}
+      title={t("netprofitdetails.whatWeHave")}
+      subtitle={t("netprofitdetails.assetAccounts", { count: String(data?.forUs.accounts?.length || 0) })}
       side="asset"
       total={forUsTotal}
       accounts={data?.forUs.accounts || []}
@@ -87,8 +93,8 @@ export function NetPositionAccounts({
     <SidePanel
       id="liabilities"
       onFxClick={setFxHistorySide}
-      title="What We Owe"
-      subtitle={`${data?.onUs.accounts?.length || 0} liability accounts`}
+      title={t("netprofitdetails.whatWeOwe")}
+      subtitle={t("netprofitdetails.liabilityAccounts", { count: String(data?.onUs.accounts?.length || 0) })}
       side="liability"
       total={onUsTotal}
       accounts={data?.onUs.accounts || []}

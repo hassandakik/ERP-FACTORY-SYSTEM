@@ -22,6 +22,8 @@ import { apiNumber } from "./types";
 import { ViewUsd } from "@/components/ViewUsd";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { LoadingFinancialSummary } from "./LoadingFinancialSummary";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog, FactoryBooksMessage, factoryBooksText } from "@/i18n/catalog/factory-books";
 
 export function LoadingCreatedView({
   entry,
@@ -40,6 +42,7 @@ export function LoadingCreatedView({
   badgeClass: string | undefined;
   onNavigate: Navigate;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const lo = loadingOrder;
   const lines: LoadingLine[] = lo?.lines ?? [];
   const balesList: LoadingBale[] = lo?.bales ?? [];
@@ -56,10 +59,14 @@ export function LoadingCreatedView({
     <div className="rounded-md border p-4 space-y-2">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
-          <p className="font-semibold text-base">{activeLo.customerName || `Customer #${activeLo.customerId}`}</p>
+          <p className="font-semibold text-base">
+            {activeLo.customerName || t("factory-books.customer", { customerId: String(activeLo.customerId) })}
+          </p>
           {activeLo.customerCode && <p className="text-xs text-muted-foreground font-mono">{activeLo.customerCode}</p>}
           {activeLo.destination && (
-            <p className="text-xs text-muted-foreground mt-0.5">Destination: {activeLo.destination}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {tNode("factory-books.destination", { destination: activeLo.destination })}
+            </p>
           )}
           {activeLo.containerNotes && (
             <p className="text-xs text-muted-foreground mt-0.5 italic">{activeLo.containerNotes}</p>
@@ -78,17 +85,21 @@ export function LoadingCreatedView({
             }}
             data-testid="button-open-loading-order"
           >
-            Open
+            {t("factory-books.open")}
           </Button>
         </div>
       </div>
       {activeLo.proformaName && (
         <p className="text-xs text-muted-foreground">
-          Proforma: <span className="font-medium text-foreground">{activeLo.proformaName}</span>
+          {tNode("factory-books.proforma", {
+            proformaName: <span className="font-medium text-foreground">{activeLo.proformaName}</span>,
+          })}
         </p>
       )}
       {activeLo.loadingStartedAt && (
-        <p className="text-xs text-muted-foreground">Loading started: {formatDisplayDate(activeLo.loadingStartedAt)}</p>
+        <p className="text-xs text-muted-foreground">
+          {tNode("factory-books.loadingStarted", { loadingStartedAt: formatDisplayDate(activeLo.loadingStartedAt) })}
+        </p>
       )}
     </div>
   );
@@ -96,16 +107,16 @@ export function LoadingCreatedView({
     <>
       <DialogHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <DialogTitle>Loading Started</DialogTitle>
+          <DialogTitle>{t("factory-books.loadingStarted2")}</DialogTitle>
           <Badge variant={badgeVariant} className={badgeClass}>
-            Loading Started
+            {t("factory-books.loadingStarted2")}
           </Badge>
         </div>
         <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
       </DialogHeader>
       <div className="space-y-4">
         {!lo ? (
-          <p className="text-sm text-muted-foreground">Loading order details…</p>
+          <p className="text-sm text-muted-foreground">{t("factory-books.loadingOrderDetails")}</p>
         ) : (
           <>
             {/* Customer + status card */}
@@ -114,17 +125,19 @@ export function LoadingCreatedView({
             {/* Stats grid */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
-                <p className="text-xs text-muted-foreground">Expected Bales</p>
+                <p className="text-xs text-muted-foreground">{t("factory-books.expectedBales")}</p>
                 <p className="font-semibold font-mono text-lg">{expectedBalesTotal > 0 ? expectedBalesTotal : "—"}</p>
               </div>
               <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
-                <p className="text-xs text-muted-foreground">Scanned Bales</p>
+                <p className="text-xs text-muted-foreground">{t("factory-books.scannedBales")}</p>
                 <p className="font-semibold font-mono text-lg">{scannedBales}</p>
               </div>
               <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
-                <p className="text-xs text-muted-foreground">Total Weight</p>
+                <p className="text-xs text-muted-foreground">{t("factory-books.totalWeight")}</p>
                 <p className="font-semibold font-mono text-lg">
-                  {totalWeightKg > 0 ? `${formatNumber(totalWeightKg)} kg` : "—"}
+                  {totalWeightKg > 0
+                    ? t("factory-books.kg5", { totalWeightKg: String(formatNumber(totalWeightKg)) })
+                    : "—"}
                 </p>
               </div>
             </div>
@@ -133,26 +146,11 @@ export function LoadingCreatedView({
             {lines.length > 0 && (
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
-                  Order Lines ({lines.length})
+                  {tNode("factory-books.orderLines", { count: lines.length })}
                 </p>
                 <div className="rounded-md border overflow-hidden">
                   <MobileCardsTable className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-muted/40 border-b">
-                        <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Article
-                        </th>
-                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Qty (bales)
-                        </th>
-                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Price / bale
-                        </th>
-                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Total
-                        </th>
-                      </tr>
-                    </thead>
+                    <ArticleSection />
                     <tbody>
                       {lines.map((l, i: number) => {
                         const qty = apiNumber(l.quantity);
@@ -178,7 +176,7 @@ export function LoadingCreatedView({
                     {lines.length > 1 && expectedBalesTotal > 0 && (
                       <tfoot>
                         <tr className="bg-muted/50 border-t font-semibold">
-                          <td className="px-3 py-2 text-xs">Total</td>
+                          <td className="px-3 py-2 text-xs">{t("factory-books.total")}</td>
                           <td className="px-3 py-2 text-end font-mono">{expectedBalesTotal}</td>
                           <td />
                           <td className="px-3 py-2 text-end font-mono">
@@ -203,33 +201,55 @@ export function LoadingCreatedView({
   );
 }
 
+function ArticleSection() {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <thead>
+      <tr className="bg-muted/40 border-b">
+        <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {t("factory-books.article")}
+        </th>
+        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {t("factory-books.qtyBales")}
+        </th>
+        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {t("factory-books.priceBale")}
+        </th>
+        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {t("factory-books.total")}
+        </th>
+      </tr>
+    </thead>
+  );
+}
+
 function expectedBales(lines: LoadingLine[], balesList: LoadingBale[]) {
   return (
     lines.length === 0 &&
     balesList.length > 0 && (
       <div>
         <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
-          Scanned Bales by Item ({balesList.length} total)
+          <FactoryBooksMessage k="factory-books.scannedBalesByItem" params={{ count: balesList.length }} />
         </p>
         <div className="rounded-md border overflow-hidden">
           <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="bg-muted/40 border-b">
                 <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Item
+                  <FactoryBooksMessage k="factory-books.item" />
                 </th>
                 <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Bales
+                  <FactoryBooksMessage k="factory-books.bales2" />
                 </th>
                 <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Weight (kg)
+                  <FactoryBooksMessage k="factory-books.weightKg" />
                 </th>
               </tr>
             </thead>
             <tbody>
               {Object.entries(
                 balesList.reduce((acc: Record<string, { count: number; weight: number }>, b) => {
-                  const key = b.productName || b.baleName || b.articleCode || "Unknown";
+                  const key = b.productName || b.baleName || b.articleCode || factoryBooksText("factory-books.unknown");
                   if (!acc[key]) acc[key] = { count: 0, weight: 0 };
                   acc[key].count += 1;
                   acc[key].weight += apiNumber(b.weight ?? b.weightKg);
@@ -247,7 +267,9 @@ function expectedBales(lines: LoadingLine[], balesList: LoadingBale[]) {
             </tbody>
             <tfoot>
               <tr className="bg-muted/50 border-t font-semibold">
-                <td className="px-3 py-2 text-xs">Total</td>
+                <td className="px-3 py-2 text-xs">
+                  <FactoryBooksMessage k="factory-books.total" />
+                </td>
                 <td className="px-3 py-2 text-end font-mono">{balesList.length}</td>
                 <td className="px-3 py-2 text-end font-mono text-muted-foreground">
                   {formatNumber(balesList.reduce((sum: number, b) => sum + apiNumber(b.weight ?? b.weightKg), 0))}

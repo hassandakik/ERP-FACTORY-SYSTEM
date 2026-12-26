@@ -27,6 +27,8 @@ import {
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { StockItemsExports, StockItemsToolbarActions } from "./stockItemsFeatureTypes";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 function SelectionActions({
   selectedCount,
@@ -37,6 +39,7 @@ function SelectionActions({
   recordChanges: ExistingRecordChangeAccess;
   actions: StockItemsToolbarActions;
 }) {
+  const { t, tNode } = useModuleTranslation(stockItemsCatalog);
   const recordChangeReason = recordChanges.reason ?? undefined;
   return (
     <>
@@ -46,12 +49,12 @@ function SelectionActions({
         onClick={actions.openAssignCategory}
         disabled={!recordChanges.allowed || actions.pilot !== undefined}
         title={recordChangeReason}
-        aria-label={recordChanges.reason ?? "Assign category"}
+        aria-label={recordChanges.reason ?? t("stock-items.assignCategory2")}
         data-testid="button-assign-category"
       >
         <Package className="h-4 w-4" />
-        <span className="hidden sm:inline">Assign Category</span>
-        <span className="sm:hidden">Category</span>
+        <span className="hidden sm:inline">{t("stock-items.assignCategory")}</span>
+        <span className="sm:hidden">{t("stock-items.category")}</span>
         <Badge variant="secondary" className="ms-1">
           {selectedCount}
         </Badge>
@@ -63,12 +66,12 @@ function SelectionActions({
         disabled={
           !recordChanges.allowed || (actions.pilot !== undefined && (!actions.pilot.delete || selectedCount !== 1))
         }
-        title={recordChangeReason ?? (actions.pilot ? "Select one item with verified delete permission" : undefined)}
-        aria-label={recordChanges.reason ?? `Delete ${selectedCount}`}
+        title={recordChangeReason ?? (actions.pilot ? t("stock-items.selectOneItemWith") : undefined)}
+        aria-label={recordChanges.reason ?? t("stock-items.delete2", { selectedCount })}
         data-testid="button-delete-selected"
       >
         <Trash2 className="h-4 w-4" />
-        Delete {selectedCount}
+        {tNode("stock-items.delete2", { selectedCount })}
       </Button>
     </>
   );
@@ -85,10 +88,11 @@ export function StockItemsToolbar({
   actions: StockItemsToolbarActions;
   exports: StockItemsExports;
 }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   return (
     <PageHeader
-      title="Stock Items"
-      subtitle="Manage all stock items in your company"
+      title={t("stock-items.stockItems")}
+      subtitle={t("stock-items.manageAllStockItems")}
       icon={<Package className="h-5 w-5" aria-hidden="true" />}
     >
       {selectedCount > 0 && (
@@ -101,7 +105,7 @@ export function StockItemsToolbar({
         data-testid="button-add-item"
       >
         <Plus className="h-4 w-4" />
-        Add Item
+        {t("stock-items.addItem")}
       </Button>
       <StockItemsManageMenu recordChanges={recordChanges} actions={actions} exports={exports} />
     </PageHeader>
@@ -109,6 +113,7 @@ export function StockItemsToolbar({
 }
 
 function StockTemplateDownload({ allowed }: { allowed: boolean }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { toast } = useToast();
   const download = async () => {
     try {
@@ -117,15 +122,15 @@ function StockTemplateDownload({ allowed }: { allowed: boolean }) {
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Unable to export",
+        title: t("stock-items.exportFailed"),
+        description: error instanceof Error ? error.message : t("stock-items.unableToExport"),
         variant: "destructive",
       });
     }
   };
   return (
     <DropdownMenuItem disabled={!allowed} onClick={voidAsync(download)}>
-      <Download className="h-4 w-4 me-2" /> Grade/category template
+      <Download className="h-4 w-4 me-2" /> {t("stock-items.gradeCategoryTemplate")}
     </DropdownMenuItem>
   );
 }
@@ -139,13 +144,14 @@ function StockItemsManageMenu({
   actions: StockItemsToolbarActions;
   exports: StockItemsExports;
 }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const recordChangeReason = recordChanges.reason ?? undefined;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" className="stock-items-manage-button gap-2" data-testid="button-manage-dropdown">
           <Settings className="h-4 w-4" />
-          Manage
+          {t("stock-items.manage")}
           <ChevronDown className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -159,7 +165,7 @@ function StockItemsManageMenu({
             data-testid="menu-import"
           >
             <FileSpreadsheet className="h-4 w-4 me-2" />
-            Import
+            {t("stock-items.import")}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
@@ -169,7 +175,7 @@ function StockItemsManageMenu({
           data-testid="menu-adjust-stock"
         >
           <Edit className="h-4 w-4 me-2" />
-          Adjust Stock
+          {t("stock-items.adjustStock")}
         </DropdownMenuItem>
         <StockExportMenuItems actions={actions} exports={exports} />
         <DropdownMenuSeparator />
@@ -180,7 +186,7 @@ function StockItemsManageMenu({
           data-testid="menu-manage-grades"
         >
           <Tag className="h-4 w-4 me-2" />
-          Manage Grades
+          {t("stock-items.manageGrades")}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={actions.openManageCategories}
@@ -189,7 +195,7 @@ function StockItemsManageMenu({
           data-testid="menu-manage-categories"
         >
           <Layers className="h-4 w-4 me-2" />
-          Manage Categories
+          {t("stock-items.manageCategories")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -197,6 +203,7 @@ function StockItemsManageMenu({
 }
 
 function StockExportMenuItems({ actions, exports }: { actions: StockItemsToolbarActions; exports: StockItemsExports }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   return (
     <>
       <DropdownMenuItem
@@ -205,7 +212,7 @@ function StockExportMenuItems({ actions, exports }: { actions: StockItemsToolbar
         data-testid="menu-export"
       >
         <Download className="h-4 w-4 me-2" />
-        {exports.exporting ? "Exporting all matching items..." : "Export Stock Items"}
+        {exports.exporting ? t("stock-items.exportingAllMatchingItems") : t("stock-items.exportStockItems")}
       </DropdownMenuItem>
       <DropdownMenuItem
         onClick={voidAsync(exports.exportSalesHistory)}
@@ -213,7 +220,7 @@ function StockExportMenuItems({ actions, exports }: { actions: StockItemsToolbar
         data-testid="menu-export-sales-history"
       >
         <Download className="h-4 w-4 me-2" />
-        Export Sales History
+        {t("stock-items.exportSalesHistory")}
       </DropdownMenuItem>
       {actions.pilot && <StockTemplateDownload allowed={actions.pilot.template} />}
     </>

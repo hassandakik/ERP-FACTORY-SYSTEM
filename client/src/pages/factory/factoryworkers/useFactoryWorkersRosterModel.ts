@@ -10,6 +10,8 @@ import { useFactoryWorkersCategoryMutations } from "./useFactoryWorkersCategoryM
 import { useFactoryWorkersCategoryEditor } from "./useFactoryWorkersCategoryEditor";
 import { useFactoryWorkersImportAndReactivate } from "./useFactoryWorkersImportAndReactivate";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 type RosterState = ReturnType<typeof useFactoryWorkersRosterState>;
 type WorkerForm = RosterState["formData"];
@@ -35,19 +37,20 @@ function useWorkerSaveMutations({
   setEditingWorker,
   resetForm,
 }: Pick<RosterState, "toast" | "recordChanges" | "setCreateOpen" | "setEditingWorker"> & { resetForm: () => void }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const createMutation = useMutation({
     mutationFn: async (data: WorkerForm) => {
       const res = await factoryApiRequest("POST", API.factory.workers.path, { ...data });
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Worker added" });
+      toast({ title: t("factory-staff.workerAdded") });
       resetForm();
       setCreateOpen(false);
     },
     onError: (err: Error) => {
       if (isHandledGlobally(err)) return;
-      toast({ title: "Save failed", description: getErrorMessage(err), variant: "destructive" });
+      toast({ title: t("factory-staff.saveFailed"), description: getErrorMessage(err), variant: "destructive" });
     },
   });
 
@@ -59,13 +62,13 @@ function useWorkerSaveMutations({
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
-      toast({ title: "Worker updated" });
+      toast({ title: t("factory-staff.workerUpdated") });
       resetForm();
       setEditingWorker(null);
     },
     onError: (err: Error) => {
       if (isHandledGlobally(err)) return;
-      toast({ title: "Update failed", description: getErrorMessage(err), variant: "destructive" });
+      toast({ title: t("factory-staff.updateFailed"), description: getErrorMessage(err), variant: "destructive" });
     },
   });
   return { createMutation, updateMutation };

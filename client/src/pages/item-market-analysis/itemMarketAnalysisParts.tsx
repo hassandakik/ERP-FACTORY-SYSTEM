@@ -1,15 +1,15 @@
 /** Types, helpers and the sale-price breakdown for the Item Market Analysis page. */
+import { DataTable } from "@/components/ui/data-table";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge as SharedStatusBadge, type StatusKind } from "@/components/StatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { type Currency, useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatNumber } from "@/lib/formatNumber";
 import { StatCard } from "@/components/StatCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { itemMarketAnalysisCatalog } from "@/i18n/catalog/item-market-analysis";
+import { itemMarketAnalysisCatalog, itemMarketAnalysisText } from "@/i18n/catalog/item-market-analysis";
 
 export interface MarketRow {
   companyId: number;
@@ -79,10 +79,30 @@ export interface MarketResponse {
 }
 
 const MARKET_STATUS_BADGE: Record<MarketRow["marketStatus"], { kind: StatusKind; label: string }> = {
-  strong: { kind: "success", label: "Strong" },
-  losing: { kind: "losing", label: "Losing" },
-  watch: { kind: "warning", label: "Watch" },
-  no_sales: { kind: "neutral", label: "No sales" },
+  strong: {
+    kind: "success",
+    get label() {
+      return itemMarketAnalysisText("item-market-analysis.strong");
+    },
+  },
+  losing: {
+    kind: "losing",
+    get label() {
+      return itemMarketAnalysisText("item-market-analysis.losing");
+    },
+  },
+  watch: {
+    kind: "warning",
+    get label() {
+      return itemMarketAnalysisText("item-market-analysis.watch");
+    },
+  },
+  no_sales: {
+    kind: "neutral",
+    get label() {
+      return itemMarketAnalysisText("item-market-analysis.noSales");
+    },
+  },
 };
 
 export function StatusBadge({ status }: { status: MarketRow["marketStatus"] }) {
@@ -114,7 +134,7 @@ export function getMarketStatus(soldQty: number, profit: number, marginPct: numb
 
 export function formatNativePurchase(value: number | null, currencies: string[]) {
   if (value == null) return "—";
-  if (currencies.length !== 1) return "Mixed currencies";
+  if (currencies.length !== 1) return itemMarketAnalysisText("item-market-analysis.mixedCurrencies");
   const amount = value.toLocaleString(undefined, { maximumFractionDigits: 2 });
   if (currencies[0] === "USD") return "$" + amount;
   return currencies[0] === "UNKNOWN" ? amount : `${currencies[0]} ${amount}`;
@@ -172,54 +192,71 @@ export function SalePriceBreakdown({
         {t("item-market-analysis.salePriceBreakdown")}
       </div>
       <div className="overflow-x-auto">
-        <Table mobileLayout="cards">
-          <TypeTableHeader />
-          <TableBody>
-            {data.rows.map((priceRow) => {
-              return (
-                <TableRow key={`${priceRow.activityType}:${priceRow.unitPrice}`}>
-                  <TableCell>
-                    <Badge variant={priceRow.activityType === "return" ? "outline" : "secondary"}>
-                      {priceRow.activityType === "return"
-                        ? t("item-market-analysis.return")
-                        : t("item-market-analysis.sale")}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-end font-medium tabular-nums">
-                    {formatAmount(priceRow.unitPrice)}
-                  </TableCell>
-                  <TableCell className="text-end tabular-nums">{formatNumber(priceRow.quantity)}</TableCell>
-                  <TableCell className="text-end tabular-nums">{formatAmount(priceRow.revenue)}</TableCell>
-                  <TableCell
-                    className={`text-end font-medium tabular-nums ${
-                      priceRow.profit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"
-                    }`}
-                  >
-                    {formatAmount(priceRow.profit)}
-                  </TableCell>
-                  <TableCell className="text-end tabular-nums">{formatNumber(priceRow.transactionCount)}</TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        <ItemPriceTable data={data} formatAmount={formatAmount} />
       </div>
     </div>
   );
 }
 
-function TypeTableHeader() {
+function ItemPriceTable({
+  data,
+  formatAmount,
+}: {
+  data: SalePriceBreakdownResponse;
+  formatAmount: (amount: number | string | null | undefined, currency?: Currency) => string;
+}) {
   const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
   return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>{t("item-market-analysis.type")}</TableHead>
-        <TableHead className="text-end">{t("item-market-analysis.soldPrice")}</TableHead>
-        <TableHead className="text-end">{t("item-market-analysis.qty")}</TableHead>
-        <TableHead className="text-end">{t("item-market-analysis.revenue")}</TableHead>
-        <TableHead className="text-end">{t("item-market-analysis.profit")}</TableHead>
-        <TableHead className="text-end">{t("item-market-analysis.transactions")}</TableHead>
-      </TableRow>
-    </TableHeader>
+    <DataTable
+      rows={data.rows}
+      rowKey={(priceRow) => `${priceRow.activityType}:${priceRow.unitPrice}`}
+      columns={[
+        {
+          id: "type",
+          header: t("item-market-analysis.type"),
+          cell: (priceRow) => (
+            <Badge variant={priceRow.activityType === "return" ? "outline" : "secondary"}>
+              {priceRow.activityType === "return" ? t("item-market-analysis.return") : t("item-market-analysis.sale")}
+            </Badge>
+          ),
+        },
+        {
+          id: "soldPrice",
+          header: t("item-market-analysis.soldPrice"),
+          align: "end",
+          className: "font-medium tabular-nums",
+          cell: (priceRow) => formatAmount(priceRow.unitPrice),
+        },
+        {
+          id: "qty",
+          header: t("item-market-analysis.qty"),
+          align: "end",
+          className: "tabular-nums",
+          cell: (priceRow) => formatNumber(priceRow.quantity),
+        },
+        {
+          id: "revenue",
+          header: t("item-market-analysis.revenue"),
+          align: "end",
+          className: "tabular-nums",
+          cell: (priceRow) => formatAmount(priceRow.revenue),
+        },
+        {
+          id: "profit",
+          header: t("item-market-analysis.profit"),
+          align: "end",
+          className: (priceRow) =>
+            `font-medium tabular-nums ${priceRow.profit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`,
+          cell: (priceRow) => formatAmount(priceRow.profit),
+        },
+        {
+          id: "transactions",
+          header: t("item-market-analysis.transactions"),
+          align: "end",
+          className: "tabular-nums",
+          cell: (priceRow) => formatNumber(priceRow.transactionCount),
+        },
+      ]}
+    />
   );
 }

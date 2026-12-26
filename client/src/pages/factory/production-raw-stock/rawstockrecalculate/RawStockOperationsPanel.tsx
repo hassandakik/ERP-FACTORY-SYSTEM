@@ -11,15 +11,18 @@ import { useRawStockOperationsPanelState, type RawStockOperationsPanelProps } fr
 import { RawStockOperationsPanelSection } from "./RawStockOperationsPanelSection";
 import { RawStockFullAuditTab } from "./RawStockFullAuditTab";
 import type { SourceMismatchRow } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
 /** Checkbox props that carry each control's accessible name with its disabled state. */
-const selectAllSources = (disabled: boolean) => ({ disabled, "aria-label": "Select all" });
+const selectAllSources = (disabled: boolean) => ({ disabled, "aria-label": factoryRawText("factory-raw.selectAll") });
 const sourceCheckbox = (r: SourceMismatchRow) => ({
   disabled: !r.fixable && r.containerId != null,
-  "aria-label": `Select ${r.batchCode}`,
+  "aria-label": factoryRawText("factory-raw.select3", { batchCode: String(r.batchCode) }),
 });
 
 export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const {
     activeTab,
     affectedBatches,
@@ -107,7 +110,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
             <Skeleton className="h-24 w-full" />
           ) : (sourceMismatches || []).length === 0 ? (
             <div className="text-xs text-muted-foreground py-6 text-center border rounded-md bg-card">
-              No source cost mismatches found.
+              {t("factory-raw.noSourceCostMismatches")}
             </div>
           ) : (
             <>
@@ -122,12 +125,12 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                           {...selectAllSources(fixableSourceMismatches.length === 0)}
                         />
                       </TableHead>
-                      <TableHead>Batch</TableHead>
-                      <TableHead>Source</TableHead>
-                      <TableHead className="text-end">Weight (kg)</TableHead>
-                      <TableHead className="text-end">Current $/kg (USD)</TableHead>
-                      <TableHead className="text-end">Corrected $/kg (USD)</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead>{t("factory-raw.batch")}</TableHead>
+                      <TableHead>{t("factory-raw.source")}</TableHead>
+                      <TableHead className="text-end">{t("factory-raw.weightKg")}</TableHead>
+                      <TableHead className="text-end">{t("factory-raw.currentKgUsd")}</TableHead>
+                      <TableHead className="text-end">{t("factory-raw.correctedKgUsd")}</TableHead>
+                      <TableHead>{t("factory-raw.status")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -148,9 +151,9 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {r.containerNumber
-                            ? `Container ${r.containerNumber}`
+                            ? t("factory-raw.container2", { containerNumber: String(r.containerNumber) })
                             : r.supplierName
-                              ? `Supplier: ${r.supplierName}`
+                              ? t("factory-raw.supplier2", { supplierName: String(r.supplierName) })
                               : "—"}
                         </TableCell>
                         <TableCell className="text-end font-mono text-xs text-muted-foreground">
@@ -166,8 +169,8 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                             <input
                               type="number"
                               step="0.000001"
-                              placeholder="Enter $/kg USD"
-                              aria-label={`Enter $/kg USD ${r.batchCode}`}
+                              placeholder={t("factory-raw.enterKgUsd")}
+                              aria-label={t("factory-raw.enterKgUsd2", { batchCode: String(r.batchCode) })}
                               className="w-28 text-end text-xs border rounded-sm px-1.5 py-0.5 bg-background"
                               value={manualRates[r.sourceId] || ""}
                               onChange={(e) => setManualRates((prev) => ({ ...prev, [r.sourceId]: e.target.value }))}
@@ -178,12 +181,12 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                         </TableCell>
                         <TableCell className="text-xs" title={r.reason}>
                           {r.fixable ? (
-                            <Badge variant="success">Ready</Badge>
+                            <Badge variant="success">{t("factory-raw.ready")}</Badge>
                           ) : r.containerId == null ? (
-                            <Badge variant="warning">Needs manual rate</Badge>
+                            <Badge variant="warning">{t("factory-raw.needsManualRate")}</Badge>
                           ) : (
                             <Badge variant="outline" className="text-muted-foreground">
-                              Unresolved
+                              {t("factory-raw.unresolved")}
                             </Badge>
                           )}
                         </TableCell>
@@ -194,21 +197,18 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">
-                  {fixableSourceMismatches.length} fixable automatically · {manualSourceMismatches.length} need a manual
-                  rate.
+                  {tNode("factory-raw.fixableAutomaticallyNeedA", {
+                    count: fixableSourceMismatches.length,
+                    count2: manualSourceMismatches.length,
+                  })}
                 </p>
                 <div className="flex items-center gap-2">
                   {fixableSourceMismatches.length > 0 && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={sourceMismatchFixMutation.isPending}
-                      onClick={handleFixAllSources}
-                      title="Fix all fixable mismatches in one shot — no dry-run, admin-confirmed"
-                    >
-                      <RefreshCw className="h-4 w-4 me-1.5" />
-                      Fix All ({fixableSourceMismatches.length})
-                    </Button>
+                    <FixAllFixableMismatchesButton
+                      sourceMismatchFixMutation={sourceMismatchFixMutation}
+                      handleFixAllSources={handleFixAllSources}
+                      fixableSourceMismatches={fixableSourceMismatches}
+                    />
                   )}
                   <Button
                     size="sm"
@@ -220,7 +220,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                     onClick={handleFixSourceMismatches}
                   >
                     <CheckCircle2 className="h-4 w-4 me-1.5" />
-                    Fix Selected ({selectedZeroCostSources.size})
+                    {tNode("factory-raw.fixSelected", { size: selectedZeroCostSources.size })}
                   </Button>
                 </div>
               </div>
@@ -243,14 +243,36 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
   );
 }
 
+function FixAllFixableMismatchesButton({
+  sourceMismatchFixMutation,
+  handleFixAllSources,
+  fixableSourceMismatches,
+}: {
+  sourceMismatchFixMutation: ReturnType<typeof useRawStockOperationsPanelState>["sourceMismatchFixMutation"];
+  handleFixAllSources: ReturnType<typeof useRawStockOperationsPanelState>["handleFixAllSources"];
+  fixableSourceMismatches: ReturnType<typeof useRawStockOperationsPanelState>["fixableSourceMismatches"];
+}) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={sourceMismatchFixMutation.isPending}
+      onClick={handleFixAllSources}
+      title={t("factory-raw.fixAllFixableMismatches")}
+    >
+      <RefreshCw className="h-4 w-4 me-1.5" />
+      {tNode("factory-raw.fixAll", { count: fixableSourceMismatches.length })}
+    </Button>
+  );
+}
+
 function SourceMismatchIntro() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <div>
-      <h2 className="text-sm font-semibold leading-tight">Mix-batch source cost mismatches</h2>
-      <p className="text-xs text-muted-foreground leading-tight">
-        Sources whose recorded cost/kg doesn't match the container's corrected USD cost — includes both zero-cost and
-        nonzero-but-wrong values.
-      </p>
+      <h2 className="text-sm font-semibold leading-tight">{t("factory-raw.mixBatchSourceCost")}</h2>
+      <p className="text-xs text-muted-foreground leading-tight">{t("factory-raw.sourcesWhoseRecordedCost")}</p>
     </div>
   );
 }

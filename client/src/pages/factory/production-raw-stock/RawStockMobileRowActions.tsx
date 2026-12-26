@@ -2,6 +2,8 @@
 import { Button } from "@/components/ui/button";
 import { Plus, MinusCircle, Layers } from "lucide-react";
 import { type RawStockRow } from "./RawStockTableHeader";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function RawStockMobileRowActions({
   onAdjust,
@@ -14,6 +16,7 @@ export function RawStockMobileRowActions({
   onDeduct: (row: RawStockRow) => void;
   onAddToBatch: (row: RawStockRow) => void;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <div className="grid grid-cols-3 gap-2">
       <Button
@@ -25,7 +28,7 @@ export function RawStockMobileRowActions({
         data-testid={`button-adjust-mobile-${row.supplierId}`}
       >
         <Plus className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">Adjust</span>
+        <span className="truncate">{t("factory-raw.adjust")}</span>
       </Button>
       <Button
         type="button"
@@ -36,7 +39,7 @@ export function RawStockMobileRowActions({
         data-testid={`button-deduct-mobile-${row.supplierId}`}
       >
         <MinusCircle className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">Deduct</span>
+        <span className="truncate">{t("factory-raw.deduct")}</span>
       </Button>
       <Button
         type="button"
@@ -47,7 +50,7 @@ export function RawStockMobileRowActions({
         data-testid={`button-batch-mobile-${row.supplierId}`}
       >
         <Layers className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">Batch</span>
+        <span className="truncate">{t("factory-raw.batch")}</span>
       </Button>
     </div>
   );

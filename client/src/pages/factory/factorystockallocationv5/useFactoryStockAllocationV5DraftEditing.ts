@@ -6,6 +6,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { fetchAllV5AllocationData } from "@/lib/v5AllocationPaginationClient";
 import type { V5Row } from "./types";
 import type { useFactoryStockAllocationV5State } from "./useFactoryStockAllocationV5State";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 /* ── Edit-Draft-Quantities dialog state ─────────────────────────────────── */
 interface EditDraftArticle {
@@ -18,6 +20,7 @@ interface EditDraftArticle {
 export function useFactoryStockAllocationV5DraftEditing({
   toast,
 }: Pick<ReturnType<typeof useFactoryStockAllocationV5State>, "toast">) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const [editDraftDialog, setEditDraftDialog] = useState<{
     proformaId: number;
     proformaName: string;
@@ -34,8 +37,8 @@ export function useFactoryStockAllocationV5DraftEditing({
       currentRows = complete.rows as V5Row[];
     } catch (error) {
       toast({
-        title: "Unable to load draft products",
-        description: error instanceof Error ? error.message : "The complete stock allocation list could not be loaded.",
+        title: t("factory-sales.unableToLoadDraft"),
+        description: error instanceof Error ? error.message : t("factory-sales.theCompleteStockAllocation"),
         variant: "destructive",
       });
       return;
@@ -62,25 +65,16 @@ export function useFactoryStockAllocationV5DraftEditing({
   }
 
   const editDraftMut = useMutation({
-    mutationFn: async ({
-      proformaId,
-      updates,
-    }: {
-      proformaId: number;
-      updates: { articleCode: string; expectedQty: number }[];
-    }) => {
-      const res = await apiRequest("PATCH", `/api/factory/v5/proforma/${proformaId}/draft-expected-lines`, { updates });
-      return (await res.json()) as { updated?: number };
-    },
+    mutationFn: editDraftRequest,
     onSuccess: (data: { updated?: number }) => {
-      toast({ title: `Draft quantities updated (${data?.updated ?? 0} lines changed).` });
+      toast({ title: t("factory-sales.draftQuantitiesUpdatedLines", { updated: String(data?.updated ?? 0) }) });
       setEditDraftDialog(null);
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
     onError: (err: ClientErrorLike) => {
       toast({
-        title: "Error updating quantities",
-        description: err.message ?? "Unknown error",
+        title: t("factory-sales.errorUpdatingQuantities"),
+        description: err.message ?? t("factory-sales.unknownError"),
         variant: "destructive",
       });
     },
@@ -95,8 +89,8 @@ export function useFactoryStockAllocationV5DraftEditing({
     const invalid = updates.find((u) => !Number.isInteger(u.expectedQty) || u.expectedQty < 0);
     if (invalid) {
       toast({
-        title: "Validation error",
-        description: "Quantities must be non-negative integers.",
+        title: t("factory-sales.validationError"),
+        description: t("factory-sales.quantitiesMustBeNon"),
         variant: "destructive",
       });
       return;
@@ -112,4 +106,15 @@ export function useFactoryStockAllocationV5DraftEditing({
     editDraftMut,
     submitEditDraft,
   };
+}
+
+async function editDraftRequest({
+  proformaId,
+  updates,
+}: {
+  proformaId: number;
+  updates: { articleCode: string; expectedQty: number }[];
+}) {
+  const res = await apiRequest("PATCH", `/api/factory/v5/proforma/${proformaId}/draft-expected-lines`, { updates });
+  return (await res.json()) as { updated?: number };
 }

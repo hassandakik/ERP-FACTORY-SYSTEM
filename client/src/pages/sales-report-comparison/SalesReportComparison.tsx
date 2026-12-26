@@ -8,8 +8,11 @@ import { Building2 } from "lucide-react";
 import { summaryForCompany } from "./salesReportComparisonModel";
 import { useSalesReportComparisonModel } from "./useSalesReportComparisonState";
 import { SalesReportComparisonHeader } from "./SalesReportComparisonHeader";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog, salesReportText } from "@/i18n/catalog/sales-report";
 
 export default function SalesReportComparison() {
+  const { t } = useModuleTranslation(salesReportCatalog);
   const sc = useSalesReportComparisonModel();
 
   return (
@@ -19,11 +22,7 @@ export default function SalesReportComparison() {
 
       <div className="flex-1 overflow-auto pt-3 sm:p-6">
         {!sc.enabled ? (
-          <div className="flex flex-col items-center justify-center h-64 text-center text-muted-foreground gap-3">
-            <Building2 className="h-10 w-10 opacity-30" />
-            <p className="text-base font-medium">Select at least 2 companies to compare</p>
-            <p className="text-sm">Use the "Select Companies" button above</p>
-          </div>
+          <SelectReportsHint />
         ) : (
           <>
             {/* Summary cards */}
@@ -52,7 +51,7 @@ export default function SalesReportComparison() {
             {/* Search */}
             <div className="mb-4">
               <SearchField
-                placeholder="Search items..."
+                placeholder={t("sales-report.searchItems")}
                 value={sc.search}
                 onValueChange={sc.setSearch}
                 wrapperClassName="w-full sm:max-w-72"
@@ -69,16 +68,16 @@ export default function SalesReportComparison() {
             )}
 
             {sc.isLoading ? (
-              <LoadingState title="Loading comparison data…" className="py-16" />
+              <LoadingState title={t("sales-report.loadingComparisonData")} className="py-16" />
             ) : sc.isError && sc.rawItems.length === 0 ? (
-              <ErrorState onAction={() => void sc.refetch()} actionLabel="Try again" className="py-16" />
+              <ErrorState
+                onAction={() => void sc.refetch()}
+                actionLabel={t("sales-report.tryAgain")}
+                className="py-16"
+              />
             ) : sc.tableData.length === 0 ? (
               <EmptyState
-                title={
-                  sc.columnRules.noMatches
-                    ? "No items match the column filters"
-                    : "No data found for the selected filters"
-                }
+                title={sc.columnRules.noMatches ? t("sales-report.noItemsMatchThe") : t("sales-report.noDataFoundFor")}
                 className="py-16"
               />
             ) : (
@@ -90,11 +89,11 @@ export default function SalesReportComparison() {
                 headerRows={
                   <TableRow>
                     <TableHead colSpan={2}>
-                      <span className="sr-only">Item</span>
+                      <span className="sr-only">{t("sales-report.item")}</span>
                     </TableHead>
                     {sc.displayCompanies.map((c) => renderTableHead(c))}
                     <TableHead className="border-s">
-                      <span className="sr-only">AI Result</span>
+                      <span className="sr-only">{t("sales-report.aiResult")}</span>
                     </TableHead>
                   </TableRow>
                 }
@@ -102,7 +101,7 @@ export default function SalesReportComparison() {
                   companyNameColumn(),
                   {
                     id: "group",
-                    header: "Group",
+                    header: t("sales-report.group"),
                     phone: "subtitle",
                     headerClassName: "w-36",
                     cell: (row) =>
@@ -117,8 +116,8 @@ export default function SalesReportComparison() {
                   ...sc.displayCompanies.flatMap((c): DataTableColumn<(typeof sc.tableData)[number]>[] => [
                     {
                       id: `${c.code}-qty`,
-                      header: "Qty Sold",
-                      label: `${c.name} · Qty Sold`,
+                      header: t("sales-report.qtySold"),
+                      label: t("sales-report.qtySold2", { name: c.name }),
                       headerClassName: "border-s font-normal",
                       className: (row) =>
                         row.byCompany[c.code]
@@ -131,8 +130,8 @@ export default function SalesReportComparison() {
                     },
                     {
                       id: `${c.code}-avg`,
-                      header: "Av Price",
-                      label: `${c.name} · Av Price`,
+                      header: t("sales-report.avPrice"),
+                      label: t("sales-report.avPrice2", { name: c.name }),
                       headerClassName: "font-normal",
                       className: (row) =>
                         row.byCompany[c.code]
@@ -145,8 +144,8 @@ export default function SalesReportComparison() {
                     },
                     {
                       id: `${c.code}-profit`,
-                      header: "Profit",
-                      label: `${c.name} · Profit`,
+                      header: t("sales-report.profit"),
+                      label: t("sales-report.profit2", { name: c.name }),
                       headerClassName: "font-normal",
                       className: (row) => (row.byCompany[c.code] ? "" : "text-muted-foreground text-center text-xs"),
                       cell: (row) => {
@@ -157,7 +156,7 @@ export default function SalesReportComparison() {
                   ]),
                   {
                     id: "ai",
-                    header: "AI Result",
+                    header: t("sales-report.aiResult"),
                     phone: "wide",
                     headerClassName: "min-w-[220px] border-s",
                     className: "border-s",
@@ -173,10 +172,21 @@ export default function SalesReportComparison() {
   );
 }
 
+function SelectReportsHint() {
+  const { t } = useModuleTranslation(salesReportCatalog);
+  return (
+    <div className="flex flex-col items-center justify-center h-64 text-center text-muted-foreground gap-3">
+      <Building2 className="h-10 w-10 opacity-30" />
+      <p className="text-base font-medium">{t("sales-report.selectAtLeast2")}</p>
+      <p className="text-sm">{t("sales-report.useTheSelectCompanies")}</p>
+    </div>
+  );
+}
+
 function companyNameColumn(): DataTableColumn<ReturnType<typeof useSalesReportComparisonModel>["tableData"][number]> {
   return {
     id: "item",
-    header: "Item",
+    header: salesReportText("sales-report.item"),
     phone: "title",
     headerClassName: "min-w-[200px]",
     className: "font-medium",

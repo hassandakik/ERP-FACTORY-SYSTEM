@@ -50,7 +50,7 @@ for (const token of [
 for (const token of [
   "FactoryMobilePage",
   "FactoryMobileHeaderActions",
-  'aria-label="Bale stock entry sections"',
+  'aria-label={t("factory-production.baleStockEntrySections")}',
   'data-testid="tab-stock-entry"',
   'data-testid="tab-ground-scan"',
 ]) {
@@ -89,7 +89,7 @@ for (const token of [
   // Since #2173 landscape phones keep the card list too (phone-land variant).
   'className="md:hidden phone-land:block"',
   'className="stock-entry-desktop-table hidden overflow-hidden rounded-2xl border bg-card/50 md:block phone-land:hidden"',
-  'scrollLabel="Bales ready for stock entry"',
+  'scrollLabel={t("factory-production.balesReadyForStock")}',
   'minimumWidth="56rem"',
   'inputMode="numeric"',
   'inputMode="decimal"',

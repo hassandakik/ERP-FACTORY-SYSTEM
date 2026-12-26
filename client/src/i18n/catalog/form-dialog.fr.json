@@ -1,0 +1,17 @@
+{
+  "form-dialog.cancel": "Annuler",
+  "form-dialog.checkTheHighlightedFields": "Vérifiez les champs signalés.",
+  "form-dialog.couldNotSave": "Enregistrement impossible.",
+  "form-dialog.discard": "Abandonner",
+  "form-dialog.discardUnsavedChanges": "Abandonner les modifications non enregistrées ?",
+  "form-dialog.enterADifferentValue": "Saisissez une valeur différente.",
+  "form-dialog.enterANumber": "Saisissez un nombre.",
+  "form-dialog.enterANumberGreater": "Saisissez un nombre supérieur à zéro.",
+  "form-dialog.enterAWholeNumber": "Saisissez un nombre entier.",
+  "form-dialog.enterZeroOrA": "Saisissez zéro ou un nombre positif.",
+  "form-dialog.keepEditing": "Continuer la modification",
+  "form-dialog.save": "Enregistrer",
+  "form-dialog.selectAnOption": "Sélectionnez une option.",
+  "form-dialog.theChangesYouMade": "Les modifications apportées à ce formulaire seront perdues.",
+  "form-dialog.thisFieldIsRequired": "Ce champ est obligatoire."
+}

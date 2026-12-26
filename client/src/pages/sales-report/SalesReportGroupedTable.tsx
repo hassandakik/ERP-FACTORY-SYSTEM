@@ -10,8 +10,11 @@ import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
 import { salesReportGroupColumns } from "./salesReportGroupColumns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog, SalesReportMessage } from "@/i18n/catalog/sales-report";
 
 export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSalesReportLegacyModel> }) {
+  const { t, tNode } = useModuleTranslation(salesReportCatalog);
   const multi = sr.isMultiCompanyMode;
   const columns = useMemo(() => salesReportGroupColumns(sr.grouping, multi), [sr.grouping, multi]);
   const rules = useToolbarColumnRules(
@@ -20,11 +23,13 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
     // A new report request is a new dataset: its rules start empty.
     [sr.selectedCompany?.id ?? "none", multi ? "all" : "one", sr.reportScopeKey].join("|"),
     "sales-report-groups",
-    "Sales report column filters"
+    t("sales-report.salesReportColumnFilters")
   );
   const renderTableCell = () => (
     <TableRow className="bg-muted/40 hover:bg-muted/40 font-semibold">
-      <TableCell className="py-3 text-xs uppercase tracking-wide text-muted-foreground">Total</TableCell>
+      <TableCell className="py-3 text-xs uppercase tracking-wide text-muted-foreground">
+        {t("sales-report.total")}
+      </TableCell>
       <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
         {formatNumber(sr.totals.itemCount, 0)}
       </TableCell>
@@ -55,10 +60,12 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
     <div className="space-y-2">
       {rules.controls}
       <p className="text-xs text-muted-foreground mb-3">
-        Sales by {sr.grouping.charAt(0).toUpperCase() + sr.grouping.slice(1)}
-        {sr.filteredGroupedData.length > 0 &&
-          ` · ${sr.filteredGroupedData.length} row${sr.filteredGroupedData.length !== 1 ? "s" : ""}`}
-        {" · "}Click any row to drill in
+        {tNode("sales-report.salesByClickAny", {
+          value: sr.grouping.charAt(0).toUpperCase() + sr.grouping.slice(1),
+          value2:
+            sr.filteredGroupedData.length > 0 &&
+            ` ${t("sales-report.rows", { count: sr.filteredGroupedData.length, count2: sr.filteredGroupedData.length })}`,
+        })}
       </p>
       <div className="border rounded-xl overflow-hidden max-sm:overflow-visible max-sm:border-0">
         <div className="overflow-x-auto">
@@ -99,9 +106,9 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                 <TableRow>
                   <TableCell colSpan={8}>
                     <ErrorState
-                      title="Sales report unavailable"
-                      description="The sales data could not be loaded for this period."
-                      actionLabel="Retry report"
+                      title={t("sales-report.salesReportUnavailable")}
+                      description={t("sales-report.theSalesDataCould")}
+                      actionLabel={t("sales-report.retryReport")}
                       onAction={() => void sr.refetchReport()}
                     />
                   </TableCell>
@@ -113,8 +120,8 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                       <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                         <TrendingUp className="h-5 w-5 text-muted-foreground" />
                       </div>
-                      <p className="text-sm font-medium">No sales found</p>
-                      <p className="text-xs text-muted-foreground">Try adjusting your date range or filters</p>
+                      <p className="text-sm font-medium">{t("sales-report.noSalesFound")}</p>
+                      <p className="text-xs text-muted-foreground">{t("sales-report.tryAdjustingYourDate")}</p>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -133,15 +140,10 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                           {group.displayDate}
                           {group.hasMixedSales ? (
                             <Badge variant="info" className="text-xs no-default-active-elevate">
-                              Credit + Cash
+                              {t("sales-report.creditCash")}
                             </Badge>
                           ) : group.isCreditSale ? (
-                            <Badge
-                              variant="secondary"
-                              className="text-xs no-default-active-elevate bg-warning-soft text-warning-soft-foreground"
-                            >
-                              Credit
-                            </Badge>
+                            <CreditSaleBadge />
                           ) : null}
                         </div>
                       </TableCell>
@@ -188,18 +190,46 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
     </div>
   );
 }
+function CreditSaleBadge() {
+  const { t } = useModuleTranslation(salesReportCatalog);
+  return (
+    <Badge
+      variant="secondary"
+      className="text-xs no-default-active-elevate bg-warning-soft text-warning-soft-foreground"
+    >
+      {t("sales-report.credit")}
+    </Badge>
+  );
+}
+
 function renderTableHeader() {
   return (
     <TableHeader>
       <TableRow className="bg-muted/40 hover:bg-muted/40">
-        <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Items</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">Qty</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">Total Sales</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Cost Price</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Cost Profit</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Hassan's Price</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Hassan's Profit</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">
+          <SalesReportMessage k="sales-report.date" />
+        </TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
+          <SalesReportMessage k="sales-report.items" />
+        </TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">
+          <SalesReportMessage k="sales-report.qty" />
+        </TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">
+          <SalesReportMessage k="sales-report.totalSales" />
+        </TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
+          <SalesReportMessage k="sales-report.costPrice" />
+        </TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
+          <SalesReportMessage k="sales-report.costProfit" />
+        </TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
+          <SalesReportMessage k="sales-report.hassanSPrice" />
+        </TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
+          <SalesReportMessage k="sales-report.hassanSProfit" />
+        </TableHead>
         <TableHead className="text-xs h-9 w-8"></TableHead>
       </TableRow>
     </TableHeader>

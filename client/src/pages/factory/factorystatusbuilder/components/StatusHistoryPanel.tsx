@@ -1,6 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { History as HistoryIcon } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 interface StatusBuilderHistoryEntry {
   id: number;
@@ -17,12 +19,13 @@ interface StatusHistoryPanelProps {
 }
 
 export function StatusHistoryPanel({ historyLoading, historyLog }: StatusHistoryPanelProps) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <div className="flex-1 overflow-auto p-4">
       {historyLoading ? (
-        <LoadingState title="Loading history…" className="py-8" />
+        <LoadingState title={t("factory-setup.loadingHistory")} className="py-8" />
       ) : !historyLog || historyLog.length === 0 ? (
-        <EmptyState title="No changes recorded yet for this page." className="py-8" />
+        <EmptyState title={t("factory-setup.noChangesRecordedYet")} className="py-8" />
       ) : (
         <div className="space-y-2 max-w-2xl mx-auto">
           {historyLog.map((entry) => (
@@ -40,8 +43,8 @@ export function StatusHistoryPanel({ historyLoading, historyLog }: StatusHistory
                   </Badge>
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5">
-                  {entry.oldValue ? `"${entry.oldValue}"` : "(empty)"} →{" "}
-                  {entry.newValue ? `"${entry.newValue}"` : "(empty)"}
+                  {entry.oldValue ? `"${entry.oldValue}"` : t("factory-setup.empty")} →{" "}
+                  {entry.newValue ? `"${entry.newValue}"` : t("factory-setup.empty")}
                 </div>
               </div>
               <span className="text-xs text-muted-foreground shrink-0">

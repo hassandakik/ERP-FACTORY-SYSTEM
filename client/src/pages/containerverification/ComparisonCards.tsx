@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 import type { AliasConflict, ComparisonItem } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containerverificationCatalog } from "@/i18n/catalog/containerverification";
+import { containerverificationCatalog, containerverificationText } from "@/i18n/catalog/containerverification";
 
 const OVER = "text-destructive-soft-foreground";
 const UNDER = "text-warning-soft-foreground";
@@ -41,7 +41,7 @@ function sum(items: ComparisonItem[], pick: (item: ComparisonItem) => number) {
 
 const itemColumn = (count: number): Column => ({
   id: "item",
-  header: "Item",
+  header: containerverificationText("containerverification.item"),
   cell: (item) => (
     <>
       <div className="text-xs font-medium">{item.itemName}</div>
@@ -120,8 +120,7 @@ export function AliasConflictAlert({ conflicts }: { conflicts: AliasConflict[] }
       <div className="flex items-center gap-2 mb-2">
         <AlertTriangle className="h-4 w-4 text-warning-soft-foreground shrink-0" />
         <span className="text-sm font-medium text-warning-soft-foreground">
-          {conflicts.length} barcode alias conflict{conflicts.length > 1 ? "s" : ""} detected — comparison below skipped
-          these and may be incomplete
+          {t("containerverification.aliasConflicts", { count: conflicts.length })}
         </span>
       </div>
       <p className="text-xs text-muted-foreground mb-2">{t("containerverification.barcodeRegistered")}</p>
@@ -153,13 +152,13 @@ function OverloadedCard({ items }: { items: ComparisonItem[] }) {
         itemColumn(items.length),
         figure(
           "expected",
-          "Expected",
+          t("containerverification.expected"),
           (c) => c.expectedQty,
           sum(items, (c) => c.expectedQty)
         ),
         figure(
           "loaded",
-          "Loaded",
+          t("containerverification.loaded"),
           (c) => c.loadedQty,
           sum(items, (c) => c.loadedQty),
           () => OVER,
@@ -167,7 +166,7 @@ function OverloadedCard({ items }: { items: ComparisonItem[] }) {
         ),
         figure(
           "excess",
-          "Excess",
+          t("containerverification.excess"),
           (c) => `+${c.loadedQty - c.expectedQty}`,
           `+${sum(items, (c) => c.loadedQty - c.expectedQty)}`,
           () => OVER,
@@ -189,13 +188,13 @@ function LessLoadedCard({ items }: { items: ComparisonItem[] }) {
         itemColumn(items.length),
         figure(
           "expected",
-          "Expected",
+          t("containerverification.expected"),
           (c) => c.expectedQty,
           sum(items, (c) => c.expectedQty)
         ),
         figure(
           "loaded",
-          "Loaded",
+          t("containerverification.loaded"),
           (c) => c.loadedQty,
           sum(items, (c) => c.loadedQty),
           () => UNDER,
@@ -203,7 +202,7 @@ function LessLoadedCard({ items }: { items: ComparisonItem[] }) {
         ),
         figure(
           "short",
-          "Short",
+          t("containerverification.short"),
           (c) => `-${c.expectedQty - c.loadedQty}`,
           `-${sum(items, (c) => c.expectedQty - c.loadedQty)}`,
           () => UNDER,
@@ -225,7 +224,7 @@ function NotRequestedCard({ items }: { items: ComparisonItem[] }) {
         itemColumn(items.length),
         figure(
           "loaded",
-          "Loaded Qty",
+          t("containerverification.loadedQty"),
           (c) => c.loadedQty,
           sum(items, (c) => c.loadedQty),
           () => EXTRA,
@@ -233,13 +232,13 @@ function NotRequestedCard({ items }: { items: ComparisonItem[] }) {
         ),
         figure(
           "weight",
-          "Total Weight",
+          t("containerverification.totalWeight"),
           (c) => c.loadedWeightTotal.toFixed(3),
           sum(items, (c) => c.loadedWeightTotal).toFixed(3)
         ),
         figure(
           "value",
-          "Total Value",
+          t("containerverification.totalValue"),
           (c) => c.loadedTotalValue.toFixed(2),
           sum(items, (c) => c.loadedTotalValue).toFixed(2)
         ),
@@ -259,8 +258,8 @@ function PriceDiffCard({ items }: { items: ComparisonItem[] }) {
       items={items}
       columns={[
         itemColumn(items.length),
-        figure("proforma", "Proforma", (c) => c.expectedPricePerBale.toFixed(2), null),
-        figure("loaded", "Loaded", (c) => c.loadedPricePerBale.toFixed(2), null),
+        figure("proforma", t("containerverification.proforma"), (c) => c.expectedPricePerBale.toFixed(2), null),
+        figure("loaded", t("containerverification.loaded"), (c) => c.loadedPricePerBale.toFixed(2), null),
         figure(
           "diffPerBale",
           "Diff/Bale",
@@ -270,7 +269,7 @@ function PriceDiffCard({ items }: { items: ComparisonItem[] }) {
         ),
         figure(
           "totalDiff",
-          "Total Diff",
+          t("containerverification.totalDiff"),
           (c) => signed(c.totalPriceDiff, 2),
           signed(totalDiff, 2),
           (c) => signedTone(c.totalPriceDiff),

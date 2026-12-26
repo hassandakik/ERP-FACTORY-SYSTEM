@@ -5,6 +5,8 @@ import { actionBadgeVariant, actionLabel, tableShortName } from "./AuditLogUtils
 import type { SettingsAuditLogRow } from "./settingsTypes";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsEditLogCatalog, settingsEditLogText } from "@/i18n/catalog/settings-edit-log";
 
 export function AuditLogDayCards({
   dateLabel,
@@ -15,6 +17,7 @@ export function AuditLogDayCards({
   logs: SettingsAuditLogRow[];
   setSelectedLog: Dispatch<SetStateAction<SettingsAuditLogRow | null>>;
 }) {
+  const { t } = useModuleTranslation(settingsEditLogCatalog);
   return (
     <ErpMobileRecordGroup label={dateLabel} meta={logs.length}>
       <ErpMobileRecordList>
@@ -30,7 +33,10 @@ export function AuditLogDayCards({
                 <>
                   <span className="font-mono tabular-nums">{time}</span>
                   {" · "}
-                  {log.username || (log.userId ? `User #${String(log.userId).slice(0, 8)}` : "Unknown")}
+                  {log.username ||
+                    (log.userId
+                      ? t("settings-edit-log.user2", { userId: String(String(log.userId).slice(0, 8)) })
+                      : t("settings-edit-log.unknown"))}
                 </>
               }
               badges={
@@ -40,7 +46,10 @@ export function AuditLogDayCards({
               }
               fields={[]}
               onOpen={() => setSelectedLog(log)}
-              openLabel={`Open activity: ${actionLabel(log.action)} ${moduleName}`}
+              openLabel={settingsEditLogText("settings-edit-log.openActivity", {
+                action: actionLabel(log.action),
+                module: moduleName,
+              })}
             />
           );
         })}

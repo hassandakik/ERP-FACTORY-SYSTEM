@@ -9,7 +9,9 @@ import { CostCenterHistoricalReconciliation, CostCenterHistoricalPanels } from "
 import { CostCenterHistoricalContent } from "./CostCenterHistoricalContent";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { financialCatalog } from "@/i18n/catalog/financial";
+import { financialText, financialCatalog } from "@/i18n/catalog/financial";
+import { type Batch } from "@/components/financial/CostCenterHistoricalTypes";
+
 /** Rows drawn in the preview table; totals and Apply always cover the whole batch. */
 const PREVIEW_ROWS_SHOWN = 500;
 
@@ -128,7 +130,9 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
                     <tr key={row.sourceId} className="border-t">
                       <td className="p-2">
                         {row.sourceDate?.slice(0, 10)}
-                        <p>{row.voucherNumber || "Daybook #" + row.sourceId}</p>
+                        <p>
+                          {row.voucherNumber || financialText("financial.daybookSourceid", { sourceId: row.sourceId })}
+                        </p>
                       </td>
                       <td className="p-2">{row.accountName}</td>
                       <td className="p-2 text-end">
@@ -200,20 +204,7 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
             <div className="space-y-1">
               {(history?.batches || []).map((row) => (
                 <div key={row.id} className="border-b text-sm py-2 flex flex-wrap justify-between gap-2">
-                  <div>
-                    <span className="font-medium">
-                      {row.sourceKind === "VOUCHER_ENTRY" ? t("financial.vouchers") : t("financial.factoryDaybook")}
-                    </span>
-                    <p className="text-xs text-muted-foreground">
-                      {tNode("financial.sourcesUsd", {
-                        fromDate: row.request.fromDate,
-                        toDate: row.request.toDate,
-                        candidateCount: row.candidateCount,
-                        sourceUsdTotal: formatFixed(row.sourceUsdTotal),
-                      })}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{row.request.reason}</p>
-                  </div>
+                  <EvidenceSourceSummary row={row} />
                   <Badge variant="secondary">
                     {row.status === "PREVIEW" && new Date(row.expiresAt).getTime() < Date.now()
                       ? t("financial.expired")
@@ -229,6 +220,26 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function EvidenceSourceSummary({ row }: { row: Batch }) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
+  return (
+    <div>
+      <span className="font-medium">
+        {row.sourceKind === "VOUCHER_ENTRY" ? t("financial.vouchers") : t("financial.factoryDaybook")}
+      </span>
+      <p className="text-xs text-muted-foreground">
+        {tNode("financial.sourcesUsd", {
+          fromDate: row.request.fromDate,
+          toDate: row.request.toDate,
+          candidateCount: row.candidateCount,
+          sourceUsdTotal: formatFixed(row.sourceUsdTotal),
+        })}
+      </p>
+      <p className="text-xs text-muted-foreground">{row.request.reason}</p>
+    </div>
   );
 }
 

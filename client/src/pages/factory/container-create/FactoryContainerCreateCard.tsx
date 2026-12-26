@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryContainerCreate.tsx
 import { Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,8 @@ import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/formatNumber";
 import { useFactoryContainerCreateState } from "./useFactoryContainerCreateState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 export function FactoryContainerCreateCard({
   commissionAmt2,
@@ -45,51 +48,43 @@ export function FactoryContainerCreateCard({
   | "setTotalKg"
   | "totalKg"
 >) {
-  const renderCommissionFxRateLoading = () => <div className="text-xs text-muted-foreground -mt-1">
-            {commissionFxRateLoading
-              ? `Fetching ${commissionCcy}/USD rate…`
-              : parseFloat(commissionFxRate) > 0
-                ? `1 ${commissionCcy} = ${parseFloat(commissionFxRate)
-                    .toFixed(8)
-                    .replace(
-                      /\.?0+$/,
-                      ""
-                    )} USD${commissionCcy === currency.toUpperCase() ? " (using container rate)" : commissionFxRateDate ? ` · ${commissionFxRateDate}` : ""}`
-                : `No ${commissionCcy}/USD rate available — container creation blocked until resolved.`}
-          </div>;
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
+  const renderCommissionFxRateLoading = () => (
+    <div className="text-xs text-muted-foreground -mt-1">
+      {commissionFxRateLoading
+        ? t("factory-containers.fetchingUsdRate", { commissionCcy: String(commissionCcy) })
+        : parseFloat(commissionFxRate) > 0
+          ? t("factory-containers.t1Usd", {
+              commissionCcy: String(commissionCcy),
+              commissionFxRate: String(
+                parseFloat(commissionFxRate)
+                  .toFixed(8)
+                  .replace(/\.?0+$/, "")
+              ),
+              value: String(
+                commissionCcy === currency.toUpperCase()
+                  ? ` ${t("factory-containers.usingContainerRate")}`
+                  : commissionFxRateDate
+                    ? ` · ${commissionFxRateDate}`
+                    : ""
+              ),
+            })
+          : t("factory-containers.noUsdRateAvailable", { commissionCcy: String(commissionCcy) })}
+    </div>
+  );
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Money &amp; Commission</CardTitle>
+        <CardTitle className="text-base">{t("factory-containers.moneyCommission")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-          <div>
-            <Label>Total Kg</Label>
-            <NumericInput
-              value={totalKg}
-              onChange={(e) => setTotalKg(e.target.value)}
-              placeholder="0.000"
-              data-testid="input-container-total-kg"
-            />
-          </div>
-          <div>
-            <Label>Rate per Kg</Label>
-            <NumericInput
-              value={ratePerKg}
-              onChange={(e) => setRatePerKg(e.target.value)}
-              placeholder="0.0000000"
-              step="0.0000001"
-              data-testid="input-container-rate"
-            />
-          </div>
-        </div>
+        <TotalKgSection totalKg={totalKg} setTotalKg={setTotalKg} ratePerKg={ratePerKg} setRatePerKg={setRatePerKg} />
 
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <div>
-            <Label>Currency</Label>
+            <Label>{t("factory-containers.currency")}</Label>
             <Select value={currency} onValueChange={(val) => setCurrency(val)}>
-              <SelectTrigger aria-label="Currency" data-testid="select-container-currency">
+              <SelectTrigger aria-label={t("factory-containers.currency")} data-testid="select-container-currency">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -106,10 +101,13 @@ export function FactoryContainerCreateCard({
         {currency !== "USD" && (
           <div className="text-xs text-muted-foreground">
             {fxRateLoading
-              ? "Fetching current exchange rate…"
+              ? t("factory-containers.fetchingCurrentExchangeRate")
               : parseFloat(fxRate) > 0
-                ? `1 ${currency} = ${formatNumber(parseFloat(fxRate))} USD (auto rate, used to convert this container's costs and commission to a common currency)`
-                : "Exchange rate unavailable — costs in this currency may not convert correctly."}
+                ? t("factory-containers.t1UsdAutoRate", {
+                    currency: String(currency),
+                    fxRate: String(formatNumber(parseFloat(fxRate))),
+                  })
+                : t("factory-containers.exchangeRateUnavailableCosts")}
           </div>
         )}
 
@@ -117,7 +115,7 @@ export function FactoryContainerCreateCard({
 
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <div>
-            <Label>Commission Amount</Label>
+            <Label>{t("factory-containers.commissionAmount")}</Label>
             <NumericInput
               value={formData.commissionAmount}
               onChange={(e) => setFormData({ ...formData, commissionAmount: e.target.value })}
@@ -126,12 +124,15 @@ export function FactoryContainerCreateCard({
             />
           </div>
           <div>
-            <Label>Commission Currency</Label>
+            <Label>{t("factory-containers.commissionCurrency")}</Label>
             <Select
               value={formData.commissionCurrencyCode}
               onValueChange={(val) => setFormData({ ...formData, commissionCurrencyCode: val })}
             >
-              <SelectTrigger aria-label="Commission Currency" data-testid="select-commission-currency">
+              <SelectTrigger
+                aria-label={t("factory-containers.commissionCurrency")}
+                data-testid="select-commission-currency"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -144,18 +145,17 @@ export function FactoryContainerCreateCard({
             </Select>
           </div>
         </div>
-        {commissionAmt2 > 0 && commissionCcy !== "USD" && (
-          renderCommissionFxRateLoading()
-        )}
+        {commissionAmt2 > 0 && commissionCcy !== "USD" && renderCommissionFxRateLoading()}
 
         <div>
           <Label>
-            Commission Notes <span className="text-muted-foreground text-xs font-normal">(optional)</span>
+            {t("factory-containers.commissionNotes")}{" "}
+            <span className="text-muted-foreground text-xs font-normal">{t("factory-containers.optional")}</span>
           </Label>
           <Input
             value={formData.commissionNotes}
             onChange={(e) => setFormData({ ...formData, commissionNotes: e.target.value })}
-            placeholder="e.g. Commission for container facilitation"
+            placeholder={t("factory-containers.eGCommissionFor")}
             data-testid="input-commission-notes"
           />
         </div>
@@ -164,12 +164,50 @@ export function FactoryContainerCreateCard({
           <div className="rounded-md bg-muted/50 px-3 py-2 text-sm flex items-start gap-2 text-muted-foreground">
             <Info className="h-4 w-4 mt-0.5 shrink-0 text-blue-500" />
             <span>
-              A commission account for <strong className="text-foreground">{linkedBroker.name}</strong> will be
-              automatically created or reused in your accounts.
+              {tNode("factory-containers.aCommissionAccountFor", {
+                name: <strong className="text-foreground">{linkedBroker.name}</strong>,
+              })}
             </span>
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function TotalKgSection({
+  totalKg,
+  setTotalKg,
+  ratePerKg,
+  setRatePerKg,
+}: {
+  totalKg: string;
+  setTotalKg: Dispatch<SetStateAction<string>>;
+  ratePerKg: string;
+  setRatePerKg: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+      <div>
+        <Label>{t("factory-containers.totalKg")}</Label>
+        <NumericInput
+          value={totalKg}
+          onChange={(e) => setTotalKg(e.target.value)}
+          placeholder="0.000"
+          data-testid="input-container-total-kg"
+        />
+      </div>
+      <div>
+        <Label>{t("factory-containers.ratePerKg")}</Label>
+        <NumericInput
+          value={ratePerKg}
+          onChange={(e) => setRatePerKg(e.target.value)}
+          placeholder="0.0000000"
+          step="0.0000001"
+          data-testid="input-container-rate"
+        />
+      </div>
+    </div>
   );
 }

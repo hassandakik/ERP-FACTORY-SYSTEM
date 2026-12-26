@@ -12,7 +12,7 @@ import { buildPosPriceListExportRow, posPriceListExportColumns } from "./posPric
 import { usePosPriceListEditing } from "./usePosPriceListEditing";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 export type { ImportPreviewRow } from "./usePosPriceListEditing";
 
 export function usePosPriceListModel({ posUser }: POSPriceListProps) {
@@ -63,6 +63,7 @@ export function usePosPriceListModel({ posUser }: POSPriceListProps) {
         })
       );
 
+      const locationName = pd.isAllMode ? posText("pos.allLocations") : (pd.selectedLocation?.name ?? "Unknown");
       const locationLabel = pd.isAllMode ? "all locations" : (pd.selectedLocation?.name ?? "unknown");
       const filterPart = pd.showUnpriced ? " unpriced" : pd.groupFilter !== "all" ? ` ${pd.groupFilter}` : "";
       const searchPart = pd.search.trim() ? ` search ${pd.search.trim()}` : "";
@@ -77,12 +78,10 @@ export function usePosPriceListModel({ posUser }: POSPriceListProps) {
       // In All Locations mode these price lists are intentionally re-importable:
       // the parser expects Code and location names in the first worksheet row.
       await exportOperationalWorkbook({
-        title: "POS Price List",
+        title: posText("pos.posPriceList"),
         fileName: "price_list_" + locationLabel + filterPart + searchPart + "_" + dateStr + ".xlsx",
         mode: pd.isAllMode ? "import-template" : "report",
-        filters: [
-          { label: "Location", value: pd.isAllMode ? "All Locations" : (pd.selectedLocation?.name ?? "Unknown") },
-        ],
+        filters: [{ label: posText("pos.location2"), value: locationName }],
         sheets: [
           {
             name: "Price List",
@@ -97,7 +96,7 @@ export function usePosPriceListModel({ posUser }: POSPriceListProps) {
     } catch (error) {
       pd.toast({
         title: t("pos.usePosPriceListModel.exportFailed"),
-        description: error instanceof Error ? error.message : "Unable to export",
+        description: error instanceof Error ? error.message : posText("pos.unableToExport"),
         variant: "destructive",
       });
     } finally {

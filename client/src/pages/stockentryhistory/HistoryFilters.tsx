@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { StockEntryWorker } from "./derived";
 import type { GroupRow } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 interface HistoryFiltersProps {
   fromDate: string;
@@ -38,6 +40,7 @@ export function HistoryFilters({
   includeUnassigned,
   onIncludeUnassignedChange,
 }: HistoryFiltersProps) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const workerOptions = useMemo(() => {
     const byId = new Map<number, string>();
     for (const worker of workers) {
@@ -64,22 +67,10 @@ export function HistoryFilters({
         scopeKey="stock-entry-history"
       >
         <div className="flex min-w-0 flex-wrap items-end gap-2">
-          <div className="space-y-1 shrink-0">
-            <Label htmlFor="stock-entry-history-from" className="flex items-center gap-1 text-xs text-muted-foreground">
-              <CalendarRange className="h-3.5 w-3.5" /> From
-            </Label>
-            <Input
-              id="stock-entry-history-from"
-              type="date"
-              value={fromDate}
-              onChange={(event) => onFromDateChange(event.target.value)}
-              data-testid="input-stock-entry-from"
-              className="w-40 h-8 text-xs"
-            />
-          </div>
+          <FromDateField fromDate={fromDate} onFromDateChange={onFromDateChange} />
           <div className="space-y-1 shrink-0">
             <Label htmlFor="stock-entry-history-to" className="text-xs text-muted-foreground">
-              To
+              {t("stock-items.to")}
             </Label>
             <Input
               id="stock-entry-history-to"
@@ -94,18 +85,18 @@ export function HistoryFilters({
       </BrowseRangeNavigation>
       <div className="space-y-1 shrink-0 min-w-[170px]">
         <Label className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Users className="h-3.5 w-3.5" /> Worker
+          <Users className="h-3.5 w-3.5" /> {t("stock-items.worker")}
         </Label>
         <Select value={selectedWorkerId} onValueChange={onWorkerChange}>
           <SelectTrigger
             className="w-48 h-8 text-xs"
             data-testid="select-stock-entry-worker"
-            aria-label="Filter stock entry by worker"
+            aria-label={t("stock-items.filterStockEntryBy")}
           >
-            <SelectValue placeholder="All workers" />
+            <SelectValue placeholder={t("stock-items.allWorkers")} />
           </SelectTrigger>
           <SelectContent className="max-h-72">
-            <SelectItem value="all">All workers</SelectItem>
+            <SelectItem value="all">{t("stock-items.allWorkers")}</SelectItem>
             {workerOptions.map(([id, name]) => (
               <SelectItem key={id} value={String(id)}>
                 {name}
@@ -117,7 +108,7 @@ export function HistoryFilters({
       <SearchField
         wrapperClassName="flex-1 min-w-[180px]"
         className="h-8 text-xs"
-        placeholder="Search by reference number…"
+        placeholder={t("stock-items.searchByReferenceNumber")}
         value={search}
         onValueChange={onSearchChange}
         data-testid="input-search"
@@ -130,9 +121,34 @@ export function HistoryFilters({
           data-testid="checkbox-include-unassigned"
         />
         <Label htmlFor="include-unassigned" className="text-xs cursor-pointer whitespace-nowrap">
-          Include Unassigned
+          {t("stock-items.includeUnassigned")}
         </Label>
       </div>
+    </div>
+  );
+}
+
+function FromDateField({
+  fromDate,
+  onFromDateChange,
+}: {
+  fromDate: string;
+  onFromDateChange: (value: string) => void;
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <div className="space-y-1 shrink-0">
+      <Label htmlFor="stock-entry-history-from" className="flex items-center gap-1 text-xs text-muted-foreground">
+        <CalendarRange className="h-3.5 w-3.5" /> {t("stock-items.from")}
+      </Label>
+      <Input
+        id="stock-entry-history-from"
+        type="date"
+        value={fromDate}
+        onChange={(event) => onFromDateChange(event.target.value)}
+        data-testid="input-stock-entry-from"
+        className="w-40 h-8 text-xs"
+      />
     </div>
   );
 }

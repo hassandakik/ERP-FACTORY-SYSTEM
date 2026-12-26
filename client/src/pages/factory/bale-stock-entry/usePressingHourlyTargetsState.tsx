@@ -6,6 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePressingUiText } from "@/i18n/pressingUiTranslations";
 import type { PressingHourlySnapshot } from "../pressing-scanner/pressingHourlyKpi";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export const ENDPOINT = "/api/factory/pressing-machines/report/hourly-targets";
 
@@ -14,12 +16,66 @@ export const ZONE = "Asia/Beirut";
 export const SCHEDULE_HOURS = Array.from({ length: 10 }, (_, index) => index + 7);
 
 export const SCHEDULE_DAYS = [
-  { id: 1, name: "Monday", short: "Mon" },
-  { id: 2, name: "Tuesday", short: "Tue" },
-  { id: 3, name: "Wednesday", short: "Wed" },
-  { id: 4, name: "Thursday", short: "Thu" },
-  { id: 5, name: "Friday", short: "Fri" },
-  { id: 6, name: "Saturday", short: "Sat" },
+  {
+    id: 1,
+    day: "Monday",
+    get name() {
+      return factoryProductionText("factory-production.monday");
+    },
+    get short() {
+      return factoryProductionText("factory-production.mon");
+    },
+  },
+  {
+    id: 2,
+    day: "Tuesday",
+    get name() {
+      return factoryProductionText("factory-production.tuesday");
+    },
+    get short() {
+      return factoryProductionText("factory-production.tue");
+    },
+  },
+  {
+    id: 3,
+    day: "Wednesday",
+    get name() {
+      return factoryProductionText("factory-production.wednesday");
+    },
+    get short() {
+      return factoryProductionText("factory-production.wed");
+    },
+  },
+  {
+    id: 4,
+    day: "Thursday",
+    get name() {
+      return factoryProductionText("factory-production.thursday");
+    },
+    get short() {
+      return factoryProductionText("factory-production.thu");
+    },
+  },
+  {
+    id: 5,
+    day: "Friday",
+    get name() {
+      return factoryProductionText("factory-production.friday");
+    },
+    get short() {
+      return factoryProductionText("factory-production.fri");
+    },
+  },
+  {
+    id: 6,
+    day: "Saturday",
+    get name() {
+      return factoryProductionText("factory-production.saturday");
+    },
+    get short() {
+      return factoryProductionText("factory-production.sat");
+    },
+  },
 ] as const;
 
 export const scheduleHourLabel = (hour: number) =>
@@ -59,12 +115,46 @@ export function resultStatus(kg: number, target: number, bales: number, started:
 }
 
 export const verdictStyle: Record<Verdict, { label: string; pill: string; bar: string }> = {
-  off: { label: "Day off", pill: "bg-muted text-muted-foreground", bar: "bg-slate-500" },
-  zero: { label: "No target", pill: "bg-muted text-muted-foreground", bar: "bg-slate-500" },
-  upcoming: { label: "upcoming", pill: "bg-muted text-muted-foreground", bar: "bg-slate-500" },
-  progress: { label: "In progress", pill: "bg-sky-500/15 text-sky-600 dark:text-sky-300", bar: "bg-sky-500" },
-  none: { label: "No scans", pill: "bg-muted text-muted-foreground", bar: "bg-slate-500" },
-  met: { label: "Target met", pill: "bg-success-soft text-success-soft-foreground", bar: "bg-emerald-500" },
+  off: {
+    get label() {
+      return factoryProductionText("factory-production.dayOff");
+    },
+    pill: "bg-muted text-muted-foreground",
+    bar: "bg-slate-500",
+  },
+  zero: {
+    get label() {
+      return factoryProductionText("factory-production.noTarget");
+    },
+    pill: "bg-muted text-muted-foreground",
+    bar: "bg-slate-500",
+  },
+  upcoming: {
+    label: "upcoming",
+    pill: "bg-muted text-muted-foreground",
+    bar: "bg-slate-500",
+  },
+  progress: {
+    get label() {
+      return factoryProductionText("factory-production.inProgress");
+    },
+    pill: "bg-sky-500/15 text-sky-600 dark:text-sky-300",
+    bar: "bg-sky-500",
+  },
+  none: {
+    get label() {
+      return factoryProductionText("factory-production.noScans");
+    },
+    pill: "bg-muted text-muted-foreground",
+    bar: "bg-slate-500",
+  },
+  met: {
+    get label() {
+      return factoryProductionText("factory-production.targetMet");
+    },
+    pill: "bg-success-soft text-success-soft-foreground",
+    bar: "bg-emerald-500",
+  },
   above: {
     label: "aboveTarget",
     pill: "bg-success-soft text-success-soft-foreground",
@@ -88,6 +178,7 @@ export function usePressingHourlyTargetsState({
   onDayChange?: (day: string) => void;
   onDataChange?: (data: PressingHourlySnapshot | undefined, companyId: number) => void;
 }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const { toast } = useToast();
   const { language } = useApplicationLanguage();
   const t = (key: Parameters<typeof translatePressingUiText>[0]) => translatePressingUiText(key, language);
@@ -114,14 +205,7 @@ export function usePressingHourlyTargetsState({
   const hourly = useQuery<HourlyResponse>({
     queryKey: [ENDPOINT, companyId, day],
     enabled: active,
-    queryFn: async () => {
-      const response = await fetch(ENDPOINT + (day ? "?day=" + encodeURIComponent(day) : ""), {
-        credentials: "include",
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error("Could not load hourly targets (" + response.status + ")");
-      return response.json() as Promise<HourlyResponse>;
-    },
+    queryFn: createHourlyQueryFn({ day, mt }),
     refetchInterval: active ? 30000 : false,
     refetchOnWindowFocus: false,
   });
@@ -193,11 +277,14 @@ export function PressingHourlyTargetsSection({
   ReturnType<typeof usePressingHourlyTargetsState>,
   "savingSchedule" | "scheduleDrafts" | "selectedWeekday" | "setScheduleDrafts"
 >) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4 sm:px-5">
       <div className="mb-2 grid grid-cols-[minmax(0,1fr)_minmax(0,115px)] sm:grid-cols-[minmax(0,1fr)_135px] gap-3 px-2 text-xs font-semibold text-muted-foreground">
-        <span>{SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name} · Beirut time</span>
-        <span>KG per worker</span>
+        <span>
+          {SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name} {mt("factory-production.beirutTime2")}
+        </span>
+        <span>{mt("factory-production.kgPerWorker2")}</span>
       </div>
       {SCHEDULE_HOURS.map((hour) => (
         <div
@@ -211,9 +298,10 @@ export function PressingHourlyTargetsSection({
               min="0"
               max="100000"
               step="0.001"
-              aria-label={
-                SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name + " target for " + scheduleHourLabel(hour)
-              }
+              aria-label={factoryProductionText("factory-production.targetFor", {
+                day: SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name ?? "",
+                hour: scheduleHourLabel(hour),
+              })}
               className="h-11 w-full min-w-0 rounded-lg bg-background pe-9 text-end text-base font-semibold tabular-nums sm:text-sm"
               value={scheduleDrafts[String(selectedWeekday)]?.[String(hour)] ?? ""}
               disabled={savingSchedule}
@@ -233,10 +321,7 @@ export function PressingHourlyTargetsSection({
           </div>
         </div>
       ))}
-      <p className="pt-2 text-xs leading-relaxed text-muted-foreground">
-        Use 0 KG for an hour with no required target. Save the selected weekday; its times repeat weekly for all three
-        workers. Date-specific changes still take priority.
-      </p>
+      <p className="pt-2 text-xs leading-relaxed text-muted-foreground">{mt("factory-production.use0KgFor")}</p>
     </div>
   );
 }
@@ -249,15 +334,16 @@ export function PressingHourlyTargetsDayPicker({
   ReturnType<typeof usePressingHourlyTargetsState>,
   "savingSchedule" | "selectedWeekday" | "setSelectedWeekday"
 >) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="shrink-0 border-b border-border/60 px-3 py-3 sm:px-5">
       <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-semibold text-muted-foreground">
-        <span>Select a day</span>
-        <span>Sunday · off</span>
+        <span>{mt("factory-production.selectADay")}</span>
+        <span>{mt("factory-production.sundayOff")}</span>
       </div>
       <div
         role="radiogroup"
-        aria-label="Choose weekly pressing schedule day"
+        aria-label={mt("factory-production.chooseWeeklyPressingSchedule")}
         className="grid grid-cols-3 gap-1.5 sm:grid-cols-6"
       >
         {SCHEDULE_DAYS.map((weekday) => (
@@ -282,4 +368,16 @@ export function PressingHourlyTargetsDayPicker({
       </div>
     </div>
   );
+}
+
+function createHourlyQueryFn({ day, mt }: { day: string; mt: typeof factoryProductionText }) {
+  return async () => {
+    const response = await fetch(ENDPOINT + (day ? "?day=" + encodeURIComponent(day) : ""), {
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!response.ok)
+      throw new Error(mt("factory-production.couldNotLoadHourly2", { status: String(response.status) }));
+    return response.json() as Promise<HourlyResponse>;
+  };
 }

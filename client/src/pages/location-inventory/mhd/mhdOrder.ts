@@ -1,5 +1,6 @@
 import type { Draft } from "./mhdDraftStorage";
 import { details, type Comparison } from "./MhdSales";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export type Product = {
   articleCode: string | null;
@@ -42,9 +43,9 @@ export function review(draft: Draft, products: Product[], source: Record<number,
   return rows.map((r) => ({ ...r, issue: issue(r, counts) }));
 }
 function issue(row: { article: string; ambiguous: boolean }, counts: Map<string, number>) {
-  if (row.ambiguous) return "Multiple matches";
-  if (!row.article) return "Choose article";
-  if ((counts.get(key(row.article)) ?? 0) > 1) return "Duplicate article";
+  if (row.ambiguous) return locationInventoryText("location-inventory.multipleMatches");
+  if (!row.article) return locationInventoryText("location-inventory.chooseArticle");
+  if ((counts.get(key(row.article)) ?? 0) > 1) return locationInventoryText("location-inventory.duplicateArticle");
   return "";
 }
 export function changeLine(d: Draft, line: Line, patch: Partial<Line>) {
@@ -65,7 +66,7 @@ export function suggestion(view: Comparison, id: number, target: number) {
 }
 export async function proformaBook(rows: ReturnType<typeof review>) {
   if (!rows.length || rows.some((r) => r.issue || !r.article || r.line.qty <= 0))
-    throw Error("Review all lines before exporting");
+    throw Error(locationInventoryText("location-inventory.reviewAllLinesBefore"));
   const { utils } = await import("@/lib/excelHelper");
   const book = utils.book_new();
   const sheet = utils.json_to_sheet(

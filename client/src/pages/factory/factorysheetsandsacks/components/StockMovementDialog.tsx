@@ -16,6 +16,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatCount } from "@/lib/format/numbers";
 
 import type { SheetsAndSacksItem } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 const movementSchema = z.object({
   packs: numberText({ optional: true, nonNegative: true, integer: true }),
@@ -26,27 +28,61 @@ const movementSchema = z.object({
 const MODES = {
   restock: {
     route: "restock",
-    title: (name: string) => `Add Stock — ${name}`,
-    packsLabel: "Packs to add",
-    piecesLabel: (hasPacks: boolean) => (hasPacks ? "Or pieces to add" : "Pieces to add"),
-    totalLabel: "New total after add",
-    notesPlaceholder: "e.g. New delivery from supplier",
-    submit: (pcs: number) => `Add ${pcs > 0 ? `${formatCount(pcs)} pcs` : "Stock"}`,
-    failed: "Restock failed",
-    done: "Stock added",
-    doneText: (pcs: number, name: string) => `${formatCount(pcs)} pcs added to ${name}`,
+    title: (name: string) => factoryStockText("factory-stock.addStock", { name: String(name) }),
+    get packsLabel() {
+      return factoryStockText("factory-stock.packsToAdd");
+    },
+    piecesLabel: (hasPacks: boolean) =>
+      hasPacks ? factoryStockText("factory-stock.orPiecesToAdd") : factoryStockText("factory-stock.piecesToAdd"),
+    get totalLabel() {
+      return factoryStockText("factory-stock.newTotalAfterAdd");
+    },
+    get notesPlaceholder() {
+      return factoryStockText("factory-stock.eGNewDeliveryFrom");
+    },
+    submit: (pcs: number) =>
+      factoryStockText("factory-stock.add", {
+        value: String(
+          pcs > 0
+            ? factoryStockText("factory-stock.pcs2", { pcs: String(formatCount(pcs)) })
+            : factoryStockText("factory-stock.stock")
+        ),
+      }),
+    get failed() {
+      return factoryStockText("factory-stock.restockFailed");
+    },
+    get done() {
+      return factoryStockText("factory-stock.stockAdded");
+    },
+    doneText: (pcs: number, name: string) =>
+      factoryStockText("factory-stock.pcsAddedTo", { pcs: String(formatCount(pcs)), name: String(name) }),
   },
   deduct: {
     route: "deduct",
-    title: (name: string) => `Deduct from ${name}`,
-    packsLabel: "Packs to deduct",
-    piecesLabel: (hasPacks: boolean) => (hasPacks ? "Or pieces to deduct" : "Pieces to deduct"),
-    totalLabel: "Remaining after deduction",
-    notesPlaceholder: "e.g. Used in production batch #42",
-    submit: (pcs: number) => `Deduct ${pcs > 0 ? `${formatCount(pcs)} pcs` : ""}`.trim(),
-    failed: "Deduction failed",
-    done: "Deduction recorded",
-    doneText: (pcs: number, name: string) => `${formatCount(pcs)} pcs removed from ${name}`,
+    title: (name: string) => factoryStockText("factory-stock.deductFrom", { name: String(name) }),
+    get packsLabel() {
+      return factoryStockText("factory-stock.packsToDeduct");
+    },
+    piecesLabel: (hasPacks: boolean) =>
+      hasPacks ? factoryStockText("factory-stock.orPiecesToDeduct") : factoryStockText("factory-stock.piecesToDeduct"),
+    get totalLabel() {
+      return factoryStockText("factory-stock.remainingAfterDeduction");
+    },
+    get notesPlaceholder() {
+      return factoryStockText("factory-stock.eGUsedInProduction");
+    },
+    submit: (pcs: number) =>
+      pcs > 0
+        ? factoryStockText("factory-stock.deductPcs", { pcs: formatCount(pcs) })
+        : factoryStockText("factory-stock.deduct"),
+    get failed() {
+      return factoryStockText("factory-stock.deductionFailed");
+    },
+    get done() {
+      return factoryStockText("factory-stock.deductionRecorded");
+    },
+    doneText: (pcs: number, name: string) =>
+      factoryStockText("factory-stock.pcsRemovedFrom", { pcs: String(formatCount(pcs)), name: String(name) }),
   },
 } as const;
 
@@ -61,6 +97,7 @@ export function StockMovementDialog({
   onClose: () => void;
   item: SheetsAndSacksItem;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const text = MODES[mode];
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -107,17 +144,17 @@ export function StockMovementDialog({
       otherErrors="caller"
       contentClassName="max-w-sm"
     >
-      <div className="rounded-md bg-muted/50 px-3 py-2 flex items-center justify-between text-sm">
-        <span className="text-muted-foreground">Current stock</span>
-        <span className="font-mono font-semibold">{formatCount(currentQty)} pcs</span>
-      </div>
+      <CurrentStockSection currentQty={currentQty} />
       {hasPacks && (
         <FormNumberField
           control={form.control}
           name="packs"
           label={
             <>
-              {text.packsLabel} <span className="text-muted-foreground text-xs">(× {item.pcsPerPack} pcs/pack)</span>
+              {text.packsLabel}{" "}
+              <span className="text-muted-foreground text-xs">
+                {factoryStockText("factory-stock.pcsPack", { count: item.pcsPerPack })}
+              </span>
             </>
           }
           onValueChange={(value) =>
@@ -141,20 +178,15 @@ export function StockMovementDialog({
         }`}
       >
         <span className="text-muted-foreground">{text.totalLabel}</span>
-        <span
-          className={`font-mono font-semibold ${
-            mode === "restock" ? "text-success-soft-foreground" : emptied ? "text-destructive" : ""
-          }`}
-        >
-          {formatCount(after)} pcs
-        </span>
+        <PcsSection mode={mode} emptied={emptied} after={after} />
       </div>
       <FormTextareaField
         control={form.control}
         name="notes"
         label={
           <>
-            Reason / Notes <span className="text-muted-foreground text-xs">(optional)</span>
+            {t("factory-stock.reasonNotes")}{" "}
+            <span className="text-muted-foreground text-xs">{t("factory-stock.optional")}</span>
           </>
         }
         textareaProps={{ placeholder: text.notesPlaceholder, className: "resize-none", rows: 2 }}
@@ -162,4 +194,29 @@ export function StockMovementDialog({
     </FormDialog>
   );
   return renderFormTextareaField();
+}
+
+function CurrentStockSection({ currentQty }: { currentQty: number }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <div className="rounded-md bg-muted/50 px-3 py-2 flex items-center justify-between text-sm">
+      <span className="text-muted-foreground">{t("factory-stock.currentStock2")}</span>
+      <span className="font-mono font-semibold">
+        {tNode("factory-stock.pcs3", { currentQty: formatCount(currentQty) })}
+      </span>
+    </div>
+  );
+}
+
+function PcsSection({ mode, emptied, after }: { mode: keyof typeof MODES; emptied: boolean; after: number }) {
+  const { tNode } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <span
+      className={`font-mono font-semibold ${
+        mode === "restock" ? "text-success-soft-foreground" : emptied ? "text-destructive" : ""
+      }`}
+    >
+      {tNode("factory-stock.pcs4", { after: formatCount(after) })}
+    </span>
+  );
 }

@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { activationProps } from "@/lib/keyboardActivation";
 import type { InventoryItem } from "./locationInventoryTypes";
 import { readLocationQuantity } from "./locationItemHeaders";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 function inventoryRowClassName(isSelected: boolean, isNegative: boolean) {
   if (isSelected) {
@@ -33,6 +35,7 @@ function InventoryItemLinkCell({
   stockQueryEnabled: boolean;
   navigate: (path: string) => void;
 }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const historyPath = `/locations/${item.locationId}/stock-items/${item.stockItemId}/history`;
   const itemPath = stockQueryEnabled ? `/stock-query/${item.stockItemId}` : historyPath;
   return (
@@ -64,7 +67,7 @@ function InventoryItemLinkCell({
           </span>
           {item.stockItemActive === false && (
             <Badge variant="outline" className="text-xs shrink-0">
-              Inactive
+              {t("location-inventory.inactive")}
             </Badge>
           )}
         </span>

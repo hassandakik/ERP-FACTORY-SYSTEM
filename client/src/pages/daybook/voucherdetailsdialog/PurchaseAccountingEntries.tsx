@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { ViewVoucherEntry } from "../types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -37,18 +38,14 @@ export function PurchaseAccountingEntries({
         <h4 className="text-sm font-semibold">{t("daybook.accountingEntries")}</h4>
         <span className="text-xs text-muted-foreground">{t("daybook.postedAmountsDisplay")}</span>
       </div>
-      <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("daybook.account")}</TableHead>
-            <TableHead className="text-end">{t("daybook.debit")}</TableHead>
-            <TableHead className="text-end">{t("daybook.credit")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((entry) => (
-            <TableRow key={entry.id} data-testid={`purchase-accounting-row-${entry.id}`}>
-              <TableCell className="py-2">
+      <DataTable
+        columns={[
+          {
+            id: "account",
+            header: t("daybook.account"),
+            className: "py-2",
+            cell: (entry) => (
+              <>
                 <div className="font-medium break-words">{entry.accountName || t("daybook.unknownAccount")}</div>
                 {entryBalances[entry.id] !== undefined && (
                   <div className="text-xs text-muted-foreground">
@@ -57,24 +54,34 @@ export function PurchaseAccountingEntries({
                     })}
                   </div>
                 )}
-              </TableCell>
-              <TableCell className="text-end font-mono tabular-nums whitespace-nowrap py-2">
-                {displaySide(entry.debitAmount)}
-              </TableCell>
-              <TableCell className="text-end font-mono tabular-nums whitespace-nowrap py-2">
-                {displaySide(entry.creditAmount)}
-              </TableCell>
-            </TableRow>
-          ))}
-          <TableRow className="bg-muted/30 font-semibold">
-            <TableCell className="py-2">{t("daybook.total")}</TableCell>
-            <TableCell className="text-end font-mono tabular-nums py-2">{formatDisplayUsd(debit.toFixed(2))}</TableCell>
-            <TableCell className="text-end font-mono tabular-nums py-2">
-              {formatDisplayUsd(credit.toFixed(2))}
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+              </>
+            ),
+            footer: t("daybook.total"),
+            footerClassName: "py-2",
+          },
+          {
+            id: "debit",
+            header: t("daybook.debit"),
+            numeric: true,
+            className: "font-mono py-2",
+            cell: (entry) => displaySide(entry.debitAmount),
+            footer: formatDisplayUsd(debit.toFixed(2)),
+            footerClassName: "font-mono py-2",
+          },
+          {
+            id: "credit",
+            header: t("daybook.credit"),
+            numeric: true,
+            className: "font-mono py-2",
+            cell: (entry) => displaySide(entry.creditAmount),
+            footer: formatDisplayUsd(credit.toFixed(2)),
+            footerClassName: "font-mono py-2",
+          },
+        ]}
+        rows={rows}
+        rowKey={(entry) => entry.id}
+        rowProps={(entry) => ({ "data-testid": `purchase-accounting-row-${entry.id}` })}
+      />
     </section>
   );
 }

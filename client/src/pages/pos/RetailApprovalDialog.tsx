@@ -47,9 +47,7 @@ export function RetailApprovalDialog({
         <DialogHeader>
           <DialogTitle>{t("pos.retailApprovalDialog.managerApprovalRequired")}</DialogTitle>
           <DialogDescription>
-            {reasons.length
-              ? reasons.map(approvalReasonLabel).join(" · ")
-              : "This discount or price override needs a manager."}
+            {reasons.length ? reasons.map(approvalReasonLabel).join(" · ") : t("pos.thisDiscountOrPrice")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
@@ -86,7 +84,7 @@ export function RetailApprovalDialog({
             onClick={() => onApprove(username.trim(), password)}
             data-testid="retail-approval-submit"
           >
-            {pending ? "Approving…" : "Approve"}
+            {pending ? t("pos.approving") : t("pos.approve")}
           </Button>
         </DialogFooter>
       </DialogContent>

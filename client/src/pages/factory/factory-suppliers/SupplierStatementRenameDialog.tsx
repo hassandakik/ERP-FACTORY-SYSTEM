@@ -6,6 +6,8 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 const renameSchema = z.object({ name: requiredText() });
 
@@ -23,13 +25,14 @@ export function SupplierStatementRenameDialog({
   onRenameSupplier: ((id: number, newName: string) => void) | undefined;
   statementSupplierId: number;
 }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const form = useFormDialogForm(renameSchema, { name: "" });
   return (
     <FormDialog
       open={showRename}
       onOpenChange={setShowRename}
       form={form}
-      title="Rename Supplier"
+      title={t("factory-suppliers.renameSupplier2")}
       resetValues={() => ({ name: renameDraft })}
       onSubmit={(values) => {
         onRenameSupplier?.(statementSupplierId, values.name);
@@ -41,9 +44,9 @@ export function SupplierStatementRenameDialog({
       <FormTextField
         control={form.control}
         name="name"
-        label="Supplier name"
+        label={t("factory-suppliers.supplierName")}
         testId="input-rename-supplier"
-        inputProps={{ placeholder: "New name" }}
+        inputProps={{ placeholder: t("factory-suppliers.newName") }}
       />
     </FormDialog>
   );

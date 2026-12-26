@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { LookupDate, LookupLabelPrint } from "./types";
+import { barcodelookupText } from "@/i18n/catalog/barcodelookup";
 
 /** The calendar day the table shows (it prints the local date). */
 function localDay(value: LookupDate): string | null {
@@ -19,11 +20,21 @@ function localDay(value: LookupDate): string | null {
 export const articleReferenceColumns = defineLoadedTableColumns(
   ["reference", "weight", "printed", "status", "scanned"] as const,
   {
-    reference: "Reference No.",
-    weight: "Approx. Weight (KG)",
-    printed: "Printed At",
-    status: "Status",
-    scanned: "Scanned",
+    get reference() {
+      return barcodelookupText("barcodelookup.referenceNo");
+    },
+    get weight() {
+      return barcodelookupText("barcodelookup.approxWeightKg");
+    },
+    get printed() {
+      return barcodelookupText("barcodelookup.printedAt");
+    },
+    get status() {
+      return barcodelookupText("barcodelookup.status");
+    },
+    get scanned() {
+      return barcodelookupText("barcodelookup.scanned");
+    },
   },
   { reference: "text", weight: "number", printed: "date", status: "text", scanned: "text" },
   {
@@ -34,6 +45,7 @@ export const articleReferenceColumns = defineLoadedTableColumns(
     },
     printed: (row: LookupLabelPrint) => localDay(row.printedAt),
     status: (row: LookupLabelPrint) => row.baleStatus?.trim() || null,
-    scanned: (row: LookupLabelPrint) => (row.scannedAt ? "Scanned" : "Not Scanned"),
+    scanned: (row: LookupLabelPrint) =>
+      row.scannedAt ? barcodelookupText("barcodelookup.scanned") : barcodelookupText("barcodelookup.notScanned"),
   }
 );

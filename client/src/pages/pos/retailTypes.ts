@@ -3,6 +3,7 @@
  * Mirrors the response shapes of `/api/pos/retail/*` so the POS never re-derives money math.
  */
 import type { SaleItem } from "./retailPosTypes";
+import { posText } from "@/i18n/catalog/pos";
 
 export interface RetailSellingSettings {
   discountLimitPercent: number;
@@ -207,7 +208,7 @@ export interface RetailDiscountApprovalResponse {
 
 /** Human labels for the two approval reasons the server can return. */
 export function approvalReasonLabel(reason: string): string {
-  if (reason === "price_override") return "Manual price override";
-  if (reason === "discount_above_limit") return "Discount above the company limit";
+  if (reason === "price_override") return posText("pos.manualPriceOverride");
+  if (reason === "discount_above_limit") return posText("pos.discountAboveTheCompany");
   return reason;
 }

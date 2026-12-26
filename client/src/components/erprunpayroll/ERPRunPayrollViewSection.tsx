@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./ERPRunPayrollView.tsx to keep that module under the source-size cap.
 import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
@@ -5,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { UNGROUPED_WORKERS } from "./erpRunPayrollPreviewItems";
+import type { PreviewItem } from "./types";
 import type { useERPRunPayrollModel } from "./useERPRunPayrollModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
@@ -173,58 +175,7 @@ export function ERPRunPayrollViewSection({
       </div>
 
       <div className="border rounded-md overflow-x-auto">
-        <Table mobileLayout="cards">
-          <BaseSalaryTableHeader />
-          <TableBody>
-            {previewItems.map((it, idx) => {
-              const advBal = advanceBalanceByEmployee[it.employeeId] || 0;
-              return (
-                <TableRow key={idx} data-testid={`row-preview-${it.employeeId}`}>
-                  <TableCell className="font-medium text-sm">{it.employeeName}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{it.groupName}</TableCell>
-                  <TableCell className="text-end text-sm">{formatAmount(it.baseSalary)}</TableCell>
-                  <TableCell className="text-end">
-                    <div className="flex flex-col items-end gap-1">
-                      <NumericInput
-                        min="0"
-                        max={String(it.baseSalary)}
-                        step="0.01"
-                        placeholder="0.00"
-                        className="h-8 text-sm w-28 text-end"
-                        value={it.deduction === 0 ? "" : it.deduction}
-                        onChange={(e) => updateDeduction(idx, e.target.value)}
-                        data-testid={`input-deduction-${it.employeeId}`}
-                      />
-                      {advBal > 0 &&
-                        (() => {
-                          const remaining = advBal - it.deduction;
-                          return remaining > 0.005 ? (
-                            <span className="text-xs text-warning-soft-foreground">
-                              {tNode("payroll.remainingLabel", { remaining: formatAmount(remaining) })}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-success-soft-foreground">{t("payroll.fullyDeducted")}</span>
-                          );
-                        })()}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-end text-sm">
-                    {it.pendingDeductions > 0 ? (
-                      <span className="text-warning-soft-foreground font-mono">
-                        -{formatAmount(it.pendingDeductions)}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-end font-semibold text-sm" data-testid={`text-net-${it.employeeId}`}>
-                    {formatAmount(it.netPay)}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        <PreviewItemsTable {...{ previewItems, advanceBalanceByEmployee, updateDeduction, formatAmount }} />
       </div>
       <div className="flex justify-end gap-6 text-sm text-muted-foreground px-1">
         <span>
@@ -242,18 +193,99 @@ export function ERPRunPayrollViewSection({
   );
 }
 
-function BaseSalaryTableHeader() {
+function PreviewItemsTable({
+  previewItems,
+  advanceBalanceByEmployee,
+  updateDeduction,
+  formatAmount,
+}: Pick<
+  ERPRunPayrollViewProps["model"],
+  "previewItems" | "advanceBalanceByEmployee" | "updateDeduction" | "formatAmount"
+>) {
   const { t } = useModuleTranslation(payrollCatalog);
   return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>{uiLabel("worker")}</TableHead>
-        <TableHead className="text-muted-foreground text-xs font-medium">{uiLabel("group")}</TableHead>
-        <TableHead className="text-end">{t("payroll.baseSalary")}</TableHead>
-        <TableHead className="text-end w-40">{uiLabel("advanceDeduction")}</TableHead>
-        <TableHead className="text-end">{t("payroll.deductions")}</TableHead>
-        <TableHead className="text-end">{uiLabel("netPay")}</TableHead>
-      </TableRow>
-    </TableHeader>
+    <DataTable
+      rows={previewItems}
+      rowKey={(_, idx) => idx}
+      rowProps={(it) => ({ "data-testid": `row-preview-${it.employeeId}` })}
+      columns={[
+        { id: "worker", header: uiLabel("worker"), className: "font-medium text-sm", cell: (it) => it.employeeName },
+        {
+          id: "group",
+          header: uiLabel("group"),
+          className: "text-xs text-muted-foreground",
+          headerClassName: "text-muted-foreground text-xs font-medium",
+          cell: (it) => (it.groupName === UNGROUPED_WORKERS ? t("payroll.ungrouped") : it.groupName),
+        },
+        {
+          id: "baseSalary",
+          header: t("payroll.baseSalary"),
+          align: "end",
+          className: "text-sm",
+          cell: (it) => formatAmount(it.baseSalary),
+        },
+        {
+          id: "advanceDeduction",
+          header: uiLabel("advanceDeduction"),
+          align: "end",
+          headerClassName: "w-40",
+          cell: (it, idx) => {
+            const advBal = advanceBalanceByEmployee[it.employeeId] || 0;
+            return (
+              <div className="flex flex-col items-end gap-1">
+                <DeductionInput item={it} onChange={(value) => updateDeduction(idx, value)} />
+                {advBal > 0 && <AdvanceRemaining remaining={advBal - it.deduction} formatAmount={formatAmount} />}
+              </div>
+            );
+          },
+        },
+        {
+          id: "deductions",
+          header: t("payroll.deductions"),
+          align: "end",
+          className: "text-sm",
+          cell: (it) =>
+            it.pendingDeductions > 0 ? (
+              <span className="text-warning-soft-foreground font-mono">-{formatAmount(it.pendingDeductions)}</span>
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            ),
+        },
+        {
+          id: "netPay",
+          header: uiLabel("netPay"),
+          align: "end",
+          className: "font-semibold text-sm",
+          cell: (it) => formatAmount(it.netPay),
+          cellProps: (it) => ({ "data-testid": `text-net-${it.employeeId}` }),
+        },
+      ]}
+    />
+  );
+}
+
+function AdvanceRemaining({ remaining, formatAmount }: { remaining: number; formatAmount: (value: number) => string }) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
+  return remaining > 0.005 ? (
+    <span className="text-xs text-warning-soft-foreground">
+      {tNode("payroll.remainingLabel", { remaining: formatAmount(remaining) })}
+    </span>
+  ) : (
+    <span className="text-xs text-success-soft-foreground">{t("payroll.fullyDeducted")}</span>
+  );
+}
+
+function DeductionInput({ item, onChange }: { item: PreviewItem; onChange: (value: string) => void }) {
+  return (
+    <NumericInput
+      min="0"
+      max={String(item.baseSalary)}
+      step="0.01"
+      placeholder="0.00"
+      className="h-8 text-sm w-28 text-end"
+      value={item.deduction === 0 ? "" : item.deduction}
+      onChange={(e) => onChange(e.target.value)}
+      data-testid={`input-deduction-${item.employeeId}`}
+    />
   );
 }

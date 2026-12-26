@@ -7,6 +7,8 @@ import { formatCount, formatQuantity } from "@/lib/formatNumber";
 
 import { EmptyState } from "@/components/ui/page-state";
 import type { MasterBaleRow } from "@shared/factoryMasterBaleContracts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 interface Props {
   rows: MasterBaleRow[];
   canManage: boolean;
@@ -15,13 +17,14 @@ interface Props {
   startEdit: (row: MasterBaleRow) => void;
 }
 export function MasterBaleInventory({ rows, canManage, pending, setSelectedMaster, startEdit }: Props) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const labels = useReportControlLabels();
   return (
     <DataTable
       rows={rows}
       rowKey={(row) => row.id}
       aria-label={labels.master}
-      emptyMessage={<EmptyState title="No master bales found." />}
+      emptyMessage={<EmptyState title={t("factory-stock.noMasterBalesFound")} />}
       columns={baleColumns({ pending, canManage, startEdit, setSelectedMaster })}
     />
   );
@@ -33,10 +36,15 @@ function baleColumns({
   setSelectedMaster,
 }: Omit<Props, "rows">): DataTableColumn<MasterBaleRow>[] {
   return [
-    { id: "reference", header: "Reference", className: "font-medium", cell: (row) => <>{row.referenceNumber}</> },
+    {
+      id: "reference",
+      header: factoryStockText("factory-stock.reference"),
+      className: "font-medium",
+      cell: (row) => <>{row.referenceNumber}</>,
+    },
     {
       id: "product",
-      header: "Product",
+      header: factoryStockText("factory-stock.product"),
       cell: (row) => (
         <>
           {row.productName}
@@ -44,18 +52,18 @@ function baleColumns({
         </>
       ),
     },
-    { id: "location", header: "Location", cell: (row) => <>{row.locationName}</> },
-    { id: "date", header: "Date", cell: (row) => <>{row.businessDate}</> },
+    { id: "location", header: factoryStockText("factory-stock.location"), cell: (row) => <>{row.locationName}</> },
+    { id: "date", header: factoryStockText("factory-stock.date"), cell: (row) => <>{row.businessDate}</> },
     ...weightColumns(),
     {
       id: "status",
-      header: "Status",
+      header: factoryStockText("factory-stock.status"),
       cell: (row) => (
         <>
           {Number(row.remainingWeightKg) === 0 ? (
-            <StatusBadge status="completed" label="Fully allocated" />
+            <StatusBadge status="completed" label={factoryStockText("factory-stock.fullyAllocated")} />
           ) : Number(row.allocatedWeightKg) > 0 ? (
-            <StatusBadge status="in_progress" label="In progress" />
+            <StatusBadge status="in_progress" label={factoryStockText("factory-stock.inProgress")} />
           ) : (
             <StatusBadge status="available" />
           )}
@@ -64,22 +72,22 @@ function baleColumns({
     },
     {
       id: "notes",
-      header: "Notes",
+      header: factoryStockText("factory-stock.notes"),
       className: "max-w-56 whitespace-normal break-words",
       cell: (row) => <>{row.notes || "—"}</>,
     },
     {
       id: "actions",
-      header: "Actions",
+      header: factoryStockText("factory-stock.actions"),
       cell: (row) => (
         <>
           <div className="flex flex-wrap gap-2">
             <Button className="min-h-11" disabled={pending} onClick={() => setSelectedMaster(row)}>
-              REF SACs
+              <FactoryStockMessage k="factory-stock.refSacs2" />
             </Button>
             {canManage && (
               <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => startEdit(row)}>
-                Edit details
+                <FactoryStockMessage k="factory-stock.editDetails" />
               </Button>
             )}
           </div>
@@ -92,28 +100,28 @@ function weightColumns(): DataTableColumn<MasterBaleRow>[] {
   return [
     {
       id: "original",
-      header: "Original kg",
+      header: factoryStockText("factory-stock.originalKg"),
       headerClassName: "text-end",
       className: "text-end tabular-nums",
       cell: (row) => <>{formatQuantity(row.originalWeightKg, 3, 3)}</>,
     },
     {
       id: "allocated",
-      header: "Allocated kg",
+      header: factoryStockText("factory-stock.allocatedKg"),
       headerClassName: "text-end",
       className: "text-end tabular-nums",
       cell: (row) => <>{formatQuantity(row.allocatedWeightKg, 3, 3)}</>,
     },
     {
       id: "remaining",
-      header: "Remaining kg",
+      header: factoryStockText("factory-stock.remainingKg"),
       headerClassName: "text-end",
       className: "text-end tabular-nums font-semibold",
       cell: (row) => <>{formatQuantity(row.remainingWeightKg, 3, 3)}</>,
     },
     {
       id: "sacks",
-      header: "Sacks",
+      header: factoryStockText("factory-stock.sacks"),
       headerClassName: "text-end",
       className: "text-end tabular-nums",
       cell: (row) => <>{formatCount(row.sackCount)}</>,

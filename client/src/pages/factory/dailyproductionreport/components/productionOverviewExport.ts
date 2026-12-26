@@ -1,6 +1,7 @@
 import { projectUsdMoneyColumns, type UsdReportProjection } from "@/lib/usdReportProjection";
 import type { RowsExportColumn } from "@/components/export/RowsExportMenu";
 import type { ProductionValuationMode, ReportData } from "../types";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 type ExportProduct = ReportData["production"]["byProduct"][number];
 type ExportBatch = ReportData["rawMaterial"]["batches"][number];
@@ -17,22 +18,25 @@ export function productionOverviewExport(
     ...(data?.wipersGarbage.products ?? []).map((product) => ({ ...product, categoryName: "Wipers & Garbage" })),
   ];
   const productColumns: RowsExportColumn<ExportProduct>[] = [
-    { header: "Category", value: (p) => p.categoryName },
-    { header: "Article Code", value: (p) => p.articleCode },
-    { header: "Product", value: (p) => p.productName },
-    { header: "Qty", value: (p) => p.qty, type: "number" },
-    { header: "Weight (kg)", value: (p) => p.totalWeightKg, type: "number" },
+    { header: factoryProductionText("factory-production.category"), value: (p) => p.categoryName },
+    { header: factoryProductionText("factory-production.articleCode"), value: (p) => p.articleCode },
+    { header: factoryProductionText("factory-production.product"), value: (p) => p.productName },
+    { header: factoryProductionText("factory-production.qty"), value: (p) => p.qty, type: "number" },
+    { header: factoryProductionText("factory-production.weightKg2"), value: (p) => p.totalWeightKg, type: "number" },
     ...(costsHidden
       ? []
       : [
           {
-            header: valuationMode === "selling" ? "Selling / Bale" : "Cost / Bale",
+            header:
+              valuationMode === "selling"
+                ? factoryProductionText("factory-production.sellingBale")
+                : factoryProductionText("factory-production.costBale"),
             value: (p: ExportProduct) => p.pricePerBale,
             type: "unit-price" as const,
             numberFormatOptions: { currencyCode: "USD" },
           },
           {
-            header: "Value",
+            header: factoryProductionText("factory-production.value"),
             value: (p: ExportProduct) => p.totalValue,
             type: "money" as const,
             numberFormatOptions: { currencyCode: "USD" },
@@ -40,21 +44,28 @@ export function productionOverviewExport(
         ]),
   ];
   const batchColumns: RowsExportColumn<ExportBatch>[] = [
-    { header: "Batch Code", value: (b) => b.batchCode },
-    { header: "Name", value: (b) => b.name || "—" },
-    { header: "Date", value: (b) => b.batchDate || b.createdAt?.slice(0, 10) || "—" },
-    { header: "Weight (kg)", value: (b) => parseFloat(b.totalWeightKg), type: "number" },
+    { header: factoryProductionText("factory-production.batchCode"), value: (b) => b.batchCode },
+    { header: factoryProductionText("factory-production.name"), value: (b) => b.name || "—" },
+    {
+      header: factoryProductionText("factory-production.date"),
+      value: (b) => b.batchDate || b.createdAt?.slice(0, 10) || "—",
+    },
+    {
+      header: factoryProductionText("factory-production.weightKg2"),
+      value: (b) => parseFloat(b.totalWeightKg),
+      type: "number",
+    },
     ...(costsHidden
       ? []
       : [
           {
-            header: "Cost / kg",
+            header: factoryProductionText("factory-production.costKg"),
             value: (b: ExportBatch) => Number(b.costPerKg || 0).toFixed(4),
             type: "unit-price" as const,
             numberFormatOptions: { currencyCode: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 },
           },
           {
-            header: "Total Cost",
+            header: factoryProductionText("factory-production.totalCost"),
             value: (b: ExportBatch) => parseFloat(b.totalCost),
             type: "money" as const,
             numberFormatOptions: { currencyCode: "USD" },

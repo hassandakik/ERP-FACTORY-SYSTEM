@@ -98,7 +98,7 @@ export function BindingConfig({
             const value: unknown = JSON.parse(json);
             if (apply({ kind: "replace-bindings", bindings: value })) setError("");
           } catch {
-            setError("Invalid binding JSON.");
+            setError(t("report-builder.invalidBindingJson"));
           }
         }}
       >

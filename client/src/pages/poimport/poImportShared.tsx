@@ -6,6 +6,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Supplier } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
 
 export interface SupplierComboboxProps {
   /** For the field's own `<Label htmlFor>`. */
@@ -112,15 +114,16 @@ export function SupplierCombobox({
   value,
   onValueChange,
   suppliers,
-  placeholder = "Select supplier",
+  placeholder = poimportText("poimport.selectSupplierPlaceholder"),
   testId,
   isLoading = false,
   hasError = false,
 }: SupplierComboboxProps) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const [open, setOpen] = useState(false);
   const buttonText = () => {
-    if (isLoading) return "Loading suppliers...";
-    if (hasError) return "Unable to load suppliers";
+    if (isLoading) return t("poimport.loadingSuppliers");
+    if (hasError) return t("poimport.unableToLoadSuppliers");
     return suppliers.find((supplier) => supplier.id.toString() === value)?.legalName ?? placeholder;
   };
 
@@ -142,9 +145,9 @@ export function SupplierCombobox({
       </PopoverTrigger>
       <PopoverContent className="w-full p-0" align="start" aria-label={placeholder}>
         <Command>
-          <CommandInput placeholder="Search suppliers..." />
+          <CommandInput placeholder={t("poimport.searchSuppliers")} />
           <CommandList>
-            <CommandEmpty>No supplier found for this company.</CommandEmpty>
+            <CommandEmpty>{t("poimport.noSupplierFoundFor")}</CommandEmpty>
             <CommandGroup>
               {suppliers.map((supplier) => (
                 <CommandItem

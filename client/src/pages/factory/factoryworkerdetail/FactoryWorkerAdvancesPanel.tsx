@@ -21,8 +21,11 @@ import { FactoryWorkerAdvanceBalances } from "./FactoryWorkerAdvanceBalances";
 import { FactoryWorkerAdvancesLedgerCard } from "./FactoryWorkerAdvancesLedgerCard";
 import { FactoryWorkerRepaymentFields } from "./FactoryWorkerRepaymentFields";
 import { FactoryWorkerRepaymentActions } from "./FactoryWorkerRepaymentActions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const {
     advanceAmount,
     advanceCashAccountId,
@@ -134,9 +137,12 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                 >
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Record Repayment</DialogTitle>
+                      <DialogTitle>{t("factory-staff.recordRepayment")}</DialogTitle>
                       <DialogDescription>
-                        Advance of {formatUsdOrZero(adv.amount)} | Remaining: {formatUsdOrZero(adv.remainingBalance)}
+                        {tNode("factory-staff.advanceOfRemaining", {
+                          amount: formatUsdOrZero(adv.amount),
+                          remainingBalance: formatUsdOrZero(adv.remainingBalance),
+                        })}
                       </DialogDescription>
                     </DialogHeader>
                     <FactoryWorkerRepaymentFields
@@ -191,9 +197,9 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                       {/* Per-loan preview with individual editable dates */}
                       <div className="rounded-md border overflow-hidden">
                         <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-3 py-1.5 bg-muted text-xs font-medium text-muted-foreground">
-                          <span>Loan Issued</span>
-                          <span className="text-end">Amount</span>
-                          <span className="text-end">Repay On</span>
+                          <span>{t("factory-staff.loanIssued")}</span>
+                          <span className="text-end">{t("factory-staff.amount")}</span>
+                          <span className="text-end">{t("factory-staff.repayOn")}</span>
                         </div>
                         <div className="divide-y max-h-56 overflow-y-auto">
                           {outstandingLoans.map((a) => {
@@ -214,22 +220,17 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                                   value={repayDate}
                                   onChange={(e) => setBulkRepayDates((prev) => ({ ...prev, [a.id]: e.target.value }))}
                                   className="h-7 rounded-sm border border-input bg-transparent px-2 text-xs w-32"
-                                  aria-label="Repay On"
+                                  aria-label={t("factory-staff.repayOn")}
                                   data-testid={`input-bulk-repay-date-${a.id}`}
                                 />
                               </div>
                             );
                           })}
                         </div>
-                        <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-t text-sm font-semibold">
-                          <span>Total</span>
-                          <span className="font-mono text-blue-700 dark:text-blue-400">
-                            {formatUsdOrZero(totalToClear)}
-                          </span>
-                        </div>
+                        <TotalSection totalToClear={totalToClear} />
                       </div>
                       <div className="space-y-2">
-                        <Label>Cash Account (receives repayment)</Label>
+                        <Label>{t("factory-staff.cashAccountReceivesRepayment")}</Label>
                         <UnifiedAccountPicker
                           value={bulkRepayCashAccountId}
                           onChange={setBulkRepayCashAccountId}
@@ -237,7 +238,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                             value: String(account.id),
                             name: account.name,
                           }))}
-                          placeholder="Select cash account"
+                          placeholder={t("factory-staff.selectCashAccount")}
                           testId="select-bulk-repay-cash"
                         />
                       </div>
@@ -248,7 +249,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                         onClick={() => setBulkRepayOpen(false)}
                         data-testid="button-cancel-bulk-repay"
                       >
-                        Cancel
+                        {t("factory-staff.cancel")}
                       </Button>
                       <Button
                         onClick={() =>
@@ -261,7 +262,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                                 })),
                                 cashAccountId: bulkRepayCashAccountId ? parseInt(bulkRepayCashAccountId) : undefined,
                               }),
-                            "Repay All Loans"
+                            t("factory-staff.repayAllLoans")
                           )
                         }
                         disabled={bulkRepayMutation.isPending || outstandingLoans.length === 0}
@@ -269,7 +270,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                       >
                         {bulkRepayMutation.isPending ? (
                           <>
-                            <Loader2 className="h-4 w-4 me-1 animate-spin" /> Processing...
+                            <Loader2 className="h-4 w-4 me-1 animate-spin" /> {t("factory-staff.processing")}
                           </>
                         ) : (
                           `Repay All ${formatUsdOrZero(totalToClear)}`
@@ -287,12 +288,21 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
 }
 
 function RepayAllLoansHeader() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <DialogHeader>
-      <DialogTitle>Repay All Outstanding Loans</DialogTitle>
-      <DialogDescription>
-        Each loan is repaid on the last day of its own month. Adjust any date if needed, then confirm.
-      </DialogDescription>
+      <DialogTitle>{t("factory-staff.repayAllOutstandingLoans")}</DialogTitle>
+      <DialogDescription>{t("factory-staff.eachLoanIsRepaid")}</DialogDescription>
     </DialogHeader>
+  );
+}
+
+function TotalSection({ totalToClear }: { totalToClear: number }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-t text-sm font-semibold">
+      <span>{t("factory-staff.total")}</span>
+      <span className="font-mono text-blue-700 dark:text-blue-400">{formatUsdOrZero(totalToClear)}</span>
+    </div>
   );
 }

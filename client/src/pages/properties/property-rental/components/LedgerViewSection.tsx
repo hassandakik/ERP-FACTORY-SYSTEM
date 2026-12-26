@@ -1,8 +1,9 @@
+import { monthShortName } from "@/lib/format/dates";
 // Extracted from ./LedgerView.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RotateCcw } from "lucide-react";
-import { MONTH_NAMES } from "../utils";
+import {} from "../utils";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { useLedgerViewState } from "./useLedgerViewState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -56,7 +57,7 @@ export function LedgerViewSection({
             const renderRotateCcw = () => (
               <span className="flex items-center gap-1.5 flex-wrap">
                 <span>
-                  {MONTH_NAMES[r.month]} {r.year}
+                  {monthShortName(r.month)} {r.year}
                 </span>
                 {!isDue && (
                   <span className="text-[11px] text-muted-foreground italic">

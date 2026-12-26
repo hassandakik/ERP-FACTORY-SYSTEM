@@ -1,5 +1,5 @@
-// Extracted from ./EditMixBatchDialog.tsx to keep that module under the source-size cap.
 import { ErrorText } from "@/components/error-help/ErrorText";
+// Extracted from ./EditMixBatchDialog.tsx to keep that module under the source-size cap.
 import { formatNumber } from "@/lib/formatNumber";
 import { Layers, Package, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { SupplierRawStock } from "./CreateMixBatchDialogTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
 
 function hasSupplierId(stock: SupplierRawStock): stock is SupplierRawStock & { supplierId: number } {
   return stock.supplierId !== null;
@@ -42,14 +44,14 @@ export function EditMixBatchDialogSection({
   | "setWeightInput"
   | "weightInput"
 >) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="space-y-3">
-      <h3 className="font-medium">Sources</h3>
+      <h3 className="font-medium">{t("mixbatches.sources")}</h3>
       {historicalSourcesLocked && (
         <p role="status" className="text-xs text-warning-soft-foreground" data-testid="mix-batch-completed-source-lock">
-          Completed batch: source quantities are review-only until historical output and accounting reconciliation
-          (Phases 3–5). Name, date and notes remain editable.
+          {t("mixbatches.completedBatchSourceQuantities")}
         </p>
       )}
       <div className="flex gap-2 flex-wrap">
@@ -65,7 +67,7 @@ export function EditMixBatchDialogSection({
           disabled={historicalSourcesLocked}
           data-testid="button-source-type-supplier"
         >
-          <Package className="h-3 w-3 me-1" /> Supplier Stock
+          <Package className="h-3 w-3 me-1" /> {t("mixbatches.supplierStock")}
         </Button>
         <Button
           type="button"
@@ -79,34 +81,22 @@ export function EditMixBatchDialogSection({
           disabled={historicalSourcesLocked}
           data-testid="button-source-type-batch"
         >
-          <Layers className="h-3 w-3 me-1" /> Existing Batch
+          <Layers className="h-3 w-3 me-1" /> {t("mixbatches.existingBatch")}
         </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
         {addSourceType === "supplier" ? (
           <Select value={selectedSourceId} disabled={historicalSourcesLocked} onValueChange={handleSourceIdChange}>
-            <SelectTrigger aria-label="Supplier source" data-testid="select-supplier-source">
-              <SelectValue placeholder="Select supplier" />
+            <SelectTrigger aria-label={t("mixbatches.supplierSource")} data-testid="select-supplier-source">
+              <SelectValue placeholder={t("mixbatches.selectSupplier")} />
             </SelectTrigger>
-            <SelectContent>
-              {availableSuppliers?.filter(hasSupplierId).map((stock) => (
-                <SelectItem key={stock.supplierId} value={stock.supplierId.toString()}>
-                  {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
-                  {formatUsd(parseFloat(stock.costPerKgUsd || stock.costPerKg || "0"), 4)}/kg)
-                </SelectItem>
-              ))}
-              {(!availableSuppliers || availableSuppliers.length === 0) && (
-                <SelectItem value="__none__" disabled>
-                  No supplier stock available
-                </SelectItem>
-              )}
-            </SelectContent>
+            <SupplierSourceOptions availableSuppliers={availableSuppliers} formatUsd={formatUsd} />
           </Select>
         ) : (
           <Select value={selectedSourceId} disabled={historicalSourcesLocked} onValueChange={handleSourceIdChange}>
-            <SelectTrigger aria-label="Existing Batch" data-testid="select-batch-source">
-              <SelectValue placeholder="Select batch" />
+            <SelectTrigger aria-label={t("mixbatches.existingBatch")} data-testid="select-batch-source">
+              <SelectValue placeholder={t("mixbatches.selectBatch")} />
             </SelectTrigger>
             <SelectContent>
               {availableBatchesForSource?.map((b) => {
@@ -114,13 +104,17 @@ export function EditMixBatchDialogSection({
                 return (
                   <SelectItem key={b.id} value={b.id.toString()}>
                     {b.name || b.batchCode} (
-                    {`${formatNumber(remaining)} kg @ ${formatUsd(parseFloat(b.costPerKg), 4)}/kg`})
+                    {t("mixbatches.kgKg2", {
+                      remaining: formatNumber(remaining),
+                      costPerKg: formatUsd(parseFloat(b.costPerKg), 4),
+                    })}
+                    )
                   </SelectItem>
                 );
               })}
               {(!availableBatchesForSource || availableBatchesForSource.length === 0) && (
                 <SelectItem value="__none__" disabled>
-                  No active batches available
+                  {t("mixbatches.noActiveBatchesAvailable")}
                 </SelectItem>
               )}
             </SelectContent>
@@ -128,7 +122,7 @@ export function EditMixBatchDialogSection({
         )}
 
         <NumericInput
-          placeholder="Weight (kg)"
+          placeholder={t("mixbatches.weightKg")}
           value={weightInput}
           onChange={(e) => setWeightInput(e.target.value)}
           step="0.001"
@@ -142,7 +136,7 @@ export function EditMixBatchDialogSection({
           disabled={historicalSourcesLocked || !selectedSourceId || !weightInput || selectedSourceId === "__none__"}
           data-testid="button-add-source"
         >
-          <Plus className="h-4 w-4 me-2" /> Add
+          <Plus className="h-4 w-4 me-2" /> {t("mixbatches.add")}
         </Button>
       </div>
     </div>
@@ -170,18 +164,16 @@ export function EditMixBatchDialogMixSourceEditReview({
   ReturnType<typeof useEditMixBatchDialogState>,
   "setSourceEditReason" | "setSourceReview" | "sourceEditReason" | "sourceReview"
 >) {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="space-y-3 rounded-md border border-border p-4" data-testid="mix-source-edit-review">
       <div>
-        <p className="text-sm font-semibold">Review Material Source Changes</p>
-        <p className="text-xs text-muted-foreground">
-          An explicit review is required before stock allocations can be reversed and reapplied. This review does not
-          modify inventory or create a voucher.
-        </p>
+        <p className="text-sm font-semibold">{t("mixbatches.reviewMaterialSourceChanges")}</p>
+        <p className="text-xs text-muted-foreground">{t("mixbatches.anExplicitReviewIs")}</p>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="mix-source-edit-reason">Reason for changing recorded materials</Label>
+        <Label htmlFor="mix-source-edit-reason">{t("mixbatches.reasonForChangingRecorded")}</Label>
         <Textarea
           id="mix-source-edit-reason"
           value={sourceEditReason}
@@ -190,7 +182,7 @@ export function EditMixBatchDialogMixSourceEditReview({
             setSourceReview(null);
           }}
           rows={2}
-          placeholder="Explain the source or weight correction (at least 10 characters)"
+          placeholder={t("mixbatches.explainTheSourceOr")}
           data-testid="input-mix-source-edit-reason"
         />
       </div>
@@ -198,36 +190,37 @@ export function EditMixBatchDialogMixSourceEditReview({
         <div className="space-y-2 rounded-md border bg-muted/30 p-3" data-testid="mix-source-review-result">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Badge variant={sourceReview.allowed ? "secondary" : "destructive"}>
-              {sourceReview.allowed ? "Safe to apply" : "Correction blocked"}
+              {sourceReview.allowed ? t("mixbatches.safeToApply") : t("mixbatches.correctionBlocked")}
             </Badge>
-            <span>Server-verified proposal</span>
+            <span>{t("mixbatches.serverVerifiedProposal")}</span>
           </div>
           <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <div>
-              <p className="text-xs text-muted-foreground">Saved kg</p>
+              <p className="text-xs text-muted-foreground">{t("mixbatches.savedKg")}</p>
               <p className="font-mono">{formatNumber(Number(sourceReview.recordedWeightKg), 3)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Proposed kg</p>
+              <p className="text-xs text-muted-foreground">{t("mixbatches.proposedKg")}</p>
               <p className="font-mono">{formatNumber(Number(sourceReview.proposedWeightKg), 3)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Saved USD</p>
+              <p className="text-xs text-muted-foreground">{t("mixbatches.savedUsd")}</p>
               <p className="font-mono">{formatUsd(Number(sourceReview.recordedTotalCost), 0, 4)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Estimated USD</p>
+              <p className="text-xs text-muted-foreground">{t("mixbatches.estimatedUsd")}</p>
               <p className="font-mono">
                 {sourceReview.estimatedTotalCost == null
-                  ? "Unavailable"
+                  ? t("mixbatches.unavailable")
                   : formatUsd(Number(sourceReview.estimatedTotalCost), 0, 4)}
               </p>
             </div>
           </div>
           {sourceReview.estimatedDeltaUsd != null && (
             <p className="text-xs text-muted-foreground">
-              Estimated valuation difference: {formatUsd(Number(sourceReview.estimatedDeltaUsd), 0, 4)}. The server
-              recalculates the cost during the final transaction.
+              {tNode("mixbatches.estimatedValuationDifferenceTh", {
+                estimatedDeltaUsd: formatUsd(Number(sourceReview.estimatedDeltaUsd), 0, 4),
+              })}
             </p>
           )}
           <SourceReviewWarnings warnings={sourceReview.warnings} />
@@ -245,24 +238,25 @@ export function EditMixBatchDialogMixBatchRecordedValuation({
   ReturnType<typeof useEditMixBatchDialogState>,
   "currentSources" | "recordedBatchCost" | "savedSourceDifference"
 >) {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="rounded-md border border-border p-4 space-y-2" data-testid="mix-batch-recorded-valuation">
-      <p className="text-sm font-semibold">Recorded Historical Valuation</p>
-      <p className="text-xs text-muted-foreground">
-        Saved at the original batch valuation. This matches the batch list, details, and historical export.
-      </p>
+      <p className="text-sm font-semibold">{t("mixbatches.recordedHistoricalValuation")}</p>
+      <p className="text-xs text-muted-foreground">{t("mixbatches.savedAtTheOriginal")}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
-          <p className="text-xs text-muted-foreground">Recorded weight</p>
-          <p className="font-mono font-semibold">{formatNumber(recordedBatchCost.totalWeightKg, 3)} kg</p>
+          <p className="text-xs text-muted-foreground">{t("mixbatches.recordedWeight")}</p>
+          <p className="font-mono font-semibold">
+            {tNode("mixbatches.kg4", { totalWeightKg: formatNumber(recordedBatchCost.totalWeightKg, 3) })}
+          </p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">Recorded total cost</p>
+          <p className="text-xs text-muted-foreground">{t("mixbatches.recordedTotalCost")}</p>
           <p className="font-mono font-semibold">{formatUsd(recordedBatchCost.totalCost, 0, 4)}</p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">Recorded blended cost/kg</p>
+          <p className="text-xs text-muted-foreground">{t("mixbatches.recordedBlendedCostKg2")}</p>
           <p className="font-mono font-semibold" data-testid="text-edit-recorded-blended-cost">
             {formatUsd(recordedBatchCost.costPerKg, 4)}
           </p>
@@ -270,10 +264,43 @@ export function EditMixBatchDialogMixBatchRecordedValuation({
       </div>
       {currentSources && savedSourceDifference > 0.02 && (
         <ErrorText role="alert" className="text-xs text-destructive">
-          Recorded source total differs from the saved batch header by {formatUsd(savedSourceDifference, 0, 2)}. Review
-          before changing costs.
+          {tNode("mixbatches.recordedSourceTotalDiffers", {
+            savedSourceDifference: formatUsd(savedSourceDifference, 0, 2),
+          })}
         </ErrorText>
       )}
     </div>
+  );
+}
+
+function SupplierSourceOptions({
+  availableSuppliers,
+  formatUsd,
+}: {
+  availableSuppliers: ReturnType<typeof useEditMixBatchDialogState>["availableSuppliers"];
+  formatUsd: (
+    amount: number | string | null | undefined,
+    minimumFractionDigits?: number,
+    maximumFractionDigits?: number
+  ) => string;
+}) {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
+  return (
+    <SelectContent>
+      {availableSuppliers?.filter(hasSupplierId).map((stock) => (
+        <SelectItem key={stock.supplierId} value={stock.supplierId.toString()}>
+          {tNode("mixbatches.kgKg", {
+            supplierName: stock.supplierName,
+            remainingKg: formatNumber(parseFloat(stock.remainingKg)),
+            costPerKgUsd: formatUsd(parseFloat(stock.costPerKgUsd || stock.costPerKg || "0"), 4),
+          })}
+        </SelectItem>
+      ))}
+      {(!availableSuppliers || availableSuppliers.length === 0) && (
+        <SelectItem value="__none__" disabled>
+          {t("mixbatches.noSupplierStockAvailable")}
+        </SelectItem>
+      )}
+    </SelectContent>
   );
 }

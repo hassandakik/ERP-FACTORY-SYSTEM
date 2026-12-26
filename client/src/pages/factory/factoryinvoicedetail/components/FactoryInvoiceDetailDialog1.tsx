@@ -9,6 +9,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { useFactoryInvoiceDetailModel } from "../useFactoryInvoiceDetailModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryInvoiceDetailModel>;
 
@@ -16,6 +18,7 @@ type Model = ReturnType<typeof useFactoryInvoiceDetailModel>;
 // loaded orders, otherwise Draft) and keeps its invoice number; see
 // server/routes/factory/customer-orders/finalize-loading/unfinalize.ts.
 export function FactoryInvoiceDetailDialog1({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { revertDialogOpen, setRevertDialogOpen, order, unfinalizeMutation } = model;
   if (!order) return null;
 
@@ -23,21 +26,21 @@ export function FactoryInvoiceDetailDialog1({ model }: { model: Model }) {
     <AlertDialog open={revertDialogOpen} onOpenChange={setRevertDialogOpen}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Revert this invoice?</AlertDialogTitle>
+          <AlertDialogTitle>{t("factory-sales.revertThisInvoice")}</AlertDialogTitle>
           <AlertDialogDescription>
-            This will un-finalize {order.invoiceNumber || `Order #${order.id}`} and return it to Loading if it was
-            loaded, otherwise to Draft. The invoice number is kept, its sale and charge entries are reversed, and its
-            bales return to Reserved. Any recorded payments must be reversed first.
+            {tNode("factory-sales.thisWillUnFinalize", {
+              invoiceNumber: order.invoiceNumber || t("factory-sales.order", { id: String(order.id) }),
+            })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid="button-cancel-unfinalize">Cancel</AlertDialogCancel>
+          <AlertDialogCancel data-testid="button-cancel-unfinalize">{t("factory-sales.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => unfinalizeMutation.mutate()}
             disabled={unfinalizeMutation.isPending}
             data-testid="button-confirm-unfinalize"
           >
-            {unfinalizeMutation.isPending ? "Reverting…" : "Revert invoice"}
+            {unfinalizeMutation.isPending ? t("factory-sales.reverting") : t("factory-sales.revertInvoice")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

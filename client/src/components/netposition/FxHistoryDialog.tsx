@@ -46,6 +46,7 @@ const usd = (value: number) =>
     maximumFractionDigits: 2,
   }).format(value);
 function useFxData(props: FxHistoryDialogProps, view: Tab, from = "", to = "", source = "", enabled = true) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   const { companyId, scope, open, asOf } = props;
   const endpoint =
     scope === "factory" ? "/api/factory/net-position/fx-activity" : "/api/accounts/multi-currency/fx-activity";
@@ -61,7 +62,7 @@ function useFxData(props: FxHistoryDialogProps, view: Tab, from = "", to = "", s
       const response = await apiRequest("GET", `${endpoint}?${params}`);
       const result: FxActivityData = await response.json();
       if (result.companyId !== companyId || result.mode !== scope)
-        throw new Error("Company context changed. Reopen the FX report.");
+        throw new Error(t("dashboard.companyContextChangedReopen"));
       return result;
     },
     staleTime: 30_000,
@@ -177,15 +178,15 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
           <DialogDescription>
             {tNode("dashboard.allCompanyAccountsUsd", {
               value: factory ? t("dashboard.factory") : "ERP",
-              value2: asOf ? ` ${t("dashboard.asOf", { asOf: String(asOf) })}` : "",
+              value2: asOf ? ` ${t("dashboard.asOf", { asOf })}` : "",
             })}
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2 sm:gap-3">
           {[
-            { label: "Total gains", value: totalGain, tint: color(totalGain) },
-            { label: "Total losses", value: totalLoss === 0 ? 0 : -totalLoss, tint: color(-totalLoss) },
-            { label: "Net FX result", value: net, tint: color(net) },
+            { label: t("dashboard.totalGains"), value: totalGain, tint: color(totalGain) },
+            { label: t("dashboard.totalLosses"), value: totalLoss === 0 ? 0 : -totalLoss, tint: color(-totalLoss) },
+            { label: t("dashboard.netFxResult"), value: net, tint: color(net) },
           ].map((item) => (
             <div key={item.label} className="min-w-0 rounded-lg border p-2 sm:p-4">
               <div className="text-xs text-muted-foreground">{item.label}</div>

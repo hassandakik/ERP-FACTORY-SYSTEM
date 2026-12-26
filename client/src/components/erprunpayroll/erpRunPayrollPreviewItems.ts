@@ -2,6 +2,9 @@
 import { nativePayrollAmounts } from "@shared/nativeEmployeeSalary";
 import type { Employee, PreviewItem, SalaryAdvance, WorkerDeductionRow, WorkerGroup } from "./types";
 
+/** Saved with the payroll items, so it stays English; screens translate it when shown. */
+export const UNGROUPED_WORKERS = "Ungrouped";
+
 export function advanceBalancesByEmployee(salaryAdvances: SalaryAdvance[]) {
   const map: Record<number, number> = {};
   for (const adv of salaryAdvances) {
@@ -96,7 +99,7 @@ export function buildPayrollPreviewItems(input: PayrollPreviewInput): PreviewIte
     );
   if (input.ungroupedWorkers.length > 0)
     addGroup(
-      "Ungrouped",
+      UNGROUPED_WORKERS,
       input.ungroupedWorkers.map((w) => w.id)
     );
   return items;

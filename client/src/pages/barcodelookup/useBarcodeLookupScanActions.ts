@@ -8,6 +8,11 @@ import type { useBarcodeLookupApi } from "./useBarcodeLookupApi";
 import type { useBarcodeLookupUiState } from "./useBarcodeLookupUiState";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 import { API } from "@/lib/api/endpoints";
+import { barcodelookupText as text, barcodelookupText } from "@/i18n/catalog/barcodelookup";
+import { doneToast, errorToast } from "@/lib/errorToast";
+
+const requestFailure = (error: unknown) =>
+  error instanceof Error ? error.message : text("barcodelookup.requestFailed");
 
 export function isGloballyHandledError(error: unknown): boolean {
   return (
@@ -54,8 +59,11 @@ export function useBarcodeLookupScanActions({
     mutationFn: async (lookup: string | { search: string; productId: number }): Promise<ArticleLookupResult> => {
       const articleCode = typeof lookup === "string" ? lookup : lookup.search;
       const selection = typeof lookup === "string" ? "" : `?factoryProductId=${lookup.productId}`;
-      const response = await modeApiRequest("GET", `/api/lookup/article/${encodeURIComponent(articleCode)}${selection}`);
-      if (!response.ok) throw await readError(response, "Lookup failed");
+      const response = await modeApiRequest(
+        "GET",
+        `/api/lookup/article/${encodeURIComponent(articleCode)}${selection}`
+      );
+      if (!response.ok) throw await readError(response, barcodelookupText("barcodelookup.lookupFailed2"));
       return (await response.json()) as ArticleLookupResult;
     },
     onSuccess: (data) => {
@@ -64,11 +72,7 @@ export function useBarcodeLookupScanActions({
     },
     onError: (error: unknown) => {
       if (isGloballyHandledError(error)) return;
-      toast({
-        title: "Not Found",
-        description: error instanceof Error ? error.message : "Request failed",
-        variant: "destructive",
-      });
+      toast(errorToast(text("barcodelookup.notFound"), requestFailure(error)));
       setArticleResult(null);
     },
   });
@@ -77,7 +81,7 @@ export function useBarcodeLookupScanActions({
     mutationFn: async (refNum: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("POST", `/api/lookup/reference/${encodeURIComponent(refNum)}/scan`, {});
-      if (!response.ok) throw await readError(response, "Failed to mark as scanned");
+      if (!response.ok) throw await readError(response, barcodelookupText("barcodelookup.failedToMarkAs"));
       return (await response.json()) as {
         scannedAt: string;
         scannedByUserId?: number | string | null;
@@ -98,15 +102,11 @@ export function useBarcodeLookupScanActions({
             }
           : previous
       );
-      toast({ title: "Scanned", description: "Label marked as scanned" });
+      toast(doneToast(text("barcodelookup.scanned"), text("barcodelookup.labelMarkedAsScanned")));
     },
     onError: (error: unknown) => {
       if (isGloballyHandledError(error)) return;
-      toast({
-        title: "Scan failed",
-        description: error instanceof Error ? error.message : "Request failed",
-        variant: "destructive",
-      });
+      toast(errorToast(text("barcodelookup.scanFailed"), requestFailure(error)));
     },
   });
 
@@ -131,7 +131,7 @@ export function useBarcodeLookupScanActions({
         `/api/lookup/reference/${encodeURIComponent(refNum)}/delete-everywhere`,
         {}
       );
-      if (!response.ok) throw await readError(response, "Failed to delete bale");
+      if (!response.ok) throw await readError(response, barcodelookupText("barcodelookup.failedToDeleteBale"));
       return response.json();
     },
     onSuccess: () => {
@@ -139,14 +139,10 @@ export function useBarcodeLookupScanActions({
       setShowDeleteDialog(false);
       setReferenceResult(null);
       setSearchValue("");
-      toast({ title: "Deleted", description: "Bale has been deleted from all linked records." });
+      toast(doneToast(text("barcodelookup.deleted"), text("barcodelookup.baleHasBeenDeleted")));
     },
     onError: (error: Error) => {
-      toast({
-        title: "Delete failed",
-        description: error instanceof Error ? error.message : "Request failed",
-        variant: "destructive",
-      });
+      toast(errorToast(text("barcodelookup.deleteFailed"), requestFailure(error)));
     },
   });
   return { articleLookup, markScanned, isAdmin, filteredBaleProducts, deleteBaleMutation };

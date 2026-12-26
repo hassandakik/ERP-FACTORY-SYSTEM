@@ -22,6 +22,8 @@ import {
   stockMovementDrillValues,
 } from "@shared/stockMovementDrillHeaders";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog, locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export interface StockMovementDialogProps {
   stockMovementOpen: boolean;
@@ -41,7 +43,7 @@ async function fetchMovementDrill(
   drillMonth: StockMovementMonth | null,
   stockMovementPeriod: StockMovementPeriod
 ): Promise<StockMovementDrillResponse> {
-  if (!stockMovementItem || !drillMonth) throw new Error("No item or month");
+  if (!stockMovementItem || !drillMonth) throw new Error(locationInventoryText("location-inventory.noItemOrMonth"));
   let url = `/api/inventory/movement/drill?stockItemId=${stockMovementItem.stockItemId}&year=${drillMonth.year}&month=${drillMonth.month}`;
   if (stockMovementItem.locationId != null) url += `&locationId=${stockMovementItem.locationId}`;
   if (stockMovementPeriod.fromDate) url += `&startDate=${stockMovementPeriod.fromDate}`;
@@ -103,7 +105,7 @@ export function useStockMovementDialogState({
       : [],
     enabled: stockMovementOpen && !!stockMovementItem,
     queryFn: async () => {
-      if (!stockMovementItem) throw new Error("No item");
+      if (!stockMovementItem) throw new Error(locationInventoryText("location-inventory.noItem"));
       let url = `/api/inventory/movement?stockItemId=${stockMovementItem.stockItemId}`;
       if (stockMovementItem.locationId != null) url += `&locationId=${stockMovementItem.locationId}`;
       if (stockMovementPeriod?.fromDate) url += `&startDate=${stockMovementPeriod.fromDate}`;
@@ -214,6 +216,7 @@ export function useStockMovementDialogState({
 }
 
 export function StockMovementDialogSection() {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <thead className="sticky top-0 z-20 shadow-[0_1px_0_0_hsl(var(--border))]">
       <tr className="bg-muted/95 backdrop-blur-sm">
@@ -221,41 +224,51 @@ export function StockMovementDialogSection() {
           rowSpan={2}
           className="w-24 border-e border-border/50 px-4 py-3 text-start align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
-          Date
+          {t("location-inventory.date")}
         </th>
         <th
           rowSpan={2}
           className="min-w-[190px] border-e border-border/50 px-4 py-3 text-start align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
-          Particulars
+          {t("location-inventory.particulars")}
         </th>
         <th
           rowSpan={2}
           className="w-32 border-e border-border/50 px-4 py-3 text-start align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
-          Vch Type
+          {t("location-inventory.vchType")}
         </th>
         <th
           colSpan={3}
           className="border-e border-border/50 bg-success-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-success-soft-foreground"
         >
-          Inward
+          {t("location-inventory.inward")}
         </th>
         <th
           colSpan={3}
           className="border-e border-border/50 bg-destructive-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-destructive-soft-foreground"
         >
-          Outward
+          {t("location-inventory.outward")}
         </th>
         <th
           colSpan={3}
           className="bg-blue-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-600 dark:text-blue-400"
         >
-          Closing
+          {t("location-inventory.closing")}
         </th>
       </tr>
       <tr className="bg-muted/95 text-[11px] backdrop-blur-sm">
-        {["Qty", "Rate", "Value", "Qty", "Rate", "Value", "Qty", "Rate", "Value"].map((h, i) => (
+        {[
+          t("location-inventory.qty"),
+          t("location-inventory.rate"),
+          t("location-inventory.value"),
+          t("location-inventory.qty"),
+          t("location-inventory.rate"),
+          t("location-inventory.value"),
+          t("location-inventory.qty"),
+          t("location-inventory.rate"),
+          t("location-inventory.value"),
+        ].map((h, i) => (
           <th
             key={`${h}-${i}`}
             className={cn(

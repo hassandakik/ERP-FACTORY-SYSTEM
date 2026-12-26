@@ -17,6 +17,8 @@ const items: Item[] = [
   { id: 3, name: "Coats", qty: 40, price: "19.00" },
 ];
 
+const noItems: Item[] = [];
+
 const columns: DataTableColumn<Item>[] = [
   { id: "name", header: "Item", value: (row) => row.name, sortable: true },
   { id: "qty", header: "Qty", value: (row) => row.qty, numeric: true, sortable: true, footer: "55" },
@@ -69,6 +71,17 @@ describe("DataTable on desktop", () => {
     expect(screen.getByRole("columnheader", { name: "Actions" })).toBeInTheDocument();
     // Column footers render a totals row.
     expect(screen.getByText("55").closest("tfoot")).not.toBeNull();
+  });
+
+  it("hides the totals with the rows, unless they are kept for an empty list", () => {
+    const { rerender } = render(<DataTable columns={columns} rows={noItems} rowKey={(row) => row.id} />);
+    expect(screen.queryByText("55")).toBeNull();
+    rerender(<DataTable columns={columns} rows={noItems} rowKey={(row) => row.id} footerWhenEmpty stickyFooter />);
+    expect(screen.getByText("No records found.")).toBeInTheDocument();
+    expect(screen.getByText("55").closest("tfoot")).toHaveClass("sticky", "bottom-0");
+    // While loading there is nothing true to total yet.
+    rerender(<DataTable columns={columns} rows={noItems} rowKey={(row) => row.id} footerWhenEmpty loading />);
+    expect(screen.queryByText("55")).toBeNull();
   });
 
   it("sorts by a header and toggles direction", () => {
@@ -282,6 +295,13 @@ describe("DataTable on a phone", () => {
     expect(onRowClick).toHaveBeenCalledWith(items[0], 0);
     // Column footers become a totals card.
     expect(list.querySelector("[data-data-table-totals]")).toHaveTextContent("55");
+  });
+
+  it("keeps the totals card beside an empty list when the page asks for it", () => {
+    emulateViewport(390);
+    render(<DataTable columns={columns} rows={noItems} rowKey={(row) => row.id} footerWhenEmpty />);
+    expect(screen.getByText("No records found.")).toBeInTheDocument();
+    expect(document.querySelector("[data-data-table-totals]")).toHaveTextContent("55");
   });
 
   it("keeps the table when the page opts into sideways scrolling", () => {

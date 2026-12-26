@@ -1,8 +1,8 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,6 +14,9 @@ import { voidAsync } from "@/lib/voidAsync";
 import { UsedBarcodesCard } from "./UsedBarcodesCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { barcodeManagerCatalog, barcodeManagerText, BarcodeManagerMessage } from "@/i18n/catalog/barcode-manager";
+import { type PendingBarcode } from "@/pages/barcode-manager/barcodeLabelDocument";
+
+import { type UseMutationResult } from "@tanstack/react-query";
 
 export default function BarcodeManager() {
   const { t, tNode } = useModuleTranslation(barcodeManagerCatalog);
@@ -92,7 +95,7 @@ export default function BarcodeManager() {
               variant="destructive"
               size="sm"
               onClick={voidAsync(async () => {
-                if (!(await confirmDestructive("Delete"))) return;
+                if (!(await confirmDestructive(t("barcode-manager.delete")))) return;
                 selectedIds.forEach((id) => deleteBarcode.mutate(id));
                 setSelectedIds([]);
               })}
@@ -105,23 +108,25 @@ export default function BarcodeManager() {
           )}
         </div>
 
-        <StockReportColumnControls
-          menus={pendingMenus}
-          note="Actions use only matching pending barcodes; changing column filters clears selections."
-        />
+        <StockReportColumnControls menus={pendingMenus} note={t("barcode-manager.actionsUseOnlyMatching")} />
         {isLoading ? (
           <LoadingState />
         ) : isError && barcodes.length === 0 ? (
-          <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-12" />
+          <ErrorState onAction={() => void refetch()} actionLabel={t("barcode-manager.tryAgain")} className="py-12" />
         ) : unusedBarcodes.length === 0 ? (
           <EmptyState icon={Barcode} title={t("barcode-manager.noPendingBarcodes")} className="py-12" />
         ) : (
           <>
             <div className="hidden md:block phone-land:hidden">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead className="w-12">
+              <DataTable
+                rows={visibleUnusedBarcodes}
+                rowKey={(barcode) => barcode.id}
+                rowProps={(barcode) => ({ "data-testid": `row-barcode-${barcode.id}` })}
+                emptyMessage={t("barcode-manager.noPendingBarcodesMatch")}
+                columns={[
+                  {
+                    id: "selectAll",
+                    header: (
                       <Checkbox
                         checked={
                           selectedIds.length === visibleUnusedBarcodes.length && visibleUnusedBarcodes.length > 0
@@ -130,60 +135,62 @@ export default function BarcodeManager() {
                         aria-label={t("barcode-manager.selectAll")}
                         data-testid="checkbox-select-all"
                       />
-                    </TableHead>
-                    <TableHead>{pendingMenus.render("barcode", "desktop")}</TableHead>
-                    <TableHead>{pendingMenus.render("status", "desktop")}</TableHead>
-                    <TableHead>{pendingMenus.render("created", "desktop")}</TableHead>
-                    <TableHead className="text-end">{t("barcode-manager.actions")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visibleUnusedBarcodes.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
-                        {t("barcode-manager.noPendingBarcodesMatch")}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                  {visibleUnusedBarcodes.map((barcode) => (
-                    <TableRow key={barcode.id} data-testid={`row-barcode-${barcode.id}`}>
-                      <TableCell>
-                        <Checkbox
-                          checked={selectedIds.includes(barcode.id)}
-                          onCheckedChange={(checked) => handleSelectOne(barcode.id, !!checked)}
-                          aria-label={t("barcode-manager.selectBarcode", { barcode: String(barcode.barcode) })}
-                        />
-                      </TableCell>
-                      <TableCell className="font-mono font-medium">{barcode.barcode}</TableCell>
-                      <TableCell>
-                        {barcode.printed ? (
-                          <Badge variant="secondary">
-                            <Check className="h-3 w-3 me-1" />
-                            {t("barcode-manager.printed")}
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline">{t("barcode-manager.notPrinted")}</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>{formatDisplayDate(barcode.createdAt)}</TableCell>
-                      <TableCell className="text-end">
-                        <Button
-                          aria-label={t("barcode-manager.delete")}
-                          variant="ghost"
-                          size="icon"
-                          onClick={voidAsync(async () => {
-                            if (await confirmDestructive("Delete")) deleteBarcode.mutate(barcode.id);
-                          })}
-                          disabled={deleteBarcode.isPending}
-                          data-testid={`button-delete-${barcode.id}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                    ),
+                    headerClassName: "w-12",
+                    cell: (barcode) => (
+                      <Checkbox
+                        checked={selectedIds.includes(barcode.id)}
+                        onCheckedChange={(checked) => handleSelectOne(barcode.id, !!checked)}
+                        aria-label={t("barcode-manager.selectBarcode", { barcode: barcode.barcode })}
+                      />
+                    ),
+                  },
+                  {
+                    id: "barcode",
+                    header: pendingMenus.render("barcode", "desktop"),
+                    className: "font-mono font-medium",
+                    cell: (barcode) => barcode.barcode,
+                  },
+                  {
+                    id: "status",
+                    header: pendingMenus.render("status", "desktop"),
+                    cell: (barcode) =>
+                      barcode.printed ? (
+                        <Badge variant="secondary">
+                          <Check className="h-3 w-3 me-1" />
+                          {t("barcode-manager.printed")}
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline">{t("barcode-manager.notPrinted")}</Badge>
+                      ),
+                  },
+                  {
+                    id: "created",
+                    header: pendingMenus.render("created", "desktop"),
+                    cell: (barcode) => formatDisplayDate(barcode.createdAt),
+                  },
+                  {
+                    id: "actions",
+                    header: t("barcode-manager.actions"),
+                    align: "end",
+                    cell: (barcode) => (
+                      <Button
+                        aria-label={t("barcode-manager.delete")}
+                        variant="ghost"
+                        size="icon"
+                        onClick={voidAsync(async () => {
+                          if (await confirmDestructive(t("barcode-manager.delete"))) deleteBarcode.mutate(barcode.id);
+                        })}
+                        disabled={deleteBarcode.isPending}
+                        data-testid={`button-delete-${barcode.id}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    ),
+                    phone: "actions",
+                  },
+                ]}
+              />
             </div>
             <div className="md:hidden phone-land:block space-y-3">
               <div className="flex items-center gap-2 mb-2">
@@ -200,24 +207,11 @@ export default function BarcodeManager() {
                     <Checkbox
                       checked={selectedIds.includes(barcode.id)}
                       onCheckedChange={(checked) => handleSelectOne(barcode.id, !!checked)}
-                      aria-label={t("barcode-manager.selectBarcode", { barcode: String(barcode.barcode) })}
+                      aria-label={t("barcode-manager.selectBarcode", { barcode: barcode.barcode })}
                       className="mt-1"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono font-medium text-sm">{barcode.barcode}</span>
-                        <Button
-                          aria-label={t("barcode-manager.delete")}
-                          variant="ghost"
-                          size="icon"
-                          onClick={voidAsync(async () => {
-                            if (await confirmDestructive("Delete")) deleteBarcode.mutate(barcode.id);
-                          })}
-                          disabled={deleteBarcode.isPending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                      <BarcodeRow barcode={barcode} deleteBarcode={deleteBarcode} />
                       <div className="flex items-center gap-2 mt-1">
                         {barcode.printed ? (
                           <Badge variant="secondary">
@@ -251,6 +245,32 @@ export default function BarcodeManager() {
   );
 }
 
+function BarcodeRow({
+  barcode,
+  deleteBarcode,
+}: {
+  barcode: PendingBarcode;
+  deleteBarcode: UseMutationResult<Response, Error, number, unknown>;
+}) {
+  const { t } = useModuleTranslation(barcodeManagerCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="font-mono font-medium text-sm">{barcode.barcode}</span>
+      <Button
+        aria-label={t("barcode-manager.delete")}
+        variant="ghost"
+        size="icon"
+        onClick={voidAsync(async () => {
+          if (await confirmDestructive(t("barcode-manager.delete"))) deleteBarcode.mutate(barcode.id);
+        })}
+        disabled={deleteBarcode.isPending}
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
 function renderBarcodeManager(
   fileInputRef: React.RefObject<HTMLInputElement | null>,
   handlePrint: () => void,
@@ -261,7 +281,7 @@ function renderBarcodeManager(
   return (
     <PageHeader
       title={barcodeManagerText("barcode-manager.barcodeManager")}
-      subtitle="Import, print, and manage barcode labels for bales"
+      subtitle={barcodeManagerText("barcode-manager.importPrintAndManage")}
       icon={<Barcode className="h-5 w-5" />}
     >
       <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="button-upload">

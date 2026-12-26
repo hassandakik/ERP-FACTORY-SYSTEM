@@ -30,7 +30,7 @@ function reportReceiptResult(
   if (result.deliveryStatus === "failed" || result.deliveryStatus === "yellowCard") {
     toast({
       title: accountsText("accounts.whatsappDelivery"),
-      description: "Check the configured GREEN API instance and recipient. Message ID: " + messageId,
+      description: accountsText("accounts.checkTheConfiguredGreenApi", { messageId }),
       variant: "destructive",
     });
     return true;
@@ -76,7 +76,7 @@ export function useWhatsAppStatementReceipt(waTargetKey: string, toast: Toast) {
       if (attempts >= 6) {
         toast({
           title: accountsText("accounts.whatsappDeliveryNot"),
-          description: "Check GREEN API before resending. Message ID: " + statementReceipt.messageId,
+          description: accountsText("accounts.checkGreenApiBeforeResending", { messageId: statementReceipt.messageId }),
         });
         setStatementReceipt(null);
         return;

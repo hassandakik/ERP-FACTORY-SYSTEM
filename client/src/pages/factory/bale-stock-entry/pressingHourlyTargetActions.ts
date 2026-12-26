@@ -11,6 +11,7 @@ import {
   type usePressingHourlyTargetsState,
 } from "./usePressingHourlyTargetsState";
 import { formatQuantity } from "@/lib/formatNumber";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 type HourlyTargetsState = ReturnType<typeof usePressingHourlyTargetsState>;
 
@@ -27,7 +28,7 @@ async function putHourTarget(data: PressingHourlySnapshot, hour: string, targetK
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
-    throw new Error(result.message || "Could not save hourly target");
+    throw new Error(result.message || factoryProductionText("factory-production.couldNotSaveHourly"));
   }
 }
 
@@ -40,7 +41,7 @@ async function putDailySchedule(selectedWeekday: number, targetsKg: number[]) {
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
-    throw new Error(result.message || "Could not save recurring daily schedule");
+    throw new Error(result.message || factoryProductionText("factory-production.couldNotSaveRecurring"));
   }
 }
 
@@ -76,11 +77,49 @@ function scheduleWeekdayOf(serverNow: PressingHourlySnapshot["serverNow"]): numb
     timeZone: ZONE,
     weekday: "long",
   }).format(new Date(serverNow));
-  return SCHEDULE_DAYS.find((day) => day.name === todayName)?.id ?? 1;
+  return SCHEDULE_DAYS.find((day) => day.day === todayName)?.id ?? 1;
 }
 
 function errorDescription(error: unknown) {
-  return error instanceof Error ? error.message : "Unknown error";
+  return error instanceof Error ? error.message : factoryProductionText("factory-production.unknownError");
+}
+
+async function saveDailySchedule(state: HourlyTargetsState) {
+  const { data, hourly, toast, savingSchedule, scheduleDrafts, selectedWeekday, setSavingSchedule } = state;
+  if (!data?.canEdit || savingSchedule) return;
+  const targets = scheduleTargets(scheduleDrafts[String(selectedWeekday)] ?? {});
+  if ("invalidHour" in targets) {
+    toast({
+      title: factoryProductionText("factory-production.invalidDailySchedule"),
+      description: factoryProductionText("factory-production.enterATargetBetween", {
+        scheduleHourLabel: String(scheduleHourLabel(targets.invalidHour)),
+      }),
+      variant: "destructive",
+    });
+    return;
+  }
+  setSavingSchedule(true);
+  try {
+    await putDailySchedule(selectedWeekday, targets.targetsKg);
+    await hourly.refetch();
+    const weekdayName =
+      SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name ??
+      factoryProductionText("factory-production.selectedDay");
+    toast({
+      title: factoryProductionText("factory-production.scheduleSaved", { weekdayName: String(weekdayName) }),
+      description: factoryProductionText("factory-production.theHourlyTargetsRepeat", {
+        weekdayName: String(weekdayName),
+      }),
+    });
+  } catch (error) {
+    toast({
+      title: factoryProductionText("factory-production.dailyScheduleNotSaved"),
+      description: errorDescription(error),
+      variant: "destructive",
+    });
+  } finally {
+    setSavingSchedule(false);
+  }
 }
 
 export function hourlyTargetActions(state: HourlyTargetsState) {
@@ -91,7 +130,11 @@ export function hourlyTargetActions(state: HourlyTargetsState) {
     const raw = valueForHour(hour);
     const targetKgPerHour = Number(raw);
     if (isInvalidTargetKg(raw, targetKgPerHour)) {
-      toast({ title: "Invalid target", description: t("invalidTargetDescription"), variant: "destructive" });
+      toast({
+        title: factoryProductionText("factory-production.invalidTarget"),
+        description: t("invalidTargetDescription"),
+        variant: "destructive",
+      });
       return;
     }
     setSavingHour(hour);
@@ -104,11 +147,18 @@ export function hourlyTargetActions(state: HourlyTargetsState) {
         return next;
       });
       toast({
-        title: "Hourly target saved",
-        description: hourLabel(hour) + " — " + formatQuantity(targetKgPerHour) + " KG per worker",
+        title: factoryProductionText("factory-production.hourlyTargetSaved"),
+        description: factoryProductionText("factory-production.kgPerWorker", {
+          hourLabel: String(hourLabel(hour)),
+          targetKgPerHour: String(formatQuantity(targetKgPerHour)),
+        }),
       });
     } catch (error) {
-      toast({ title: "Target not saved", description: errorDescription(error), variant: "destructive" });
+      toast({
+        title: factoryProductionText("factory-production.targetNotSaved"),
+        description: errorDescription(error),
+        variant: "destructive",
+      });
     } finally {
       setSavingHour(null);
     }
@@ -124,34 +174,5 @@ export function hourlyTargetActions(state: HourlyTargetsState) {
     state.setScheduleOpen(true);
   }
 
-  async function saveDailySchedule() {
-    const { savingSchedule, scheduleDrafts, selectedWeekday, setSavingSchedule } = state;
-    if (!data?.canEdit || savingSchedule) return;
-    const targets = scheduleTargets(scheduleDrafts[String(selectedWeekday)] ?? {});
-    if ("invalidHour" in targets) {
-      toast({
-        title: "Invalid daily schedule",
-        description: scheduleHourLabel(targets.invalidHour) + ": enter a target between 0 and 100,000 KG.",
-        variant: "destructive",
-      });
-      return;
-    }
-    setSavingSchedule(true);
-    try {
-      await putDailySchedule(selectedWeekday, targets.targetsKg);
-      await hourly.refetch();
-      const weekdayName = SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name ?? "Selected day";
-      toast({
-        title: weekdayName + " schedule saved",
-        description:
-          "The hourly targets repeat every " + weekdayName + " from today onward. You can now select another day.",
-      });
-    } catch (error) {
-      toast({ title: "Daily schedule not saved", description: errorDescription(error), variant: "destructive" });
-    } finally {
-      setSavingSchedule(false);
-    }
-  }
-
-  return { save, openDailySchedule, saveDailySchedule };
+  return { save, openDailySchedule, saveDailySchedule: () => saveDailySchedule(state) };
 }

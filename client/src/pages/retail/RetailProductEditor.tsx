@@ -68,17 +68,7 @@ export function ProductEditor(props: {
         }}
       >
         <DialogHeader className="sticky -top-4 z-30 -mx-4 -mt-4 border-b bg-background px-4 pb-4 pt-4 pe-14 sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6 sm:pe-16">
-          <div className="flex items-center gap-3">
-            <div className="hidden shrink-0 rounded-xl border border-primary/20 bg-primary/10 p-2.5 text-primary sm:block">
-              <Package className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <DialogTitle className="text-xl">{product ? `Edit ${product.name}` : "Add Retail Product"}</DialogTitle>
-              <DialogDescription>
-                {product ? "Update product details and variants." : "Enter the details, add variants and save."}
-              </DialogDescription>
-            </div>
-          </div>
+          <ProductEditorHeading product={product} />
         </DialogHeader>
 
         <div className="space-y-5 py-5">
@@ -162,10 +152,29 @@ export function ProductEditor(props: {
             title={t("retail.retailProductEditor.saveProductCtrlEnter")}
           >
             <Save className="h-4 w-4" aria-hidden="true" />
-            {saveMutation.isPending ? "Saving…" : "Save product"}
+            {saveMutation.isPending ? t("retail.saving") : t("retail.saveProduct")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ProductEditorHeading({ product }: { product: ReturnType<typeof useProductEditorState>["product"] }) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="flex items-center gap-3">
+      <div className="hidden shrink-0 rounded-xl border border-primary/20 bg-primary/10 p-2.5 text-primary sm:block">
+        <Package className="h-5 w-5" aria-hidden="true" />
+      </div>
+      <div className="min-w-0">
+        <DialogTitle className="text-xl">
+          {product ? t("retail.edit2", { name: product.name }) : t("retail.addRetailProduct")}
+        </DialogTitle>
+        <DialogDescription>
+          {product ? t("retail.updateProductDetailsAnd") : t("retail.enterTheDetailsAdd")}
+        </DialogDescription>
+      </div>
+    </div>
   );
 }

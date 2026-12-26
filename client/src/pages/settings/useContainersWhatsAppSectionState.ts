@@ -1,12 +1,15 @@
 // Extracted from ./ContainersWhatsAppSection.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { ContainersWaSettings, GreenChat } from "./ContainersWhatsAppSectionTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
 
 export function useContainersWhatsAppSectionState() {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   const { toast } = useToast();
   const [expanded, setExpanded] = useState(false);
   const [groupChatId, setGroupChatId] = useState("");
@@ -29,24 +32,22 @@ export function useContainersWhatsAppSectionState() {
     }
   }, [settings]);
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: () =>
       apiRequest("PATCH", "/api/git/containers-wa-settings", {
         groupChatId,
         scheduleEnabled,
         scheduleHour,
       }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/git/containers-wa-settings"] });
-      toast({ title: "Containers WhatsApp settings saved." });
-    },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    invalidate: [["/api/git/containers-wa-settings"]],
+    success: t("settings-whatsapp.containersWhatsappSettingsSave"),
+    errorTitle: t("settings-whatsapp.saveFailed"),
   });
 
-  const testSendMutation = useMutation({
+  const testSendMutation = useSaveAction({
     mutationFn: () => apiRequest("POST", "/api/git/send-containers-whatsapp", {}),
-    onSuccess: () => toast({ title: "Sent", description: "Container report (PDF) sent to the configured group." }),
-    onError: saveErrorToast(toast, { title: "Send failed" }),
+    success: { title: t("settings-whatsapp.sent"), description: t("settings-whatsapp.containerReportPdfSent") },
+    errorTitle: t("settings-whatsapp.sendFailed"),
   });
   return {
     toast,

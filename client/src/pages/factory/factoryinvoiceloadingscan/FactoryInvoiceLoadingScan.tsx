@@ -20,8 +20,11 @@ import {
 import { EmptyState } from "@/components/ui/page-state";
 import { FactoryInvoiceLoadingProgress } from "./FactoryInvoiceLoadingProgress";
 import { FactoryInvoiceLoadingActiveSession } from "./FactoryInvoiceLoadingActiveSession";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
 
 export default function FactoryInvoiceLoadingScan() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const {
     activeSessionId,
     autosaveForm,
@@ -88,7 +91,7 @@ export default function FactoryInvoiceLoadingScan() {
         <p className="text-destructive font-medium">{msg}</p>
         <Button variant="outline" onClick={() => navigate(`/factory/sales/invoices/${invoiceId}`)}>
           <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
-          Back to Invoice
+          {t("factory-loading.backToInvoice")}
         </Button>
       </div>
     );
@@ -108,12 +111,8 @@ export default function FactoryInvoiceLoadingScan() {
           <div className="flex items-center gap-2 flex-1 min-w-0">
             <FilePlus className="h-5 w-5 text-warning-soft-foreground shrink-0" />
             <div className="min-w-0">
-              <p className="text-sm font-medium text-warning-soft-foreground">
-                {summary.totals.remaining} bale{summary.totals.remaining !== 1 ? "s" : ""} not loaded
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Create a new proforma with the remaining items so you can start a new loading.
-              </p>
+              <BalesNotLoadedNote summary={summary} />
+              <p className="text-xs text-muted-foreground">{t("factory-loading.createANewProforma")}</p>
             </div>
           </div>
           <Button
@@ -122,15 +121,20 @@ export default function FactoryInvoiceLoadingScan() {
             data-testid="button-create-remaining-proforma"
           >
             <FilePlus className="h-4 w-4 me-1" />
-            {createRemainingProformaMutation.isPending ? "Creating…" : "Create Proforma for Remaining"}
+            {createRemainingProformaMutation.isPending
+              ? t("factory-loading.creating")
+              : t("factory-loading.createProformaForRemaining")}
           </Button>
         </CardContent>
       </Card>
     );
-  const renderEmptyState = () => summary.sessions.length === 0 && !showStartForm && !activeSessionId && (
+  const renderEmptyState = () =>
+    summary.sessions.length === 0 &&
+    !showStartForm &&
+    !activeSessionId && (
       <EmptyState
         icon={Package}
-        title="No loading sessions yet for this invoice."
+        title={t("factory-loading.noLoadingSessionsYet")}
         action={renderLoadingAction(isFullyLoaded, setShowStartForm)}
       />
     );
@@ -139,13 +143,17 @@ export default function FactoryInvoiceLoadingScan() {
       className={`mx-auto flex min-h-full max-w-5xl flex-col space-y-4 sm:p-6 ${activeSessionId && currentSession ? `${FACTORY_MOBILE_ACTION_BAR_CLEARANCE} sm:pb-6` : ""}`}
     >
       <PageHeader
-        title={<span data-testid="text-invoice-title">{inv.invoiceNumber || `Order #${inv.id}`}</span>}
+        title={
+          <span data-testid="text-invoice-title">
+            {inv.invoiceNumber || t("factory-loading.order3", { id: String(inv.id) })}
+          </span>
+        }
         backTarget={`/factory/sales/invoices/${invoiceId}`}
         meta={
           <>
-            <Badge variant="default">Finalized</Badge>
+            <Badge variant="default">{t("factory-loading.finalized")}</Badge>
             <Badge variant="outline" className="text-xs">
-              Scan Loading
+              {t("factory-loading.scanLoading")}
             </Badge>
             <span>
               {inv.customerName} · {inv.orderDate ? formatDisplayDate(inv.orderDate) : ""}
@@ -158,13 +166,7 @@ export default function FactoryInvoiceLoadingScan() {
 
       {isFullyLoaded && (
         <Card className="border-success-soft-border bg-success-soft">
-          <CardContent className="pt-4 pb-3 flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-success-soft-foreground shrink-0" />
-            <p className="text-sm font-medium text-success-soft-foreground">
-              This invoice is fully loaded — all {summary.totals.invoiceBales} bales have been assigned to loading
-              sessions.
-            </p>
-          </CardContent>
+          <ThisInvoiceIsFullySection summary={summary} />
         </Card>
       )}
 
@@ -270,14 +272,46 @@ export default function FactoryInvoiceLoadingScan() {
 }
 
 function getMessage(error: Error | null) {
-  return error?.message || "Invoice not found";
+  return error?.message || factoryLoadingText("factory-loading.invoiceNotFound");
 }
 
 function renderLoadingAction(isFullyLoaded: boolean, setShowStartForm: React.Dispatch<React.SetStateAction<boolean>>) {
   return !isFullyLoaded ? (
     <Button onClick={() => setShowStartForm(true)} data-testid="button-show-start-form-empty">
       <Play className="h-4 w-4 me-1" />
-      Start Loading
+      <FactoryLoadingMessage k="factory-loading.startLoading" />
     </Button>
   ) : undefined;
+}
+
+function BalesNotLoadedNote({
+  summary,
+}: {
+  summary: NonNullable<ReturnType<typeof useFactoryInvoiceLoadingScanState>["summary"]>;
+}) {
+  const { tNode } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <p className="text-sm font-medium text-warning-soft-foreground">
+      {tNode("factory-loading.balesNotLoaded", {
+        count: Number(summary.totals.remaining),
+        remaining: summary.totals.remaining,
+      })}
+    </p>
+  );
+}
+
+function ThisInvoiceIsFullySection({
+  summary,
+}: {
+  summary: NonNullable<ReturnType<typeof useFactoryInvoiceLoadingScanState>["summary"]>;
+}) {
+  const { tNode } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <CardContent className="pt-4 pb-3 flex items-center gap-3">
+      <CheckCircle className="h-5 w-5 text-success-soft-foreground shrink-0" />
+      <p className="text-sm font-medium text-success-soft-foreground">
+        {tNode("factory-loading.thisInvoiceIsFully", { invoiceBales: summary.totals.invoiceBales })}
+      </p>
+    </CardContent>
+  );
 }

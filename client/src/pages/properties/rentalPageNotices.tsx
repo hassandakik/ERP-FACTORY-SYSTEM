@@ -8,6 +8,7 @@ import type { Company } from "../../contexts/useCompanySelectionState";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ErrorState } from "@/components/ui/page-state";
+import { propertiesText, PropertiesMessage } from "@/i18n/catalog/properties";
 
 export function renderDeleteDialog(
   confirmDeleteUnit: Unit | null,
@@ -21,22 +22,28 @@ export function renderDeleteDialog(
         returnFocusOnCancel
         open
         onOpenChange={(open) => !open && setConfirmDeleteUnitId(null)}
-        title={`Delete Unit ${confirmDeleteUnit.unitNumber}?`}
+        title={propertiesText("properties.deleteUnit", { unitNumber: String(confirmDeleteUnit.unitNumber) })}
         description={
           <>
-            This will permanently remove unit{" "}
-            <span className="font-semibold text-foreground">{confirmDeleteUnit.unitNumber}</span> from the list.
+            <PropertiesMessage
+              k="properties.thisWillPermanentlyRemove"
+              params={{
+                unitNumber: <span className="font-semibold text-foreground">{confirmDeleteUnit.unitNumber}</span>,
+              }}
+            />
             {confirmDeleteUnit.contract ? (
               <span className="block mt-1 text-destructive font-medium">
-                This unit has an active contract — end it first before deleting.
+                <PropertiesMessage k="properties.thisUnitHasAn" />
               </span>
             ) : (
-              <span className="block mt-1">The unit is currently vacant and can be safely deleted.</span>
+              <span className="block mt-1">
+                <PropertiesMessage k="properties.theUnitIsCurrently" />
+              </span>
             )}
           </>
         }
         tone="destructive"
-        confirmText="Delete Unit"
+        confirmText={propertiesText("properties.deleteUnit2")}
         loading={deleteUnit.isPending}
         confirmDisabled={!!confirmDeleteUnit.contract}
         confirmButtonTestId={`button-${testIdPrefix}-confirm-delete-submit`}
@@ -57,9 +64,9 @@ export function renderLoadError(unitsQuery: UseQueryResult<Unit[], Error>, units
   return (
     unitsQuery.isError && (
       <ErrorState
-        title="Could not load rental units"
-        description={units.length > 0 ? "Showing the last loaded rental units." : unitsQuery.error?.message}
-        actionLabel="Retry"
+        title={propertiesText("properties.couldNotLoadRental")}
+        description={units.length > 0 ? propertiesText("properties.showingTheLastLoaded") : unitsQuery.error?.message}
+        actionLabel={propertiesText("properties.retry")}
         onAction={() => void unitsQuery.refetch()}
         actionPending={unitsQuery.isFetching}
       />
@@ -86,8 +93,7 @@ export function renderInternalLeaseNotice(isPropertiesRental: boolean, units: Un
     isPropertiesRental &&
     units.some((unit) => unit.isInternalLeaseProjection) && (
       <p className="text-xs text-muted-foreground" data-testid="properties-factory-internal-lease-note">
-        Internal ERP/Factory leases appear for reference only. They are excluded from Properties rent and balance
-        totals; manage payments and accounting from the originating rental module.
+        <PropertiesMessage k="properties.internalErpFactoryLeases" />
       </p>
     )
   );

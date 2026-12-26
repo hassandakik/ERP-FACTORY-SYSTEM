@@ -11,10 +11,14 @@ import { useSpreadsheetEditorState } from "./useSpreadsheetEditorState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { TOOLBAR_ITEMS } from "./SpreadsheetEditorConstants";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { spreadsheetEditorCatalog, spreadsheetEditorText } from "@/i18n/catalog/spreadsheet-editor";
+
+import { type RefObject } from "react";
 
 function formatRelativeTime(ts: string | Date): string {
   const diff = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
-  if (diff < 60) return "Just now";
+  if (diff < 60) return spreadsheetEditorText("spreadsheet-editor.justNow");
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
   return new Date(ts).toLocaleDateString(undefined, {
@@ -28,26 +32,28 @@ function SaveStatusIndicator({
 }: {
   saveStatus: ReturnType<typeof useSpreadsheetEditorState>["saveStatus"];
 }) {
+  const { t } = useModuleTranslation(spreadsheetEditorCatalog);
   return (
     <div className="hidden items-center gap-1 text-xs text-muted-foreground ms-1 sm:flex">
       {saveStatus === "saving" && (
         <>
           <Loader2 className="h-3 w-3 animate-spin" />
-          <span>Saving…</span>
+          <span>{t("spreadsheet-editor.saving")}</span>
         </>
       )}
       {saveStatus === "saved" && (
         <>
           <Check className="h-3 w-3 text-success-soft-foreground" />
-          <span>Saved</span>
+          <span>{t("spreadsheet-editor.saved")}</span>
         </>
       )}
-      {saveStatus === "unsaved" && <span>Unsaved changes</span>}
+      {saveStatus === "unsaved" && <span>{t("spreadsheet-editor.unsavedChanges")}</span>}
     </div>
   );
 }
 
 export default function SpreadsheetEditor() {
+  const { t } = useModuleTranslation(spreadsheetEditorCatalog);
   const {
     sheetError,
     refetchSheet,
@@ -87,9 +93,13 @@ export default function SpreadsheetEditor() {
   if (openSheetId !== null) {
     const renderLoadingState = () =>
       sheetError && !openedSheet ? (
-        <ErrorState onAction={() => void refetchSheet()} actionLabel="Try again" className="h-full" />
+        <ErrorState
+          onAction={() => void refetchSheet()}
+          actionLabel={t("spreadsheet-editor.tryAgain")}
+          className="h-full"
+        />
       ) : sheetLoading || !openedSheet ? (
-        <LoadingState title="Loading spreadsheet…" className="h-full" />
+        <LoadingState title={t("spreadsheet-editor.loadingSpreadsheet")} className="h-full" />
       ) : (
         <Workbook
           ref={workbookRef}
@@ -110,7 +120,7 @@ export default function SpreadsheetEditor() {
       >
         <div className="h-12 min-w-0 flex items-center gap-2 px-2 sm:px-3 border-b bg-background shrink-0">
           <Button
-            aria-label="Back"
+            aria-label={t("spreadsheet-editor.back")}
             variant="ghost"
             size="icon"
             onClick={handleBack}
@@ -121,7 +131,7 @@ export default function SpreadsheetEditor() {
           {editingName ? (
             <Input
               ref={nameInputRef}
-              aria-label="Name"
+              aria-label={t("spreadsheet-editor.name")}
               value={tempName}
               onChange={(e) => setTempName(e.target.value)}
               onBlur={confirmRename}
@@ -171,12 +181,15 @@ export default function SpreadsheetEditor() {
         ref={fileInputRef}
         type="file"
         accept=".xlsx,.xls,.csv"
-        aria-label="Upload .xlsx"
+        aria-label={t("spreadsheet-editor.uploadXlsx")}
         className="hidden"
         onChange={voidAsync(handleUpload)}
         data-testid="input-upload-xlsx"
       />
-      <PageHeader title="Spreadsheets" subtitle="Shared workbooks — all users can view and edit">
+      <PageHeader
+        title={t("spreadsheet-editor.spreadsheets")}
+        subtitle={t("spreadsheet-editor.sharedWorkbooksAllUsers")}
+      >
         <Button
           variant="outline"
           size="sm"
@@ -185,7 +198,7 @@ export default function SpreadsheetEditor() {
           data-testid="button-upload-xlsx"
         >
           <Upload className="h-4 w-4 me-1.5" />
-          Upload .xlsx
+          {t("spreadsheet-editor.uploadXlsx")}
         </Button>
         <Button size="sm" onClick={handleNew} disabled={createMutation.isPending} data-testid="button-new-spreadsheet">
           {createMutation.isPending ? (
@@ -193,33 +206,20 @@ export default function SpreadsheetEditor() {
           ) : (
             <Plus className="h-4 w-4 me-1.5" />
           )}
-          New Spreadsheet
+          {t("spreadsheet-editor.newSpreadsheet")}
         </Button>
       </PageHeader>
 
       {libraryLoading ? (
         <LoadingState className="py-16" />
       ) : libraryError && library.length === 0 ? (
-        <ErrorState onAction={() => void refetchLibrary()} actionLabel="Try again" className="py-20" />
-      ) : library.length === 0 ? (
-        <EmptyState
-          icon={FileSpreadsheet}
-          title="No spreadsheets yet"
-          description="Create a new spreadsheet or upload an existing .xlsx file"
+        <ErrorState
+          onAction={() => void refetchLibrary()}
+          actionLabel={t("spreadsheet-editor.tryAgain")}
           className="py-20"
-          action={
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                <Upload className="h-4 w-4 me-1.5" />
-                Upload .xlsx
-              </Button>
-              <Button size="sm" onClick={handleNew}>
-                <Plus className="h-4 w-4 me-1.5" />
-                New Spreadsheet
-              </Button>
-            </div>
-          }
         />
+      ) : library.length === 0 ? (
+        <NoSpreadsheetsYetSection fileInputRef={fileInputRef} handleNew={handleNew} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
           {library.map((sheet) => (
@@ -242,7 +242,7 @@ export default function SpreadsheetEditor() {
                     </div>
                   </div>
                   <Button
-                    aria-label="Delete"
+                    aria-label={t("spreadsheet-editor.delete")}
                     variant="ghost"
                     size="icon"
                     className="shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 touch:opacity-100 transition-opacity h-7 w-7"
@@ -267,5 +267,35 @@ export default function SpreadsheetEditor() {
         onConfirm={() => deleteTarget !== null && deleteMutation.mutate(deleteTarget)}
       />
     </div>
+  );
+}
+
+function NoSpreadsheetsYetSection({
+  fileInputRef,
+  handleNew,
+}: {
+  fileInputRef: RefObject<HTMLInputElement | null>;
+  handleNew: () => void;
+}) {
+  const { t } = useModuleTranslation(spreadsheetEditorCatalog);
+  return (
+    <EmptyState
+      icon={FileSpreadsheet}
+      title={t("spreadsheet-editor.noSpreadsheetsYet")}
+      description={t("spreadsheet-editor.createANewSpreadsheet")}
+      className="py-20"
+      action={
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+            <Upload className="h-4 w-4 me-1.5" />
+            {t("spreadsheet-editor.uploadXlsx")}
+          </Button>
+          <Button size="sm" onClick={handleNew}>
+            <Plus className="h-4 w-4 me-1.5" />
+            {t("spreadsheet-editor.newSpreadsheet")}
+          </Button>
+        </div>
+      }
+    />
   );
 }

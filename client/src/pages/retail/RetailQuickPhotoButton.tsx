@@ -22,8 +22,9 @@ import {
   useFilePreview,
   type Placement,
 } from "./RetailQuickPhotoParts";
+import { errorToast } from "@/lib/errorToast";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 export function RetailQuickPhotoButton({
   product,
@@ -54,9 +55,7 @@ export function RetailQuickPhotoButton({
   const { toast } = useToast();
   const variant = variants.find((row) => row.id === variantId);
   const available = variants.filter((row) => row.imageUrls.length < MAX_VARIANT_IMAGES);
-  const unavailable =
-    disabledReason ??
-    (!variants.length ? "No matching variants" : !available.length ? "Variant image limit reached (4)" : null);
+  const unavailable = disabledReason ?? photoLimitReason(variants.length, available.length);
 
   const close = () => {
     if (uploading.current) return;
@@ -96,58 +95,56 @@ export function RetailQuickPhotoButton({
       await refreshRetailPhotoQueries();
       toast({ title: t("retail.retailQuickPhotoButton.photoAdded") });
     } catch (error) {
-      toast({
-        title: t("retail.retailQuickPhotoButton.couldNotAddPhoto"),
-        description: (error as Error).message,
-        variant: "destructive",
-      });
+      toast(errorToast(t("retail.retailQuickPhotoButton.couldNotAddPhoto"), (error as Error).message));
     } finally {
       uploading.current = false;
       setBusy(false);
     }
   };
-  const renderPhotoVariantSelect = () => <DialogBody className="min-w-0 flex-1 space-y-3 overflow-x-hidden">
-    <PhotoVariantSelect
-      variants={variants}
-      variantId={variantId}
-      disabled={busy || camera || variants.length === 1}
-      onChange={setVariantId}
-    />
-    <HiddenImageInput
-      inputRef={input}
-      label={t("retail.retailQuickPhotoButton.chooseVariantPhoto")}
-      onChoose={choose}
-    />
-    <HiddenImageInput
-      inputRef={nativeCamera}
-      capture="environment"
-      label={t("retail.retailQuickPhotoButton.captureVariantPhoto")}
-      onChoose={choose}
-    />
-    <PhotoSourceButtons
-      busy={busy}
-      showWebcam={canUseWebcam && !camera}
-      onTakePhoto={takePhoto}
-      onUpload={() => {
-        setCamera(false);
-        input.current?.click();
-      }}
-      onWebcam={openWebcam}
-    />
-    {camera ? (
-      <RetailPhotoCamera key={cameraAttempt} onCapture={choose} onFallback={takePhoto} />
-    ) : preview ? (
-      <img
-        src={preview}
-        alt={t("retail.retailQuickPhotoButton.newProductPhotoPreview")}
-        className="aspect-[4/3] max-h-[40dvh] w-full rounded-lg bg-muted object-contain object-center"
+  const renderPhotoVariantSelect = () => (
+    <DialogBody className="min-w-0 flex-1 space-y-3 overflow-x-hidden">
+      <PhotoVariantSelect
+        variants={variants}
+        variantId={variantId}
+        disabled={busy || camera || variants.length === 1}
+        onChange={setVariantId}
       />
-    ) : null}
-    <label className="flex items-center gap-2 text-sm">
-      <Checkbox checked={main} disabled={busy} onCheckedChange={(value) => setMain(value === true)} />
-      {t("retail.retailQuickPhotoButton.useAsMainVariantPhoto")}
-    </label>
-  </DialogBody>;
+      <HiddenImageInput
+        inputRef={input}
+        label={t("retail.retailQuickPhotoButton.chooseVariantPhoto")}
+        onChoose={choose}
+      />
+      <HiddenImageInput
+        inputRef={nativeCamera}
+        capture="environment"
+        label={t("retail.retailQuickPhotoButton.captureVariantPhoto")}
+        onChoose={choose}
+      />
+      <PhotoSourceButtons
+        busy={busy}
+        showWebcam={canUseWebcam && !camera}
+        onTakePhoto={takePhoto}
+        onUpload={() => {
+          setCamera(false);
+          input.current?.click();
+        }}
+        onWebcam={openWebcam}
+      />
+      {camera ? (
+        <RetailPhotoCamera key={cameraAttempt} onCapture={choose} onFallback={takePhoto} />
+      ) : preview ? (
+        <img
+          src={preview}
+          alt={t("retail.retailQuickPhotoButton.newProductPhotoPreview")}
+          className="aspect-[4/3] max-h-[40dvh] w-full rounded-lg bg-muted object-contain object-center"
+        />
+      ) : null}
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox checked={main} disabled={busy} onCheckedChange={(value) => setMain(value === true)} />
+        {t("retail.retailQuickPhotoButton.useAsMainVariantPhoto")}
+      </label>
+    </DialogBody>
+  );
   return (
     <>
       <QuickPhotoTrigger
@@ -190,4 +187,9 @@ export function RetailQuickPhotoButton({
       </Dialog>
     </>
   );
+}
+
+function photoLimitReason(total: number, available: number): string | null {
+  if (!total) return retailText("retail.noMatchingVariants");
+  return available ? null : retailText("retail.variantImageLimitReached2");
 }

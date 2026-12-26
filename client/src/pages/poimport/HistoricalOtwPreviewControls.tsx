@@ -8,10 +8,13 @@ import {
   type HistoricalOtwPreview,
 } from "./HistoricalOtwPreviewTypes";
 import type { HistoricalOtwPreviewState } from "./useHistoricalOtwPreview";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
 
 type StateProps = { otw: HistoricalOtwPreviewState };
 
 export function HistoricalOtwSelectionControls({ otw, candidateCount }: StateProps & { candidateCount: number }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const { form, rows, run, commonEvidence } = otw;
   return (
     <>
@@ -22,7 +25,7 @@ export function HistoricalOtwSelectionControls({ otw, candidateCount }: StatePro
           disabled={run.isPending || !rows.length}
           onClick={() => otw.setChosen(rows.slice(0, 200).map((c) => c.containerId))}
         >
-          Select first 200 OTW candidates
+          {t("poimport.selectFirst200Otw")}
         </Button>
         <Button
           type="button"
@@ -30,7 +33,7 @@ export function HistoricalOtwSelectionControls({ otw, candidateCount }: StatePro
           disabled={run.isPending || !form.chosen.length}
           onClick={() => otw.setChosen([])}
         >
-          Clear selection
+          {t("poimport.clearSelection")}
         </Button>
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -39,15 +42,19 @@ export function HistoricalOtwSelectionControls({ otw, candidateCount }: StatePro
             disabled={run.isPending}
             onChange={(e) => otw.setFullGroup(e.target.checked)}
           />{" "}
-          Require full group, including suppliers without OTW POs
+          {t("poimport.requireFullGroupIncluding")}
         </label>
         <span className="text-sm">
-          {form.chosen.length} selected / {rows.length} candidates · {candidateCount - rows.length} excluded or held
+          {tNode("poimport.selectedCandidatesExcludedOr", {
+            count: form.chosen.length,
+            count2: rows.length,
+            value: candidateCount - rows.length,
+          })}
         </span>
       </div>
       <div className="flex min-w-0 flex-wrap items-end gap-3">
         <label className="min-w-0 flex-1 basis-[14rem] text-sm font-medium">
-          Common cost evidence (only when it covers every selected container)
+          {t("poimport.commonCostEvidenceOnly")}
           <input
             className="mt-1 block h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
             value={commonEvidence}
@@ -62,12 +69,11 @@ export function HistoricalOtwSelectionControls({ otw, candidateCount }: StatePro
           disabled={run.isPending || !form.chosen.length || commonEvidence.trim().length < 8}
           onClick={otw.applyCommonEvidence}
         >
-          Apply evidence to selected
+          {t("poimport.applyEvidenceToSelected")}
         </Button>
       </div>
       <label className="block text-sm">
-        Explicit review of exact original parent evidence (optional; only after reviewing the Phase 2 journal download
-        and the proposed matches below)
+        {t("poimport.explicitReviewOfExact")}
         <input
           className="mt-1 block h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
           value={form.parentReview}
@@ -102,14 +108,12 @@ export function ParentProofInputs({ otw, candidate }: StateProps & { candidate: 
 }
 
 export function HistoricalOtwReviewOptions({ otw }: StateProps) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const { form, run } = otw;
   return (
     <>
       <div className="min-w-0 space-y-2 rounded-lg border bg-muted/20 p-3 text-sm">
-        <p>
-          Keep original stock codes, aliases and groups. Conflicting Properties items require review; destination items
-          are not renamed.
-        </p>
+        <p>{t("poimport.keepOriginalStockCodes")}</p>
         <label className="flex items-start gap-2">
           <input
             type="checkbox"
@@ -117,22 +121,17 @@ export function HistoricalOtwReviewOptions({ otw }: StateProps) {
             disabled={run.isPending}
             onChange={(e) => otw.setPreservePo(e.target.checked)}
           />{" "}
-          Allocate distinct Properties-only references for reused PO numbers; keep original ERP numbers and invoice
-          references.
+          {t("poimport.allocateDistinctPropertiesOnly")}
         </label>
       </div>
       {form.fullGroup && (
         <details className="min-w-0 space-y-2 rounded-lg border p-3">
           <summary className="min-h-11 cursor-pointer text-sm font-medium">
-            Explicitly retain separate settled supplier-partner history (optional)
+            {t("poimport.explicitlyRetainSeparateSettle")}
           </summary>
-          <p className="text-xs text-muted-foreground">
-            Only use for a reviewed zero-balance supplier with no outstanding PO, whose separate partner company remains
-            under the original parent. Keep its mapping on Hold. Default is no exclusions. JSON rows: sourceSupplierId,
-            partnerCompanyId, evidence.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("poimport.onlyUseForA")}</p>
           <textarea
-            aria-label="Retained partner supplier decisions"
+            aria-label={t("poimport.retainedPartnerSupplierDecisio")}
             className="w-full rounded border bg-background p-2 font-mono text-xs"
             rows={3}
             disabled={run.isPending}
@@ -142,13 +141,12 @@ export function HistoricalOtwReviewOptions({ otw }: StateProps) {
         </details>
       )}
       <details className="min-w-0 space-y-2 rounded-lg border p-3">
-        <summary className="min-h-11 cursor-pointer text-sm font-medium">Reviewed article mappings (optional)</summary>
-        <p className="text-xs text-muted-foreground">
-          Use the downloaded plan to identify conflicting original stock IDs. Supply documentary evidence for each
-          reviewed mapping. Units cannot change. Leave [] to keep automatic exact-identity matching only.
-        </p>
+        <summary className="min-h-11 cursor-pointer text-sm font-medium">
+          {t("poimport.reviewedArticleMappingsOptiona")}
+        </summary>
+        <p className="text-xs text-muted-foreground">{t("poimport.useTheDownloadedPlan")}</p>
         <label className="block text-sm">
-          Reviewed mappings JSON
+          {t("poimport.reviewedMappingsJson")}
           <textarea
             className="block w-full rounded border bg-background p-2 font-mono text-xs"
             rows={5}
@@ -158,16 +156,14 @@ export function HistoricalOtwReviewOptions({ otw }: StateProps) {
             onChange={(e) => otw.setStockMappings(e.target.value)}
           />
         </label>
-        <p className="break-all text-xs">
-          Existing: sourceStockItemId, action=existing, targetStockItemId, evidence. New: sourceStockItemId,
-          action=create, original code, name, evidence.
-        </p>
+        <p className="break-all text-xs">{t("poimport.existingSourcestockitemidActio")}</p>
       </details>
     </>
   );
 }
 
 export function HistoricalOtwRunControls({ otw }: StateProps) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const { form, run, page, rows } = otw;
   const parentReview = form.parentReview.trim();
   return (
@@ -179,7 +175,7 @@ export function HistoricalOtwRunControls({ otw }: StateProps) {
           disabled={run.isPending || page === 0}
           onClick={() => otw.setPage((p) => p - 1)}
         >
-          Previous
+          {t("poimport.previous")}
         </Button>
         <Button
           type="button"
@@ -187,7 +183,7 @@ export function HistoricalOtwRunControls({ otw }: StateProps) {
           disabled={run.isPending || (page + 1) * 50 >= rows.length}
           onClick={() => otw.setPage((p) => p + 1)}
         >
-          Next
+          {t("poimport.next")}
         </Button>
         <Button
           type="button"
@@ -196,7 +192,7 @@ export function HistoricalOtwRunControls({ otw }: StateProps) {
           }
           onClick={() => run.mutate()}
         >
-          {run.isPending ? "Verifying original POs…" : "Preview OTW resale"}
+          {run.isPending ? t("poimport.verifyingOriginalPos") : t("poimport.previewOtwResale")}
         </Button>
       </div>
       {otw.error && (
@@ -212,6 +208,7 @@ export function HistoricalOtwRunControls({ otw }: StateProps) {
 }
 
 export function HistoricalOtwPreviewSummary({ preview }: { preview: HistoricalOtwPreview }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const { data } = preview;
   return (
     <>
@@ -230,16 +227,21 @@ export function HistoricalOtwPreviewSummary({ preview }: { preview: HistoricalOt
       </dl>
       {!!data.retainedPartnerSuppliers?.length && (
         <p className="text-sm">
-          Reviewed separate zero-balance supplier identities retained:{" "}
+          {t("poimport.reviewedSeparateZeroBalance")}{" "}
           {data.retainedPartnerSuppliers
-            .map((r) => "#" + r.sourceSupplierId + " / partner #" + r.partnerCompanyId)
+            .map((r) =>
+              t("poimport.supplierPartner", { supplierId: r.sourceSupplierId, partnerId: r.partnerCompanyId })
+            )
             .join(", ")}
-          . No journal or identity transfer.
+          {t("poimport.noJournalOrIdentity")}
         </p>
       )}
       {data.groupHeldReasons.length > 0 && (
         <p className="text-sm text-destructive">
-          Full-group hold: {data.groupHeldReasons.join("; ")}. Supplier IDs: {data.heldSupplierIds.join(", ")}
+          {tNode("poimport.fullGroupHoldSupplier", {
+            groupHeldReasons: data.groupHeldReasons.join("; "),
+            heldSupplierIds: data.heldSupplierIds.join(", "),
+          })}
         </p>
       )}
     </>

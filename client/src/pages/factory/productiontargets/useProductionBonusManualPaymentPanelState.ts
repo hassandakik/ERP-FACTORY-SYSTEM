@@ -1,5 +1,4 @@
 // Extracted from ./ProductionBonusManualPaymentPanel.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -9,6 +8,9 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 import { localDateStr } from "../factoryProductionTargetsModel";
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const endpoint = "/api/factory/production-target-bonuses/checkout/manual-payments";
 
@@ -42,7 +44,8 @@ export type Props = {
 async function api<T>(method: "GET" | "POST", url: string, body?: unknown): Promise<T> {
   const response = await factoryApiRequest(method, url, body);
   const result = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(result?.message || "Manual bonus payment failed");
+  if (!response.ok)
+    throw new Error(result?.message || factoryProductionText("factory-production.manualBonusPaymentFailed"));
   return result as T;
 }
 
@@ -61,6 +64,7 @@ export function useProductionBonusManualPaymentPanelState({
   amounts,
   onReset,
 }: Pick<Props, "rosterDate" | "workers" | "selected" | "amounts" | "onReset">) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [accountId, setAccountId] = useState("");
@@ -114,34 +118,30 @@ export function useProductionBonusManualPaymentPanelState({
       onReset();
       setRequestKey(crypto.randomUUID());
       toast({
-        title: "Manual bonus payment posted",
-        description: `${result.posted} payments posted, ${result.replayed} safe retries. View the payment vouchers and Daybook.`,
+        title: t("factory-production.manualBonusPaymentPosted"),
+        description: t("factory-production.paymentsPostedSafeRetries", {
+          posted: String(result.posted),
+          replayed: String(result.replayed),
+        }),
       });
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/weekly-payments"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/report"] });
     },
-    onError: saveErrorToast(toast, { title: "Manual payment not posted" }),
+    onError: createPostOnError({ toast, t }),
   });
   const reverse = useMutation({
-    mutationFn: () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return api("POST", endpoint + "/" + defined(reverseRow, "manual payment to reverse").id + "/reverse", {
-        confirm: true,
-        reversalDate: paymentDate,
-        reason: "Manual production bonus payment reversal confirmed by the operator",
-      });
-    },
+    mutationFn: createReverseRequest({ recordChanges, reverseRow, paymentDate }),
     onSuccess: () => {
       setReverseRow(null);
       toast({
-        title: "Manual bonus reversed",
-        description: "A reversing Receipt voucher was posted; both actions remain in the audit trail.",
+        title: t("factory-production.manualBonusReversed"),
+        description: t("factory-production.aReversingReceiptVoucher"),
       });
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
     },
-    onError: saveErrorToast(toast, { title: "Reversal not posted" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.reversalNotPosted") }),
   });
   return {
     recordChanges,
@@ -165,5 +165,39 @@ export function useProductionBonusManualPaymentPanelState({
     hasExisting,
     post,
     reverse,
+  };
+}
+
+function createPostOnError({
+  toast,
+  t,
+}: {
+  toast: ReturnType<typeof useToast>["toast"];
+  t: typeof factoryProductionText;
+}) {
+  return (error: Error) =>
+    toast({
+      title: t("factory-production.manualPaymentNotPosted"),
+      description: error.message,
+      variant: "destructive",
+    });
+}
+
+function createReverseRequest({
+  recordChanges,
+  reverseRow,
+  paymentDate,
+}: {
+  recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
+  reverseRow: ManualBonusPayment | null;
+  paymentDate: string;
+}) {
+  return () => {
+    if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+    return api("POST", endpoint + "/" + defined(reverseRow, "manual payment to reverse").id + "/reverse", {
+      confirm: true,
+      reversalDate: paymentDate,
+      reason: "Manual production bonus payment reversal confirmed by the operator",
+    });
   };
 }

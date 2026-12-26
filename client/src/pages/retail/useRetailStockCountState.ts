@@ -17,21 +17,39 @@ import type { RetailStockCountLineStatus, RetailStockCountSession } from "@/page
 import { useRetailStockCountLineMutations, useRetailStockCountSessionMutations } from "./useRetailStockCountMutations";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 export const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  counting: "Counting",
-  review: "Review",
-  finalized: "Finalized",
-  canceled: "Canceled",
+  get draft() {
+    return retailText("retail.draft");
+  },
+  get counting() {
+    return retailText("retail.counting");
+  },
+  get review() {
+    return retailText("retail.review");
+  },
+  get finalized() {
+    return retailText("retail.finalized");
+  },
+  get canceled() {
+    return retailText("retail.canceled");
+  },
 };
 
 export const LINE_STATUS_LABELS: Record<RetailStockCountLineStatus, string> = {
-  uncounted: "Uncounted",
-  counted: "Counted",
-  variance: "Variance",
-  unexpected: "Unexpected",
+  get uncounted() {
+    return retailText("retail.uncounted");
+  },
+  get counted() {
+    return retailText("retail.counted");
+  },
+  get variance() {
+    return retailText("retail.variance");
+  },
+  get unexpected() {
+    return retailText("retail.unexpected");
+  },
 };
 
 export function statusClass(status: string): string {
@@ -65,7 +83,7 @@ export function useRetailStockCountState() {
     } catch (error) {
       toast({
         title: t("retail.useRetailStockCountState.exportFailed"),
-        description: error instanceof Error ? error.message : "Please try again.",
+        description: error instanceof Error ? error.message : retailText("retail.pleaseTryAgain"),
         variant: "destructive",
       });
     } finally {

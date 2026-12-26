@@ -22,7 +22,7 @@ function EmptyThread({ load }: { load: ReturnType<typeof useChatState>["messages
       </div>
     );
   }
-  if (load.failed) return <ErrorState onAction={load.retry} actionLabel="Try again" />;
+  if (load.failed) return <ErrorState onAction={load.retry} actionLabel={t("chat.tryAgain")} />;
   return <EmptyState title={t("chat.noMessagesYetSay")} className="py-8" />;
 }
 

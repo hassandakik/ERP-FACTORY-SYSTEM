@@ -1,3 +1,8 @@
+import type { WorkerGroup } from "./payrollTypes";
+import type { PayrollMutation } from "./payrollContracts";
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import type { Employee } from "@shared/schema";
+import { DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -9,7 +14,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -18,9 +22,71 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { EditWorkerDialog } from "./EditWorkerDialog";
 import type { WorkerDialogsProps } from "./WorkerDialogsTypes";
 import { WorkerDialogsContent } from "./WorkerDialogsContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 export type { WorkerDialogsProps } from "./WorkerDialogsTypes";
 
+/** Every worker with a box that puts them in or out of the group. */
+function WorkerGroupMembers({
+  memberIds,
+  recordChanges,
+  selectedWorkerGroupForMembers,
+  addWorkerToWorkerGroupMutation,
+  removeWorkerFromWorkerGroupMutation,
+  allWorkers,
+}: {
+  memberIds: Set<number>;
+  recordChanges: ExistingRecordChangeAccess;
+  selectedWorkerGroupForMembers: WorkerGroup | null;
+  addWorkerToWorkerGroupMutation: PayrollMutation<{ groupId: number; workerId: number }>;
+  removeWorkerFromWorkerGroupMutation: PayrollMutation<{ groupId: number; workerId: number }>;
+  allWorkers: Employee[];
+}) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <DataTable
+      columns={[
+        {
+          id: "member",
+          header: t("payroll.inGroup"),
+          width: "3rem",
+          cell: (worker) => (
+            <Checkbox
+              checked={memberIds.has(worker.id)}
+              disabled={!recordChanges.allowed}
+              title={recordChanges.reason ?? undefined}
+              onCheckedChange={(checked) => {
+                if (!selectedWorkerGroupForMembers || !recordChanges.allowed) return;
+                const toggle = checked ? addWorkerToWorkerGroupMutation : removeWorkerFromWorkerGroupMutation;
+                toggle.mutate({ groupId: selectedWorkerGroupForMembers.id, workerId: worker.id });
+              }}
+              aria-label={[worker.firstName, worker.lastName].filter(Boolean).join(" ")}
+              data-testid={`checkbox-group-member-${worker.id}`}
+            />
+          ),
+        },
+        {
+          id: "name",
+          header: t("payroll.name"),
+          phone: "title",
+          cell: (worker) => [worker.firstName, worker.lastName].filter(Boolean).join(" "),
+        },
+        {
+          id: "department",
+          header: t("payroll.department"),
+          className: "text-muted-foreground",
+          cell: (worker) => worker.department || "—",
+        },
+      ]}
+      rows={allWorkers}
+      rowKey={(worker) => worker.id}
+      emptyMessage={t("payroll.noWorkersFound")}
+    />
+  );
+}
+
 export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: WorkerDialogsProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const {
     newWorkerDialogOpen,
     setNewWorkerDialogOpen,
@@ -52,6 +118,11 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
   const { formatAmount } = useCurrencyContext();
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateWorkerGroup = recordChanges.canCreate("POST", "/api/worker-groups");
+  const memberIds = new Set(
+    allWorkerGroups
+      .find((group) => group.id === selectedWorkerGroupForMembers?.id)
+      ?.members?.map((member: { id: number }) => member.id)
+  );
 
   return (
     <>
@@ -77,30 +148,30 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
       <Dialog open={createWorkerGroupDialogOpen} onOpenChange={setCreateWorkerGroupDialogOpen}>
         <DialogContent data-testid="dialog-create-worker-group">
           <DialogHeader>
-            <DialogTitle>Create Group</DialogTitle>
+            <DialogTitle>{t("payroll.createGroup")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <label className="text-sm font-medium" htmlFor="worker-group-name">
-                Group Name
+                {t("payroll.groupName")}
               </label>
               <Input
                 id="worker-group-name"
                 value={workerGroupName}
                 onChange={(event) => setWorkerGroupName(event.target.value)}
-                placeholder="e.g. Lubumbashi Workers"
+                placeholder={t("payroll.eGLubumbashiWorkers")}
                 data-testid="input-worker-group-name"
               />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium" htmlFor="worker-group-description">
-                Description (Optional)
+                {t("payroll.descriptionOptional")}
               </label>
               <Input
                 id="worker-group-description"
                 value={workerGroupDescription}
                 onChange={(event) => setWorkerGroupDescription(event.target.value)}
-                placeholder="Brief description of the group"
+                placeholder={t("payroll.briefDescriptionOfThe")}
                 data-testid="input-worker-group-description"
               />
             </div>
@@ -111,7 +182,7 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
                 onClick={() => setCreateWorkerGroupDialogOpen(false)}
                 data-testid="button-cancel-worker-group"
               >
-                Cancel
+                {t("payroll.cancel")}
               </Button>
               {canCreateWorkerGroup && (
                 <Button
@@ -120,7 +191,7 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
                   disabled={!workerGroupName.trim() || createWorkerGroupMutation.isPending}
                   data-testid="button-submit-worker-group"
                 >
-                  Create Group
+                  {t("payroll.createGroup")}
                 </Button>
               )}
             </div>
@@ -132,58 +203,22 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
       <Dialog open={workerGroupMembersDialogOpen} onOpenChange={setWorkerGroupMembersDialogOpen}>
         <DialogContent className="max-w-lg" data-testid="dialog-worker-group-members">
           <DialogHeader>
-            <DialogTitle>Manage Group: {selectedWorkerGroupForMembers?.name}</DialogTitle>
-            <DialogDescription>Toggle workers in or out of this group.</DialogDescription>
+            <DialogTitle>{tNode("payroll.manageGroup", { name: selectedWorkerGroupForMembers?.name })}</DialogTitle>
+            <DialogDescription>{t("payroll.toggleWorkersInOr")}</DialogDescription>
           </DialogHeader>
           <div className="max-h-80 overflow-auto border rounded-md">
-            <Table mobileLayout="cards">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">In Group</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Department</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {allWorkers.map((worker) => {
-                  const liveGroup = allWorkerGroups.find((g) => g.id === selectedWorkerGroupForMembers?.id);
-                  const isMember = liveGroup?.members?.some((m: { id: number }) => m.id === worker.id);
-                  return (
-                    <TableRow key={worker.id}>
-                      <TableCell>
-                        <Checkbox
-                          checked={!!isMember}
-                          disabled={!recordChanges.allowed}
-                          title={recordChanges.reason ?? undefined}
-                          onCheckedChange={(checked) => {
-                            if (!selectedWorkerGroupForMembers || !recordChanges.allowed) return;
-                            const toggle = checked
-                              ? addWorkerToWorkerGroupMutation
-                              : removeWorkerFromWorkerGroupMutation;
-                            toggle.mutate({ groupId: selectedWorkerGroupForMembers.id, workerId: worker.id });
-                          }}
-                          aria-label={[worker.firstName, worker.lastName].filter(Boolean).join(" ")}
-                          data-testid={`checkbox-group-member-${worker.id}`}
-                        />
-                      </TableCell>
-                      <TableCell>{[worker.firstName, worker.lastName].filter(Boolean).join(" ")}</TableCell>
-                      <TableCell className="text-muted-foreground">{worker.department || "—"}</TableCell>
-                    </TableRow>
-                  );
-                })}
-                {allWorkers.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground py-6">
-                      No workers found
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <WorkerGroupMembers
+              memberIds={memberIds}
+              recordChanges={recordChanges}
+              selectedWorkerGroupForMembers={selectedWorkerGroupForMembers}
+              addWorkerToWorkerGroupMutation={addWorkerToWorkerGroupMutation}
+              removeWorkerFromWorkerGroupMutation={removeWorkerFromWorkerGroupMutation}
+              allWorkers={allWorkers}
+            />
           </div>
           <div className="flex justify-end pt-2">
             <Button onClick={() => setWorkerGroupMembersDialogOpen(false)} data-testid="button-close-group-members">
-              Done
+              {t("payroll.done")}
             </Button>
           </div>
         </DialogContent>
@@ -193,21 +228,30 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
       <AlertDialog open={!!deleteWorkerConflict} onOpenChange={(open) => !open && setDeleteWorkerConflict(null)}>
         <AlertDialogContent data-testid="dialog-delete-worker-conflict">
           <AlertDialogHeader>
-            <AlertDialogTitle>Worker Has Non-Zero Balance</AlertDialogTitle>
+            <AlertDialogTitle>{t("payroll.workerHasNonZero")}</AlertDialogTitle>
             <AlertDialogDescription>
               {deleteWorkerConflict && (
                 <>
-                  <span className="font-semibold">
-                    {deleteWorkerConflict.employee.firstName} {deleteWorkerConflict.employee.lastName}
-                  </span>{" "}
-                  has a non-zero balance:
+                  {tNode("payroll.hasANonZero", {
+                    firstName: (
+                      <span className="font-semibold">
+                        {deleteWorkerConflict.employee.firstName} {deleteWorkerConflict.employee.lastName}
+                      </span>
+                    ),
+                  })}
                   <div className="mt-2 space-y-1 font-mono text-sm">
-                    <div>Employee Balance: {formatAmount(deleteWorkerConflict.employeeBalance)}</div>
-                    <div>Ledger Balance: {formatAmount(deleteWorkerConflict.ledgerBalance)}</div>
+                    <div>
+                      {tNode("payroll.employeeBalance", {
+                        employeeBalance: formatAmount(deleteWorkerConflict.employeeBalance),
+                      })}
+                    </div>
+                    <div>
+                      {tNode("payroll.ledgerBalance", {
+                        ledgerBalance: formatAmount(deleteWorkerConflict.ledgerBalance),
+                      })}
+                    </div>
                   </div>
-                  <p className="mt-3">
-                    Deleting this worker will also delete their linked ledger account. This action cannot be undone.
-                  </p>
+                  <p className="mt-3">{t("payroll.deletingThisWorkerWill")}</p>
                 </>
               )}
             </AlertDialogDescription>
@@ -217,7 +261,7 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
               onClick={() => setDeleteWorkerConflict(null)}
               data-testid="button-cancel-force-delete-worker"
             >
-              Cancel
+              {t("payroll.cancel")}
             </AlertDialogCancel>
             {recordChanges.allowed && (
               <AlertDialogAction
@@ -225,7 +269,7 @@ export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: 
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 data-testid="button-confirm-force-delete-worker"
               >
-                Delete Anyway
+                {t("payroll.deleteAnyway")}
               </AlertDialogAction>
             )}
           </AlertDialogFooter>

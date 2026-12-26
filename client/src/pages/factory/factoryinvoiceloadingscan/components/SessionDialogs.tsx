@@ -9,6 +9,7 @@
  *
  * Extracted from FactoryInvoiceLoadingScan.tsx during the god-file split.
  */
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { Trash2 } from "lucide-react";
 
 import {
@@ -24,11 +25,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/page-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ActionsTableHead } from "../../shared/ActionsTableHead";
+import { DataTable } from "@/components/ui/data-table";
 
 import { StatusBadge } from "./StatusBadge";
 import type { InvoiceBale, SessionSummary } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
 
 export function CompleteSessionDialog({
   open,
@@ -45,20 +47,22 @@ export function CompleteSessionDialog({
   isPending: boolean;
   onConfirm: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Complete loading session?</AlertDialogTitle>
+          <AlertDialogTitle>{t("factory-loading.completeLoadingSession")}</AlertDialogTitle>
           <AlertDialogDescription>
-            This will mark session #{sessionId} as COMPLETED with {baleCount} bale
-            {baleCount !== 1 ? "s" : ""}. You can start another session later for remaining bales.
+            {tNode("factory-loading.thisWillMarkSession", { count: Number(baleCount), sessionId, baleCount })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid="button-cancel-complete-dialog">Cancel</AlertDialogCancel>
+          <AlertDialogCancel data-testid="button-cancel-complete-dialog">
+            {t("factory-loading.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm} disabled={isPending} data-testid="button-confirm-complete">
-            {isPending ? "Completing…" : "Complete Session"}
+            {isPending ? t("factory-loading.completing") : t("factory-loading.completeSession")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -79,31 +83,61 @@ export function CancelSessionDialog({
   isPending: boolean;
   onConfirm: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Cancel this loading session?</AlertDialogTitle>
+          <AlertDialogTitle>{t("factory-loading.cancelThisLoadingSession")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Session #{sessionId} will be cancelled. Scanned bales will be kept for audit history but will no longer
-            count as loaded. Bales can be re-scanned in a new session.
+            {tNode("factory-loading.sessionWillBeCancelled", { sessionId })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid="button-cancel-cancel-dialog">Keep Session</AlertDialogCancel>
+          <AlertDialogCancel data-testid="button-cancel-cancel-dialog">
+            {t("factory-loading.keepSession")}
+          </AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground"
             onClick={onConfirm}
             disabled={isPending}
             data-testid="button-confirm-cancel-session"
           >
-            {isPending ? "Cancelling…" : "Cancel Session"}
+            {isPending ? t("factory-loading.cancelling2") : t("factory-loading.cancelSession")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 }
+
+const REFERENCE_TO_WEIGHT_KG_COLUMNS: DataTableColumn<InvoiceBale>[] = [
+  {
+    id: "reference",
+    header: <FactoryLoadingMessage k="factory-loading.reference" />,
+    className: "font-mono text-sm",
+    cell: (b) => b.baleReference,
+  },
+  {
+    id: "article",
+    header: <FactoryLoadingMessage k="factory-loading.article" />,
+    className: "text-xs",
+    cell: (b) => b.articleCode || "—",
+  },
+  {
+    id: "product",
+    header: <FactoryLoadingMessage k="factory-loading.product" />,
+    className: "text-xs text-muted-foreground",
+    cell: (b) => b.productName || "—",
+  },
+  {
+    id: "weightKg",
+    header: <FactoryLoadingMessage k="factory-loading.weightKg" />,
+    numeric: true,
+    className: "text-sm font-mono",
+    cell: (b) => parseFloat(b.weightKg || "0").toFixed(3),
+  },
+];
 
 export function SessionBalesDialog({
   sessionId,
@@ -120,6 +154,7 @@ export function SessionBalesDialog({
   removePending: boolean;
   onRemoveBale: (baleId: number) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <Dialog
       open={sessionId !== null}
@@ -130,58 +165,47 @@ export function SessionBalesDialog({
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-base flex flex-wrap items-center gap-2">
-            Session #{sessionId}
+            {tNode("factory-loading.session", { sessionId })}
             {session && <StatusBadge status={session.status} />}
             {session?.truckNo && <span className="font-mono text-sm text-muted-foreground">{session.truckNo}</span>}
             {session?.driverName && <span className="text-sm text-muted-foreground">/ {session.driverName}</span>}
           </DialogTitle>
         </DialogHeader>
         {bales.length === 0 ? (
-          <EmptyState title="No bales found in this session." className="py-6" />
+          <EmptyState title={t("factory-loading.noBalesFoundIn")} className="py-6" />
         ) : (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">
-              {bales.length} bale{bales.length !== 1 ? "s" : ""}. Click the trash icon to remove a bale and return it to
-              unloaded.
+              {tNode("factory-loading.balesClickTheTrash", { count: bales.length })}
             </p>
             <div className="table-responsive rounded-md border">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>Reference</TableHead>
-                    <TableHead>Article</TableHead>
-                    <TableHead>Product</TableHead>
-                    <TableHead className="text-end">Weight (kg)</TableHead>
-                    <ActionsTableHead className="w-8" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {[...bales]
-                    .sort((a, b) => a.baleReference.localeCompare(b.baleReference))
-                    .map((b) => (
-                      <TableRow key={b.baleId} data-testid={`row-view-session-bale-${b.baleId}`}>
-                        <TableCell className="font-mono text-sm">{b.baleReference}</TableCell>
-                        <TableCell className="text-xs">{b.articleCode || "—"}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{b.productName || "—"}</TableCell>
-                        <TableCell className="text-end text-sm font-mono">
-                          {parseFloat(b.weightKg || "0").toFixed(3)}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            disabled={removePending}
-                            onClick={() => onRemoveBale(b.baleId)}
-                            data-testid={`button-delete-session-bale-${b.baleId}`}
-                            title="Remove bale and return to unloaded"
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                columns={[
+                  ...REFERENCE_TO_WEIGHT_KG_COLUMNS,
+                  {
+                    id: "actions",
+                    header: "",
+                    label: t("factory-loading.actions"),
+                    headerClassName: "w-8",
+                    phone: "actions",
+                    cell: (b) => (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={removePending}
+                        onClick={() => onRemoveBale(b.baleId)}
+                        data-testid={`button-delete-session-bale-${b.baleId}`}
+                        title={t("factory-loading.removeBaleAndReturn")}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    ),
+                  },
+                ]}
+                rows={[...bales].sort((a, b) => a.baleReference.localeCompare(b.baleReference))}
+                rowKey={(b) => b.baleId}
+                rowProps={(b) => ({ "data-testid": `row-view-session-bale-${b.baleId}` })}
+              />
             </div>
           </div>
         )}
@@ -214,6 +238,7 @@ export function BaleReferencesDialog({
   onClose: () => void;
   bales: InvoiceBale[];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const sorted = [...bales].sort((a, b) => a.baleReference.localeCompare(b.baleReference));
   const loaded = sorted.filter((b) => b.loaded);
   const pending = sorted.filter((b) => !b.loaded);
@@ -234,29 +259,34 @@ export function BaleReferencesDialog({
         </DialogHeader>
         {line &&
           (sorted.length === 0 ? (
-            <EmptyState title="No bale references found for this item." className="py-4" />
+            <EmptyState title={t("factory-loading.noBaleReferencesFound")} className="py-4" />
           ) : (
             <div className="space-y-4">
               <p className="text-xs text-muted-foreground">
-                {sorted.length} total ·{" "}
-                <span className="text-success-soft-foreground">{loaded.length} loaded</span>
+                {tNode("factory-loading.total", { count: sorted.length })}{" "}
+                <span className="text-success-soft-foreground">
+                  {tNode("factory-loading.loaded2", { count: loaded.length })}
+                </span>
                 {pending.length > 0 && (
                   <>
                     {" "}
-                    · <span className="text-warning-soft-foreground">{pending.length} pending</span>
+                    ·{" "}
+                    <span className="text-warning-soft-foreground">
+                      {tNode("factory-loading.pending", { count: pending.length })}
+                    </span>
                   </>
                 )}
               </p>
               {loaded.length > 0 && (
                 <ReferenceGrid
-                  title="Loaded"
+                  title={t("factory-loading.loaded")}
                   bales={loaded}
                   className="rounded-md border bg-success-soft border-success-soft-border px-2.5 py-1.5 font-mono text-sm text-center text-success-soft-foreground"
                 />
               )}
               {pending.length > 0 && (
                 <ReferenceGrid
-                  title="Not Yet Loaded"
+                  title={t("factory-loading.notYetLoaded")}
                   bales={pending}
                   className="rounded-md border bg-muted/30 px-2.5 py-1.5 font-mono text-sm text-center"
                 />

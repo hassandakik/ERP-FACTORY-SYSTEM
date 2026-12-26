@@ -5,6 +5,7 @@ import {
   type MarketStatus,
   type ItemMarketExportOptions,
 } from "./createItemMarketAnalysisWorkbook";
+import { itemMarketAnalysisText as text } from "@/i18n/catalog/item-market-analysis";
 export type {
   GroupedMarketExportRow,
   SalePriceExportRow,
@@ -12,11 +13,17 @@ export type {
 } from "./createItemMarketAnalysisWorkbook";
 
 function purchaseAmount(value: number | null, currencies: string[]): ExcelValue {
-  return currencies.length > 1 ? "Mixed currencies" : value;
+  return currencies.length > 1 ? text("item-market-analysis.mixedCurrencies") : value;
 }
 
 function printableStatus(status: MarketStatus): string {
-  return status === "no_sales" ? "No sales" : status === "strong" ? "Strong" : status === "watch" ? "Watch" : "Losing";
+  return status === "no_sales"
+    ? text("item-market-analysis.noSales")
+    : status === "strong"
+      ? text("item-market-analysis.strong")
+      : status === "watch"
+        ? text("item-market-analysis.watch")
+        : text("item-market-analysis.losing");
 }
 
 /** Export the complete filtered data returned by the report; never use the UI's 250-row page slice. */
@@ -29,35 +36,45 @@ function safeFilePart(value: string): string {
   );
 }
 
+const itemSummaryColumns = () => [
+  { header: text("item-market-analysis.code"), key: "code", width: 18 },
+  { header: text("item-market-analysis.item"), key: "name", width: 36 },
+  { header: text("item-market-analysis.stockGroup"), key: "stockGroup", width: 24 },
+  { header: text("item-market-analysis.companies2"), key: "companyCount", width: 13 },
+  { header: text("item-market-analysis.companyNames"), key: "companyNames", width: 45 },
+  { header: text("item-market-analysis.imports"), key: "importCount", width: 12 },
+  { header: text("item-market-analysis.importedQty"), key: "importedQty", width: 15 },
+  { header: text("item-market-analysis.purchaseCurrencies"), key: "currencies", width: 22 },
+  { header: text("item-market-analysis.purchaseValue"), key: "purchaseValue", width: 18 },
+  { header: text("item-market-analysis.averagePurchase"), key: "purchaseAverage", width: 19 },
+  {
+    header: text("item-market-analysis.purchaseOffloading"),
+    key: "purchaseWithOffloading",
+    width: 22,
+  },
+  {
+    header: text("item-market-analysis.avgCostOffloading"),
+    key: "averageWithOffloading",
+    width: 22,
+  },
+  { header: text("item-market-analysis.soldQty"), key: "soldQty", width: 15 },
+  { header: text("item-market-analysis.avgSellUsd"), key: "avgSell", width: 18 },
+  { header: text("item-market-analysis.revenueUsd"), key: "revenue", width: 19 },
+  { header: text("item-market-analysis.historicalCostUsd"), key: "historicalCost", width: 21 },
+  { header: text("item-market-analysis.profitUsd"), key: "profit", width: 19 },
+  { header: text("item-market-analysis.profitSoldUnit"), key: "profitPerUnit", width: 20 },
+  { header: text("item-market-analysis.margin3"), key: "marginPct", width: 14 },
+  { header: text("item-market-analysis.status"), key: "status", width: 14 },
+  { header: text("item-market-analysis.topProfitCompany"), key: "topProfitCompany", width: 30 },
+];
+
 export async function exportItemMarketAnalysisExcel(options: ItemMarketExportOptions): Promise<void> {
   const workbookContext = await createItemMarketAnalysisWorkbook(options);
   const { writeFile, workbook, addDataSheet } = workbookContext;
 
   addDataSheet(
     "Item Summary",
-    [
-      { header: "Code", key: "code", width: 18 },
-      { header: "Item", key: "name", width: 36 },
-      { header: "Stock Group", key: "stockGroup", width: 24 },
-      { header: "Companies", key: "companyCount", width: 13 },
-      { header: "Company Names", key: "companyNames", width: 45 },
-      { header: "Imports", key: "importCount", width: 12 },
-      { header: "Imported Qty", key: "importedQty", width: 15 },
-      { header: "Purchase Currencies", key: "currencies", width: 22 },
-      { header: "Purchase Value", key: "purchaseValue", width: 18 },
-      { header: "Average Purchase", key: "purchaseAverage", width: 19 },
-      { header: "Purchase + Offloading", key: "purchaseWithOffloading", width: 22 },
-      { header: "Avg Cost + Offloading", key: "averageWithOffloading", width: 22 },
-      { header: "Sold Qty", key: "soldQty", width: 15 },
-      { header: "Avg Sell (USD)", key: "avgSell", width: 18 },
-      { header: "Revenue (USD)", key: "revenue", width: 19 },
-      { header: "Historical Cost (USD)", key: "historicalCost", width: 21 },
-      { header: "Profit (USD)", key: "profit", width: 19 },
-      { header: "Profit / Sold Unit", key: "profitPerUnit", width: 20 },
-      { header: "Margin %", key: "marginPct", width: 14 },
-      { header: "Status", key: "status", width: 14 },
-      { header: "Top Profit Company", key: "topProfitCompany", width: 30 },
-    ],
+    itemSummaryColumns(),
     options.groups.map((group) => {
       // Multiple stock IDs can share a normalized code inside a company.
       // Match the on-screen comparison: aggregate by company before ranking.
@@ -73,9 +90,9 @@ export async function exportItemMarketAnalysisExcel(options: ItemMarketExportOpt
         .sort((a, b) => b.profit - a.profit);
       const winner =
         mostProfitable.length === 0
-          ? "None"
+          ? text("item-market-analysis.none")
           : mostProfitable.length > 1 && Math.abs(mostProfitable[0].profit - mostProfitable[1].profit) < 0.005
-            ? "Equal"
+            ? text("item-market-analysis.equal")
             : mostProfitable[0].name;
       return {
         code: group.code,
@@ -106,29 +123,37 @@ export async function exportItemMarketAnalysisExcel(options: ItemMarketExportOpt
   addDataSheet(
     "Company Item Details",
     [
-      { header: "Company", key: "companyName", width: 30 },
-      { header: "Company Code", key: "companyCode", width: 16 },
-      { header: "Company ID", key: "companyId", width: 13 },
-      { header: "Item Code", key: "code", width: 18 },
-      { header: "Item Name", key: "name", width: 36 },
-      { header: "Stock Item ID", key: "stockItemId", width: 16 },
-      { header: "Stock Group", key: "stockGroup", width: 24 },
-      { header: "Stock Group ID", key: "stockGroupId", width: 16 },
-      { header: "Imports", key: "importCount", width: 13 },
-      { header: "Imported Qty", key: "importedQty", width: 15 },
-      { header: "Purchase Currencies", key: "currencies", width: 21 },
-      { header: "Purchase Value", key: "purchaseValue", width: 19 },
-      { header: "Average Purchase", key: "purchaseAverage", width: 20 },
-      { header: "Purchase + Offloading", key: "purchaseWithOffloading", width: 22 },
-      { header: "Avg Cost + Offloading", key: "averageWithOffloading", width: 22 },
-      { header: "Sold Qty", key: "soldQty", width: 15 },
-      { header: "Avg Sell (USD)", key: "avgSell", width: 18 },
-      { header: "Revenue (USD)", key: "revenue", width: 18 },
-      { header: "Historical Cost (USD)", key: "historicalCost", width: 22 },
-      { header: "Profit (USD)", key: "profit", width: 20 },
-      { header: "Profit / Sold Unit", key: "profitPerUnit", width: 21 },
-      { header: "Margin %", key: "marginPct", width: 14 },
-      { header: "Status", key: "status", width: 14 },
+      { header: text("item-market-analysis.company"), key: "companyName", width: 30 },
+      { header: text("item-market-analysis.companyCode"), key: "companyCode", width: 16 },
+      { header: text("item-market-analysis.companyId"), key: "companyId", width: 13 },
+      { header: text("item-market-analysis.itemCode"), key: "code", width: 18 },
+      { header: text("item-market-analysis.itemName"), key: "name", width: 36 },
+      { header: text("item-market-analysis.stockItemId"), key: "stockItemId", width: 16 },
+      { header: text("item-market-analysis.stockGroup"), key: "stockGroup", width: 24 },
+      { header: text("item-market-analysis.stockGroupId"), key: "stockGroupId", width: 16 },
+      { header: text("item-market-analysis.imports"), key: "importCount", width: 13 },
+      { header: text("item-market-analysis.importedQty"), key: "importedQty", width: 15 },
+      { header: text("item-market-analysis.purchaseCurrencies"), key: "currencies", width: 21 },
+      { header: text("item-market-analysis.purchaseValue"), key: "purchaseValue", width: 19 },
+      { header: text("item-market-analysis.averagePurchase"), key: "purchaseAverage", width: 20 },
+      {
+        header: text("item-market-analysis.purchaseOffloading"),
+        key: "purchaseWithOffloading",
+        width: 22,
+      },
+      {
+        header: text("item-market-analysis.avgCostOffloading"),
+        key: "averageWithOffloading",
+        width: 22,
+      },
+      { header: text("item-market-analysis.soldQty"), key: "soldQty", width: 15 },
+      { header: text("item-market-analysis.avgSellUsd"), key: "avgSell", width: 18 },
+      { header: text("item-market-analysis.revenueUsd"), key: "revenue", width: 18 },
+      { header: text("item-market-analysis.historicalCostUsd"), key: "historicalCost", width: 22 },
+      { header: text("item-market-analysis.profitUsd"), key: "profit", width: 20 },
+      { header: text("item-market-analysis.profitSoldUnit"), key: "profitPerUnit", width: 21 },
+      { header: text("item-market-analysis.margin3"), key: "marginPct", width: 14 },
+      { header: text("item-market-analysis.status"), key: "status", width: 14 },
     ],
     options.rows.map((row) => ({
       companyName: row.companyName,
@@ -160,15 +185,15 @@ export async function exportItemMarketAnalysisExcel(options: ItemMarketExportOpt
   addDataSheet(
     "Company Totals",
     [
-      { header: "Company", key: "companyName", width: 36 },
-      { header: "Company Code", key: "companyCode", width: 16 },
-      { header: "Company ID", key: "companyId", width: 14 },
-      { header: "Items", key: "itemCount", width: 14 },
-      { header: "Imported Qty", key: "importedQty", width: 20 },
-      { header: "Sold Qty", key: "soldQty", width: 17 },
-      { header: "Revenue (USD)", key: "revenue", width: 22 },
-      { header: "Profit (USD)", key: "profit", width: 22 },
-      { header: "Margin %", key: "marginPct", width: 15 },
+      { header: text("item-market-analysis.company"), key: "companyName", width: 36 },
+      { header: text("item-market-analysis.companyCode"), key: "companyCode", width: 16 },
+      { header: text("item-market-analysis.companyId"), key: "companyId", width: 14 },
+      { header: text("item-market-analysis.items"), key: "itemCount", width: 14 },
+      { header: text("item-market-analysis.importedQty"), key: "importedQty", width: 20 },
+      { header: text("item-market-analysis.soldQty"), key: "soldQty", width: 17 },
+      { header: text("item-market-analysis.revenueUsd"), key: "revenue", width: 22 },
+      { header: text("item-market-analysis.profitUsd"), key: "profit", width: 22 },
+      { header: text("item-market-analysis.margin3"), key: "marginPct", width: 15 },
     ],
     options.companySummaries
   );
@@ -177,16 +202,16 @@ export async function exportItemMarketAnalysisExcel(options: ItemMarketExportOpt
   addDataSheet(
     "Sale Price Breakdown",
     [
-      { header: "Company", key: "companyName", width: 31 },
-      { header: "Item Code", key: "code", width: 19 },
-      { header: "Item Name", key: "name", width: 38 },
-      { header: "Stock Item ID", key: "stockItemId", width: 17 },
-      { header: "Type", key: "activityType", width: 15 },
-      { header: "Sold Price (USD)", key: "unitPrice", width: 20 },
-      { header: "Qty", key: "quantity", width: 17 },
-      { header: "Revenue (USD)", key: "revenue", width: 20 },
-      { header: "Profit (USD)", key: "profit", width: 20 },
-      { header: "Transactions", key: "transactionCount", width: 18 },
+      { header: text("item-market-analysis.company"), key: "companyName", width: 31 },
+      { header: text("item-market-analysis.itemCode"), key: "code", width: 19 },
+      { header: text("item-market-analysis.itemName"), key: "name", width: 38 },
+      { header: text("item-market-analysis.stockItemId"), key: "stockItemId", width: 17 },
+      { header: text("item-market-analysis.type"), key: "activityType", width: 15 },
+      { header: text("item-market-analysis.soldPriceUsd"), key: "unitPrice", width: 20 },
+      { header: text("item-market-analysis.qty"), key: "quantity", width: 17 },
+      { header: text("item-market-analysis.revenueUsd"), key: "revenue", width: 20 },
+      { header: text("item-market-analysis.profitUsd"), key: "profit", width: 20 },
+      { header: text("item-market-analysis.transactions"), key: "transactionCount", width: 18 },
     ],
     options.salePriceRows.map((row) => {
       const item = byId.get(row.companyId + ":" + row.stockItemId);
@@ -195,7 +220,8 @@ export async function exportItemMarketAnalysisExcel(options: ItemMarketExportOpt
         code: item?.code ?? "",
         name: item?.name ?? "",
         stockItemId: row.stockItemId,
-        activityType: row.activityType === "return" ? "Return" : "Sale",
+        activityType:
+          row.activityType === "return" ? text("item-market-analysis.return") : text("item-market-analysis.sale"),
         unitPrice: row.unitPrice,
         quantity: row.quantity,
         revenue: row.revenue,

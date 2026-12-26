@@ -25,9 +25,12 @@ import { FactoryLocationInventoryProductTable } from "./FactoryLocationInventory
 import { BreakdownStatCard, type FactoryLocationInventoryModel } from "./BreakdownStatCard";
 import { InventoryValueCards } from "./InventoryValueCards";
 import { InventoryProductFilters } from "./InventoryProductFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 export type { FactoryLocationInventoryModel } from "./BreakdownStatCard";
 
 export function FactoryLocationInventoryProductView({ inventory }: { inventory: FactoryLocationInventoryModel }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const { selectedLocation } = inventory;
   const mhd = useFactoryMhdView();
   const [categorySearch, setCategorySearch] = useState("");
@@ -45,10 +48,10 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
     <div className="mb-4 flex items-center gap-2 flex-wrap">
       {inventory.editingProformaId && <InventoryProductFilters {...{ inventory }} />}
       <Button variant="outline" size="sm" onClick={inventory.selectAllVisible} data-testid="button-select-all">
-        <Check className="h-4 w-4 me-1" /> Select All
+        <Check className="h-4 w-4 me-1" /> {t("factory-stock.selectAll2")}
       </Button>
       <Button variant="outline" size="sm" onClick={inventory.deselectAllVisible} data-testid="button-deselect-all">
-        <X className="h-4 w-4 me-1" /> Deselect All
+        <X className="h-4 w-4 me-1" /> {t("factory-stock.deselectAll")}
       </Button>
       {inventory.selections.size > 0 && (
         <>
@@ -58,19 +61,14 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             onClick={inventory.applySellingPrices}
             data-testid="button-apply-selling-price"
           >
-            Apply Sell Price
+            {t("factory-stock.applySellPrice")}
           </Button>
         </>
       )}
       <div className="flex items-center gap-1.5 ms-2">
-        <Checkbox
-          checked={inventory.showSelectedOnly}
-          onCheckedChange={(v) => inventory.setShowSelectedOnly(!!v)}
-          id="show-selected-only"
-          data-testid="checkbox-show-selected-only"
-        />
+        <ShowSelectedOnlySection inventory={inventory} />
         <label htmlFor="show-selected-only" className="text-sm cursor-pointer select-none">
-          Selected only
+          {t("factory-stock.selectedOnly")}
         </label>
       </div>
       <Button
@@ -79,12 +77,12 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
         onClick={() => inventory.setHideZeroAvailable((v) => !v)}
         data-testid="button-toggle-zero-available"
       >
-        {inventory.hideZeroAvailable ? "Show 0" : "Hide 0"}
+        {inventory.hideZeroAvailable ? t("factory-stock.show0") : t("factory-stock.hide0")}
       </Button>
       {inventory.selections.size > 0 && (
         <Badge variant="secondary" className="text-sm ms-auto">
-          {inventory.selections.size} items,{" "}
-          {Array.from(inventory.selections.values()).reduce((s, v) => s + v.selectedQty, 0)} bales
+          {tNode("factory-stock.items", { size: inventory.selections.size })}{" "}
+          {Array.from(inventory.selections.values()).reduce((s, v) => s + v.selectedQty, 0)} {t("factory-stock.bales6")}
         </Badge>
       )}
     </div>
@@ -102,7 +100,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
           <>
             <Badge variant="outline" className="text-xs font-medium no-default-active-elevate">
               <MapPin className="h-3 w-3 me-1" />
-              Location Inventory
+              {t("factory-stock.locationInventory")}
             </Badge>
             <span className="text-xs text-muted-foreground" data-testid="text-subtitle">
               {inventoryQuantityLabel(inventory)}
@@ -116,7 +114,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             size="icon"
             onClick={(e) => inventory.openRenameDialog(selectedLocation, e)}
             data-testid="button-rename-selected-location"
-            title="Rename location"
+            title={t("factory-stock.renameLocation")}
           >
             <Pencil className="h-4 w-4" />
           </Button>
@@ -129,7 +127,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             data-testid="button-toggle-proforma-mode"
           >
             <ClipboardList className="h-4 w-4 me-1.5" />
-            {inventory.proformaMode ? "Exit Proforma" : "Proforma Mode"}
+            {inventory.proformaMode ? t("factory-stock.exitProforma") : t("factory-stock.proformaMode")}
           </Button>
         )}
         <Button
@@ -137,7 +135,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
           size="icon"
           onClick={() => inventory.handlePrint()}
           data-testid="button-print"
-          title="Print"
+          title={t("factory-stock.print")}
         >
           <Printer className="h-4 w-4" />
         </Button>
@@ -156,8 +154,8 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             );
           }}
           data-testid="button-export-location-excel"
-          aria-label="Export full location to Excel"
-          title="Export full location to Excel"
+          aria-label={t("factory-stock.exportFullLocationTo")}
+          title={t("factory-stock.exportFullLocationTo")}
         >
           <FileSpreadsheet className="h-4 w-4" />
         </Button>
@@ -168,16 +166,16 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
         <div className="inventory-kpi-grid grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <BreakdownStatCard
             icon={<Package className="h-4 w-4 text-blue-400" />}
-            label="Total Bales"
+            label={t("factory-stock.totalBales")}
             total={(metrics.regularBales + metrics.specialBales).toLocaleString()}
             regular={metrics.regularBales.toLocaleString()}
             special={metrics.specialBales.toLocaleString()}
-            unit="Bales"
+            unit={t("factory-stock.bales2")}
             accent="bg-blue-500/10"
           />
           <BreakdownStatCard
             icon={<Weight className="h-4 w-4 text-emerald-400" />}
-            label="Total KG"
+            label={t("factory-stock.totalKg")}
             total={inventory.fmt(metrics.regularKg + metrics.specialKg)}
             regular={inventory.fmt(metrics.regularKg)}
             special={inventory.fmt(metrics.specialKg)}
@@ -196,9 +194,9 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
       {/* Main card — toolbar + table */}
       {inventory.bookInventoryError ? (
         <ErrorText className="rounded-md border border-destructive/30 p-4 text-sm" role="alert">
-          Owned inventory could not be loaded.{" "}
+          {t("factory-stock.ownedInventoryCouldNot")}{" "}
           <Button variant="outline" size="sm" onClick={() => void inventory.refetchBookInventory()}>
-            Retry
+            {t("factory-stock.retry")}
           </Button>
         </ErrorText>
       ) : (
@@ -218,6 +216,17 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
   );
 }
 
+function ShowSelectedOnlySection({ inventory }: { inventory: FactoryLocationInventoryModel }) {
+  return (
+    <Checkbox
+      checked={inventory.showSelectedOnly}
+      onCheckedChange={(v) => inventory.setShowSelectedOnly(!!v)}
+      id="show-selected-only"
+      data-testid="checkbox-show-selected-only"
+    />
+  );
+}
+
 function renderProformaNotice(inventory: { proformaMode: boolean }) {
   return (
     inventory.proformaMode && (
@@ -227,8 +236,16 @@ function renderProformaNotice(inventory: { proformaMode: boolean }) {
       >
         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-warning-soft-foreground" />
         <span>
-          Available quantities shown do not subtract V5 reserved allocations. Check the{" "}
-          <span className="font-medium">Stock Allocation V5</span> page for net availability before committing.
+          <FactoryStockMessage
+            k="factory-stock.availableQuantitiesShownDo"
+            params={{
+              span: (
+                <span className="font-medium">
+                  <FactoryStockMessage k="factory-stock.stockAllocationV5" />
+                </span>
+              ),
+            }}
+          />
         </span>
       </div>
     )
@@ -236,7 +253,9 @@ function renderProformaNotice(inventory: { proformaMode: boolean }) {
 }
 
 function inventoryQuantityLabel(inventory: { proformaMode: boolean }) {
-  return inventory.proformaMode ? "Available physical bales" : "Owned bales · In stock + Lost";
+  return inventory.proformaMode
+    ? factoryStockText("factory-stock.availablePhysicalBales")
+    : factoryStockText("factory-stock.ownedBalesInStock");
 }
 
 function inventoryReady(inventory: { inventoryLoading: boolean; bookInventoryError: boolean }) {

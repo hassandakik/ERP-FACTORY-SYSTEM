@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { ContainerErpView } from "./ContainerDetailErpViewModel";
+import { containersText } from "@/i18n/catalog/containers";
 
 type ErpPurchaseOrder = ContainerErpView["alphabetizedPos"][number];
 export type ContainerPoItemRow = { po: ErpPurchaseOrder; item: ErpPurchaseOrder["items"][number] };
@@ -19,7 +20,17 @@ const num = (value: string | number | null | undefined) => {
  */
 export const containerPoItemColumns = defineLoadedTableColumns(
   ["item", "po", "qty"] as const,
-  { item: "Item Name", po: "Purchase Order", qty: "Qty" },
+  {
+    get item() {
+      return containersText("containers.itemName");
+    },
+    get po() {
+      return containersText("containers.purchaseOrder2");
+    },
+    get qty() {
+      return containersText("containers.qty");
+    },
+  },
   { item: "text", po: "text", qty: "number" },
   {
     item: (row: ContainerPoItemRow) => text(row.item.itemName),

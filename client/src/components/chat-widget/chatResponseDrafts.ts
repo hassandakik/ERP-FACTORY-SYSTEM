@@ -3,6 +3,7 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
 import type { ChatResponse, StockTransferDraft, VoucherDraft } from "./chatWidgetTypes";
 import type { ChatActionsState } from "./useChatSendAndConfirmActions";
+import { chatText } from "@/i18n/catalog/chat";
 
 type DraftSetters = Pick<
   ChatActionsState,
@@ -189,7 +190,7 @@ export async function confirmStockTransferDraft(
       credentials: "include",
     });
     const data = await resp.json();
-    if (!resp.ok) throw new Error(data.message || "Transfer failed");
+    if (!resp.ok) throw new Error(data.message || chatText("chat.transferFailed"));
     setPendingStockTransfer(null);
     const voucherRef = data.voucher?.voucherNumber ? ` (voucher ${data.voucher.voucherNumber})` : "";
     send(transferCreatedMessage(resolved, optional, voucherRef));

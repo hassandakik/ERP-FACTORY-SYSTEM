@@ -42,7 +42,7 @@ export function RetailOrderDiscountControl({
           <Percent className="h-3.5 w-3.5" /> {t("pos.retailOrderDiscountControl.wholeSaleDiscount")}
         </span>
         <span className="text-muted-foreground">
-          {value.type === "none" ? "None" : value.type === "percent" ? `${value.value}%` : money(value.value)}
+          {value.type === "none" ? t("pos.none") : value.type === "percent" ? `${value.value}%` : money(value.value)}
         </span>
       </button>
       {open && <RetailOrderDiscountEditor value={value} onChange={onChange} disabled={disabled} />}

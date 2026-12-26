@@ -21,12 +21,17 @@ import {
   noProductsSuffix,
   HeaderFilterChips,
 } from "./useOwnedInventoryView";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 function NarrowedNotice({ view }: { view: InventoryView }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   if (!view.narrowed) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs text-muted-foreground print:hidden">
-      <span>Showing {view.regular.length + view.special.length} products. Excel exports the full location.</span>
+      <span>
+        {tNode("factory-stock.showingProductsExcelExports", { value: view.regular.length + view.special.length })}
+      </span>
       <Button
         size="sm"
         variant="outline"
@@ -35,13 +40,14 @@ function NarrowedNotice({ view }: { view: InventoryView }) {
           view.specialHeaders?.clear();
         }}
       >
-        Clear column filters
+        {t("factory-stock.clearColumnFilters")}
       </Button>
     </div>
   );
 }
 
 function RegularMobileCards({ view }: { view: InventoryView }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const { inventory, metrics, regular, renderers } = view;
   return (
     <>
@@ -51,20 +57,27 @@ function RegularMobileCards({ view }: { view: InventoryView }) {
         render={(start, end) => regular.slice(start, end).map((prod) => renderers.renderMobileCard(prod))}
       />
       {view.regularHeaders?.active && !regular.length && (
-        <p className="text-xs text-muted-foreground">No regular products match the column filters.</p>
+        <p className="text-xs text-muted-foreground">{t("factory-stock.noRegularProductsMatch")}</p>
       )}
       {regular.length > 0 && (
         <div className="inventory-mobile-total rounded-xl border p-3 bg-muted/30" data-testid="text-product-totals">
           <div className="flex items-center justify-between gap-2 font-bold text-sm">
             <span>
-              Total ({regular.length} products, {metrics.totalBales.toLocaleString()} bales)
+              {tNode("factory-stock.totalProductsBales", {
+                count: regular.length,
+                totalBales: metrics.totalBales.toLocaleString(),
+              })}
             </span>
             <span className="font-mono">{inventory.fmt(metrics.totalKg)} KG</span>
           </div>
           {!inventory.hideSellingPrice && (
             <div className="flex justify-between text-sm font-mono font-bold">
-              <span>{inventory.formatAmount(metrics.totalSellValue)} sell</span>
-              <span>{inventory.formatAmount(metrics.totalProdValue)} prod</span>
+              <span>
+                {tNode("factory-stock.sell", { totalSellValue: inventory.formatAmount(metrics.totalSellValue) })}
+              </span>
+              <span>
+                {tNode("factory-stock.prod", { totalProdValue: inventory.formatAmount(metrics.totalProdValue) })}
+              </span>
             </div>
           )}
         </div>
@@ -74,32 +87,36 @@ function RegularMobileCards({ view }: { view: InventoryView }) {
 }
 
 function SpecialMobileCards({ view }: { view: InventoryView }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const { inventory, metrics, special, renderers } = view;
   return (
     <>
-      <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide pt-2">Wipers &amp; Garbage</p>
+      <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide pt-2">
+        {t("factory-stock.wipersGarbage2")}
+      </p>
       <HeaderFilterChips
         headers={view.specialHeaders}
         fields={view.visibleHeaderFields}
-        label="Wipers and garbage column filters"
+        label={t("factory-stock.wipersAndGarbageColumn")}
       />
       {special.map((prod) => renderers.renderMobileCard(prod, "-sp"))}
-      {!special.length && (
-        <p className="text-xs text-muted-foreground">No wipers or garbage match the column filters.</p>
-      )}
+      {!special.length && <p className="text-xs text-muted-foreground">{t("factory-stock.noWipersOrGarbage")}</p>}
       <div
         className="inventory-mobile-total rounded-xl border p-3 bg-muted/30"
         data-testid="text-special-product-totals"
       >
         <div className="flex items-center justify-between gap-2 font-bold text-sm">
           <span>
-            Total ({special.length} products, {metrics.spTotalBales.toLocaleString()} bales)
+            {tNode("factory-stock.totalProductsBales2", {
+              count: special.length,
+              spTotalBales: metrics.spTotalBales.toLocaleString(),
+            })}
           </span>
           <span className="font-mono">{inventory.fmt(metrics.spTotalKg)} KG</span>
         </div>
         {!inventory.hideSellingPrice && (
           <div className="text-end text-sm font-mono font-bold">
-            {inventory.formatAmount(metrics.spTotalSellValue)} sell
+            {tNode("factory-stock.sell2", { spTotalSellValue: inventory.formatAmount(metrics.spTotalSellValue) })}
           </div>
         )}
       </div>
@@ -108,18 +125,18 @@ function SpecialMobileCards({ view }: { view: InventoryView }) {
 }
 
 function InventoryMobileCards({ view }: { view: InventoryView }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const { inventory } = view;
   return (
     <div className="md:hidden p-4 space-y-3">
       <HeaderFilterChips
         headers={view.regularHeaders}
         fields={view.visibleHeaderFields}
-        label="Regular inventory column filters"
+        label={t("factory-stock.regularInventoryColumnFilters")}
       />
       {!view.hasCandidates ? (
         <div className="text-center py-8 text-muted-foreground" data-testid="text-no-products">
-          No products found
-          {noProductsSuffix(inventory, false)}
+          {tNode("factory-stock.noProductsFound", { noProductsSuffix: noProductsSuffix(inventory, false) })}
         </div>
       ) : (
         <>
@@ -132,6 +149,7 @@ function InventoryMobileCards({ view }: { view: InventoryView }) {
 }
 
 function RegularInventoryTable({ view }: { view: InventoryView }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const { inventory, metrics, regular, regularHeaders, renderers } = view;
   const empty = !view.hasCandidates || (regularHeaders?.active && !regular.length);
   return (
@@ -139,7 +157,7 @@ function RegularInventoryTable({ view }: { view: InventoryView }) {
       data-horizontal-scroll="true"
       className="inventory-table-frame inventory-scroll-frame rounded-md border w-full overflow-auto"
       role="region"
-      aria-label="Regular location inventory items"
+      aria-label={t("factory-stock.regularLocationInventoryItems")}
       tabIndex={0}
       data-testid="location-inventory-regular-scroll"
     >
@@ -161,8 +179,9 @@ function RegularInventoryTable({ view }: { view: InventoryView }) {
                 className="text-center py-8 text-muted-foreground"
                 data-testid="text-no-products-desktop"
               >
-                No products found
-                {noProductsSuffix(inventory, !!regularHeaders?.active)}
+                {tNode("factory-stock.noProductsFound", {
+                  noProductsSuffix: noProductsSuffix(inventory, !!regularHeaders?.active),
+                })}
               </td>
             </tr>
           </tbody>
@@ -185,16 +204,17 @@ function RegularInventoryTable({ view }: { view: InventoryView }) {
 }
 
 function SpecialInventoryTable({ view }: { view: InventoryView }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { inventory, metrics, special, specialHeaders, renderers } = view;
   return (
     <div className="mt-6">
       <p className="inventory-special-heading text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
-        <Layers className="inventory-special-icon h-4 w-4" /> Wipers &amp; Garbage
+        <Layers className="inventory-special-icon h-4 w-4" /> {t("factory-stock.wipersGarbage2")}
       </p>
       <div
         className="inventory-table-frame inventory-scroll-frame rounded-md border w-full overflow-auto"
         role="region"
-        aria-label="Wipers and garbage inventory items"
+        aria-label={t("factory-stock.wipersAndGarbageInventory")}
         tabIndex={0}
         data-testid="location-inventory-special-scroll"
       >
@@ -218,7 +238,7 @@ function SpecialInventoryTable({ view }: { view: InventoryView }) {
             <tbody>
               <tr>
                 <td colSpan={metrics.colSpan} className="py-8 text-center text-muted-foreground">
-                  No wipers or garbage match the column filters.
+                  {t("factory-stock.noWipersOrGarbage")}
                 </td>
               </tr>
             </tbody>
@@ -249,6 +269,7 @@ export function FactoryLocationInventoryProductTable({
   setCategorySearch: (value: string) => void;
   matchingCategoryNames: string[];
 }) {
+  const { tNode } = useModuleTranslation(factoryStockCatalog);
   const view: InventoryView = { ...useOwnedInventoryView(inventory, baseMetrics, mhd), renderers };
   // Mount only the layout on screen. A printout always uses the desktop table,
   // which the print document's width selects, with every row mounted.
@@ -281,8 +302,10 @@ export function FactoryLocationInventoryProductTable({
         )}
         {!inventory.inventoryLoading && inventory.filteredProducts.length > 0 && (
           <div className="inventory-table-footer px-4 py-3 border-t text-xs text-muted-foreground">
-            Showing {view.narrowed ? view.regular.length + view.special.length : inventory.filteredProducts.length} of{" "}
-            {inventory.activeInventoryData.length} products
+            {tNode("factory-stock.showingOfProducts", {
+              value: view.narrowed ? view.regular.length + view.special.length : inventory.filteredProducts.length,
+              count: inventory.activeInventoryData.length,
+            })}
           </div>
         )}
       </div>

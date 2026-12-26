@@ -8,61 +8,44 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Save, UserCheck, UserX, ChevronsUpDown, Check } from "lucide-react";
 import { attendanceToday } from "../attendanceEditPolicy";
 import { usePerWorkerViewState } from "./usePerWorkerViewState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
-export function PerWorkerViewCard({
-  attendanceLoaded,
-  dates,
-  deselectAll,
-  endDate,
-  handleSave,
-  loadingWorkers,
-  recordChanges,
-  saveMutation,
-  selectAll,
-  selectedWorker,
-  selectedWorkerId,
-  setEndDate,
-  setSelectedWorkerId,
-  setStartDate,
-  setWorkerComboOpen,
-  startDate,
-  workerComboOpen,
-  workerIdNum,
-  workersList,
-}: Pick<
-  ReturnType<typeof usePerWorkerViewState>,
-  | "attendanceLoaded"
-  | "dates"
-  | "deselectAll"
-  | "endDate"
-  | "handleSave"
-  | "loadingWorkers"
-  | "recordChanges"
-  | "saveMutation"
-  | "selectAll"
-  | "selectedWorker"
-  | "selectedWorkerId"
-  | "setEndDate"
-  | "setSelectedWorkerId"
-  | "setStartDate"
-  | "setWorkerComboOpen"
-  | "startDate"
-  | "workerComboOpen"
-  | "workerIdNum"
-  | "workersList"
->) {
+export function PerWorkerViewCard({ state }: { state: ReturnType<typeof usePerWorkerViewState> }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  const {
+    attendanceLoaded,
+    dates,
+    deselectAll,
+    endDate,
+    handleSave,
+    loadingWorkers,
+    recordChanges,
+    saveMutation,
+    selectAll,
+    selectedWorker,
+    selectedWorkerId,
+    setEndDate,
+    setSelectedWorkerId,
+    setStartDate,
+    setWorkerComboOpen,
+    startDate,
+    workerComboOpen,
+    workerIdNum,
+    workersList,
+  } = state;
   return (
     <Card className="overflow-hidden border-border/70 bg-card/75 shadow-none">
       <CardContent className="p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1 min-w-[200px]">
-            <Label className="text-xs text-muted-foreground">Worker</Label>
+            <Label className="text-xs text-muted-foreground">{t("factory-staff.worker")}</Label>
             <Popover open={workerComboOpen} onOpenChange={setWorkerComboOpen}>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
                   role="combobox"
-                  aria-label="Worker"
+                  aria-label={t("factory-staff.worker")}
                   aria-expanded={workerComboOpen}
                   data-testid="select-worker"
                   className="w-56 justify-between rounded-xl bg-background/70 font-normal"
@@ -71,17 +54,17 @@ export function PerWorkerViewCard({
                     {selectedWorker
                       ? `${selectedWorker.fullName}${selectedWorker.employeeCode ? ` (${selectedWorker.employeeCode})` : ""}`
                       : loadingWorkers
-                        ? "Loading…"
-                        : "Select worker"}
+                        ? t("factory-staff.loading")
+                        : t("factory-staff.selectWorker")}
                   </span>
                   <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent aria-label="Worker" className="w-72 p-0" align="start">
+              <PopoverContent aria-label={t("factory-staff.worker")} className="w-72 p-0" align="start">
                 <Command>
-                  <CommandInput placeholder="Search worker…" data-testid="input-worker-search" />
+                  <CommandInput placeholder={t("factory-staff.searchWorker")} data-testid="input-worker-search" />
                   <CommandList>
-                    <CommandEmpty>No workers found.</CommandEmpty>
+                    <CommandEmpty>{t("factory-staff.noWorkersFound")}</CommandEmpty>
                     <CommandGroup>
                       {(workersList ?? []).map((w) => (
                         <CommandItem
@@ -112,7 +95,7 @@ export function PerWorkerViewCard({
 
           <div className="flex flex-col gap-1">
             <Label className="text-xs text-muted-foreground" htmlFor="input-end-date">
-              To
+              {t("factory-staff.to2")}
             </Label>
             <Input
               id="input-end-date"
@@ -134,7 +117,7 @@ export function PerWorkerViewCard({
               disabled={!workerIdNum || dates.length === 0}
             >
               <UserCheck className="h-4 w-4 me-1" />
-              Select All
+              {t("factory-staff.selectAll")}
             </Button>
             <Button
               variant="outline"
@@ -144,7 +127,7 @@ export function PerWorkerViewCard({
               disabled={!workerIdNum || dates.length === 0}
             >
               <UserX className="h-4 w-4 me-1" />
-              Deselect All
+              {t("factory-staff.deselectAll")}
             </Button>
             {recordChanges.allowed && (
               <Button
@@ -159,7 +142,7 @@ export function PerWorkerViewCard({
                 }
               >
                 <Save className="h-4 w-4 me-1" />
-                {saveMutation.isPending ? "Saving…" : "Save Attendance"}
+                {saveMutation.isPending ? t("factory-staff.saving") : t("factory-staff.saveAttendance")}
               </Button>
             )}
           </div>
@@ -172,11 +155,12 @@ export function PerWorkerViewCard({
 function StartDateField({
   startDate,
   setStartDate,
-}: Pick<Parameters<typeof PerWorkerViewCard>[0], "startDate" | "setStartDate">) {
+}: Pick<ReturnType<typeof usePerWorkerViewState>, "startDate" | "setStartDate">) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="flex flex-col gap-1">
       <Label className="text-xs text-muted-foreground" htmlFor="input-start-date">
-        From
+        {t("factory-staff.from")}
       </Label>
       <Input
         id="input-start-date"

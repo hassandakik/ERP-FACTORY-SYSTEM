@@ -31,10 +31,7 @@ export function MixBatchesHeader({
   return (
     <div className="flex items-center justify-between gap-3 flex-wrap">
       <div>
-        <PageHeader
-          title={t("mixbatches.mixBatches")}
-          subtitle="Combine raw stock containers and existing batches for bale production"
-        />
+        <PageHeader title={t("mixbatches.mixBatches")} subtitle={t("mixbatches.combineRawStockContainers")} />
       </div>
       <div className="flex items-center gap-2">
         <ExportButton onClick={voidAsync(handleExportReport)} data-testid="button-report" />

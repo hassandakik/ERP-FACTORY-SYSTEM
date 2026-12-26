@@ -64,7 +64,7 @@ export function usePosWhatsApp({ activeLocation, savedSale, toast }: PosWhatsApp
           if (n > 1)
             toast({
               title: t("pos.usePosWhatsApp.retrying"),
-              description: t("pos.usePosWhatsApp.whatsappInvoiceSendAttempt3", { n: String(n) }),
+              description: t("pos.usePosWhatsApp.whatsappInvoiceSendAttempt3", { n }),
             });
         },
       });
@@ -79,7 +79,7 @@ export function usePosWhatsApp({ activeLocation, savedSale, toast }: PosWhatsApp
       setInvoiceWaStatus("failed");
       toast({
         title: t("pos.usePosWhatsApp.sendFailed"),
-        description: getErrorDetails(e).message || "Could not reach the server.",
+        description: getErrorDetails(e).message || posText("pos.couldNotReachThe"),
         variant: "destructive",
       });
     } finally {
@@ -106,7 +106,7 @@ export function usePosWhatsApp({ activeLocation, savedSale, toast }: PosWhatsApp
           if (n > 1)
             toast({
               title: t("pos.usePosWhatsApp.retrying"),
-              description: t("pos.usePosWhatsApp.whatsappStockSendAttempt3", { n: String(n) }),
+              description: t("pos.usePosWhatsApp.whatsappStockSendAttempt3", { n }),
             });
         },
       });
@@ -120,7 +120,7 @@ export function usePosWhatsApp({ activeLocation, savedSale, toast }: PosWhatsApp
       setStockWaStatus("failed");
       toast({
         title: t("pos.usePosWhatsApp.failedToSend"),
-        description: getErrorDetails(e).message || "WhatsApp send failed.",
+        description: getErrorDetails(e).message || posText("pos.whatsappSendFailed"),
         variant: "destructive",
       });
     } finally {
@@ -193,7 +193,7 @@ function usePosWhatsAppAutoSend({
             if (n > 1)
               toast({
                 title: posText("pos.usePosWhatsApp.retrying"),
-                description: posText("pos.usePosWhatsApp.whatsappInvoiceSendAttempt3", { n: String(n) }),
+                description: posText("pos.usePosWhatsApp.whatsappInvoiceSendAttempt3", { n }),
               });
           },
         });
@@ -207,7 +207,7 @@ function usePosWhatsAppAutoSend({
         setInvoiceWaStatus("failed");
         toast({
           title: posText("pos.usePosWhatsApp.whatsapp"),
-          description: getErrorDetails(e).message || "Could not send invoice.",
+          description: getErrorDetails(e).message || posText("pos.couldNotSendInvoice"),
           variant: "destructive",
         });
       } finally {
@@ -230,7 +230,7 @@ function usePosWhatsAppAutoSend({
             if (n > 1)
               toast({
                 title: posText("pos.usePosWhatsApp.retrying"),
-                description: posText("pos.usePosWhatsApp.whatsappStockSendAttempt3", { n: String(n) }),
+                description: posText("pos.usePosWhatsApp.whatsappStockSendAttempt3", { n }),
               });
           },
         });
@@ -244,7 +244,7 @@ function usePosWhatsAppAutoSend({
         setStockWaStatus("failed");
         toast({
           title: posText("pos.usePosWhatsApp.stockSendFailed"),
-          description: getErrorDetails(e).message || "Could not send stock report.",
+          description: getErrorDetails(e).message || posText("pos.couldNotSendStock"),
           variant: "destructive",
         });
       }

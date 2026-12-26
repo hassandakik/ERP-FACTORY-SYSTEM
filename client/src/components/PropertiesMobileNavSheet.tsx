@@ -1,9 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { KeyRound, LifeBuoy, Settings } from "lucide-react";
-import { useApprovedInterfaceTextTranslator } from "@/hooks/useApprovedInterfaceTextTranslator";
 import { SearchField } from "@/components/ui/search-field";
-import { searchAny } from "@shared/searchNormalization";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import {
   PROPERTIES_PINNED_DEFAULTS,
@@ -17,6 +15,7 @@ import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import type { ShellUser } from "@/app/shellUser";
 import { canNavigateProperties, canUsePropertiesCapability } from "@/properties/config/propertiesNavigation";
 import { cn } from "@/lib/utils";
+import { useNavigationSearch } from "@/components/sidebar/useNavigationSearch";
 
 interface PhoneNavGroup {
   label: string;
@@ -27,7 +26,7 @@ interface PhoneNavGroup {
 /** Pages that stay in the More menu even when a bottom tab also leads to them. */
 const ALWAYS_LISTED = new Set(["/properties/stock"]);
 
-const normalisePath =(href: string) => href.split(/[?#]/)[0] || "/";
+const normalisePath = (href: string) => href.split(/[?#]/)[0] || "/";
 
 /**
  * The Properties phone page menu behind the bottom navigation's More button, built like the ERP
@@ -44,8 +43,7 @@ export function PropertiesMobileNavSheet({
 }) {
   const [location] = useLocation();
   const [query, setQuery] = useState("");
-  const { t, language } = useApplicationLanguage();
-  const translateInterfaceText = useApprovedInterfaceTextTranslator(language);
+  const { t } = useApplicationLanguage();
   const { selectedCompany } = useCompany();
   const primary = usePropertiesPrimaryDestinations(user);
   const isDeveloper = canUsePropertiesCapability("developer", user, selectedCompany);
@@ -80,8 +78,7 @@ export function PropertiesMobileNavSheet({
     return result.filter((group) => group.items.length > 0);
   }, [primary, user, selectedCompany, isDeveloper, canUseInventory, isAdmin, canOpenPersonalSettings]);
 
-  const needle = query.trim();
-  const matches = (text: string) => searchAny(needle, text, translateInterfaceText(text));
+  const { navigationLabel, needle, matches } = useNavigationSearch(query);
   const filtered = needle
     ? groups
         .map((group) => ({
@@ -132,7 +129,7 @@ export function PropertiesMobileNavSheet({
                 style={{ color: group.color }}
               >
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: group.color }} />
-                {group.label}
+                {navigationLabel(group.label)}
               </h2>
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
@@ -151,7 +148,7 @@ export function PropertiesMobileNavSheet({
                         )}
                       >
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                        <span className="min-w-0 flex-1 truncate">{navigationLabel(item.title)}</span>
                       </Link>
                     </li>
                   );

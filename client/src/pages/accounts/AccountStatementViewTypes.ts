@@ -28,12 +28,17 @@ interface StatementSendMutation {
   mutate: (input: StatementSendInput) => void;
 }
 
-export interface AccountStatementViewProps {
-  selectedAccount: Account;
-  onClose: () => void;
+/** The period shown and how it changes: chosen in the filter, or stepped a day at a time. */
+export interface AccountStatementPeriod {
   periodFilter: PeriodFilterValue;
   setPeriodFilter: Dispatch<SetStateAction<PeriodFilterValue>>;
   onPeriodNavigate?: (value: PeriodFilterValue) => void;
+}
+
+export interface AccountStatementViewProps {
+  selectedAccount: Account;
+  onClose: () => void;
+  period: AccountStatementPeriod;
   vouchersWithBalance: AccountStatementRow[];
   statementCustomerId: number | null;
   closingBalance: number;

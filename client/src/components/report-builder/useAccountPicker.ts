@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { accountIdentityKey, type ReportAccountIdentity } from "@shared/reportBuilder/dataSources";
 import type { AccountPickerRow } from "@shared/reportBuilder/accountGroups";
 import { checkedMembers, type MappingAdapter, type MappingCatalog } from "./mappingModel";
+import { reportBuilderText } from "@/i18n/catalog/report-builder";
 
 type AccountKind = ReportAccountIdentity["accountKind"];
 export interface GuardedRequests {
@@ -36,7 +37,7 @@ export function useGuardedRequests(disabled: boolean): GuardedRequests {
     try {
       await work();
     } catch {
-      if (generation.current === token) setError("Request failed or selection unavailable. No change applied.");
+      if (generation.current === token) setError(reportBuilderText("report-builder.requestFailedOrSelection"));
     } finally {
       locked.current = false;
       if (generation.current === token) setBusy(false);
@@ -94,7 +95,8 @@ export function useAccountSearch(
         cursor,
       });
       if (token !== generation.current) return;
-      if (invalidAccountResults(response.items, Number(company), kind, inactive)) throw Error("Invalid account result");
+      if (invalidAccountResults(response.items, Number(company), kind, inactive))
+        throw Error(reportBuilderText("report-builder.invalidAccountResult"));
       setRows(response.items);
       setNext(response.next);
     });
@@ -134,11 +136,11 @@ export function useSavedAccountGroups({ catalog, adapter, members, onChange, req
     const token = generation.current;
     void run(async () => {
       const group = await readGroup.call(adapter, id);
-      if (group.archived) throw Error("Archived group");
+      if (group.archived) throw Error(reportBuilderText("report-builder.archivedGroup"));
       const copied = checkedMembers(group.members, catalog);
       if (token === generation.current) {
         onChange(copied);
-        requests.setNotice("Group members copied into selection.");
+        requests.setNotice(reportBuilderText("report-builder.groupMembersCopiedInto"));
       }
     });
   }
@@ -150,7 +152,7 @@ export function useSavedAccountGroups({ catalog, adapter, members, onChange, req
       await createGroup.call(adapter, { name: groupName.trim(), members: checkedMembers(members, catalog) });
       if (token === generation.current) {
         setGroupName("");
-        requests.setNotice("Group created.");
+        requests.setNotice(reportBuilderText("report-builder.groupCreated"));
       }
     });
   }

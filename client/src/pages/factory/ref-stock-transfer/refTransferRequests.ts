@@ -2,6 +2,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { MAX_FACTORY_TRANSFER_REFS, type FactoryTransferInput } from "@shared/factoryRefStockTransfer";
 import type { FactoryLostBaleInput } from "@shared/factoryLostBales";
 import { REF_TRANSFER_BASE as BASE, type RefTransferPreview } from "./refTransferShared";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export type RefTransferForm = {
   companyId: number;
@@ -18,8 +19,10 @@ export function refTransferInputError(form: RefTransferForm): string | null {
   const badLocations = !markLost && (!source || !destination || source === destination);
   if (!badCount && !badLocations) return null;
   return markLost
-    ? "Enter 1–" + MAX_FACTORY_TRANSFER_REFS + " REF codes."
-    : "Choose two different locations and enter 1–" + MAX_FACTORY_TRANSFER_REFS + " REF codes.";
+    ? factoryStockText("factory-stock.enter1RefCodes", { MAX_FACTORY_TRANSFER_REFS: String(MAX_FACTORY_TRANSFER_REFS) })
+    : factoryStockText("factory-stock.chooseTwoDifferentLocations", {
+        MAX_FACTORY_TRANSFER_REFS: String(MAX_FACTORY_TRANSFER_REFS),
+      });
 }
 
 export async function requestRefPreview(form: RefTransferForm): Promise<RefTransferPreview> {
@@ -55,5 +58,5 @@ export async function reverseRefTransfer(companyId: number, voucherNumber: strin
 
 export const confirmTitle = (preview: RefTransferPreview) =>
   preview.kind === "lost"
-    ? "Mark " + preview.rows.length + " bales LOST? Their book value remains unchanged."
-    : "Move " + preview.rows.length + " bales to the destination?";
+    ? factoryStockText("factory-stock.markBalesLostTheir", { count: String(preview.rows.length) })
+    : factoryStockText("factory-stock.moveBalesToThe", { count: String(preview.rows.length) });

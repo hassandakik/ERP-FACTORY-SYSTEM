@@ -1,3 +1,4 @@
+import { factoryContainersText } from "@/i18n/catalog/factory-containers";
 /** Read-only sales-price benchmark. Amounts are USD merchandise values, not accounting profit. */
 export type ComparisonKind = "proforma" | "invoice";
 export interface ComparisonLine {
@@ -62,14 +63,14 @@ function comparisonStatus(input: {
   priced: boolean;
   difference: number | null;
 }): string {
-  if (!input.valid) return "Invalid document line";
-  if (input.candidateCount > 1) return "Ambiguous article";
-  if (!input.candidateCount) return "Article not found";
-  if (!input.priced) return "Current price missing";
+  if (!input.valid) return factoryContainersText("factory-containers.invalidDocumentLine");
+  if (input.candidateCount > 1) return factoryContainersText("factory-containers.ambiguousArticle");
+  if (!input.candidateCount) return factoryContainersText("factory-containers.articleNotFound");
+  if (!input.priced) return factoryContainersText("factory-containers.currentPriceMissing");
   const difference = input.difference ?? 0;
-  if (difference > 0) return "Current above document";
-  if (difference < 0) return "Current below document";
-  return "On target";
+  if (difference > 0) return factoryContainersText("factory-containers.currentAboveDocument");
+  if (difference < 0) return factoryContainersText("factory-containers.currentBelowDocument");
+  return factoryContainersText("factory-containers.onTarget");
 }
 
 /** Category, active flag and bale weight, known only when exactly one catalog product matches. */

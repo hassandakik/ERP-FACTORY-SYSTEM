@@ -4,6 +4,8 @@ import { MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { LedgerAccount, Location } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 interface PosLocationManagerProps {
   locations: Location[];
@@ -20,6 +22,22 @@ interface PosLocationManagerProps {
   cashAccounts: LedgerAccount[];
 }
 
+/** How many locations are chosen. */
+function AssignedLocationsLabel({ selectedLocationIds }: { selectedLocationIds: number[] }) {
+  const { t, tNode } = useModuleTranslation(settingsUsersCatalog);
+  return (
+    <Label className="flex flex-wrap items-center gap-1.5 text-sm">
+      <MapPin className="h-3 w-3" />
+      {t("settings-users.assignedLocations")}
+      {selectedLocationIds.length > 0 && (
+        <Badge variant="secondary" className="text-xs ms-1">
+          {tNode("settings-users.selected", { count: selectedLocationIds.length })}
+        </Badge>
+      )}
+    </Label>
+  );
+}
+
 export function PosLocationManager({
   locations,
   selectedLocationIds,
@@ -30,6 +48,7 @@ export function PosLocationManager({
   posViewOnly,
   cashAccounts,
 }: PosLocationManagerProps) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const toggleLocation = (locId: number) => {
     setSelectedLocationIds((prev) => {
       const isRemoving = prev.includes(locId);
@@ -61,15 +80,7 @@ export function PosLocationManager({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label className="flex flex-wrap items-center gap-1.5 text-sm">
-          <MapPin className="h-3 w-3" />
-          Assigned Locations
-          {selectedLocationIds.length > 0 && (
-            <Badge variant="secondary" className="text-xs ms-1">
-              {selectedLocationIds.length} selected
-            </Badge>
-          )}
-        </Label>
+        <AssignedLocationsLabel selectedLocationIds={selectedLocationIds} />
         <div className="flex gap-1">
           <Button
             type="button"
@@ -78,15 +89,15 @@ export function PosLocationManager({
             className="min-h-11 px-3 text-sm"
             onClick={selectAllLocations}
           >
-            All
+            {t("settings-users.all")}
           </Button>
           <Button type="button" variant="ghost" size="sm" className="min-h-11 px-3 text-sm" onClick={clearLocations}>
-            Clear
+            {t("settings-users.clear")}
           </Button>
         </div>
       </div>
       {locations.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No locations for this company.</p>
+        <p className="text-xs text-muted-foreground">{t("settings-users.noLocationsForThis")}</p>
       ) : (
         <div
           className="max-h-72 min-w-0 space-y-2 overflow-y-auto rounded-lg border p-2"
@@ -117,12 +128,12 @@ export function PosLocationManager({
                       onChange={(v) =>
                         setLocationCashAccounts((prev) => ({ ...prev, [loc.id]: v ? Number(v) : undefined }))
                       }
-                      placeholder="Select cash account *"
+                      placeholder={t("settings-users.selectCashAccount")}
                       testId={`select-cash-account-loc-${loc.id}`}
                       className="h-11 text-sm"
                     />
                     {!locationCashAccounts[loc.id] && (
-                      <p className="text-xs text-destructive mt-0.5">Cash account required</p>
+                      <p className="text-xs text-destructive mt-0.5">{t("settings-users.cashAccountRequired")}</p>
                     )}
                   </div>
                 )}
@@ -132,7 +143,7 @@ export function PosLocationManager({
         </div>
       )}
       {selectedLocationIds.length === 0 && (
-        <p className="text-xs text-destructive">At least one location required for POS roles.</p>
+        <p className="text-xs text-destructive">{t("settings-users.atLeastOneLocation")}</p>
       )}
     </div>
   );

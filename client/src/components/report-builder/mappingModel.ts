@@ -18,6 +18,7 @@ import { operationalColumns } from "@shared/reportBuilder/operationalConfig";
 import { STATEMENT_DERIVED_COLUMNS } from "@shared/reportBuilder/statementConfig";
 import type { AccountPickerCompany, AccountPickerRow } from "@shared/reportBuilder/accountGroups";
 import { parseOrExplain } from "./editorModel";
+import { reportBuilderText } from "@/i18n/catalog/report-builder";
 
 export interface MappingCatalog {
   companies: readonly AccountPickerCompany[];
@@ -42,7 +43,8 @@ export function checkedMembers(
 ): ReportAccountIdentity[] {
   const members = parseOrExplain(accountSelectionSchema, sortAccountIdentities(items));
   const allowed = new Set(catalog.companies.map((c) => c.companyId));
-  if (members.some((m) => !allowed.has(m.companyId))) throw Error("Selection includes unavailable company");
+  if (members.some((m) => !allowed.has(m.companyId)))
+    throw Error(reportBuilderText("report-builder.selectionIncludesUnavailableCo"));
   return members;
 }
 export function toggleMember(
@@ -65,7 +67,7 @@ export function checkedBinding(input: unknown, catalog: MappingCatalog): Templat
     !catalog.sources.some((s) => s.id === binding.source) ||
     binding.companyIds.some((id) => !catalog.companies.some((c) => c.companyId === id))
   )
-    throw Error("Source or company unavailable");
+    throw Error(reportBuilderText("report-builder.sourceOrCompanyUnavailable"));
   return binding;
 }
 export interface AccountBindingSelection {
@@ -80,7 +82,7 @@ export function makeAccountBinding(selection: AccountBindingSelection, catalog: 
   const selected = checkedMembers(members, catalog);
   const companyIds = [...new Set(selected.map((m) => m.companyId))];
   if (source === "account-statement") {
-    if (selected.length !== 1) throw Error("Select exactly one statement account");
+    if (selected.length !== 1) throw Error(reportBuilderText("report-builder.selectExactlyOneStatement"));
     return checkedBinding(
       { key, source, companyIds, period, accountKind: selected[0].accountKind, recordIds: [selected[0].accountId] },
       catalog
@@ -113,19 +115,20 @@ export function mappedColumns(
   ];
 }
 export function checkedTable(table: TemplateTable, columns: readonly ReportSourceColumn[]): TemplateTable {
-  if (!columns.length || tableFieldIssues(table, columns).length) throw Error("Invalid field, filter or total mapping");
+  if (!columns.length || tableFieldIssues(table, columns).length)
+    throw Error(reportBuilderText("report-builder.invalidFieldFilterOr"));
   if (!table.columns.length || new Set(table.columns.map((c) => c.field)).size !== table.columns.length)
-    throw Error("Select unique columns");
+    throw Error(reportBuilderText("report-builder.selectUniqueColumns"));
   return table;
 }
 type FilterValue = string | number | boolean | null;
 function typedFilterValue(column: ReportSourceColumn, text: string): FilterValue {
   if (column.type === "integer") {
-    if (!/^-?\d+$/.test(text)) throw Error("Enter an integer");
+    if (!/^-?\d+$/.test(text)) throw Error(reportBuilderText("report-builder.enterAnInteger"));
     return Number(text);
   }
   if (column.type === "boolean") {
-    if (text !== "true" && text !== "false") throw Error("Enter true or false");
+    if (text !== "true" && text !== "false") throw Error(reportBuilderText("report-builder.enterTrueOrFalse"));
     return text === "true";
   }
   return text;
@@ -133,11 +136,12 @@ function typedFilterValue(column: ReportSourceColumn, text: string): FilterValue
 function assertCalendarDate(column: ReportSourceColumn, value: FilterValue): void {
   if (column.type !== "date" || typeof value !== "string") return;
   const d = new Date(value + "T00:00:00Z");
-  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== value) throw Error("Invalid calendar date");
+  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== value)
+    throw Error(reportBuilderText("report-builder.invalidCalendarDate"));
 }
 export function parseFilterValue(column: ReportSourceColumn, text: string, isNull: boolean): FilterValue {
   const value = isNull ? null : typedFilterValue(column, text);
-  if (!filterMatchesType(column, value)) throw Error("Filter value does not match field type");
+  if (!filterMatchesType(column, value)) throw Error(reportBuilderText("report-builder.filterValueDoesNot"));
   assertCalendarDate(column, value);
   return value;
 }

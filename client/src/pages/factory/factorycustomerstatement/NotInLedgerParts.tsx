@@ -1,4 +1,6 @@
 import { Badge } from "@/components/ui/badge";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 /**
  * The ledger / not-yet-in-the-ledger split of a factory customer's combined
@@ -27,21 +29,24 @@ export function BalanceSplit({
   format: (value: number) => string;
   testId: string;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { ledgerBalance, ledgerBalanceSide, notInLedgerTotal } = split;
   if (notInLedgerTotal === undefined || Math.abs(notInLedgerTotal) <= 0.005) return null;
   return (
     <span className="block text-xs text-muted-foreground font-normal mt-1" data-testid={testId}>
-      <span>Ledger</span> {format(ledgerBalance ?? 0)} {ledgerBalanceSide} · <span>Not yet in the ledger</span>{" "}
-      {format(Math.abs(notInLedgerTotal))} {notInLedgerTotal < 0 ? "Cr" : "Dr"}
+      <span>{t("factory-sales.ledger")}</span> {format(ledgerBalance ?? 0)} {ledgerBalanceSide} ·{" "}
+      <span>{t("factory-sales.notYetInThe")}</span> {format(Math.abs(notInLedgerTotal))}{" "}
+      {notInLedgerTotal < 0 ? t("factory-sales.cr") : t("factory-sales.dr")}
     </span>
   );
 }
 
 /** Marks a statement row whose amount is not in the ledger. */
 export function NotInLedgerBadge({ label, testId }: { label?: string | null; testId: string }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <Badge variant="secondary" className="text-xs" title={label ?? undefined} data-testid={testId}>
-      Not yet in the ledger
+      {t("factory-sales.notYetInThe")}
     </Badge>
   );
 }

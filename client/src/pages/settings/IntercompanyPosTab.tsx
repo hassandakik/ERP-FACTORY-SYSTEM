@@ -144,7 +144,7 @@ export function IntercompanyPosTab() {
                       {t("settings.saving")}
                     </>
                   ) : (
-                    "Save Configuration"
+                    t("settings.saveConfiguration")
                   )}
                 </Button>
               </div>

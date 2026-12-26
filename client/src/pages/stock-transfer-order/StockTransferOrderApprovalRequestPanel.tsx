@@ -214,7 +214,7 @@ function LegacyEnrollment({ state }: { state: ApprovalState }) {
           onClick={voidAsync(async () => {
             if (
               await confirmAction({
-                title: "Confirm these are historical Stock Transfer Orders? Inventory and vouchers remain unchanged.",
+                title: t("stock-transfer-order.confirmTheseAreHistorical"),
                 tone: "default",
               })
             )

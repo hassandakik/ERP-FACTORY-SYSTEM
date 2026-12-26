@@ -17,6 +17,8 @@ import {
   type ReprintLocation,
 } from "./factoryReprintLabelsPrinting";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 function useReprintFilterState() {
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
@@ -42,6 +44,7 @@ function useReprintFilterState() {
 }
 
 function useReprintBales(selectedLocationId: string) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { data: locations = [], isLoading: locationsLoading } = useQuery<ReprintLocation[]>({
     queryKey: [API.locations.list.path],
   });
@@ -57,7 +60,7 @@ function useReprintBales(selectedLocationId: string) {
       const res = await fetch(`/api/factory/bales?locationId=${selectedLocationId}&status=IN_STOCK`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to fetch bales");
+      if (!res.ok) throw new Error(t("factory-stock.failedToFetchBales"));
       return res.json();
     },
     enabled: !!selectedLocationId,

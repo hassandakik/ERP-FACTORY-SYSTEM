@@ -80,7 +80,11 @@ export function OfflinePOSCustomers({
             })}
           </p>
           <p>{tNode("pos.savedCustomers.customers", { count: saved.customers.length })}</p>
-          <ErpListTable companyId={companyId} pageKey="offline-pos-customers" scrollLabel="Saved POS customer balances">
+          <ErpListTable
+            companyId={companyId}
+            pageKey="offline-pos-customers"
+            scrollLabel={t("pos.savedPosCustomerBalances")}
+          >
             <TableHeader>
               <TableRow>
                 <TableHead>{t("pos.savedCustomers.customer")}</TableHead>

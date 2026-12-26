@@ -1,6 +1,8 @@
+import { labelSet } from "@/i18n/labelSet";
 import type { FactoryContainer } from "@shared/schema";
 import { FACTORY_CONTAINER_STATUS_LABELS } from "@shared/factoryStatusPresentation";
 import { formatNumber } from "@/lib/format/numbers";
+import { factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 export interface ContainerWithSupplier extends FactoryContainer {
   supplierName?: string | null;
@@ -27,11 +29,14 @@ export const CCY_SYMBOLS: Record<string, string> = {
   LBP: "LL",
 };
 
-export const OTW_STATUS_LABEL: Record<string, string> = {
-  PENDING: "Pending",
-  IN_TRANSIT: "In Transit",
-  ARRIVED: "Arrived",
-};
+export const OTW_STATUS_LABEL: Record<string, string> = labelSet(
+  {
+    PENDING: "factory-containers.pending",
+    IN_TRANSIT: "factory-containers.inTransit",
+    ARRIVED: "factory-containers.arrived2",
+  },
+  factoryContainersText
+);
 
 export const CONTAINER_STATUS_LABELS: Readonly<Record<string, string>> = FACTORY_CONTAINER_STATUS_LABELS;
 

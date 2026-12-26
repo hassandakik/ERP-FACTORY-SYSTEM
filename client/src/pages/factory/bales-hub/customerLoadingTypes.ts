@@ -1,3 +1,4 @@
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 export interface CustomerOption {
   id: number;
   legalName: string;
@@ -93,16 +94,76 @@ export type ColumnKey =
   | "qty";
 
 export const COLUMN_OPTIONS: Array<{ key: ColumnKey; label: string }> = [
-  { key: "articleCode", label: "Article Code" },
-  { key: "product", label: "Product" },
-  { key: "arabicName", label: "Arabic Name" },
-  { key: "category", label: "Category" },
-  { key: "weight", label: "Wt/Bale" },
-  { key: "sellPrice", label: "Sell Price" },
-  { key: "availableStock", label: "Available Stock" },
-  { key: "status", label: "Status" },
-  { key: "totalLoaded", label: "Total Loaded" },
-  { key: "totalKg", label: "Total KG" },
-  { key: "lastLoaded", label: "Last Loaded" },
-  { key: "qty", label: "Qty" },
+  {
+    key: "articleCode",
+    get label() {
+      return factoryStockText("factory-stock.articleCode");
+    },
+  },
+  {
+    key: "product",
+    get label() {
+      return factoryStockText("factory-stock.product");
+    },
+  },
+  {
+    key: "arabicName",
+    get label() {
+      return factoryStockText("factory-stock.arabicName");
+    },
+  },
+  {
+    key: "category",
+    get label() {
+      return factoryStockText("factory-stock.category");
+    },
+  },
+  {
+    key: "weight",
+    get label() {
+      return factoryStockText("factory-stock.wtBale");
+    },
+  },
+  {
+    key: "sellPrice",
+    get label() {
+      return factoryStockText("factory-stock.sellPrice");
+    },
+  },
+  {
+    key: "availableStock",
+    get label() {
+      return factoryStockText("factory-stock.availableStock");
+    },
+  },
+  {
+    key: "status",
+    get label() {
+      return factoryStockText("factory-stock.status");
+    },
+  },
+  {
+    key: "totalLoaded",
+    get label() {
+      return factoryStockText("factory-stock.totalLoaded");
+    },
+  },
+  {
+    key: "totalKg",
+    get label() {
+      return factoryStockText("factory-stock.totalKg");
+    },
+  },
+  {
+    key: "lastLoaded",
+    get label() {
+      return factoryStockText("factory-stock.lastLoaded");
+    },
+  },
+  {
+    key: "qty",
+    get label() {
+      return factoryStockText("factory-stock.qty");
+    },
+  },
 ];

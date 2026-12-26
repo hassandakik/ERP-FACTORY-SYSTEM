@@ -16,13 +16,16 @@ import { parsePosTransferImportFile } from "./posTransferExcelImport";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function PosStockTransferImportDialog({ model }: { model: StockTransferFormModel }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const { selectedCompany } = useCompany();
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const source = model.locations.find((location) => location.id === model.posSelectedSourceId);
+  const source = model.locations.find((location) => location.id === model.lines.posSelectedSourceId);
 
   const setOpen = (open: boolean) => {
     if (loading) return;
@@ -47,7 +50,7 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
       const result = await parsePosTransferImportFile(
         file,
         model.stockItems,
-        model.transferInventory,
+        model.lookup.transferInventory,
         source.id,
         source.name,
         selectedCompany?.role
@@ -56,11 +59,11 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
         setErrors(result.errors);
         return;
       }
-      model.replaceTransfer(result.entries);
-      model.stockTransferForm.clearErrors("entries");
+      model.lines.replaceTransfer(result.entries);
+      model.lines.stockTransferForm.clearErrors("entries");
       model.toast({
-        title: "Items loaded",
-        description: `${result.entries.length} stock item(s) loaded from Excel. Review quantities and press Save Transfer.`,
+        title: t("vouchers.itemsLoaded"),
+        description: t("vouchers.stockItemSLoaded", { count: String(result.entries.length) }),
       });
       setOpenAfterLoad();
     } catch (error) {
@@ -81,21 +84,18 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
       <DialogContent className="w-[95vw] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" /> Import Stock Transfer
+            <Upload className="h-5 w-5" /> {t("vouchers.importStockTransfer")}
           </DialogTitle>
-          <DialogDescription>
-            Import Excel or CSV rows using Item Code (or Barcode) and Quantity. All rows use your selected From
-            location. Nothing is transferred until you review the items and save.
-          </DialogDescription>
+          <DialogDescription>{t("vouchers.importExcelOrCsv")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <p className="text-sm">
-            From: <strong>{source?.name || "Select a source location"}</strong>
+            {tNode("vouchers.from", { name: <strong>{source?.name || t("vouchers.selectASourceLocation")}</strong> })}
           </p>
           <div className="space-y-2">
             <label htmlFor="pos-transfer-import-file" className="text-sm font-medium">
-              Excel / CSV file
+              {t("vouchers.excelCsvFile")}
             </label>
             <Input
               id="pos-transfer-import-file"
@@ -115,12 +115,10 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
             onClick={downloadTemplate}
             data-testid="button-pos-transfer-import-template"
           >
-            <Download className="h-4 w-4 me-2" /> Download Template
+            <Download className="h-4 w-4 me-2" /> {t("vouchers.downloadTemplate")}
           </Button>
-          {model.transferEntries.some((entry) => entry.stockItemId > 0) && (
-            <p className="text-sm text-warning-soft-foreground">
-              Loading the spreadsheet will replace the item rows currently on this form.
-            </p>
+          {model.lines.transferEntries.some((entry) => entry.stockItemId > 0) && (
+            <p className="text-sm text-warning-soft-foreground">{t("vouchers.loadingTheSpreadsheetWill")}</p>
           )}
           {errors.length > 0 && (
             <ErrorText
@@ -131,14 +129,14 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
               {errors.map((error, index) => (
                 <p key={index}>{error}</p>
               ))}
-              <p>Correct the spreadsheet and upload it again. No rows were changed.</p>
+              <p>{t("vouchers.correctTheSpreadsheetAnd")}</p>
             </ErrorText>
           )}
         </div>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>
-            Cancel
+            {t("vouchers.cancel")}
           </Button>
           <Button
             type="button"
@@ -147,7 +145,7 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
             data-testid="button-pos-transfer-load-items"
           >
             <FileSpreadsheet className="h-4 w-4 me-2" />
-            {loading ? "Reading..." : "Load Items into Transfer"}
+            {loading ? t("vouchers.reading") : t("vouchers.loadItemsIntoTransfer")}
           </Button>
         </DialogFooter>
       </DialogContent>

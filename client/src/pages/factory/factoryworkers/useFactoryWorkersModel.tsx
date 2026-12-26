@@ -8,6 +8,8 @@ export type { FactoryWorkerRecord } from "./FactoryWorkerRecord";
 
 import { useFactoryWorkersHandlers } from "./useFactoryWorkersHandlers";
 import { getErrorMessage } from "./factoryWorkerErrors";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 export { getErrorMessage, isHandledGlobally } from "./factoryWorkerErrors";
 export interface FactoryWorkerSettings {
   workersTabCategoriesEnabled?: boolean;
@@ -41,7 +43,14 @@ function useRosterTotals(workers: FactoryWorkerRecord[] | undefined, amountDue: 
   return { activeCount, inactiveCount, totalSalary, totalTransport, totalAdvances, totalDueToday };
 }
 
+type AmountDue = ReturnType<typeof useFactoryWorkersHandlers>["r"]["amountDue"];
+
+function dueAmountsChanged(workers: { id: number }[], shown: AmountDue, fresh: AmountDue) {
+  return workers.some((worker) => (shown[worker.id]?.net ?? null) !== (fresh[worker.id]?.net ?? null));
+}
+
 export function useFactoryWorkersModel() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const factoryWorkersHandlers = useFactoryWorkersHandlers();
   const {
     r,
@@ -81,24 +90,19 @@ export function useFactoryWorkersModel() {
     let exportAmountDue: typeof r.amountDue;
     try {
       const res = await fetch("/api/factory/workers/amount-due", { credentials: "include" });
-      if (!res.ok) throw new Error("Could not load the current Due Today amounts");
+      if (!res.ok) throw new Error(t("factory-staff.couldNotLoadThe"));
       const data: unknown = await res.json();
       if (!data || typeof data !== "object" || Array.isArray(data)) {
-        throw new Error("Invalid Due Today amounts received");
+        throw new Error(t("factory-staff.invalidDueTodayAmounts"));
       }
       assertCompanyReadSnapshot(scope);
       exportAmountDue = data as typeof r.amountDue;
       // Do not mix a freshly changed payable with a previously selected/sorted row set.
-      if (
-        columnMenus.active &&
-        baseFilteredWorkers.some(
-          (worker) => (r.amountDue[worker.id]?.net ?? null) !== (exportAmountDue[worker.id]?.net ?? null)
-        )
-      ) {
-        throw new Error("Due Today amounts changed. Refresh the roster and reapply your filters before exporting.");
+      if (columnMenus.active && dueAmountsChanged(baseFilteredWorkers, r.amountDue, exportAmountDue)) {
+        throw new Error(t("factory-staff.dueTodayAmountsChanged"));
       }
     } catch (error: unknown) {
-      r.toast({ title: "Export failed", description: getErrorMessage(error), variant: "destructive" });
+      r.toast({ title: t("factory-staff.exportFailed"), description: getErrorMessage(error), variant: "destructive" });
       return;
     }
 
@@ -131,7 +135,7 @@ export function useFactoryWorkersModel() {
         totalDueToday
       );
     } catch (error: unknown) {
-      r.toast({ title: "Export failed", description: getErrorMessage(error), variant: "destructive" });
+      r.toast({ title: t("factory-staff.exportFailed"), description: getErrorMessage(error), variant: "destructive" });
     }
   };
 
@@ -260,29 +264,29 @@ async function loadExportOperationalWorkbookTitle(
   totalDueToday: number
 ) {
   await exportOperationalWorkbook({
-    title: "Factory Workers — Salaries",
+    title: factoryStaffText("factory-staff.factoryWorkersSalaries"),
     fileName: exportFileName("workers salaries", "xlsx"),
     sheets: [
       {
         name: "Workers Salaries",
         columns: [
           { key: "no", header: "#", type: "integer", width: 6 },
-          { key: "code", header: "Code", width: 14 },
-          { key: "name", header: "Name", width: 30 },
-          { key: "position", header: "Position", width: 20 },
-          { key: "department", header: "Department", width: 18 },
-          { key: "salaryType", header: "Salary Type", width: 14 },
-          { key: "salary", header: "Base Salary", type: "money", width: 16 },
-          { key: "dueToday", header: "Due Today", type: "money", width: 16 },
+          { key: "code", header: factoryStaffText("factory-staff.code"), width: 14 },
+          { key: "name", header: factoryStaffText("factory-staff.name"), width: 30 },
+          { key: "position", header: factoryStaffText("factory-staff.position"), width: 20 },
+          { key: "department", header: factoryStaffText("factory-staff.department"), width: 18 },
+          { key: "salaryType", header: factoryStaffText("factory-staff.salaryType"), width: 14 },
+          { key: "salary", header: factoryStaffText("factory-staff.baseSalary"), type: "money", width: 16 },
+          { key: "dueToday", header: factoryStaffText("factory-staff.dueToday"), type: "money", width: 16 },
         ],
         rows,
         footer: {
           no: null,
           code: "",
-          name: "Total Workers: " + filteredWorkers.length,
+          name: factoryStaffText("factory-staff.totalWorkers3", { filteredWorkers: filteredWorkers.length }),
           position: "",
           department: "",
-          salaryType: "TOTAL",
+          salaryType: factoryStaffText("factory-staff.total3"),
           salary: totalSalary,
           dueToday: totalDueToday,
         },

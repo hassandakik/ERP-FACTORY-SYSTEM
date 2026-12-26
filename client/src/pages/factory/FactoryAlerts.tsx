@@ -1,17 +1,21 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { StatusBadge } from "@/components/StatusBadge";
 import { LoadingState, EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { Loader2, Bell, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog, FactorySetupMessage } from "@/i18n/catalog/factory-setup";
 
 interface Alert {
   id: number;
@@ -36,7 +40,45 @@ function getSeverityBadge(severity: string) {
   );
 }
 
+const SEVERITY_TO_CREATED_AT_COLUMNS: DataTableColumn<Alert>[] = [
+  {
+    id: "severity",
+    header: <FactorySetupMessage k="factory-setup.severity" />,
+    phone: "field",
+    cell: (alert) => getSeverityBadge(alert.severity),
+  },
+  {
+    id: "title",
+    header: <FactorySetupMessage k="factory-setup.title" />,
+    className: "font-medium",
+    cellProps: (alert) => ({ "data-testid": `text-alert-title-${alert.id}` }),
+    phone: "title",
+    cell: (alert) => alert.title,
+  },
+  {
+    id: "message",
+    header: <FactorySetupMessage k="factory-setup.message" />,
+    className: "text-muted-foreground sm:max-w-xs sm:truncate",
+    cellProps: (alert) => ({ "data-testid": `text-alert-message-${alert.id}` }),
+    cell: (alert) => alert.message,
+  },
+  {
+    id: "entity",
+    header: <FactorySetupMessage k="factory-setup.entity" />,
+    cellProps: (alert) => ({ "data-testid": `text-alert-entity-${alert.id}` }),
+    cell: (alert) => (alert.entityType ? `${alert.entityType} #${alert.entityId ?? "?"}` : "—"),
+  },
+  {
+    id: "createdAt",
+    header: <FactorySetupMessage k="factory-setup.createdAt" />,
+    className: "font-mono text-sm",
+    cellProps: (alert) => ({ "data-testid": `text-alert-created-${alert.id}` }),
+    cell: (alert) => new Date(alert.createdAt).toLocaleString(),
+  },
+];
+
 export default function FactoryAlerts() {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const canGenerate = recordChanges.canCreate("POST", "/api/factory/alerts/generate");
@@ -72,9 +114,12 @@ export default function FactoryAlerts() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <PageHeader title="Factory Alerts" />
+          <PageHeader title={t("factory-setup.factoryAlerts")} />
           <p className="text-muted-foreground mt-1">
-            <span data-testid="text-unread-count">{unreadCount}</span> unread alert{unreadCount !== 1 ? "s" : ""}
+            {tNode("factory-setup.unreadAlerts", {
+              count: Number(unreadCount),
+              unreadCount: <span data-testid="text-unread-count">{unreadCount}</span>,
+            })}
           </p>
         </div>
         {canGenerate && (
@@ -88,7 +133,7 @@ export default function FactoryAlerts() {
             ) : (
               <RefreshCw className="me-2 h-4 w-4" />
             )}
-            Generate Alerts
+            {t("factory-setup.generateAlerts")}
           </Button>
         )}
       </div>
@@ -97,98 +142,75 @@ export default function FactoryAlerts() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bell className="h-5 w-5" />
-            Alerts
+            {t("factory-setup.alerts")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {generateMutation.isError ? (
             <ErrorText role="alert" className="mb-3 text-sm text-destructive">
-              Alert generation failed. Please try again.
+              {t("factory-setup.alertGenerationFailedPlease")}
             </ErrorText>
           ) : null}
           {markReadMutation.isError ? (
             <ErrorText role="alert" className="mb-3 text-sm text-destructive">
-              Could not mark the alert as read. Please try again.
+              {t("factory-setup.couldNotMarkThe")}
             </ErrorText>
           ) : null}
           {alertsQuery.isLoading ? (
-            <LoadingState title="Loading alerts..." data-testid="loading-spinner" />
+            <LoadingState title={t("factory-setup.loadingAlerts")} data-testid="loading-spinner" />
           ) : alertsQuery.isError ? (
             <ErrorState
-              title="Alerts could not be loaded"
-              description="The alert service did not respond. Your alert records have not been changed."
-              actionLabel="Try again"
+              title={t("factory-setup.alertsCouldNotBe")}
+              description={t("factory-setup.theAlertServiceDid")}
+              actionLabel={t("factory-setup.tryAgain")}
               onAction={() => {
                 void alertsQuery.refetch();
               }}
             />
           ) : alerts.length === 0 ? (
             <EmptyState
-              title="No alerts found"
-              description="Generated alerts will appear here."
+              title={t("factory-setup.noAlertsFound")}
+              description={t("factory-setup.generatedAlertsWillAppear")}
               icon={Bell}
               data-testid="text-no-data"
             />
           ) : (
             <div className="table-responsive">
-              <Table mobileLayout="cards" data-testid="factory-alerts-table">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>Severity</TableHead>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Message</TableHead>
-                    <TableHead>Entity</TableHead>
-                    <TableHead>Created At</TableHead>
-                    <TableHead>Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {alerts.map((alert) => (
-                    <TableRow
-                      key={alert.id}
-                      className={alert.isRead ? "opacity-60" : ""}
-                      data-testid={`row-alert-${alert.id}`}
-                    >
-                      {/* Severity is a labelled field on phone cards; the alert title heads the card. */}
-                      <TableCell data-mobile-cell="field">{getSeverityBadge(alert.severity)}</TableCell>
-                      <TableCell className="font-medium" data-testid={`text-alert-title-${alert.id}`}>
-                        {alert.title}
-                      </TableCell>
-                      <TableCell
-                        className="text-muted-foreground sm:max-w-xs sm:truncate"
-                        data-testid={`text-alert-message-${alert.id}`}
-                      >
-                        {alert.message}
-                      </TableCell>
-                      <TableCell data-testid={`text-alert-entity-${alert.id}`}>
-                        {alert.entityType ? `${alert.entityType} #${alert.entityId ?? "?"}` : "—"}
-                      </TableCell>
-                      <TableCell className="font-mono text-sm" data-testid={`text-alert-created-${alert.id}`}>
-                        {new Date(alert.createdAt).toLocaleString()}
-                      </TableCell>
-                      <TableCell>
-                        {!alert.isRead ? (
-                          recordChanges.allowed && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => markReadMutation.mutate(alert.id)}
-                              disabled={markReadMutation.isPending}
-                              data-testid={`button-mark-read-${alert.id}`}
-                            >
-                              Mark Read
-                            </Button>
-                          )
-                        ) : (
-                          <span className="text-xs text-muted-foreground" data-testid={`text-read-${alert.id}`}>
-                            Read
-                          </span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                columns={[
+                  ...SEVERITY_TO_CREATED_AT_COLUMNS,
+                  {
+                    id: "action",
+                    header: t("factory-setup.action"),
+                    phone: "actions",
+                    cell: (alert) =>
+                      !alert.isRead ? (
+                        recordChanges.allowed && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => markReadMutation.mutate(alert.id)}
+                            disabled={markReadMutation.isPending}
+                            data-testid={`button-mark-read-${alert.id}`}
+                          >
+                            {t("factory-setup.markRead")}
+                          </Button>
+                        )
+                      ) : (
+                        <span className="text-xs text-muted-foreground" data-testid={`text-read-${alert.id}`}>
+                          {t("factory-setup.read")}
+                        </span>
+                      ),
+                  },
+                ]}
+                rows={alerts}
+                rowKey={(alert) => alert.id}
+                rowProps={(alert) => ({
+                  className: alert.isRead ? "opacity-60" : "",
+                  "data-testid": `row-alert-${alert.id}`,
+                })}
+                data-testid="factory-alerts-table"
+              />
             </div>
           )}
         </CardContent>

@@ -105,7 +105,7 @@ export default function DisplayAccountGroups() {
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label={t("accounts.removeGroup", { displayName: String(displayName) })}
+                aria-label={t("accounts.removeGroup", { displayName })}
                 onClick={() => deleteGroup(item.key)}
               >
                 <Trash2 className="h-4 w-4" />
@@ -118,10 +118,7 @@ export default function DisplayAccountGroups() {
             disabled={!canEditLayout}
             onValueChange={(v) => mutate(moveNode(nodes, item.key, v === "ungrouped" ? null : v))}
           >
-            <SelectTrigger
-              className={GROUP_PICKER_CLASSES}
-              aria-label={t("accounts.group", { displayName: String(displayName) })}
-            >
+            <SelectTrigger className={GROUP_PICKER_CLASSES} aria-label={t("accounts.group", { displayName })}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -139,7 +136,7 @@ export default function DisplayAccountGroups() {
             <Button
               size="icon"
               variant="ghost"
-              aria-label={t("accounts.moveUp", { displayName: String(displayName) })}
+              aria-label={t("accounts.moveUp", { displayName })}
               onClick={() => reorderOne(item.key, -1)}
             >
               <ArrowUp className="h-4 w-4" />
@@ -147,7 +144,7 @@ export default function DisplayAccountGroups() {
             <Button
               size="icon"
               variant="ghost"
-              aria-label={t("accounts.moveDown", { displayName: String(displayName) })}
+              aria-label={t("accounts.moveDown", { displayName })}
               onClick={() => reorderOne(item.key, 1)}
             >
               <ArrowDown className="h-4 w-4" />
@@ -206,7 +203,7 @@ export default function DisplayAccountGroups() {
                   onClick={() => save.mutate()}
                   disabled={!dirty}
                   pending={save.isPending}
-                  pendingLabel="Saving…"
+                  pendingLabel={t("accounts.saving")}
                   className="ms-auto"
                 >
                   <Save className="h-4 w-4 me-1" />
@@ -280,7 +277,7 @@ export default function DisplayAccountGroups() {
         title={t("accounts.removeDisplayGroup")}
         description={t("accounts.accountsBecome")}
         tone="destructive"
-        confirmText="Remove group"
+        confirmText={t("accounts.removeGroup2")}
         confirmButtonTestId="button-confirm-remove-display-group"
         onConfirm={applyDelete}
       />

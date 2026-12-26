@@ -1,5 +1,5 @@
 // Extracted from ./useAgentCardState.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -7,6 +7,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { AgentDutySummary } from "./types";
 import type { PrepaidDesignation } from "./AgentCardTypes";
 import type { useAgentCardUiState } from "./useAgentCardUiState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog, gitMockupText } from "@/i18n/catalog/git-mockup";
 
 export function useAgentCardPrepaid(
   {
@@ -29,6 +31,7 @@ export function useAgentCardPrepaid(
     waGroupChatId?: string;
   }["agent"]
 ) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const resetOrder = () => saveOrder(null);
 
   // ── Prepaid designations ──────────────────────────────────────────────────
@@ -47,7 +50,7 @@ export function useAgentCardPrepaid(
       }),
     onMutate: async (containerIds) => {
       // The whole list is replaced, so it must be known first or the saved containers would be lost.
-      if (!prepaidData) throw new Error("The prepaid containers have not loaded yet. Please try again.");
+      if (!prepaidData) throw new Error(gitMockupText("git-mockup.thePrepaidContainersHave"));
       await queryClient.cancelQueries({ queryKey: prepaidQKey });
       const previous = queryClient.getQueryData(prepaidQKey);
       queryClient.setQueryData(prepaidQKey, { designations: containerIds.map((id) => ({ containerId: id })) });
@@ -59,25 +62,25 @@ export function useAgentCardPrepaid(
         (context?.previous as { designations: { containerId: number }[] } | undefined)?.designations?.length ?? 0;
       if (containerIds.length > prev)
         toast({
-          title: "Container designated as prepaid",
-          description: "It now appears at the top of the list with a Prepaid badge.",
+          title: t("git-mockup.containerDesignatedAsPrepaid"),
+          description: t("git-mockup.itNowAppearsAt"),
         });
     },
     onError: (e: ClientErrorLike, _vars, context) => {
       if (context?.previous !== undefined) queryClient.setQueryData(prepaidQKey, context.previous);
-      toast({ title: "Failed to update prepaid", description: e.message, variant: "destructive" });
+      toast({ title: t("git-mockup.failedToUpdatePrepaid"), description: e.message, variant: "destructive" });
     },
   });
 
-  const replacePrepaidMutation = useMutation({
+  const replacePrepaidMutation = useSaveAction({
     mutationFn: (body: { oldContainerId: number; newContainerId: number; confirmDifferentAmount?: boolean }) =>
       apiRequest("POST", `/api/git/agent-prepaid/${companyId}/${encodeURIComponent(agent.agentName)}/replace`, body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: prepaidQKey });
+    invalidate: [{ queryKey: prepaidQKey }],
+    onSaved: () => {
       setReplaceTarget(null);
       setReplaceAmountWarning(null);
     },
-    onError: saveErrorToast(toast, { title: "Replace failed" }),
+    errorTitle: t("git-mockup.replaceFailed"),
   });
   return { resetOrder, dbPrepaidIds, isDbOverride, setAllPrepaidMutation, replacePrepaidMutation };
 }

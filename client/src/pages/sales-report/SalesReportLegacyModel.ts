@@ -10,6 +10,7 @@ import { EMPTY_SALES_REPORT_TOTALS, fetchSalesReportRows } from "@/lib/salesRepo
 import { exportSalesReportExcel } from "../salesreportlegacy/exportExcel";
 import { type SalesReportFilterControlsProps } from "../salesreportlegacy/SalesReportFilterControls";
 import { useSalesReportLegacyData } from "./useSalesReportLegacyData";
+import { salesReportText } from "@/i18n/catalog/sales-report";
 
 export function useSalesReportLegacyModel() {
   const projection = useUsdReportProjection();
@@ -193,8 +194,8 @@ export function useSalesReportLegacyModel() {
       await exportSalesReportExcel(salesData, projection);
     } catch (error: unknown) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "The detailed sales rows could not be loaded.",
+        title: salesReportText("sales-report.exportFailed"),
+        description: error instanceof Error ? error.message : salesReportText("sales-report.theDetailedSalesRows"),
         variant: "destructive",
       });
     }

@@ -13,8 +13,11 @@ import { FloatingWidgetsSettingsCard } from "@/pages/settings/FloatingWidgetsSet
 import { ChristmasModePreferenceCard } from "@/pages/settings/ChristmasModePreferenceCard";
 import { TwoFactorSettingsCard } from "@/pages/settings/TwoFactorSettingsCard";
 import { MIN_PASSWORD_LENGTH, isPasswordTooShort } from "@shared/passwordPolicy";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsCatalog } from "@/i18n/catalog/settings";
 
 export default function MySettings() {
+  const { t } = useModuleTranslation(settingsCatalog);
   const { toast } = useToast();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -30,7 +33,7 @@ export default function MySettings() {
       });
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || "Failed to change password");
+        throw new Error(data.message || t("settings.failedToChangePassword"));
       }
       return res.json();
     },
@@ -39,7 +42,7 @@ export default function MySettings() {
       setNewPassword("");
       setConfirmPassword("");
       setClientError(null);
-      toast({ title: "Password changed", description: "Your password has been updated successfully." });
+      toast({ title: t("settings.passwordChanged"), description: t("settings.yourPasswordHasBeen") });
     },
     onError: (error: Error) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
@@ -52,19 +55,19 @@ export default function MySettings() {
     setClientError(null);
 
     if (!currentPassword) {
-      setClientError("Current password is required.");
+      setClientError(t("settings.currentPasswordIsRequired"));
       return;
     }
     if (!newPassword) {
-      setClientError("New password is required.");
+      setClientError(t("settings.newPasswordIsRequired"));
       return;
     }
     if (isPasswordTooShort(newPassword)) {
-      setClientError(`New password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setClientError(t("settings.newPasswordMustBe", { MIN_PASSWORD_LENGTH }));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setClientError("New password and confirmation do not match.");
+      setClientError(t("settings.newPasswordAndConfirmation"));
       return;
     }
 
@@ -73,7 +76,7 @@ export default function MySettings() {
 
   return (
     <div className="p-6 max-w-md mx-auto space-y-6">
-      <PageHeader title="My Settings" />
+      <PageHeader title={t("settings.mySettings")} />
       <ChristmasModePreferenceCard />
 
       <DateFormatSettingsCard />
@@ -84,16 +87,14 @@ export default function MySettings() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <KeyRound className="h-4 w-4" />
-            Change Password
+            {t("settings.changePassword")}
           </CardTitle>
-          <CardDescription>
-            Update your login password. You must enter your current password to confirm.
-          </CardDescription>
+          <CardDescription>{t("settings.updateYourLoginPassword")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="input-current-password">Current Password</Label>
+              <Label htmlFor="input-current-password">{t("settings.currentPassword")}</Label>
               <Input
                 id="input-current-password"
                 type="password"
@@ -105,7 +106,7 @@ export default function MySettings() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="input-new-password">New Password</Label>
+              <Label htmlFor="input-new-password">{t("settings.newPassword")}</Label>
               <Input
                 id="input-new-password"
                 type="password"
@@ -117,7 +118,7 @@ export default function MySettings() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="input-confirm-password">Confirm New Password</Label>
+              <Label htmlFor="input-confirm-password">{t("settings.confirmNewPassword")}</Label>
               <Input
                 id="input-confirm-password"
                 type="password"
@@ -140,7 +141,7 @@ export default function MySettings() {
               disabled={changePasswordMutation.isPending}
               data-testid="button-change-password"
             >
-              {changePasswordMutation.isPending ? "Saving…" : "Change Password"}
+              {changePasswordMutation.isPending ? t("settings.saving") : t("settings.changePassword")}
             </Button>
           </form>
         </CardContent>

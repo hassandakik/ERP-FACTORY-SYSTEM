@@ -131,7 +131,7 @@ export function WorkerRowActions({
         description={t("payroll.sureWantDeleteAction", {
           filter: String([worker.firstName, worker.lastName].filter(Boolean).join(" ")),
         })}
-        confirmText="Delete"
+        confirmText={t("payroll.delete")}
         tone="destructive"
         onConfirm={() => actions.deleteWorker(worker)}
       />

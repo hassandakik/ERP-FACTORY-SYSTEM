@@ -19,6 +19,8 @@ import { useOtwCsvTools } from "../factoryotwtrackingtab/hooks/useOtwCsvTools";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AuthMe } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 const useView = scopedHistoryViewState("factory-otw");
 
@@ -71,6 +73,7 @@ function useOtwContainerEdits(
   toast: ReturnType<typeof useToast>["toast"],
   tqClient: ReturnType<typeof useTQClient>
 ) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   /** Immediately patch the in-memory cache entry so the UI reflects the new
    *  value without waiting for the background refetch to complete. */
   function patchCacheContainer(id: number, patch: Partial<ContainerWithSupplier>) {
@@ -87,7 +90,7 @@ function useOtwContainerEdits(
       void tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
     } catch (err) {
       toast({
-        title: "Failed to save note",
+        title: t("factory-production.failedToSaveNote"),
         description: getErrorDetails(err).optionalMessage,
         variant: "destructive",
       });
@@ -101,7 +104,7 @@ function useOtwContainerEdits(
       void tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
     } catch (err) {
       toast({
-        title: "Failed to update docs",
+        title: t("factory-production.failedToUpdateDocs"),
         description: getErrorDetails(err).optionalMessage,
         variant: "destructive",
       });
@@ -120,7 +123,7 @@ function useOtwContainerEdits(
       void tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Failed to update ETA", description: err?.message, variant: "destructive" });
+      toast({ title: t("factory-production.failedToUpdateEta"), description: err?.message, variant: "destructive" });
     },
   });
   function saveEta(id: number, val: string | null) {
@@ -130,6 +133,7 @@ function useOtwContainerEdits(
 }
 
 export function useFactoryOtwTrackingTabModel() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const tqClient = useTQClient();
@@ -144,14 +148,19 @@ export function useFactoryOtwTrackingTabModel() {
     queryKey: companyQueryKey(API.factory.containers.path, selectedCompany?.id, "otw"),
     queryFn: async () => {
       const res = await fetch("/api/factory/containers?activeOnly=true", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch containers");
+      if (!res.ok) throw new Error(t("factory-production.failedToFetchContainers"));
       return res.json();
     },
   });
   const otwContainers = (containers || []).filter((c) => STATUS_ACTIVE.has(c.status));
   // Supplier list for filter
   const suppliers = Array.from(
-    new Map(otwContainers.map((c) => [String(c.supplierId ?? "none"), c.supplierName || "No Supplier"])).entries()
+    new Map(
+      otwContainers.map((c) => [
+        String(c.supplierId ?? "none"),
+        c.supplierName || factoryProductionText("factory-production.noSupplier"),
+      ])
+    ).entries()
   ).sort((a, b) => a[1].localeCompare(b[1]));
   const filters = { supplierFilter, freightFilter, weightFilter, docsFilter, delayedFilter, search };
   // Apply filters + sort

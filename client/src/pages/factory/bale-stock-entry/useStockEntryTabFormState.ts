@@ -17,6 +17,8 @@ import { eligibleProductionPositions, type StockEntryProductionPosition } from "
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 export interface CartItem {
   productId: number;
   product: FactoryBaleProduct;
@@ -42,7 +44,8 @@ async function fetchProductionPositions(entryDate: string): Promise<StockEntryPr
     credentials: "include",
   });
   const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(payload?.message || "Failed to load production positions");
+  if (!response.ok)
+    throw new Error(payload?.message || factoryProductionText("factory-production.failedToLoadProduction"));
   return payload as StockEntryProductionPosition[];
 }
 
@@ -56,6 +59,7 @@ function workersInCategory(workers: WorkerOption[], categories: WorkerCategoryRo
 }
 
 export function useStockEntryTabFormState() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [scanInput, setScanInput] = useState("");
   const [scanError, setScanError] = useState("");
@@ -189,15 +193,14 @@ export function useStockEntryTabFormState() {
     restore: (draft) => {
       const restored = draft.cart.map(({ productName, productionPositionId: _position, ...item }) => {
         const product = baleProducts?.find((candidate) => candidate.id === item.productId);
-        if (!product || product.name !== productName)
-          throw new Error("A saved product is unavailable or renamed. Review the catalogue before restoring.");
+        if (!product || product.name !== productName) throw new Error(t("factory-production.aSavedProductIs"));
         return { ...item, product };
       });
       if (
         draft.selectedLocationId &&
         !locations?.some((location) => String(location.id) === draft.selectedLocationId)
       ) {
-        throw new Error("The saved location is unavailable. Load the company locations before restoring.");
+        throw new Error(t("factory-production.theSavedLocationIs"));
       }
       setCart(restored);
       setProductionPositionByProduct(

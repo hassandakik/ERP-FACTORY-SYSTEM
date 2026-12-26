@@ -9,6 +9,24 @@ import { fmtMoneyCurrency } from "../utils";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
+
+/** What may still be used as rent. */
+function RemainingGuaranteeText({ remainingForRent, contract }: { remainingForRent: number; contract: Contract }) {
+  const { tNode } = useModuleTranslation(propertyRentalCatalog);
+  return (
+    <span className="text-xs text-muted-foreground">
+      {tNode("property-rental.remainingToApply", {
+        fmtMoneyCurrency: (
+          <span className="font-semibold text-success-soft-foreground">
+            {fmtMoneyCurrency(remainingForRent, contract.currency)}
+          </span>
+        ),
+      })}
+    </span>
+  );
+}
 
 export function GuaranteeApplyAsRent({
   remainingForRent,
@@ -37,31 +55,23 @@ export function GuaranteeApplyAsRent({
   setRentNotes: Dispatch<SetStateAction<string>>;
   applyToRent: UseMutationResult<Response, ClientErrorLike, void, unknown>;
 }) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   return (
     <div className="border rounded-md p-3 space-y-3">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <p className="text-sm font-semibold">Apply Guarantee as Rent</p>
-        {remainingForRent > 0 && (
-          <span className="text-xs text-muted-foreground">
-            Remaining to apply:{" "}
-            <span className="font-semibold text-success-soft-foreground">
-              {fmtMoneyCurrency(remainingForRent, contract.currency)}
-            </span>
-          </span>
-        )}
+        <p className="text-sm font-semibold">{t("property-rental.applyGuaranteeAsRent")}</p>
+        {remainingForRent > 0 && <RemainingGuaranteeText remainingForRent={remainingForRent} contract={contract} />}
       </div>
       <p className="text-xs text-muted-foreground">
-        {tenantPays
-          ? "Covers rent from the deposit — no cash moves. Dr Rent Expense / Cr Security Deposits Paid. Rent ledger marked paid."
-          : "Covers rent from the deposit — no cash moves. Dr Tenant Deposits / Cr Rent Income. Rent ledger marked paid."}
+        {tenantPays ? t("property-rental.coversRentFromThe") : t("property-rental.coversRentFromThe2")}
       </p>
       {remainingForRent <= 0 && (
-        <p className="text-xs font-medium text-destructive">Guarantee fully applied as rent — nothing left to apply.</p>
+        <p className="text-xs font-medium text-destructive">{t("property-rental.guaranteeFullyAppliedAs")}</p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <div className="flex items-center justify-between mb-1">
-            <Label htmlFor={`${testIdPrefix}-guarantee-rent-amount`}>Amount</Label>
+            <Label htmlFor={`${testIdPrefix}-guarantee-rent-amount`}>{t("property-rental.amount")}</Label>
             {remainingForRent > 0 && (
               <button
                 type="button"
@@ -69,7 +79,7 @@ export function GuaranteeApplyAsRent({
                 onClick={() => setRentAmount(remainingForRent.toFixed(2))}
                 data-testid={`button-${testIdPrefix}-guarantee-rent-max`}
               >
-                Use all remaining
+                {t("property-rental.useAllRemaining")}
               </button>
             )}
           </div>
@@ -84,12 +94,14 @@ export function GuaranteeApplyAsRent({
           />
           {rentAmountNum > remainingForRent && remainingForRent > 0 && (
             <p className="text-xs text-destructive mt-1">
-              Exceeds remaining balance of {fmtMoneyCurrency(remainingForRent, contract.currency)}
+              {tNode("property-rental.exceedsRemainingBalanceOf", {
+                fmtMoneyCurrency: fmtMoneyCurrency(remainingForRent, contract.currency),
+              })}
             </p>
           )}
         </div>
         <LabelledInput
-          label="Apply from date"
+          label={t("property-rental.applyFromDate")}
           wrapperClassName=""
           type="date"
           value={rentDate}
@@ -98,12 +110,12 @@ export function GuaranteeApplyAsRent({
           data-testid={`input-${testIdPrefix}-guarantee-rent-date`}
         />
         <LabelledTextarea
-          label="Notes (optional)"
+          label={t("property-rental.notesOptional")}
           wrapperClassName="sm:col-span-2"
           rows={2}
           value={rentNotes}
           onChange={(e) => setRentNotes(e.target.value)}
-          placeholder="e.g. Applied to cover arrears on departure"
+          placeholder={t("property-rental.eGAppliedTo")}
           data-testid={`input-${testIdPrefix}-guarantee-rent-notes`}
         />
       </div>
@@ -119,7 +131,7 @@ export function GuaranteeApplyAsRent({
           }
           data-testid={`button-${testIdPrefix}-guarantee-apply-rent`}
         >
-          {applyToRent.isPending ? "Applying…" : "Apply as Rent"}
+          {applyToRent.isPending ? t("property-rental.applying") : t("property-rental.applyAsRent")}
         </Button>
       </div>
     </div>

@@ -40,7 +40,7 @@ export function BatchDetailEditDialog({
       resetValues={() => ({ name: editName, notes: editNotes })}
       onSubmit={(values) => editMutation.mutateAsync(values)}
       pending={editMutation.isPending}
-      pendingLabel="Saving..."
+      pendingLabel={t("batch-detail.saving")}
       otherErrors="caller"
       contentClassName="max-w-md"
       submitTestId="button-save-edit"
@@ -59,7 +59,7 @@ export function BatchDetailEditDialog({
         name="notes"
         label={t("batch-detail.notes")}
         testId="input-edit-batch-notes"
-        textareaProps={{ placeholder: "Optional notes...", rows: 3 }}
+        textareaProps={{ placeholder: t("batch-detail.optionalNotes"), rows: 3 }}
       />
     </FormDialog>
   );

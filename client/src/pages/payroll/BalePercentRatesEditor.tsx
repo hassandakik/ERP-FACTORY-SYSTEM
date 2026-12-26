@@ -65,7 +65,7 @@ export function BalePercentRatesEditor({
             placeholder="%"
             testName="bale-pct-rate"
             index={index}
-            removeLabel="Remove percentage bale rate"
+            removeLabel={t("payroll.removePercentRate")}
             onPlace={(place) => patchRow(index, place)}
             onAmount={(pct) => patchRow(index, { pct })}
             onRemove={() => setEditBalePctRates((previous) => previous.filter((_, rateIndex) => rateIndex !== index))}

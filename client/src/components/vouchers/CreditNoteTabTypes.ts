@@ -1,6 +1,7 @@
 // Extracted from ./CreditNoteTab.tsx to keep that module under the source-size cap.
 import { z } from "zod";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 export interface StockItem {
   id: number;
@@ -69,9 +70,9 @@ export interface CreditNoteData {
 
 export const creditNoteSchema = z.object({
   noteType: z.enum(["Credit Note", "Debit Note"]),
-  voucherDate: z.string().min(1, "Date is required"),
-  cashAccountType: z.string().min(1, "Account type is required"),
-  cashAccountId: z.number().min(1, "Cash/Bank account is required"),
+  voucherDate: z.string().min(1, { error: () => vouchersText("vouchers.dateIsRequired") }),
+  cashAccountType: z.string().min(1, { error: () => vouchersText("vouchers.accountTypeIsRequired") }),
+  cashAccountId: z.number().min(1, { error: () => vouchersText("vouchers.cashBankAccountIsRequired") }),
   cashAccountName: z.string().optional(),
   description: z.string().optional(),
 });

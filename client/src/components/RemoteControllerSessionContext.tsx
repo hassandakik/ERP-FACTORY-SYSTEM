@@ -23,6 +23,7 @@ import {
   type RemoteControllerSessionContextValue,
   type RefreshInFlight,
 } from "./RemoteControllerSessionContextHelpers";
+import { panelsText } from "@/i18n/catalog/panels";
 export type {
   RemoteAuthorizationView,
   RemoteControllerSessionView,
@@ -59,7 +60,7 @@ export async function remoteControllerRequestJson<T>(url: string, init?: Request
     throw new RemoteControllerRequestError(
       response.status,
       typeof payload?.code === "string" ? payload.code : null,
-      typeof payload?.message === "string" ? payload.message : "Remote control request failed.",
+      typeof payload?.message === "string" ? payload.message : panelsText("panels.remoteControlRequestFailed"),
       parseRetryAfterMs(response, payload)
     );
   }

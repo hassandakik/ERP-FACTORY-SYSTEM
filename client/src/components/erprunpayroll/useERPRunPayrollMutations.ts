@@ -6,7 +6,8 @@ import type { PayrollRun } from "./types";
 import { useERPRunPayrollStateModel } from "./useERPRunPayrollStateModel";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { payrollCatalog } from "@/i18n/catalog/payroll";
+import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function invalidatePaidPayrollQueries() {
   void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
@@ -41,7 +42,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
         paymentAccountId: parseInt(accountId),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to pay");
+      if (!res.ok) throw new Error(data.message || payrollText("payroll.failedToPay"));
       return data;
     },
     onSuccess: (_data) => {
@@ -55,8 +56,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
         setTimeout(() => printRun(run), 300);
       }
     },
-    onError: (e: Error) =>
-      hs.toast({ title: t("payroll.updateFailed"), description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(hs.toast, { title: t("payroll.updateFailed") }),
   });
 
   const deleteRunMutation = useMutation({
@@ -69,8 +69,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
       hs.toast({ title: t("payroll.draftDeleted") });
       hs.setDeleteRunId(null);
     },
-    onError: (e: Error) =>
-      hs.toast({ title: t("payroll.deleteFailed"), description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(hs.toast, { title: t("payroll.deleteFailed") }),
   });
 
   const undoRunMutation = useMutation({
@@ -83,8 +82,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
       hs.toast({ title: t("payroll.payrollUndone"), description: t("payroll.runReversedDraft") });
       hs.setUndoRunId(null);
     },
-    onError: (e: Error) =>
-      hs.toast({ title: t("payroll.updateFailed"), description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(hs.toast, { title: t("payroll.updateFailed") }),
   });
 
   // ── Helpers for the worker-salaries template ──────────────────────────────

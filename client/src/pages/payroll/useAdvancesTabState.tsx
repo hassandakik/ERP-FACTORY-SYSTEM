@@ -1,11 +1,9 @@
 // Extracted from ./AdvancesTab.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus } from "lucide-react";
-import { queryClient } from "@/lib/queryClient";
 import type { AccountOption } from "./payrollTypes";
 import { type DeductionFormData } from "./payrollSchemas";
 import { calculateAdvanceStats } from "./advanceStats";
@@ -14,9 +12,28 @@ import { emptyWorkerDeduction } from "./AddWorkerDeductionDialog";
 
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { payrollCatalog, payrollText as t } from "@/i18n/catalog/payroll";
+import { payrollCatalog, payrollText as t, payrollText } from "@/i18n/catalog/payroll";
 export interface AdvancesTabProps {
   cashAccounts?: AccountOption[];
+}
+
+interface WorkerDeductionInput {
+  workerId: string;
+  amount: string;
+  reason: string;
+  deductionDate: string;
+}
+
+function postWorkerDeduction(
+  modeApiRequest: ReturnType<typeof useAdvancesTabData>["modeApiRequest"],
+  workersBase: string,
+  { workerId, amount, reason, deductionDate }: WorkerDeductionInput
+) {
+  return modeApiRequest("POST", `${workersBase}/${workerId}/deductions`, {
+    amount,
+    reason: reason || null,
+    deductionDate,
+  });
 }
 
 export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
@@ -65,45 +82,45 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
 
   const deleteAdvanceMutation = useDeleteAdvanceMutation(recordChanges, modeApiRequest, toast, selectedCompany);
 
-  const deductionMutation = useMutation({
+  const deductionMutation = useSaveAction({
     mutationFn: async (data: DeductionFormData) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (!selectedAdvance) throw new Error("No advance selected");
+      if (!selectedAdvance) throw new Error(payrollText("payroll.noAdvanceSelected"));
       return await modeApiRequest("POST", `/api/salary-advances/${selectedAdvance.id}/deduction`, data);
     },
-    onSuccess: () => {
-      toast({ title: t("payroll.saved"), description: t("payroll.deductionRecorded") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", selectedCompany?.id] });
+    invalidate: [
+      ["/api/salary-advances", selectedCompany?.id],
+      ["/api/salary-advance-deductions", selectedCompany?.id],
+    ],
+    success: { title: t("payroll.saved"), description: t("payroll.deductionRecorded") },
+    onSaved: () => {
       setDeductionDialogOpen(false);
       deductionForm.reset();
       setSelectedAdvance(null);
     },
-    onError: saveErrorToast(toast, { title: t("payroll.saveFailed") }),
+    errorTitle: t("payroll.saveFailed"),
   });
 
   const workerDeductionsWorkerBase = appMode === "factory" ? API.factory.workers.path : "/api/payroll/workers";
 
-  const addWorkerDeductionMutation = useMutation({
-    mutationFn: async (data: { workerId: string; amount: string; reason: string; deductionDate: string }) => {
+  const addWorkerDeductionMutation = useSaveAction({
+    mutationFn: async (data: WorkerDeductionInput) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return await modeApiRequest("POST", `${workerDeductionsWorkerBase}/${data.workerId}/deductions`, {
-        amount: data.amount,
-        reason: data.reason || null,
-        deductionDate: data.deductionDate,
-      });
+      return postWorkerDeduction(modeApiRequest, workerDeductionsWorkerBase, data);
     },
-    onSuccess: () => {
-      toast({ title: t("payroll.deductionAdded"), description: t("payroll.workerDeductionRecorded") });
-      void queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
+    invalidate: [
+      [workerDeductionsBase, selectedCompany?.id],
+      ["/api/payroll/employees-with-balances", selectedCompany?.id],
+    ],
+    success: { title: t("payroll.deductionAdded"), description: t("payroll.workerDeductionRecorded") },
+    onSaved: () => {
       setAddWorkerDeductionDialogOpen(false);
       addWorkerDeductionForm.reset(emptyWorkerDeduction());
     },
-    onError: saveErrorToast(toast, { title: t("payroll.saveFailed") }),
+    errorTitle: t("payroll.saveFailed"),
   });
 
-  const deleteWorkerDeductionMutation = useMutation({
+  const deleteWorkerDeductionMutation = useSaveAction({
     mutationFn: async ({ workerId, deductionId }: { workerId: number; deductionId: number }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return await modeApiRequest(
@@ -112,12 +129,12 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
         undefined
       );
     },
-    onSuccess: () => {
-      toast({ title: t("payroll.deleted"), description: t("payroll.workerDeduction") });
-      void queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
-    },
-    onError: saveErrorToast(toast, { title: t("payroll.deleteFailed") }),
+    invalidate: [
+      [workerDeductionsBase, selectedCompany?.id],
+      ["/api/payroll/employees-with-balances", selectedCompany?.id],
+    ],
+    success: { title: t("payroll.deleted"), description: t("payroll.workerDeduction") },
+    errorTitle: t("payroll.deleteFailed"),
   });
 
   const stats = useMemo(() => calculateAdvanceStats(salaryAdvances), [salaryAdvances]);
@@ -188,16 +205,14 @@ function useDeleteAdvanceMutation(
   toast: ReturnType<typeof import("@/hooks/use-toast").useToast>["toast"],
   selectedCompany: import("../../contexts/useCompanySelectionState").Company | null
 ) {
-  return useMutation({
+  return useSaveAction({
     mutationFn: async (advanceId: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return await modeApiRequest("DELETE", `/api/salary-advances/${advanceId}`, undefined);
     },
-    onSuccess: () => {
-      toast({ title: t("payroll.deleted"), description: t("payroll.salaryAdvanceDeleted") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
-    },
-    onError: saveErrorToast(toast, { title: t("payroll.deleteFailed") }),
+    invalidate: [["/api/salary-advances", selectedCompany?.id]],
+    success: { title: t("payroll.deleted"), description: t("payroll.salaryAdvanceDeleted") },
+    errorTitle: t("payroll.deleteFailed"),
   });
 }
 

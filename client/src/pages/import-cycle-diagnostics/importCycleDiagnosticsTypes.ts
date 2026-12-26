@@ -1,3 +1,4 @@
+import { importCycleDiagnosticsText } from "@/i18n/catalog/import-cycle-diagnostics";
 // Extracted from ./ImportCycleDiagnostics.tsx: response types and display metadata.
 export interface ImportCycleData {
   netImportCycleBalance: number;
@@ -112,61 +113,263 @@ export interface ComponentInfo {
 }
 
 export const componentConfig: ComponentInfo[] = [
-  { key: "stockOtwValue", label: "Stock OTW (In Transit)", category: "asset", inFormula: true, sign: "+" },
-  { key: "cashBalance", label: "Cash", category: "asset", inFormula: true, sign: "+" },
-  { key: "bankBalance", label: "Bank", category: "asset", inFormula: true, sign: "+" },
-  { key: "stockOnFloorValue", label: "Stock on Floor", category: "asset", inFormula: true, sign: "+" },
-  { key: "assetBalance", label: "Other Assets", category: "asset", inFormula: true, sign: "+" },
-  { key: "salaryAdvancesBalance", label: "Salary Advances", category: "asset", inFormula: true, sign: "+" },
-  { key: "indirectExpenseBalance", label: "Indirect Expenses", category: "expense", inFormula: true, sign: "+" },
-  { key: "payrollExpenseBalance", label: "Payroll Expenses", category: "expense", inFormula: true, sign: "+" },
-  { key: "governmentTaxesBalance", label: "Government Taxes", category: "expense", inFormula: true, sign: "+" },
-  { key: "cogsBalance", label: "Cost of Goods Sold", category: "expense", inFormula: true, sign: "+" },
-  { key: "supplierBalance", label: "Supplier Payables", category: "liability", inFormula: true, sign: "-" },
-  { key: "dutyAgentBalance", label: "Duty Agent", category: "liability", inFormula: true, sign: "-" },
-  { key: "transporterAgentBalance", label: "Transporter Agent", category: "liability", inFormula: true, sign: "-" },
-  { key: "loansBalance", label: "Loans", category: "liability", inFormula: true, sign: "-" },
-  { key: "liabilityBalance", label: "Other Liabilities", category: "liability", inFormula: true, sign: "-" },
-  { key: "profitBalance", label: "Profit / Retained Earnings", category: "liability", inFormula: true, sign: "-" },
-  { key: "equityTransactionBalance", label: "Equity Transfers", category: "liability", inFormula: true, sign: "-" },
-  { key: "apTransactionBalance", label: "Accounts Payable", category: "liability", inFormula: true, sign: "-" },
-  { key: "incomeBalance", label: "Income", category: "liability", inFormula: true, sign: "-" },
-  { key: "payrollLiabilitiesBalance", label: "Payroll Liabilities", category: "liability", inFormula: true, sign: "-" },
-  { key: "openingBalanceEquity", label: "Opening Balance Equity", category: "liability", inFormula: true, sign: "+" },
+  {
+    key: "stockOtwValue",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.stockOtwInTransit");
+    },
+    category: "asset",
+    inFormula: true,
+    sign: "+",
+  },
+  {
+    key: "cashBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.cash");
+    },
+    category: "asset",
+    inFormula: true,
+    sign: "+",
+  },
+  {
+    key: "bankBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.bank");
+    },
+    category: "asset",
+    inFormula: true,
+    sign: "+",
+  },
+  {
+    key: "stockOnFloorValue",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.stockOnFloor");
+    },
+    category: "asset",
+    inFormula: true,
+    sign: "+",
+  },
+  {
+    key: "assetBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.otherAssets");
+    },
+    category: "asset",
+    inFormula: true,
+    sign: "+",
+  },
+  {
+    key: "salaryAdvancesBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.salaryAdvances");
+    },
+    category: "asset",
+    inFormula: true,
+    sign: "+",
+  },
+  {
+    key: "indirectExpenseBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.indirectExpenses");
+    },
+    category: "expense",
+    inFormula: true,
+    sign: "+",
+  },
+  {
+    key: "payrollExpenseBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.payrollExpenses");
+    },
+    category: "expense",
+    inFormula: true,
+    sign: "+",
+  },
+  {
+    key: "governmentTaxesBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.governmentTaxes");
+    },
+    category: "expense",
+    inFormula: true,
+    sign: "+",
+  },
+  {
+    key: "cogsBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.costOfGoodsSold");
+    },
+    category: "expense",
+    inFormula: true,
+    sign: "+",
+  },
+  {
+    key: "supplierBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.supplierPayables");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "-",
+  },
+  {
+    key: "dutyAgentBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.dutyAgent");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "-",
+  },
+  {
+    key: "transporterAgentBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.transporterAgent");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "-",
+  },
+  {
+    key: "loansBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.loans");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "-",
+  },
+  {
+    key: "liabilityBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.otherLiabilities");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "-",
+  },
+  {
+    key: "profitBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.profitRetainedEarnings");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "-",
+  },
+  {
+    key: "equityTransactionBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.equityTransfers");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "-",
+  },
+  {
+    key: "apTransactionBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.accountsPayable");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "-",
+  },
+  {
+    key: "incomeBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.income");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "-",
+  },
+  {
+    key: "payrollLiabilitiesBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.payrollLiabilities");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "-",
+  },
+  {
+    key: "openingBalanceEquity",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.openingBalanceEquity");
+    },
+    category: "liability",
+    inFormula: true,
+    sign: "+",
+  },
   {
     key: "directExpenseBalance",
-    label: "Import Charges (capitalised)",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.importChargesCapitalised");
+    },
     category: "expense",
     inFormula: false,
     sign: "+",
   },
   {
     key: "generalExpenseBalance",
-    label: "General Expenses (Purchases)",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.generalExpensesPurchases");
+    },
     category: "expense",
     inFormula: false,
     sign: "+",
   },
-  { key: "consumptionBalance", label: "Consumption (in inventory)", category: "expense", inFormula: false, sign: "+" },
-  { key: "productionBalance", label: "Production (in inventory)", category: "expense", inFormula: false, sign: "+" },
-  { key: "openingStockValue", label: "Opening Stock Value", category: "asset", inFormula: false, sign: "+" },
+  {
+    key: "consumptionBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.consumptionInInventory");
+    },
+    category: "expense",
+    inFormula: false,
+    sign: "+",
+  },
+  {
+    key: "productionBalance",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.productionInInventory");
+    },
+    category: "expense",
+    inFormula: false,
+    sign: "+",
+  },
+  {
+    key: "openingStockValue",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.openingStockValue");
+    },
+    category: "asset",
+    inFormula: false,
+    sign: "+",
+  },
 ];
 
 export const CATEGORY_META = {
   asset: {
-    label: "Assets",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.assets");
+    },
     colorClass: "text-success-soft-foreground",
     bgClass: "bg-success-soft",
     borderClass: "border-success-soft-border",
   },
   expense: {
-    label: "Expenses",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.expenses");
+    },
     colorClass: "text-warning-soft-foreground",
     bgClass: "bg-warning-soft",
     borderClass: "border-warning-soft-border",
   },
   liability: {
-    label: "Liabilities",
+    get label() {
+      return importCycleDiagnosticsText("import-cycle-diagnostics.liabilities");
+    },
     colorClass: "text-destructive-soft-foreground",
     bgClass: "bg-destructive-soft",
     borderClass: "border-destructive-soft-border",

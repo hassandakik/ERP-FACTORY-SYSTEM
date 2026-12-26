@@ -4,7 +4,7 @@
  */
 import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
-import { PAGE, REPORT, openStockCount, session } from "./retail-stock-count-page";
+import { LINES, PAGE, REPORT, openStockCount, session } from "./retail-stock-count-page";
 
 const OLDER = session({ id: 70, code: "SC-0070", status: "finalized" });
 const NEWER = session({ id: 77, code: "SC-0077" });
@@ -53,5 +53,34 @@ describe("Retail stock count — session list filters", () => {
     const listed = await screen.findAllByTestId("stock-count-session");
     expect(listed.map((entry) => within(entry).getByText(/^SC-/).textContent)).toEqual(["SC-0070"]);
     expect(screen.queryByRole("navigation", { name: "Pagination for sessions" })).toBeNull();
+  });
+
+  it("names the state of every session in the list", async () => {
+    const statuses = ["draft", "counting", "review", "finalized", "canceled"] as const;
+    openStockCount({
+      sessions: statuses.map((status, index) => session({ id: 80 + index, code: `SC-008${index}`, status })),
+    });
+    const listed = await screen.findAllByTestId("stock-count-session");
+    expect(listed).toHaveLength(5);
+    ["Draft", "Counting", "Review", "Finalized", "Canceled"].forEach((label, index) =>
+      expect(within(listed[index]).getByText(label)).toBeInTheDocument()
+    );
+  });
+
+  it("names the state of every counted line", async () => {
+    const lines = (["uncounted", "counted", "variance", "unexpected"] as const).map((status, index) => ({
+      ...LINES[0],
+      id: index + 1,
+      variantId: 60 + index,
+      code: `LINE-${index}`,
+      status,
+    }));
+    const page = openStockCount({ detail: session({ status: "review", lines }) });
+    await page.user.click(await screen.findByTestId("stock-count-session"));
+    const rows = await screen.findAllByTestId("stock-count-line");
+    expect(rows).toHaveLength(4);
+    ["Uncounted", "Counted", "Variance", "Unexpected"].forEach((label, index) =>
+      expect(within(rows[index]).getByRole("cell", { name: label })).toBeInTheDocument()
+    );
   });
 });

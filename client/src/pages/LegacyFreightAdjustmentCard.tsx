@@ -1,3 +1,4 @@
+import type { UseMutationResult } from "@tanstack/react-query";
 import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -6,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { intercompanyCatalog } from "@/i18n/catalog/intercompany";
 
 type FreightPreview = {
   digest: string;
@@ -34,6 +37,7 @@ export function LegacyFreightAdjustmentCard({
   srcCompanyId: string;
   destCompanyId: string;
 }) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   const { toast } = useToast();
   const [poId, setPoId] = useState("");
   const [freightAfter, setFreightAfter] = useState("");
@@ -56,7 +60,7 @@ export function LegacyFreightAdjustmentCard({
         await apiRequest("POST", "/api/admin/account-migration/legacy-freight-adjustment/preview", body)
       ).json() as Promise<FreightPreview>,
     onSuccess: setPreview,
-    onError: fail("Freight preview failed"),
+    onError: fail(t("intercompany.freightPreviewFailed")),
   });
   const executeMutation = useMutation({
     mutationFn: async () =>
@@ -70,25 +74,23 @@ export function LegacyFreightAdjustmentCard({
       ).json() as Promise<{ adjustmentId: number }>,
     onSuccess: (data) => {
       setPreview(null);
-      toast({ title: "Freight adjustment posted", description: String(data.adjustmentId) });
+      toast({ title: t("intercompany.freightAdjustmentPosted"), description: String(data.adjustmentId) });
     },
-    onError: fail("Freight adjustment failed"),
+    onError: fail(t("intercompany.freightAdjustmentFailed")),
   });
   const ready = Boolean(srcCompanyId && destCompanyId && /^\d+$/.test(poId) && /^\d+(\.\d{1,2})?$/.test(freightAfter));
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Legacy freight adjustment</CardTitle>
-        <CardDescription>
-          Source company = the PO's company, destination = Properties. The original PO voucher is not changed.
-        </CardDescription>
+        <CardTitle>{t("intercompany.legacyFreightAdjustment")}</CardTitle>
+        <CardDescription>{t("intercompany.sourceCompanyThePo")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap gap-3">
           <Input
             className="w-32"
-            placeholder="PO id"
+            placeholder={t("intercompany.poId")}
             value={poId}
             onChange={(e) => {
               setPoId(e.target.value);
@@ -98,7 +100,7 @@ export function LegacyFreightAdjustmentCard({
           />
           <Input
             className="w-40"
-            placeholder="New freight (USD)"
+            placeholder={t("intercompany.newFreightUsd")}
             value={freightAfter}
             onChange={(e) => {
               setFreightAfter(e.target.value);
@@ -111,36 +113,74 @@ export function LegacyFreightAdjustmentCard({
             onClick={() => previewMutation.mutate()}
             data-testid="button-freight-preview"
           >
-            Preview
+            {t("intercompany.preview")}
           </Button>
         </div>
         {preview && (
-          <div className="space-y-2 rounded-md border p-3 text-sm" data-testid="freight-preview">
-            <div>
-              {preview.poNumber} adjustment #{preview.sequence}: {preview.freightBefore} → {preview.freightAfter} (Δ{" "}
-              {preview.delta}) on {preview.postingDate}
-            </div>
-            <div>
-              PO company: purchases #{preview.purchaseAccountId} / Properties credit #{preview.childCreditAccountId} ·
-              Properties: receivable #{preview.receivableAccountId} / {preview.successorName} #
-              {preview.successorAccountId}
-            </div>
-            <Input placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-            <Input
-              placeholder="Document evidence (invoice reference)"
-              value={documentEvidence}
-              onChange={(e) => setDocumentEvidence(e.target.value)}
-            />
-            <Button
-              variant="destructive"
-              disabled={reason.trim().length < 5 || documentEvidence.trim().length < 5 || executeMutation.isPending}
-              onClick={() => executeMutation.mutate()}
-            >
-              Post adjustment
-            </Button>
-          </div>
+          <LegacyFreightPreview
+            documentEvidence={documentEvidence}
+            executeMutation={executeMutation}
+            preview={preview}
+            reason={reason}
+            setDocumentEvidence={setDocumentEvidence}
+            setReason={setReason}
+          />
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function LegacyFreightPreview({
+  documentEvidence,
+  executeMutation,
+  preview,
+  reason,
+  setDocumentEvidence,
+  setReason,
+}: {
+  documentEvidence: string;
+  executeMutation: UseMutationResult<{ adjustmentId: number }, Error, void, unknown>;
+  preview: FreightPreview;
+  reason: string;
+  setDocumentEvidence: (value: string) => void;
+  setReason: (value: string) => void;
+}) {
+  const { t, tNode } = useModuleTranslation(intercompanyCatalog);
+  return (
+    <div className="space-y-2 rounded-md border p-3 text-sm" data-testid="freight-preview">
+      <div>
+        {tNode("intercompany.adjustmentOn", {
+          poNumber: preview.poNumber,
+          sequence: preview.sequence,
+          freightBefore: preview.freightBefore,
+          freightAfter: preview.freightAfter,
+          delta: preview.delta,
+          postingDate: preview.postingDate,
+        })}
+      </div>
+      <div>
+        {tNode("intercompany.poCompanyPurchasesProperties", {
+          purchaseAccountId: preview.purchaseAccountId,
+          childCreditAccountId: preview.childCreditAccountId,
+          receivableAccountId: preview.receivableAccountId,
+          successorName: preview.successorName,
+          successorAccountId: preview.successorAccountId,
+        })}
+      </div>
+      <Input placeholder={t("intercompany.reason")} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Input
+        placeholder={t("intercompany.documentEvidenceInvoiceReferen")}
+        value={documentEvidence}
+        onChange={(e) => setDocumentEvidence(e.target.value)}
+      />
+      <Button
+        variant="destructive"
+        disabled={reason.trim().length < 5 || documentEvidence.trim().length < 5 || executeMutation.isPending}
+        onClick={() => executeMutation.mutate()}
+      >
+        {t("intercompany.postAdjustment")}
+      </Button>
+    </div>
   );
 }

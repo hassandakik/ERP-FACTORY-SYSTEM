@@ -1,5 +1,4 @@
 // Extracted from ./FactoryEmployeeAdvancesTab.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -16,8 +15,12 @@ import {
   type RepaymentRecord,
 } from "./FactoryEmployeeAdvancesTabTypes";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryEmployeeAdvancesTabState() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
@@ -39,11 +42,7 @@ export function useFactoryEmployeeAdvancesTabState() {
   const { data: employees = [] } = useQuery<Employee[]>({
     queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch(API.factory.employees.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
-      return res.json();
-    },
+    queryFn: createQueryFn({ t }),
   });
 
   const { data: cashAccounts = [] } = useQuery<CashAccount[]>({
@@ -75,7 +74,7 @@ export function useFactoryEmployeeAdvancesTabState() {
       if (statusFilter !== "all") params.set("status", statusFilter);
       if (empFilter !== "all") params.set("employeeId", empFilter);
       const res = await fetch(`/api/factory/employee-advances?${params}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) throw new Error(t("factory-payroll.failed"));
       return ((await res.json()) as Record<string, unknown>[]).map(toAdvanceRecord);
     },
   });
@@ -111,14 +110,14 @@ export function useFactoryEmployeeAdvancesTabState() {
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Advance recorded" });
+      toast({ title: t("factory-payroll.advanceRecorded") });
       setAddOpen(false);
       setAddForm({ employeeId: "", advanceDate: today(), amount: "", cashAccountId: "", notes: "" });
       void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
       });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
   });
 
   const repayMutation = useMutation({
@@ -143,7 +142,7 @@ export function useFactoryEmployeeAdvancesTabState() {
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Repayment recorded" });
+      toast({ title: t("factory-payroll.repaymentRecorded") });
       setRepayOpen(null);
       setRepayForm({ repaymentDate: today(), amount: "", cashAccountId: "", notes: "" });
       void queryClient.invalidateQueries({
@@ -153,7 +152,7 @@ export function useFactoryEmployeeAdvancesTabState() {
         queryKey: companyQueryKey("/api/factory/employee-advance-repayments", selectedCompany?.id),
       });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
   });
 
   const deleteMutation = useMutation({
@@ -166,13 +165,13 @@ export function useFactoryEmployeeAdvancesTabState() {
       }
     },
     onSuccess: () => {
-      toast({ title: "Advance deleted" });
+      toast({ title: t("factory-payroll.advanceDeleted") });
       setDeleteConfirm(null);
       void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
       });
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.deleteFailed") }),
   });
 
   const totalOutstanding = useMemo(
@@ -206,5 +205,13 @@ export function useFactoryEmployeeAdvancesTabState() {
     setStatusFilter,
     statusFilter,
     totalOutstanding,
+  };
+}
+
+function createQueryFn({ t }: { t: typeof factoryPayrollText }) {
+  return async () => {
+    const res = await fetch(API.factory.employees.path, { credentials: "include" });
+    if (!res.ok) throw new Error(t("factory-payroll.failed"));
+    return res.json();
   };
 }

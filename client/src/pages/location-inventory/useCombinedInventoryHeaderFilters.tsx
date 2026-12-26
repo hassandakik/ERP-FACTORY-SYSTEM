@@ -16,6 +16,7 @@ import {
   type CombinedInventoryField,
 } from "./combinedInventoryColumnFilters";
 import type { CombinedStockRow, InventoryLocationOption } from "./locationInventoryTypes";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 const NO_LOCATIONS: readonly InventoryLocationOption[] = [];
 
@@ -32,8 +33,8 @@ function combinedInventoryColumns(
   const labels = {
     ...combinedInventoryLabels,
     ...Object.fromEntries(locations.map((loc) => [`location:${loc.id}`, loc.name])),
-    avgCost: "Avg Cost",
-    totalValue: "Total Value",
+    avgCost: locationInventoryText("location-inventory.avgCost"),
+    totalValue: locationInventoryText("location-inventory.totalValue2"),
   } as Record<CombinedInventoryField, string>;
   const kinds = {
     ...combinedInventoryKinds,
@@ -85,7 +86,7 @@ export function useCombinedInventoryHeaderFilters(
     [baseRows, state, values, kinds, fields]
   );
   function save(next: typeof state) {
-    if (!contract.fits(next)) return "Too many selected values.";
+    if (!contract.fits(next)) return locationInventoryText("location-inventory.tooManySelectedValues");
     setSaved({ scope, encoded: contract.encode(next) });
   }
   function menu(field: CombinedInventoryField, surface: "table" | "mobile") {

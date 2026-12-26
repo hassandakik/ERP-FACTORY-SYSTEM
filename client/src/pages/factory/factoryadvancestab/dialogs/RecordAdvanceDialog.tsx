@@ -16,6 +16,8 @@ import { numberText, optionalText, requiredChoice, requiredText } from "@/compon
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { FormField, FormItem, FormLabel } from "@/components/ui/form";
 import type { useAdvancesModel } from "../advances/useAdvancesModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 
 type AdvancesModel = ReturnType<typeof useAdvancesModel>;
 
@@ -29,9 +31,28 @@ const advanceSchema = z.object({
 });
 
 const REPAYMENT_OPTIONS = [
-  { value: "salary_deduction", label: "Deduct from Salary" },
-  { value: "manual_repayment", label: "Manual Repayment (Loan)" },
+  {
+    value: "salary_deduction",
+    get label() {
+      return factoryPayrollText("factory-payroll.deductFromSalary");
+    },
+  },
+  {
+    value: "manual_repayment",
+    get label() {
+      return factoryPayrollText("factory-payroll.manualRepaymentLoan");
+    },
+  },
 ];
+
+interface RecordAdvanceDialogProps {
+  addOpen: AdvancesModel["addOpen"];
+  cashAccounts: AdvancesModel["cashAccounts"];
+  createMutation: AdvancesModel["createMutation"];
+  form: AdvancesModel["form"];
+  setAddOpen: AdvancesModel["setAddOpen"];
+  workers: AdvancesModel["workers"];
+}
 
 export function RecordAdvanceDialog({
   addOpen,
@@ -40,27 +61,21 @@ export function RecordAdvanceDialog({
   form: startValues,
   setAddOpen,
   workers,
-}: {
-  addOpen: AdvancesModel["addOpen"];
-  cashAccounts: AdvancesModel["cashAccounts"];
-  createMutation: AdvancesModel["createMutation"];
-  form: AdvancesModel["form"];
-  setAddOpen: AdvancesModel["setAddOpen"];
-  workers: AdvancesModel["workers"];
-}) {
+}: RecordAdvanceDialogProps) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const form = useFormDialogForm(advanceSchema, startValues);
   return (
     <FormDialog
       open={addOpen}
       onOpenChange={setAddOpen}
       form={form}
-      title="Record Advance"
-      description="Give a cash advance to a factory worker"
+      title={t("factory-payroll.recordAdvance")}
+      description={t("factory-payroll.giveACashAdvance")}
       resetValues={() => ({ ...startValues })}
       onSubmit={(values) => createMutation.mutateAsync(values)}
       pending={createMutation.isPending}
-      submitLabel="Record Advance"
-      pendingLabel="Saving..."
+      submitLabel={t("factory-payroll.recordAdvance")}
+      pendingLabel={t("factory-payroll.saving")}
       otherErrors="caller"
       submitTestId="button-submit-advance"
       cancelTestId="button-cancel-advance"
@@ -68,17 +83,17 @@ export function RecordAdvanceDialog({
       <FormSelectField
         control={form.control}
         name="workerId"
-        label="Worker"
+        label={t("factory-payroll.worker")}
         required
         testId="select-advance-worker"
-        placeholder="Select worker"
+        placeholder={t("factory-payroll.selectWorker")}
         options={(workers || []).map((w) => ({ value: String(w.id), label: w.fullName }))}
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <FormTextField
           control={form.control}
           name="advanceDate"
-          label="Date"
+          label={t("factory-payroll.date")}
           required
           testId="input-advance-date"
           inputProps={{ type: "date" }}
@@ -86,7 +101,7 @@ export function RecordAdvanceDialog({
         <FormNumberField
           control={form.control}
           name="amount"
-          label="Amount ($)"
+          label={t("factory-payroll.amount3")}
           required
           testId="input-advance-amount"
           inputProps={{ min: "0", step: "0.01", placeholder: "0.00" }}
@@ -97,12 +112,12 @@ export function RecordAdvanceDialog({
         name="cashAccountId"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Cash Account</FormLabel>
+            <FormLabel>{t("factory-payroll.cashAccount")}</FormLabel>
             <UnifiedAccountPicker
               options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
               value={field.value}
               onChange={field.onChange}
-              placeholder="Select cash account (optional)"
+              placeholder={t("factory-payroll.selectCashAccountOptional")}
               testId="select-advance-cash-account"
             />
           </FormItem>
@@ -111,16 +126,16 @@ export function RecordAdvanceDialog({
       <FormSelectField
         control={form.control}
         name="repaymentType"
-        label="Repayment Type"
+        label={t("factory-payroll.repaymentType")}
         testId="select-advance-repayment-type"
         options={REPAYMENT_OPTIONS}
       />
       <FormTextareaField
         control={form.control}
         name="notes"
-        label="Notes"
+        label={t("factory-payroll.notes")}
         testId="input-advance-notes"
-        textareaProps={{ placeholder: "Optional notes", className: "resize-none" }}
+        textareaProps={{ placeholder: t("factory-payroll.optionalNotes2"), className: "resize-none" }}
       />
     </FormDialog>
   );

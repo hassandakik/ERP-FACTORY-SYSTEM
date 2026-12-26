@@ -9,14 +9,13 @@ import { catColor } from "./utils";
 import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
 import { labelledCheck, PRICE_INPUT, QTY_INPUT } from "../shared/proformaA11y";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 
 export type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 type ProductRowPartProps = { prod: FactoryBaleProduct; testIdSuffix: string; inventory: FactoryLocationInventoryModel };
 type ProformaSelection = NonNullable<ReturnType<FactoryLocationInventoryModel["selections"]["get"]>>;
-type DeleteDialogSetters = Pick<
-  FactoryLocationInventoryModel,
-  "setDeleteDialogOpen" | "setDeleteProduct" | "setDeleteQty"
->;
+type DeleteDialogSetters = Pick<FactoryLocationInventoryModel, "setDeleteDialogOpen" | "setDeleteProduct">;
 
 /** Opens the remove-bales dialog for the bales of `prod` that are still available. */
 export function openRemoveBalesDialog(setters: DeleteDialogSetters, prod: FactoryBaleProduct, availableBales: number) {
@@ -27,8 +26,43 @@ export function openRemoveBalesDialog(setters: DeleteDialogSetters, prod: Factor
     loadingCount: 0,
     totalWeight: prod.totalWeight - (prod.lostWeight ?? 0),
   });
-  setters.setDeleteQty(1);
   setters.setDeleteDialogOpen(true);
+}
+
+/** The article's name (a link to its history, except while building a proforma) and its code. */
+function ProductNameCell({
+  prod,
+  name,
+  linked,
+  onOpen,
+  testId,
+}: {
+  prod: FactoryBaleProduct;
+  name: string;
+  linked: boolean;
+  onOpen: () => void;
+  testId: string;
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <td className="px-3">
+      <div className="flex items-center gap-1.5 flex-wrap">
+        <button
+          onClick={() => linked && onOpen()}
+          className={`text-start font-medium leading-snug ${linked ? "hover:underline cursor-pointer" : ""}`}
+          data-testid={testId}
+        >
+          {name}
+        </button>
+        {prod.isInactive && (
+          <Badge variant="outline" className="text-xs text-muted-foreground no-default-active-elevate">
+            {t("factory-stock.inactive")}
+          </Badge>
+        )}
+      </div>
+      {prod.articleCode && <div className="text-xs text-muted-foreground font-mono mt-0.5">{prod.articleCode}</div>}
+    </td>
+  );
 }
 
 export function createFactoryLocationProductRowRenderer(
@@ -49,7 +83,6 @@ export function createFactoryLocationProductRowRenderer(
     selections,
     setDeleteDialogOpen,
     setDeleteProduct,
-    setDeleteQty,
     toggleSelection,
     updateSelectionPrice,
     updateSelectionQty,
@@ -66,25 +99,6 @@ export function createFactoryLocationProductRowRenderer(
           {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * parseFloat(prod.sellingPrice || "0"))}
         </td>
       );
-    const renderBadge = () => <td className="px-3">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <button
-              onClick={() =>
-                !proformaMode && navigate(`/factory/bale-product-history/${prod.productId}/${selectedLocation?.id}`)
-              }
-              className={`text-start font-medium leading-snug ${proformaMode ? "" : "hover:underline cursor-pointer"}`}
-              data-testid={`link-product${testIdSuffix}-${prod.productId}`}
-            >
-              {nameFor(prod.articleCode, prod.productName)}
-            </button>
-            {prod.isInactive && (
-              <Badge variant="outline" className="text-xs text-muted-foreground no-default-active-elevate">
-                Inactive
-              </Badge>
-            )}
-          </div>
-          {prod.articleCode && <div className="text-xs text-muted-foreground font-mono mt-0.5">{prod.articleCode}</div>}
-        </td>;
     return (
       <tr
         key={prod.productId}
@@ -100,14 +114,20 @@ export function createFactoryLocationProductRowRenderer(
             />
           </td>
         )}
-        {renderBadge()}
+        <ProductNameCell
+          prod={prod}
+          name={nameFor(prod.articleCode, prod.productName)}
+          linked={!proformaMode}
+          onOpen={() => navigate(`/factory/bale-product-history/${prod.productId}/${selectedLocation?.id}`)}
+          testId={`link-product${testIdSuffix}-${prod.productId}`}
+        />
         {col("category") && (
           <td className="px-3">
             <Badge
               variant="outline"
               className={`inventory-category-badge text-xs font-medium no-default-active-elevate whitespace-nowrap ${catColor(prod.category)}`}
             >
-              {prod.category || "Uncategorized"}
+              {prod.category || <FactoryStockMessage k="factory-stock.uncategorized" />}
             </Badge>
           </td>
         )}
@@ -154,7 +174,6 @@ export function createFactoryLocationProductRowRenderer(
     selections,
     setDeleteDialogOpen,
     setDeleteProduct,
-    setDeleteQty,
     toggleSelection,
     updateSelectionPrice,
     updateSelectionQty,
@@ -168,6 +187,7 @@ function ProductRowActions({
   testIdSuffix,
   inventory,
 }: ProductRowPartProps & { availableBales: number }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { canChangeExistingRecords, canReprint, handleReprintProduct, myAccess, navigate, selectedLocation } =
     inventory;
   return (
@@ -177,7 +197,7 @@ function ProductRowActions({
           size="icon"
           variant="ghost"
           className="h-7 w-7"
-          title="View details"
+          title={t("factory-stock.viewDetails")}
           onClick={() => navigate(`/factory/bale-product-history/${prod.productId}/${selectedLocation?.id}`)}
           data-testid={`button-view-details${testIdSuffix}-${prod.productId}`}
         >
@@ -188,7 +208,7 @@ function ProductRowActions({
             size="icon"
             variant="ghost"
             className="h-7 w-7"
-            title="Print barcodes"
+            title={t("factory-stock.printBarcodes")}
             onClick={voidAsync(() => handleReprintProduct(prod))}
             data-testid={`button-print-barcodes${testIdSuffix}-${prod.productId}`}
           >
@@ -200,7 +220,7 @@ function ProductRowActions({
             size="icon"
             variant="ghost"
             className="h-7 w-7 text-destructive"
-            title="Remove bales"
+            title={t("factory-stock.removeBales")}
             onClick={() => openRemoveBalesDialog(inventory, prod, availableBales)}
             data-testid={`button-delete-product${testIdSuffix}-${prod.productId}`}
           >
@@ -269,11 +289,11 @@ function isProductionMode(
     !!prod.lostCount && (
       <div
         className="text-xs font-medium text-warning-soft-foreground whitespace-normal leading-tight"
-        title={`Lost weight: ${fmt(prod.lostWeight ?? 0)} KG`}
+        title={factoryStockText("factory-stock.lostWeightKg", { fmt: String(fmt(prod.lostWeight ?? 0)) })}
       >
-        {prod.lostCount} lost
+        <FactoryStockMessage k="factory-stock.lost2" params={{ lostCount: prod.lostCount }} />
         <br />
-        {availableBales} available
+        <FactoryStockMessage k="factory-stock.available" params={{ availableBales }} />
       </div>
     )
   );

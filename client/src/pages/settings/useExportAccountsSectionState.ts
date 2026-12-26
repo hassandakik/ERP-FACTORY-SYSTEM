@@ -10,6 +10,8 @@ import { exportFileName } from "@/lib/exportFile";
 import { selectAccountsArray, type AccountsAllPayload } from "@/lib/accountsAllPayload";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog, settingsExportsText } from "@/i18n/catalog/settings-exports";
 
 interface ExportAccount {
   accountId: number;
@@ -25,7 +27,29 @@ export function accountKey(account: Pick<ExportAccount, "type" | "accountId">): 
   return `${account.type || "ledger"}:${account.accountId}`;
 }
 
+/** How many accounts were exported. */
+const accountsExportedMessage = (selectedIds: Set<string>) => ({
+  title: settingsExportsText("settings-exports.exportComplete"),
+  description: settingsExportsText("settings-exports.accountsExportedSuccessfully", {
+    count: selectedIds.size,
+    size: String(selectedIds.size),
+  }),
+});
+
+/** Name of each account type. */
+const accountTypeLabels = () => ({
+  ledger: settingsExportsText("settings-exports.ledgerAccounts"),
+  bank: settingsExportsText("settings-exports.bankAccounts"),
+  "fixed asset": settingsExportsText("settings-exports.fixedAssets"),
+  supplier: settingsExportsText("settings-exports.suppliers"),
+  customer: settingsExportsText("settings-exports.customers"),
+  employee: settingsExportsText("settings-exports.employees"),
+  factoryWorker: settingsExportsText("settings-exports.workers"),
+  factorySupplier: settingsExportsText("settings-exports.factorySuppliers"),
+});
+
 export function useExportAccountsSectionState() {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -41,16 +65,7 @@ export function useExportAccountsSectionState() {
     select: selectAccountsArray,
   });
 
-  const typeLabels: Record<string, string> = {
-    ledger: "Ledger Accounts",
-    bank: "Bank Accounts",
-    "fixed asset": "Fixed Assets",
-    supplier: "Suppliers",
-    customer: "Customers",
-    employee: "Employees",
-    factoryWorker: "Workers",
-    factorySupplier: "Factory Suppliers",
-  };
+  const typeLabels: Record<string, string> = accountTypeLabels();
 
   const filtered = allAccounts.filter((a) => searchAny(search, a.name, a.code));
 
@@ -101,8 +116,8 @@ export function useExportAccountsSectionState() {
     const { ExcelJS } = await import("@/lib/excelHelper");
     if (selectedIds.size === 0) {
       toast({
-        title: "No accounts selected",
-        description: "Please select at least one account.",
+        title: t("settings-exports.noAccountsSelected"),
+        description: t("settings-exports.pleaseSelectAtLeast"),
         variant: "destructive",
       });
       return;
@@ -119,7 +134,10 @@ export function useExportAccountsSectionState() {
 
         const res = await fetch(getTransactionUrl(acc), { credentials: "include" });
         // An empty sheet would read as "no transactions", so a failed account stops the export.
-        if (!res.ok) throw new Error(`${acc.name}: HTTP ${res.status}`);
+        if (!res.ok)
+          throw new Error(
+            settingsExportsText("settings-exports.http", { name: String(acc.name), status: String(res.status) })
+          );
         const txns: AccountTransactionRow[] = await res.json();
         const baseName = acc.name.replace(/[\\/?*[\]:]/g, "").substring(0, 28) || `Acct_${acc.accountId}`;
 
@@ -143,13 +161,14 @@ export function useExportAccountsSectionState() {
       const buf = await wb.xlsx.writeBuffer();
       const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       downloadBlob(blob, exportFileName("account export", "xlsx"));
-      const buildToastInput = () => ({
-        title: "Export complete",
-        description: `${selectedIds.size} account${selectedIds.size !== 1 ? "s" : ""} exported successfully.`,
-      });
+      const buildToastInput = () => accountsExportedMessage(selectedIds);
       toast(buildToastInput());
     } catch (err) {
-      toast({ title: "Export failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("settings-exports.exportFailed2"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setExporting(false);
     }

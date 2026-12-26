@@ -82,7 +82,7 @@ export function DashboardFinancePanelSection({
   const payableAccountName =
     selectedPayableAccountId > 0
       ? availablePayableAccounts.find((acc) => acc.accountId === selectedPayableAccountId)?.name || "Select account..."
-      : "Search accounts...";
+      : t("dashboard.searchAccounts");
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 lg:divide-x">
       {/* ─── Available ─── */}

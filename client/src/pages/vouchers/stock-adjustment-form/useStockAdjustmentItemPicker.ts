@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { useStockAdjustmentFormData } from "./useStockAdjustmentFormData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 interface LocationInventoryRow {
   stockItemId: number;
@@ -12,6 +14,7 @@ interface LocationInventoryRow {
 export function useStockAdjustmentItemPicker({
   stockAdjustmentForm,
 }: Pick<ReturnType<typeof useStockAdjustmentFormData>, "stockAdjustmentForm">) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const adjustmentEntries = stockAdjustmentForm.watch("entries") || [];
   const adjustmentLocationId = stockAdjustmentForm.watch("locationId") || 0;
 
@@ -33,7 +36,7 @@ export function useStockAdjustmentItemPicker({
     enabled: adjustmentLocationId > 0,
     queryFn: async () => {
       const response = await fetch(`/api/locations/${adjustmentLocationId}/inventory`);
-      if (!response.ok) throw new Error("Failed to fetch inventory");
+      if (!response.ok) throw new Error(t("vouchers.failedToFetchInventory"));
       return response.json();
     },
   });

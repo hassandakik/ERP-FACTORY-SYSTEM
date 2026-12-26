@@ -1,5 +1,5 @@
 // Extracted from ./ViewEntryModal.tsx
-import { DialogHeader,DialogTitle,DialogDescription } from "@/components/ui/dialog";
+import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/formatNumber";
 import { DaybookEntryAmount } from "./DaybookEntryAmount";
@@ -7,6 +7,8 @@ import { groupBaleStockUsd } from "./groupBaleStockUsd";
 import type { DaybookEntry } from "./types";
 import type { BaleMeta } from "@/pages/factory/daybook/types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export function ViewEntryBaleStockSection({
   badgeVariant,
@@ -21,19 +23,20 @@ export function ViewEntryBaleStockSection({
   entry: DaybookEntry;
   bales: BaleMeta[];
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const sortedGroups = groupBaleStockUsd(bales, entry.amountUsd);
   return (
     <>
       <DialogHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <DialogTitle>Bale Stock Entry</DialogTitle>
+          <DialogTitle>{t("factory-books.baleStockEntry")}</DialogTitle>
           <Badge variant={badgeVariant} className={badgeClass}>
-            Bale Stock Entry
+            {t("factory-books.baleStockEntry")}
           </Badge>
         </div>
         <DialogDescription>
           {formatDisplayDate(entry.txDate + "T00:00:00")} ·{" "}
-          {formatNumber(bales.reduce((sum, bale) => sum + (Number(bale.weightKg) || 0), 0))} kg
+          {formatNumber(bales.reduce((sum, bale) => sum + (Number(bale.weightKg) || 0), 0))} {t("factory-books.kg")}
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-4">
@@ -42,13 +45,13 @@ export function ViewEntryBaleStockSection({
             <thead>
               <tr className="bg-muted/40 border-b">
                 <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Item
+                  {t("factory-books.item")}
                 </th>
                 <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Qty
+                  {t("factory-books.qty")}
                 </th>
                 <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Posted Amount
+                  {t("factory-books.postedAmount")}
                 </th>
               </tr>
             </thead>
@@ -63,7 +66,7 @@ export function ViewEntryBaleStockSection({
             </tbody>
             <tfoot>
               <tr className="bg-muted/50 border-t font-semibold">
-                <td className="px-3 py-2 text-xs">Total</td>
+                <td className="px-3 py-2 text-xs">{t("factory-books.total")}</td>
                 <td className="px-3 py-2 text-end font-mono">{bales.length}</td>
                 <td className="px-3 py-2 text-end font-mono">
                   <DaybookEntryAmount entry={entry} />

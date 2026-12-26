@@ -9,6 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatLabelNum } from "@/lib/labelHtml";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { useWipersReEntryState } from "./useWipersReEntryState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
 export function WipersReEntryCardSection({
   addToCart,
@@ -64,6 +66,7 @@ export function WipersReEntryCardSection({
   | "wiperProducts"
   | "workers"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   return (
     <Card>
       <BalesCardHeader />
@@ -72,7 +75,7 @@ export function WipersReEntryCardSection({
         <div className="relative">
           <Input
             ref={scanRef}
-            placeholder="Search wipers / garbage product by name or article code..."
+            placeholder={t("factory-raw.searchWipersGarbageProduct")}
             value={searchInput}
             onChange={(e) => {
               setSearchInput(e.target.value);
@@ -90,7 +93,7 @@ export function WipersReEntryCardSection({
               if (match) addToCart(match);
               else {
                 setSearchInput(code);
-                setSearchError(`Unknown product: ${code}`);
+                setSearchError(factoryRawText("factory-raw.unknownProduct", { code }));
               }
             }}
             className="mt-2"
@@ -111,11 +114,9 @@ export function WipersReEntryCardSection({
               ))}
             </div>
           )}
-          {productsLoading && <p className="text-xs text-muted-foreground mt-1">Loading products...</p>}
+          {productsLoading && <p className="text-xs text-muted-foreground mt-1">{t("factory-raw.loadingProducts")}</p>}
           {!productsLoading && wiperProducts.length === 0 && (
-            <p className="text-xs text-muted-foreground mt-1">
-              No wipers/garbage products found. Ensure products are categorized as Wipers or Garbage.
-            </p>
+            <p className="text-xs text-muted-foreground mt-1">{t("factory-raw.noWipersGarbageProducts")}</p>
           )}
         </div>
 
@@ -134,7 +135,7 @@ export function WipersReEntryCardSection({
                     <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-1">
                         <Button
-                          aria-label="Decrease"
+                          aria-label={t("factory-raw.decrease")}
                           size="icon"
                           variant="ghost"
                           onClick={() => updateQty(item.productId, -1)}
@@ -146,11 +147,11 @@ export function WipersReEntryCardSection({
                           className="w-14 text-center font-mono"
                           value={item.qty}
                           onChange={(e) => setQtyDirect(item.productId, e.target.value)}
-                          aria-label="Qty"
+                          aria-label={t("factory-raw.qty")}
                           data-testid={`input-qty-${item.productId}`}
                         />
                         <Button
-                          aria-label="Add"
+                          aria-label={t("factory-raw.add")}
                           size="icon"
                           variant="ghost"
                           onClick={() => updateQty(item.productId, 1)}
@@ -165,12 +166,12 @@ export function WipersReEntryCardSection({
                         className="w-24 text-end font-mono ms-auto"
                         defaultValue={item.weightPerBaleKg}
                         onBlur={(e) => updateWeight(item.productId, e.target.value)}
-                        aria-label="Weight/Bale (kg)"
+                        aria-label={t("factory-raw.weightBaleKg")}
                         data-testid={`input-weight-${item.productId}`}
                       />
                     </TableCell>
                     <TableCell className="text-end font-mono">
-                      {formatLabelNum(item.qty * item.weightPerBaleKg)} kg
+                      {tNode("factory-raw.kg22", { value: formatLabelNum(item.qty * item.weightPerBaleKg) })}
                     </TableCell>
                     <TableCell>
                       <Select
@@ -179,13 +180,13 @@ export function WipersReEntryCardSection({
                       >
                         <SelectTrigger
                           className="h-8 w-28"
-                          aria-label="Worker"
+                          aria-label={t("factory-raw.worker")}
                           data-testid={`select-worker-${item.productId}`}
                         >
-                          <SelectValue placeholder="None" />
+                          <SelectValue placeholder={t("factory-raw.none")} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="none">None</SelectItem>
+                          <SelectItem value="none">{t("factory-raw.none")}</SelectItem>
                           {workers.map((w) => (
                             <SelectItem key={w.id} value={w.id.toString()}>
                               {w.fullName || w.name}
@@ -196,7 +197,7 @@ export function WipersReEntryCardSection({
                     </TableCell>
                     <TableCell>
                       <Button
-                        aria-label="Remove"
+                        aria-label={t("factory-raw.remove")}
                         size="icon"
                         variant="ghost"
                         onClick={() => removeItem(item.productId)}
@@ -211,42 +212,38 @@ export function WipersReEntryCardSection({
             </Table>
           </div>
         ) : (
-          <div className="py-8 text-center text-muted-foreground text-sm">
-            Search and add wipers / garbage products above
-          </div>
+          <div className="py-8 text-center text-muted-foreground text-sm">{t("factory-raw.searchAndAddWipers")}</div>
         )}
 
         {/* Cart summary + submit */}
         {cart.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t">
             <div className="flex gap-4 text-sm">
+              <TotalBalesSection totalQty={totalQty} />
               <span>
-                Total bales:{" "}
-                <span className="font-semibold font-mono" data-testid="text-total-qty">
-                  {totalQty}
-                </span>
-              </span>
-              <span>
-                Total weight:{" "}
-                <span className="font-semibold font-mono" data-testid="text-total-kg">
-                  {formatLabelNum(totalKg)} kg
-                </span>
+                {tNode("factory-raw.totalWeight2", {
+                  span: (
+                    <span className="font-semibold font-mono" data-testid="text-total-kg">
+                      {tNode("factory-raw.kg23", { totalKg: formatLabelNum(totalKg) })}
+                    </span>
+                  ),
+                })}
               </span>
             </div>
             <Button
               onClick={() => {
                 if (!entryDate) {
                   toast({
-                    title: "Missing information",
-                    description: "Entry date is required",
+                    title: t("factory-raw.missingInformation"),
+                    description: t("factory-raw.entryDateIsRequired"),
                     variant: "destructive",
                   });
                   return;
                 }
                 if (!selectedLocationId) {
                   toast({
-                    title: "Missing information",
-                    description: "Warehouse location is required",
+                    title: t("factory-raw.missingInformation"),
+                    description: t("factory-raw.warehouseLocationIsRequired"),
                     variant: "destructive",
                   });
                   return;
@@ -255,7 +252,7 @@ export function WipersReEntryCardSection({
               }}
               data-testid="button-submit"
             >
-              Create {totalQty} Bale{totalQty !== 1 ? "s" : ""}
+              {tNode("factory-raw.createBales2", { count: Number(totalQty), totalQty })}
             </Button>
           </div>
         )}
@@ -265,17 +262,18 @@ export function WipersReEntryCardSection({
 }
 
 function CartTableHeader() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <TableHeader className="sticky top-0 z-30 bg-background">
       <TableRow>
-        <TableHead>Product</TableHead>
-        <TableHead>Article Code</TableHead>
-        <TableHead className="w-32 text-end">Qty</TableHead>
-        <TableHead className="w-32 text-end">Weight/Bale (kg)</TableHead>
-        <TableHead className="text-end">Total Weight</TableHead>
-        <TableHead>Worker</TableHead>
+        <TableHead>{t("factory-raw.product")}</TableHead>
+        <TableHead>{t("factory-raw.articleCode")}</TableHead>
+        <TableHead className="w-32 text-end">{t("factory-raw.qty")}</TableHead>
+        <TableHead className="w-32 text-end">{t("factory-raw.weightBaleKg")}</TableHead>
+        <TableHead className="text-end">{t("factory-raw.totalWeight")}</TableHead>
+        <TableHead>{t("factory-raw.worker")}</TableHead>
         <TableHead className="w-10">
-          <span className="sr-only">Actions</span>
+          <span className="sr-only">{t("factory-raw.actions")}</span>
         </TableHead>
       </TableRow>
     </TableHeader>
@@ -283,12 +281,28 @@ function CartTableHeader() {
 }
 
 function BalesCardHeader() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <CardHeader className="pb-3">
       <CardTitle className="text-base flex items-center gap-2">
         <Package className="h-4 w-4" />
-        Wipers Products
+        {t("factory-raw.wipersProducts")}
       </CardTitle>
     </CardHeader>
+  );
+}
+
+function TotalBalesSection({ totalQty }: { totalQty: number }) {
+  const { tNode } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <span>
+      {tNode("factory-raw.totalBales2", {
+        totalQty: (
+          <span className="font-semibold font-mono" data-testid="text-total-qty">
+            {totalQty}
+          </span>
+        ),
+      })}
+    </span>
   );
 }

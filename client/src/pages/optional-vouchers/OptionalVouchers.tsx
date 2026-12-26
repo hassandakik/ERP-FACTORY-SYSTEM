@@ -11,8 +11,16 @@ import { OptionalVoucherDetailsDialog } from "./OptionalVoucherDetailsDialog";
 import { useOptionalVouchersState } from "./useOptionalVouchersState";
 import { OptionalVouchersContent } from "./OptionalVouchersContent";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  optionalVouchersCatalog,
+  optionalVouchersText,
+  OptionalVouchersMessage,
+} from "@/i18n/catalog/optional-vouchers";
+import { type Voucher } from "@/pages/daybook/types";
 
 export default function OptionalVouchers() {
+  const { t } = useModuleTranslation(optionalVouchersCatalog);
   const {
     clearFilters,
     deleteMutation,
@@ -47,7 +55,8 @@ export default function OptionalVouchers() {
     vouchers,
   } = useOptionalVouchersState();
 
-  const renderOptionalVouchersContent = () => isLoading ? (
+  const renderOptionalVouchersContent = () =>
+    isLoading ? (
       <div className="border rounded-xl overflow-hidden">
         <div className="h-11 bg-muted/40 border-b" />
         {Array.from({ length: 5 }).map((_, i) => (
@@ -65,14 +74,16 @@ export default function OptionalVouchers() {
         data-testid="text-optional-vouchers-error"
       >
         <FileText className="h-10 w-10 opacity-30" />
-        <p className="text-sm font-medium">Failed to load optional vouchers</p>
+        <p className="text-sm font-medium">{t("optional-vouchers.failedToLoadOptional")}</p>
         <p className="text-xs text-muted-foreground">{error?.message}</p>
       </div>
     ) : vouchers.length === 0 ? (
       <EmptyState
         icon={FileText}
-        title="No optional vouchers found"
-        description={hasFilters ? "Try adjusting your filters" : "All vouchers have been finalized"}
+        title={t("optional-vouchers.noOptionalVouchersFound")}
+        description={
+          hasFilters ? t("optional-vouchers.tryAdjustingYourFilters") : t("optional-vouchers.allVouchersHaveBeen")
+        }
         className="py-20"
         data-testid="text-no-optional-vouchers"
       />
@@ -81,7 +92,7 @@ export default function OptionalVouchers() {
         {columnRules.controls}
         {columnRules.noMatches ? (
           <p className="py-10 text-center text-sm text-muted-foreground" data-testid="optional-vouchers-no-matches">
-            No vouchers match the column filters.
+            {t("optional-vouchers.noVouchersMatchThe")}
           </p>
         ) : (
           <OptionalVouchersContent
@@ -108,21 +119,25 @@ export default function OptionalVouchers() {
       <ErpListFilters
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search voucher #, notes..."
+        searchPlaceholder={t("optional-vouchers.searchVoucherNotes")}
         searchTestId="input-search-vouchers"
         mobileFilters
-        filterLabel="Optional voucher filters"
+        filterLabel={t("optional-vouchers.optionalVoucherFilters")}
         activeFilterCount={[typeFilter !== "all", !!startDate, !!endDate].filter(Boolean).length}
         onResetFilters={clearFilters}
         data-testid="optional-voucher"
         filters={
           <>
             <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="w-40" data-testid="select-voucher-type" aria-label="Voucher type">
-                <SelectValue placeholder="All Types" />
+              <SelectTrigger
+                className="w-40"
+                data-testid="select-voucher-type"
+                aria-label={t("optional-vouchers.voucherType")}
+              >
+                <SelectValue placeholder={t("optional-vouchers.allTypes")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="all">{t("optional-vouchers.allTypes")}</SelectItem>
                 {voucherTypes.map((type) => (
                   <SelectItem key={type} value={type}>
                     {type}
@@ -144,21 +159,7 @@ export default function OptionalVouchers() {
       />
 
       {/* ── Stats pill bar ── */}
-      {!isLoading && !isError && vouchers.length > 0 && (
-        <div className="flex flex-wrap gap-3">
-          <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
-            <FileText className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">Drafts</span>
-            <span className="font-semibold">{vouchers.length}</span>
-          </div>
-          <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
-            <span className="text-muted-foreground">Grand Total</span>
-            <span className="font-semibold" data-testid="text-optional-grand-total">
-              {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-            </span>
-          </div>
-        </div>
-      )}
+      {!isLoading && !isError && vouchers.length > 0 && <DraftsSummary vouchers={vouchers} grandTotal={grandTotal} />}
       {/* ── States ── */}
       {renderOptionalVouchersContent()}
 
@@ -177,9 +178,9 @@ export default function OptionalVouchers() {
       <ErpConfirmDialog
         open={finalizeVoucherId !== null}
         onOpenChange={(open) => !open && setFinalizeVoucherId(null)}
-        title="Finalize Voucher"
-        description="Are you sure you want to finalize this voucher? Once posted, it will be included in all financial calculations and reports. This cannot be undone easily."
-        confirmText={finalizeMutation.isPending ? "Finalizing..." : "Finalize"}
+        title={t("optional-vouchers.finalizeVoucher")}
+        description={t("optional-vouchers.areYouSureYou")}
+        confirmText={finalizeMutation.isPending ? t("optional-vouchers.finalizing") : t("optional-vouchers.finalize")}
         loading={finalizeMutation.isPending}
         onConfirm={() => {
           if (finalizeVoucherId) finalizeMutation.mutate(finalizeVoucherId);
@@ -189,15 +190,34 @@ export default function OptionalVouchers() {
       <ErpConfirmDialog
         open={deleteVoucherId !== null}
         onOpenChange={(open) => !open && setDeleteVoucherId(null)}
-        title="Delete Voucher"
-        description="Are you sure you want to delete this optional voucher? This action will remove it from the system."
+        title={t("optional-vouchers.deleteVoucher")}
+        description={t("optional-vouchers.areYouSureYou2")}
         tone="destructive"
-        confirmText={deleteMutation.isPending ? "Deleting..." : "Delete"}
+        confirmText={deleteMutation.isPending ? t("optional-vouchers.deleting") : t("optional-vouchers.delete")}
         loading={deleteMutation.isPending}
         onConfirm={() => {
           if (deleteVoucherId) deleteMutation.mutate(deleteVoucherId);
         }}
       />
+    </div>
+  );
+}
+
+function DraftsSummary({ vouchers, grandTotal }: { vouchers: Voucher[]; grandTotal: number }) {
+  const { t } = useModuleTranslation(optionalVouchersCatalog);
+  return (
+    <div className="flex flex-wrap gap-3">
+      <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
+        <FileText className="h-4 w-4 text-muted-foreground" />
+        <span className="text-muted-foreground">{t("optional-vouchers.drafts")}</span>
+        <span className="font-semibold">{vouchers.length}</span>
+      </div>
+      <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
+        <span className="text-muted-foreground">{t("optional-vouchers.grandTotal")}</span>
+        <span className="font-semibold" data-testid="text-optional-grand-total">
+          {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+        </span>
+      </div>
     </div>
   );
 }
@@ -209,15 +229,15 @@ function renderOptionalVouchers(
 ) {
   return (
     <PageHeader
-      title="Optional Vouchers"
-      subtitle="Draft vouchers pending edit or finalization"
+      title={optionalVouchersText("optional-vouchers.optionalVouchers")}
+      subtitle={optionalVouchersText("optional-vouchers.draftVouchersPendingEdit")}
       icon={<FileText className="h-5 w-5" />}
       meta={
         !isLoading &&
         !isError &&
         vouchers.length > 0 && (
           <Badge variant="secondary" className="text-xs sm:text-sm px-2 py-0.5" data-testid="text-voucher-count">
-            {vouchers.length} draft{vouchers.length !== 1 ? "s" : ""}
+            <OptionalVouchersMessage k="optional-vouchers.drafts2" params={{ count: vouchers.length }} />
           </Badge>
         )
       }
@@ -229,7 +249,7 @@ function renderClearFiltersButton(clearFilters: () => void) {
   return (
     <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="button-clear-filters" className="gap-1.5">
       <X className="h-4 w-4" />
-      Clear
+      <OptionalVouchersMessage k="optional-vouchers.clear" />
     </Button>
   );
 }

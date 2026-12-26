@@ -1,3 +1,5 @@
+import type { CartRow } from "@/pages/factory/factorypos/types";
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./useFactoryPosModel.ts to keep that module under the source-size cap.
 import { useReactToPrint } from "react-to-print";
 import type { ExpenseRow } from "./types";
@@ -7,6 +9,8 @@ import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { coldStartReadOnlyActive } from "@/lib/offline/coldStartState";
 import { MAX_REF_SACS_PER_SALE } from "@shared/factoryRefSacPos";
 import { useFactoryPosSaleMutations } from "./useFactoryPosSaleMutations";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function useFactoryPosSaleActions({
   cashAccountId,
@@ -76,6 +80,7 @@ export function useFactoryPosSaleActions({
   | "toast"
   | "txDate"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const updateRow = (idx: number, field: "quantity" | "unitPrice", value: string) => {
     setRows((prev) =>
       prev.map((r, i) => {
@@ -84,8 +89,8 @@ export function useFactoryPosSaleActions({
           const qty = parseInt(value) || 1;
           if (r.availableQty > 0 && qty > r.availableQty) {
             toast({
-              title: "Not enough stock",
-              description: `Only ${r.availableQty} available`,
+              title: t("factory-sales.notEnoughStock"),
+              description: t("factory-sales.onlyAvailable2", { availableQty: String(r.availableQty) }),
               variant: "destructive",
             });
             return r;
@@ -97,13 +102,7 @@ export function useFactoryPosSaleActions({
     );
   };
 
-  const deleteRow = (idx: number) => {
-    setRows((prev) => {
-      const next = prev.filter((_, i) => i !== idx);
-      if (next.length === 0) return [emptyRow()];
-      return next;
-    });
-  };
+  const deleteRow = createDeleteRow({ setRows });
 
   const openMobileBrowse = () => {
     setMobileBrowseOpen(true);
@@ -176,22 +175,21 @@ export function useFactoryPosSaleActions({
     validRows,
   });
   const handleSubmit = () => {
-    if (refSacCheckoutGate.pending)
-      return toast({ title: "Wait for the REF SAC barcode lookup to finish.", variant: "destructive" });
+    if (refSacCheckoutGate.pending) return toast({ title: t("factory-sales.waitForTheRef"), variant: "destructive" });
     const matchesRefSacCheckoutGate = () =>
       refSacCheckoutGate.checkoutLocked || saleMutation.isPending || editMutation.isPending;
     if (matchesRefSacCheckoutGate()) return;
     if (editSaleData?.hasRefSacs)
       return toast({
-        title: "Reverse this REF SAC sale and create a new one instead of editing.",
+        title: t("factory-sales.reverseThisRefSac"),
         variant: "destructive",
       });
-    if (!locationId) return toast({ title: "Select a location", variant: "destructive" });
-    if (validRows.length === 0) return toast({ title: "No items in sale", variant: "destructive" });
+    if (!locationId) return toast({ title: t("factory-sales.selectALocation2"), variant: "destructive" });
+    if (validRows.length === 0) return toast({ title: t("factory-sales.noItemsInSale"), variant: "destructive" });
     const refRows = validRows.filter((row) => row.refSacReference);
     if (refRows.length) {
       if (saleCurrency(editSaleId, currencyCode)) {
-        return toast({ title: "REF SACs require a new online USD sale.", variant: "destructive" });
+        return toast({ title: t("factory-sales.refSacsRequireA"), variant: "destructive" });
       }
       if (
         refRows.length > MAX_REF_SACS_PER_SALE ||
@@ -200,16 +198,17 @@ export function useFactoryPosSaleActions({
         )
       ) {
         return toast({
-          title: "Remove and rescan REF SACs for this location, or split the sale.",
+          title: t("factory-sales.removeAndRescanRef"),
           variant: "destructive",
         });
       }
     }
     const validExpenses = expenseRows.filter((e) => parseFloat(e.amount) > 0 && e.accountId);
-    if (totalExpenseAmount > total) return toast({ title: "Deductions exceed sales total", variant: "destructive" });
+    if (totalExpenseAmount > total)
+      return toast({ title: t("factory-sales.deductionsExceedSalesTotal"), variant: "destructive" });
     const matchesPaymentCreditSelectedCustomer = () => paymentType === "CREDIT" && !selectedCustomerId;
     if (matchesPaymentCreditSelectedCustomer()) {
-      return toast({ title: "Select a customer for credit sale", variant: "destructive" });
+      return toast({ title: t("factory-sales.selectACustomerFor"), variant: "destructive" });
     }
     const resolvePayload = () => ({
       ...(refRows.length ? { expectedCompanyId: selectedCompany?.id } : {}),
@@ -282,4 +281,14 @@ function saleCurrency(editSaleId: number | null, currencyCode: string) {
 
 function getCashAccountId(cashAccountId: string) {
   return cashAccountId ? parseInt(cashAccountId) : null;
+}
+
+function createDeleteRow({ setRows }: { setRows: Dispatch<SetStateAction<CartRow[]>> }) {
+  return (idx: number) => {
+    setRows((prev) => {
+      const next = prev.filter((_, i) => i !== idx);
+      if (next.length === 0) return [emptyRow()];
+      return next;
+    });
+  };
 }

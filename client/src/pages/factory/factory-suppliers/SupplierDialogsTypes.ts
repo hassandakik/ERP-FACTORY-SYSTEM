@@ -52,18 +52,6 @@ export interface SupplierDialogsProps {
     notes: string;
     effectiveDate: string;
   };
-  setPaymentForm: React.Dispatch<
-    React.SetStateAction<{
-      supplierId: number;
-      date: string;
-      amount: string;
-      currencyCode: string;
-      fxRateToUsd: string;
-      paidFromAccountId: string;
-      notes: string;
-      effectiveDate: string;
-    }>
-  >;
   ledgerAccounts: NoInfer<{ id: number; name: string; code: string }[]> | undefined;
   paymentMutation: FactorySuppliersModel["paymentMutation"];
 
@@ -82,23 +70,7 @@ export interface SupplierDialogsProps {
     notes: string;
     effectiveDate: string;
   };
-  setFxConversionForm: React.Dispatch<
-    React.SetStateAction<{
-      fromSupplierId: number;
-      toSupplierId: number;
-      selectedCurrency: string;
-      amount: string;
-      availableBalance: string;
-      supplierBalance: string;
-      commissionBalance: string;
-      fxRateToUsd: string;
-      date: string;
-      notes: string;
-      effectiveDate: string;
-    }>
-  >;
   fxSourceType: "supplier" | "commission" | "both";
-  setFxSourceType: (val: "supplier" | "commission" | "both") => void;
   fxConversionMutation: FactorySuppliersModel["fxConversionMutation"];
   wrapAdminAction: (fn: () => void, title: string) => void;
 

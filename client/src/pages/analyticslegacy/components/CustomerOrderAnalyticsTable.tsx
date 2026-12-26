@@ -179,10 +179,10 @@ export function CustomerOrderAnalyticsTable({
                         const identifier = order.containerNumber || order.invoiceNumber || `Order #${order.orderId}`;
                         const statusLabel =
                           order.status === "FINALIZED"
-                            ? "Finalized"
+                            ? t("analytics.finalized")
                             : order.status === "VERIFIED"
-                              ? "Verified"
-                              : "Loading";
+                              ? t("analytics.verified")
+                              : t("analytics.loading2");
                         return (
                           <TableRow key={order.orderId} className="bg-background">
                             <TableCell>

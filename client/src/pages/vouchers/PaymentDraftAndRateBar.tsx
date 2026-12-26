@@ -2,6 +2,8 @@ import type { ComponentProps } from "react";
 import { ExchangeRateInput } from "@/components/ExchangeRateInput";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { DraftRestorePrompt } from "@/components/DraftRestorePrompt";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 type ExchangeRateInputProps = ComponentProps<typeof ExchangeRateInput>;
 
@@ -26,6 +28,7 @@ export function PaymentDraftAndRateBar({
   transactionRate,
   setTransactionRate,
 }: PaymentDraftAndRateBarProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const { baseCurrency, displayCurrency } = useCurrencyContext();
   return (
     <>
@@ -39,7 +42,7 @@ export function PaymentDraftAndRateBar({
       )}
       {displayCurrency && selectedCurrency === displayCurrency && selectedCurrency !== baseCurrency && (
         <div className="flex flex-wrap items-center gap-2 sm:gap-4 p-3 bg-muted/30 rounded-md">
-          <span className="text-sm text-muted-foreground">Transaction Rate:</span>
+          <span className="text-sm text-muted-foreground">{t("vouchers.transactionRate")}</span>
           <ExchangeRateInput
             value={transactionRate}
             onChange={setTransactionRate}
@@ -48,7 +51,7 @@ export function PaymentDraftAndRateBar({
           />
           {selectedCurrency === "ZMW" && (
             <span className="text-xs text-muted-foreground">
-              {transactionRate ? "Approved date-specific rate (locked)" : "No approved rate for the voucher date"}
+              {transactionRate ? t("vouchers.approvedDateSpecificRate") : t("vouchers.noApprovedRateFor")}
             </span>
           )}
         </div>

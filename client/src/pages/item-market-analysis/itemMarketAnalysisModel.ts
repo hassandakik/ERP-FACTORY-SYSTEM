@@ -2,8 +2,9 @@ import { useMemo } from "react";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { getTopProfitCompanyByItem, groupMarketRows } from "./itemMarketAnalysisGrouping";
 import { fetchSalePriceExportRows } from "./itemMarketAnalysisSalePrices";
-import { normalizeItemCode } from "./itemMarketAnalysisParts";
+import { type MarketRow, normalizeItemCode } from "./itemMarketAnalysisParts";
 import { useItemMarketAnalysisData } from "./useItemMarketAnalysisData";
+import { itemMarketAnalysisText } from "@/i18n/catalog/item-market-analysis";
 
 export function useItemMarketAnalysisModel() {
   const viewingProjection = useUsdReportProjection();
@@ -85,14 +86,12 @@ export function useItemMarketAnalysisModel() {
         includeOffloadingCost,
         generatedAt: data.generatedAt,
       });
-      toast({
-        title: "Excel exported",
-        description: `Exported ${groupedRows.length} items and ${rows.length} company-item records with current filters.`,
-      });
+      toast(exportedMessage(groupedRows, rows));
     } catch (error) {
       toast({
-        title: "Excel export failed",
-        description: error instanceof Error ? error.message : "Could not generate the workbook.",
+        title: itemMarketAnalysisText("item-market-analysis.excelExportFailed"),
+        description:
+          error instanceof Error ? error.message : itemMarketAnalysisText("item-market-analysis.couldNotGenerateThe"),
         variant: "destructive",
       });
     } finally {
@@ -155,6 +154,40 @@ export function useItemMarketAnalysisModel() {
 }
 
 export type ItemMarketAnalysisModel = ReturnType<typeof useItemMarketAnalysisModel>;
+
+function exportedMessage(
+  groupedRows: {
+    itemKey: string;
+    code: string;
+    name: string;
+    stockGroupName: string | null;
+    companyRows: MarketRow[];
+    importCount: number;
+    importedQty: number;
+    purchaseValue: number | null;
+    weightedPurchaseCost: number | null;
+    purchaseValueWithOffloading: number | null;
+    weightedPurchaseCostWithOffloading: number | null;
+    purchaseCurrencies: string[];
+    soldQty: number;
+    revenue: number;
+    historicalCost: number;
+    profit: number;
+    avgSellingPrice: number;
+    profitPerUnit: number;
+    marginPct: number;
+    marketStatus: "losing" | "strong" | "watch" | "no_sales";
+  }[],
+  rows: MarketRow[]
+) {
+  return {
+    title: itemMarketAnalysisText("item-market-analysis.excelExported"),
+    description: itemMarketAnalysisText("item-market-analysis.exportedItemsAndCompany", {
+      count: String(groupedRows.length),
+      count2: rows.length,
+    }),
+  };
+}
 
 function useMarketSummaries({
   rows,

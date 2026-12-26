@@ -13,6 +13,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
 import { employeesHubTabImports } from "./employeesHubTabImports";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 
 const FactoryEmployeePayrollTab = lazyRetry(employeesHubTabImports.payroll);
 const FactoryEmployeeAttendanceTab = lazyRetry(employeesHubTabImports.attendance);
@@ -22,16 +24,68 @@ const FactoryEmployeeWithdrawalsTab = lazyRetry(employeesHubTabImports.withdrawa
 
 type TabValue = "employees" | "payroll" | "attendance" | "advances" | "bonuses" | "withdrawals";
 
+const TAB_PANELS: Record<TabValue, React.ComponentType> = {
+  employees: FactoryEmployees,
+  payroll: FactoryEmployeePayrollTab,
+  attendance: FactoryEmployeeAttendanceTab,
+  advances: FactoryEmployeeAdvancesTab,
+  bonuses: FactoryEmployeeBonusesTab,
+  withdrawals: FactoryEmployeeWithdrawalsTab,
+};
+
 const TAB_OPTIONS: { value: TabValue; label: string; icon: React.ElementType; hiddenKey: string }[] = [
-  { value: "employees", label: "Employees", icon: Users, hiddenKey: "hide_tab_employees_employees" },
-  { value: "payroll", label: "Payroll", icon: DollarSign, hiddenKey: "hide_tab_employees_payroll" },
-  { value: "attendance", label: "Attendance", icon: CalendarDays, hiddenKey: "hide_tab_employees_attendance" },
-  { value: "advances", label: "Advances", icon: Banknote, hiddenKey: "hide_tab_employees_advances" },
-  { value: "bonuses", label: "Bonuses", icon: Gift, hiddenKey: "hide_tab_employees_bonuses" },
-  { value: "withdrawals", label: "Withdrawals", icon: ArrowDownCircle, hiddenKey: "hide_tab_employees_withdrawals" },
+  {
+    value: "employees",
+    get label() {
+      return factoryPayrollText("factory-payroll.employees3");
+    },
+    icon: Users,
+    hiddenKey: "hide_tab_employees_employees",
+  },
+  {
+    value: "payroll",
+    get label() {
+      return factoryPayrollText("factory-payroll.payroll");
+    },
+    icon: DollarSign,
+    hiddenKey: "hide_tab_employees_payroll",
+  },
+  {
+    value: "attendance",
+    get label() {
+      return factoryPayrollText("factory-payroll.attendance");
+    },
+    icon: CalendarDays,
+    hiddenKey: "hide_tab_employees_attendance",
+  },
+  {
+    value: "advances",
+    get label() {
+      return factoryPayrollText("factory-payroll.advances");
+    },
+    icon: Banknote,
+    hiddenKey: "hide_tab_employees_advances",
+  },
+  {
+    value: "bonuses",
+    get label() {
+      return factoryPayrollText("factory-payroll.bonuses");
+    },
+    icon: Gift,
+    hiddenKey: "hide_tab_employees_bonuses",
+  },
+  {
+    value: "withdrawals",
+    get label() {
+      return factoryPayrollText("factory-payroll.withdrawals");
+    },
+    icon: ArrowDownCircle,
+    hiddenKey: "hide_tab_employees_withdrawals",
+  },
 ];
 
 export default function FactoryEmployeesHub() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { selectedCompany } = useCompany();
   const { data: myAccess } = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
@@ -65,39 +119,21 @@ export default function FactoryEmployeesHub() {
 
   return (
     <Tabs value={effectiveTab} onValueChange={(value) => setTab(value as TabValue)}>
-      <PeopleHubTabStrip tabs={visibleOptions} ariaLabel="Employee sections" testIdPrefix="employees" />
+      <PeopleHubTabStrip
+        tabs={visibleOptions}
+        ariaLabel={t("factory-payroll.employeeSections")}
+        testIdPrefix="employees"
+      />
 
       <Suspense fallback={<LoadingSkeleton variant="page" />}>
-        {visibleValues.includes("employees") && (
-          <TabsContent value="employees" className="mt-0">
-            <FactoryEmployees />
-          </TabsContent>
-        )}
-        {visibleValues.includes("payroll") && (
-          <TabsContent value="payroll" className="mt-0">
-            <FactoryEmployeePayrollTab />
-          </TabsContent>
-        )}
-        {visibleValues.includes("attendance") && (
-          <TabsContent value="attendance" className="mt-0">
-            <FactoryEmployeeAttendanceTab />
-          </TabsContent>
-        )}
-        {visibleValues.includes("advances") && (
-          <TabsContent value="advances" className="mt-0">
-            <FactoryEmployeeAdvancesTab />
-          </TabsContent>
-        )}
-        {visibleValues.includes("bonuses") && (
-          <TabsContent value="bonuses" className="mt-0">
-            <FactoryEmployeeBonusesTab />
-          </TabsContent>
-        )}
-        {visibleValues.includes("withdrawals") && (
-          <TabsContent value="withdrawals" className="mt-0">
-            <FactoryEmployeeWithdrawalsTab />
-          </TabsContent>
-        )}
+        {visibleValues.map((value) => {
+          const Panel = TAB_PANELS[value];
+          return (
+            <TabsContent key={value} value={value} className="mt-0">
+              <Panel />
+            </TabsContent>
+          );
+        })}
       </Suspense>
     </Tabs>
   );

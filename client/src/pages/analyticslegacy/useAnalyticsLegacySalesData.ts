@@ -4,6 +4,7 @@ import type { LocationSales, POSTransaction } from "./types";
 import { useAnalyticsLegacyFilters } from "./useAnalyticsLegacyFilters";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { analyticsText } from "@/i18n/catalog/analytics";
 export function useAnalyticsLegacySalesData() {
   const filterState = useAnalyticsLegacyFilters();
   const { selectedCompany, selectedPeriod, rangeStart, rangeEnd, detailsPeriod, selectedLocationForDetails } =
@@ -44,7 +45,7 @@ export function useAnalyticsLegacySalesData() {
       const response = await fetch(`/api/financial/sales?${params}`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Failed to fetch sales data");
+      if (!response.ok) throw new Error(analyticsText("analytics.failedToFetchSales"));
       return response.json();
     },
     enabled: !!selectedCompany,
@@ -88,7 +89,7 @@ export function useAnalyticsLegacySalesData() {
       const response = await fetch(`/api/financial/sales/${selectedLocationForDetails}/transactions?${params}`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Failed to fetch transactions");
+      if (!response.ok) throw new Error(analyticsText("analytics.failedToFetchTransactions"));
       return response.json();
     },
     enabled: !!selectedLocationForDetails,

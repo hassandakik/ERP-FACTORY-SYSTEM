@@ -5,6 +5,8 @@ import type { useFactoryPendingInvoiceVerifyModel } from "../useFactoryPendingIn
 import type { VerificationSummary } from "@/pages/factory/factorypendinginvoiceverify/types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export type Model = ReturnType<typeof useFactoryPendingInvoiceVerifyModel>;
 
@@ -19,10 +21,11 @@ export function FactoryPendingInvoiceVerifyComparisonSection({
   statusFilter: Set<string>;
   setStatusFilter: Dispatch<SetStateAction<Set<string>>>;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <CardHeader>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle className="text-lg">Proforma vs Loaded</CardTitle>
+        <CardTitle className="text-lg">{t("factory-sales.proformaVsLoaded")}</CardTitle>
         <div className="flex flex-wrap items-center gap-2">
           {model.orderDetail?.proformaIdUsed || verification?.order?.proformaIdUsed ? (
             <ContainerExtraItemsDialog
@@ -31,23 +34,20 @@ export function FactoryPendingInvoiceVerifyComparisonSection({
               status={verification?.order?.status || model.orderDetail?.status}
             />
           ) : null}
-          <span className="text-xs text-muted-foreground">Filter:</span>
+          <span className="text-xs text-muted-foreground">{t("factory-sales.filter")}</span>
           {(["OVER_LOADED", "UNDER_LOADED", "MISSING_FROM_LOADED", "LOADED_NOT_IN_PROFORMA"] as const).map((s) => {
             const labels: Record<string, string> = {
-              OVER_LOADED: "Overloaded",
-              UNDER_LOADED: "Under-loaded",
-              MISSING_FROM_LOADED: "Missing",
-              LOADED_NOT_IN_PROFORMA: "Not Requested",
+              OVER_LOADED: t("factory-sales.overloaded"),
+              UNDER_LOADED: t("factory-sales.underLoaded"),
+              MISSING_FROM_LOADED: t("factory-sales.missing"),
+              LOADED_NOT_IN_PROFORMA: t("factory-sales.notRequested"),
             };
             const colors: Record<string, string> = {
-              OVER_LOADED:
-                "bg-success-soft text-success-soft-foreground border-success-soft-border",
-              UNDER_LOADED:
-                "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+              OVER_LOADED: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+              UNDER_LOADED: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
               MISSING_FROM_LOADED:
                 "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border",
-              LOADED_NOT_IN_PROFORMA:
-                "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+              LOADED_NOT_IN_PROFORMA: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
             };
             const activeColors: Record<string, string> = {
               OVER_LOADED: "bg-green-600 text-white border-success",
@@ -80,7 +80,7 @@ export function FactoryPendingInvoiceVerifyComparisonSection({
               className="text-xs px-2 py-1 rounded-md border border-border text-muted-foreground"
               data-testid="filter-clear"
             >
-              Clear
+              {t("factory-sales.clear")}
             </button>
           )}
         </div>

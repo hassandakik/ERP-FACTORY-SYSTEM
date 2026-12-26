@@ -54,7 +54,7 @@ async function exportStatement(selected: GlobalAccount, statement: GlobalLedgerS
     await exportAgentStatementExcel(account, rows, "USD");
     toast({ title: agentsText("agents.exportedSuccessfully") });
   } catch (error) {
-    failure(toast, "Export failed", error);
+    failure(toast, agentsText("agents.exportFailed"), error);
   }
 }
 
@@ -79,7 +79,7 @@ export function useGlobalLedgerActions({
       if (!add && selectedId === id) clearSelection();
       toast({ title: add ? t("agents.accountAddedGlobal") : t("agents.accountRemovedGlobal") });
     } catch (error) {
-      failure(toast, "Could not save selection", error, "Please try again.");
+      failure(toast, agentsText("agents.couldNotSaveSelection"), error, agentsText("agents.pleaseTryAgain"));
       throw error;
     }
   }
@@ -91,7 +91,7 @@ export function useGlobalLedgerActions({
     try {
       await ledger.movePin(id, groupId);
     } catch (error) {
-      failure(toast, "Could not move account", error);
+      failure(toast, agentsText("agents.couldNotMoveAccount"), error);
       throw error;
     }
   }

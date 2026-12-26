@@ -8,12 +8,15 @@ import { TabsContent } from "@/components/ui/tabs";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 interface FactoryWorkersModelProps {
   model: ReturnType<typeof useFactoryWorkersModel>;
 }
 
 export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const {
     showCategories,
     workers,
@@ -31,13 +34,11 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
         <TabsContent value="categories" className="mt-0">
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-primary/5 p-4">
-              <p className="text-sm text-muted-foreground">
-                Group workers into categories to quickly filter them during stock entry and history.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("factory-staff.groupWorkersIntoCategories")}</p>
               {canCreate("POST", "/api/factory/worker-categories") && (
                 <Button onClick={openNewCategory} className="rounded-lg shadow-sm" data-testid="button-add-category">
                   <Plus className="h-4 w-4 me-2" />
-                  New Category
+                  {t("factory-staff.newCategory")}
                 </Button>
               )}
             </div>
@@ -45,8 +46,8 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
             {categories.length === 0 ? (
               <EmptyState
                 icon={Layers}
-                title="No categories yet"
-                description="Create a category to group workers for quick filtering"
+                title={t("factory-staff.noCategoriesYet")}
+                description={t("factory-staff.createACategoryTo")}
                 className="rounded-xl bg-muted/20 py-16"
               />
             ) : (
@@ -67,13 +68,13 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
                             {cat.name}
                           </p>
                           <p className="text-xs text-muted-foreground mt-0.5">
-                            {activeMembers.length} active worker{activeMembers.length !== 1 ? "s" : ""}
+                            {tNode("factory-staff.activeWorkers", { count: activeMembers.length })}
                           </p>
                         </div>
                         {canChangeExistingRecords && (
                           <div className="flex gap-1 shrink-0">
                             <Button
-                              aria-label="Edit"
+                              aria-label={t("factory-staff.edit")}
                               size="icon"
                               variant="ghost"
                               onClick={() => openEditCategory(cat)}
@@ -82,11 +83,12 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
                             <Button
-                              aria-label="Delete"
+                              aria-label={t("factory-staff.delete")}
                               size="icon"
                               variant="ghost"
                               onClick={voidAsync(async () => {
-                                if (await confirmDestructive("Delete")) deleteCatMutation.mutate(cat.id);
+                                if (await confirmDestructive(t("factory-staff.delete")))
+                                  deleteCatMutation.mutate(cat.id);
                               })}
                               disabled={deleteCatMutation.isPending}
                               data-testid={`button-delete-cat-${cat.id}`}
@@ -109,7 +111,7 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
                           ))}
                           {activeMembers.length > 6 && (
                             <Badge variant="outline" className="text-xs font-normal no-default-active-elevate">
-                              +{activeMembers.length - 6} more
+                              {tNode("factory-staff.more", { value: activeMembers.length - 6 })}
                             </Badge>
                           )}
                         </div>

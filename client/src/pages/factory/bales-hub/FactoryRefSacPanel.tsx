@@ -1,6 +1,6 @@
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -19,11 +19,14 @@ import { RefSacRows } from "./RefSacRows";
 import { RefSacLabelControls } from "./RefSacLabelControls";
 import { useRefSacLabelPrinting } from "./useRefSacLabelPrinting";
 import { invalidateRefSacReports } from "./invalidateRefSacReports";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 const endpoint = "/api/factory/master-bales";
 type Props = { companyId: number; master: MasterBaleRow; onClose: () => void; canManage: boolean };
 
 export default function FactoryRefSacPanel({ companyId, master, onClose, canManage }: Props) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const [page, setPage] = useState(1);
   const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
   const [latestRefs, setLatestRefs] = useState<string[]>([]);
@@ -49,7 +52,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   };
   const showError = (error: unknown) => {
     setMessageIsError(true);
-    setMessage(error instanceof Error ? error.message : "Unable to complete REF SAC operation.");
+    setMessage(error instanceof Error ? error.message : t("factory-stock.unableToCompleteRef"));
   };
   const showSuccess = (value: string) => {
     setMessageIsError(false);
@@ -60,7 +63,11 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
     onSuccess: async (receipt) => {
       printing.clear();
       setLatestRefs(receipt.references);
-      showSuccess((receipt.replayed ? "Previously generated: " : "Generated: ") + receipt.references.join(", "));
+      showSuccess(
+        receipt.replayed
+          ? factoryStockText("factory-stock.previouslyGenerated", { references: receipt.references.join(", ") })
+          : factoryStockText("factory-stock.generated", { references: receipt.references.join(", ") })
+      );
       setPage(1);
       await refresh();
     },
@@ -73,7 +80,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
     mutationFn: async ({ id, body }: { id: number; body: RefSacPrice }) => apiRequest("PATCH", url + "/" + id, body),
     onSuccess: async () => {
       printing.clear();
-      showSuccess("Selling price updated.");
+      showSuccess(factoryStockText("factory-stock.sellingPriceUpdated"));
       await refresh();
     },
     onError: async (error) => {
@@ -91,7 +98,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
         setSelectedRefs((old) => old.filter((ref) => ref !== reference));
         setLatestRefs((old) => old.filter((ref) => ref !== reference));
       }
-      showSuccess("REF SAC voided; weight returned to the master bale.");
+      showSuccess(factoryStockText("factory-stock.refSacVoidedWeightReturned"));
       await refresh();
     },
     onError: async (error) => {
@@ -104,51 +111,43 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   const data = query.data;
   const { mayManage, visibleRefs, toggleRef } = resolveRefActions(canManage, data, setSelectedRefs);
 
-  const renderActions = (report: NonNullable<typeof data>) => <div className="flex items-center justify-between gap-2">
-    <Button
-      variant="outline"
-      className="min-h-11"
-      disabled={page === 1 || query.isFetching || pending}
-      onClick={() => setPage((old) => old - 1)}
-    >
-      Previous
-    </Button>
-    <span className="text-sm">Page {page}</span>
-    <Button
-      variant="outline"
-      className="min-h-11"
-      disabled={!report.hasMore || query.isFetching || pending}
-      onClick={() => setPage((old) => old + 1)}
-    >
-      Next
-    </Button>
-  </div>;
+  const renderActions = (report: NonNullable<typeof data>) => (
+    <div className="flex items-center justify-between gap-2">
+      <Button
+        variant="outline"
+        className="min-h-11"
+        disabled={page === 1 || query.isFetching || pending}
+        onClick={() => setPage((old) => old - 1)}
+      >
+        {t("factory-stock.previous")}
+      </Button>
+      <span className="text-sm">{tNode("factory-stock.page", { page })}</span>
+      <Button
+        variant="outline"
+        className="min-h-11"
+        disabled={!report.hasMore || query.isFetching || pending}
+        onClick={() => setPage((old) => old + 1)}
+      >
+        {t("factory-stock.next")}
+      </Button>
+    </div>
+  );
   return (
     <section className="space-y-4 p-4 sm:p-6" data-testid="factory-ref-sac-panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">{master.referenceNumber} — REF SACs</h2>
+          <h2 className="text-lg font-semibold">
+            {tNode("factory-stock.refSacs", { referenceNumber: master.referenceNumber })}
+          </h2>
           <p className="text-sm text-muted-foreground">
             {master.productName} · {master.locationName}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            className="min-h-11"
-            disabled={pending || query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            Refresh
-          </Button>
-          <Button variant="outline" className="min-h-11" disabled={pending} onClick={onClose}>
-            Back to master bales
-          </Button>
-        </div>
+        <RefreshSection pending={pending} query={query} onClose={onClose} />
       </div>
       {renderRoleStatus(message, messageIsError)}
-      {query.isError && <p role="alert">Unable to load REF SACs. Use Refresh to try again.</p>}
-      {!data && query.isPending && <p role="status">Loading REF SACs…</p>}
+      {query.isError && <p role="alert">{t("factory-stock.unableToLoadRef")}</p>}
+      {!data && query.isPending && <p role="status">{t("factory-stock.loadingRefSacs")}</p>}
       {data && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-live="polite">
@@ -179,7 +178,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
           )}
           {query.isPlaceholderData && (
             <p role="status" className="text-sm text-muted-foreground">
-              Loading requested page…
+              {t("factory-stock.loadingRequestedPage")}
             </p>
           )}
           <RefSacRows
@@ -207,13 +206,13 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
 }
 function originalWeight(data: RefSacPage) {
   return [
-    ["Original weight", formatKg(data.master.originalWeightKg, 3, 3)],
-    ["Allocated weight", formatKg(data.allocatedWeightKg, 3, 3)],
-    ["Remaining weight", formatKg(data.remainingWeightKg, 3, 3)],
-    ["Available sacks", formatCount(data.availableCount)],
-    ["Sold sacks", formatCount(data.soldCount)],
+    [factoryStockText("factory-stock.originalWeight"), formatKg(data.master.originalWeightKg, 3, 3)],
+    [factoryStockText("factory-stock.allocatedWeight"), formatKg(data.allocatedWeightKg, 3, 3)],
+    [factoryStockText("factory-stock.remainingWeight"), formatKg(data.remainingWeightKg, 3, 3)],
+    [factoryStockText("factory-stock.availableSacks"), formatCount(data.availableCount)],
+    [factoryStockText("factory-stock.soldSacks"), formatCount(data.soldCount)],
     [
-      "Available selling value",
+      factoryStockText("factory-stock.availableSellingValue"),
       data.availableValue.length
         ? data.availableValue
             .map((v) =>
@@ -255,5 +254,32 @@ function renderRoleStatus(message: string, messageIsError: boolean) {
         {message}
       </p>
     )
+  );
+}
+
+function RefreshSection({
+  pending,
+  query,
+  onClose,
+}: {
+  pending: boolean;
+  query: UseQueryResult<RefSacPage, Error>;
+  onClose: Props["onClose"];
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        className="min-h-11"
+        disabled={pending || query.isFetching}
+        onClick={() => void query.refetch()}
+      >
+        {t("factory-stock.refresh")}
+      </Button>
+      <Button variant="outline" className="min-h-11" disabled={pending} onClick={onClose}>
+        {t("factory-stock.backToMasterBales")}
+      </Button>
+    </div>
   );
 }

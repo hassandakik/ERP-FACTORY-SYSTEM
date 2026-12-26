@@ -19,9 +19,7 @@
   padding: 1.2rem 1.4rem;
   border: 1px solid var(--pos-transfer-outline);
   border-radius: calc(var(--radius) + 0.5rem);
-  background:
-    radial-gradient(ellipse at 100% 0, hsl(var(--primary) / 0.08), transparent 45%),
-    hsl(var(--card));
+  background: radial-gradient(ellipse at 100% 0, hsl(var(--primary) / 0.08), transparent 45%), hsl(var(--card));
   box-shadow: var(--pos-transfer-shadow);
   isolation: isolate;
 }
@@ -68,7 +66,9 @@
   font-weight: 600;
   color: hsl(var(--foreground));
 }
-.pos-transfer-field-label svg { color: var(--pos-transfer-accent); }
+.pos-transfer-field-label svg {
+  color: var(--pos-transfer-accent);
+}
 .pos-transfer-source-name,
 .pos-transfer-control,
 .pos-transfer-import {
@@ -93,8 +93,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pos-transfer-import { padding-inline: 1rem; font-weight: 600; }
-.pos-transfer-import:hover { border-color: hsl(var(--primary) / 0.45) !important; }
+.pos-transfer-import {
+  padding-inline: 1rem;
+  font-weight: 600;
+}
+.pos-transfer-import:hover {
+  border-color: hsl(var(--primary) / 0.45) !important;
+}
 
 .pos-transfer-table,
 .pos-transfer-form .pos-transfer-sidebar {
@@ -117,15 +122,26 @@
   border-color: hsl(var(--border));
   transition: background-color 150ms ease;
 }
-.pos-transfer-table-row:hover { background: hsl(var(--primary) / 0.04); }
-.pos-transfer-table-row > div { border-color: hsl(var(--border)); min-height: 2.9rem; }
-.pos-transfer-table-header > div { min-height: 2.85rem; }
+.pos-transfer-table-row:hover {
+  background: hsl(var(--primary) / 0.04);
+}
+.pos-transfer-table-row > div {
+  border-color: hsl(var(--border));
+  min-height: 2.9rem;
+}
+.pos-transfer-table-header > div {
+  min-height: 2.85rem;
+}
 .pos-transfer-table-row input {
   color: hsl(var(--foreground));
   font-size: 0.875rem;
 }
-.pos-transfer-table-row input::placeholder { color: hsl(var(--muted-foreground)); }
-.pos-transfer-table-row input:focus { background: hsl(var(--primary) / 0.06); }
+.pos-transfer-table-row input::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+.pos-transfer-table-row input:focus {
+  background: hsl(var(--primary) / 0.06);
+}
 
 .pos-transfer-empty-state {
   min-height: 150px;
@@ -143,10 +159,20 @@
   color: hsl(var(--primary));
   background: hsl(var(--primary) / 0.1);
 }
-.pos-transfer-empty-state p { font-size: 0.94rem; font-weight: 700; }
-.pos-transfer-empty-state span { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: hsl(var(--muted-foreground)); }
+.pos-transfer-empty-state p {
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+.pos-transfer-empty-state span {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: hsl(var(--muted-foreground));
+}
 
-.pos-transfer-totals { background: hsl(var(--muted) / 0.5); }
+.pos-transfer-totals {
+  background: hsl(var(--muted) / 0.5);
+}
 .pos-transfer-totals .pos-transfer-total-value {
   min-width: 2rem;
   padding: 0.2rem 0.55rem;
@@ -162,14 +188,21 @@
   border-radius: calc(var(--radius) + 0.25rem);
   box-shadow: var(--pos-transfer-shadow);
 }
-.pos-transfer-mobile-row input { border-color: hsl(var(--input)); }
-.pos-transfer-mobile-row input:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.pos-transfer-mobile-row input {
+  border-color: hsl(var(--input));
+}
+.pos-transfer-mobile-row input:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
 .pos-transfer-footer {
   display: flex;
   gap: 0.85rem;
   align-items: center;
 }
-.pos-transfer-notes { min-width: min(100%, 18rem); }
+.pos-transfer-notes {
+  min-width: min(100%, 18rem);
+}
 .pos-transfer-notes textarea {
   min-height: 4.25rem;
   padding: 0.85rem 1rem;
@@ -187,7 +220,11 @@
   border-radius: var(--radius);
   background: hsl(var(--muted) / 0.4);
 }
-.pos-transfer-export { min-height: 2.65rem; border-radius: var(--radius); font-weight: 600; }
+.pos-transfer-export {
+  min-height: 2.65rem;
+  border-radius: var(--radius);
+  font-weight: 600;
+}
 .pos-transfer-save {
   min-height: 2.65rem;
   padding-inline: 1.15rem;
@@ -205,15 +242,16 @@
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
-.pos-transfer-save:disabled { opacity: 0.55; box-shadow: none; }
+.pos-transfer-save:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
 
 html.dark .pos-stock-transfer-page {
   --pos-transfer-shadow: none;
 }
 html.dark .pos-stock-transfer-page [data-testid="page-header"] {
-  background:
-    radial-gradient(ellipse at 100% 0, hsl(var(--primary) / 0.16), transparent 50%),
-    hsl(var(--card));
+  background: radial-gradient(ellipse at 100% 0, hsl(var(--primary) / 0.16), transparent 50%), hsl(var(--card));
 }
 
 /* The existing Christmas Mode hook owns the toggle; no seasonal UI when OFF. */
@@ -243,21 +281,45 @@ html.dark[data-christmas-mode="on"] .pos-stock-transfer-page [data-testid="page-
 }
 
 @media (max-width: 720px) {
-  .pos-stock-transfer-page [data-testid="page-header"] { padding: 1rem; }
-  .pos-transfer-toolbar { align-items: stretch; }
-  .pos-transfer-toolbar > div:first-child { width: 100%; }
-  .pos-transfer-toolbar [data-slot="form-item"] { width: 100%; }
-  .pos-transfer-toolbar .pos-transfer-control { width: 100%; }
-  .pos-transfer-panel { padding: 0.75rem; }
-  .pos-transfer-footer { align-items: stretch; }
-  .pos-transfer-notes { flex-basis: 100%; }
-  .pos-transfer-save { flex: 1; }
+  .pos-stock-transfer-page [data-testid="page-header"] {
+    padding: 1rem;
+  }
+  .pos-transfer-toolbar {
+    align-items: stretch;
+  }
+  .pos-transfer-toolbar > div:first-child {
+    width: 100%;
+  }
+  .pos-transfer-toolbar [data-slot="form-item"] {
+    width: 100%;
+  }
+  .pos-transfer-toolbar .pos-transfer-control {
+    width: 100%;
+  }
+  .pos-transfer-panel {
+    padding: 0.75rem;
+  }
+  .pos-transfer-footer {
+    align-items: stretch;
+  }
+  .pos-transfer-notes {
+    flex-basis: 100%;
+  }
+  .pos-transfer-save {
+    flex: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pos-stock-transfer-page * { transition: none !important; }
+  .pos-stock-transfer-page * {
+    transition: none !important;
+  }
 }
 @media print {
-  .pos-stock-transfer-page [data-testid="page-header"]::after { display: none; }
+  .pos-stock-transfer-page [data-testid="page-header"]::after {
+    display: none;
+  }
   .pos-stock-transfer-page [data-testid="page-header"],
-  .pos-transfer-panel { box-shadow: none; }
+  .pos-transfer-panel {
+    box-shadow: none;
+  }
 }

@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmAction } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
 
 type Wallet = { wallet: { id: number; ledgerAccountId: number; accountName: string }; bookDifferenceUsd: string };
 type FundingState = ReturnType<typeof useFxWalletFunding>;
@@ -19,19 +21,25 @@ const fundingTarget = (editId: number | null, source: CombinedAccount | null) =>
 /** Asks the user to confirm the transfer (or the link to an existing payment) before it is posted. */
 function confirmFunding(editId: number | null, usd: string, eur: string, wallet: Wallet) {
   return confirmAction({
-    title: editId ? "Link existing payment to EUR wallet" : "Post USD to EUR wallet transfer",
-    description: `USD ${usd} → EUR ${eur}, ${wallet.wallet.accountName}. ${editId ? "No additional USD payment will be posted." : "A new payment voucher will be posted."}`,
+    title: editId ? vouchersText("vouchers.linkExistingPaymentTo") : vouchersText("vouchers.postUsdToEur"),
+    description: vouchersText("vouchers.usdEur", {
+      usd,
+      eur,
+      accountName: wallet.wallet.accountName,
+      value: editId ? vouchersText("vouchers.noAdditionalUsdPayment") : vouchersText("vouchers.aNewPaymentVoucher"),
+    }),
   });
 }
 
-const failureToast = (error: unknown) => ({
-  title: "Wallet transfer failed",
+const errorToast = (error: unknown) => ({
+  title: vouchersText("vouchers.walletTransferFailed"),
   description: error instanceof Error ? error.message : String(error),
   variant: "destructive" as const,
 });
 
 /** Form state, wallet list and the idempotent save for one USD → EUR wallet funding. */
 function useFxWalletFunding(accounts: CombinedAccount[], editId: number | null) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -53,8 +61,7 @@ function useFxWalletFunding(accounts: CombinedAccount[], editId: number | null) 
   async function save() {
     const target = fundingTarget(editId, source);
     if (!wallet || !target || Number(usd) <= 0 || Number(eur) <= 0 || pending) return;
-    if (!navigator.onLine)
-      return toast({ title: "Wallet transfers require an online connection", variant: "destructive" });
+    if (!navigator.onLine) return toast({ title: t("vouchers.walletTransfersRequireAn"), variant: "destructive" });
     const body = { usd, eur, ...target };
     const fingerprint = JSON.stringify([selectedCompany?.id, walletId, body]);
     if (!(await confirmFunding(editId, usd, eur, wallet))) return;
@@ -66,7 +73,10 @@ function useFxWalletFunding(accounts: CombinedAccount[], editId: number | null) 
         requestKey: request.current.key,
       });
       const result = await res.json();
-      toast({ title: "EUR wallet funded", description: "Payment voucher ID " + result.voucherId });
+      toast({
+        title: t("vouchers.eurWalletFunded"),
+        description: vouchersText("vouchers.paymentVoucherIdVoucherid", { voucherId: result.voucherId }),
+      });
       await queryClient.invalidateQueries();
       setOpen(false);
       setUsd("");
@@ -75,7 +85,7 @@ function useFxWalletFunding(accounts: CombinedAccount[], editId: number | null) 
       setSource(null);
       request.current = null;
     } catch (error) {
-      toast(failureToast(error));
+      toast(errorToast(error));
     } finally {
       setPending(false);
     }
@@ -86,11 +96,12 @@ function useFxWalletFunding(accounts: CombinedAccount[], editId: number | null) 
 
 /** The USD paid and EUR received inputs, with the agreed rate once both are positive. */
 function AmountFields({ form }: { form: FundingState }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const { usd, eur, setUsd, setEur, pending } = form;
   return (
     <>
       <label className="block text-sm">
-        USD paid
+        {t("vouchers.usdPaid")}
         <Input
           value={usd}
           onChange={(e) => setUsd(e.target.value.replace(/,/g, ""))}
@@ -99,7 +110,7 @@ function AmountFields({ form }: { form: FundingState }) {
         />
       </label>
       <label className="block text-sm">
-        EUR received
+        {t("vouchers.eurReceived")}
         <Input
           value={eur}
           onChange={(e) => setEur(e.target.value.replace(/,/g, ""))}
@@ -107,39 +118,38 @@ function AmountFields({ form }: { form: FundingState }) {
           disabled={pending}
         />
       </label>
-      {Number(eur) > 0 && Number(usd) > 0 && <p>Agreed USD/EUR rate: {(Number(usd) / Number(eur)).toFixed(6)}</p>}
+      {Number(eur) > 0 && Number(usd) > 0 && (
+        <p>{tNode("vouchers.agreedUsdEurRate", { value: (Number(usd) / Number(eur)).toFixed(6) })}</p>
+      )}
     </>
   );
 }
 
 /** Source ledger, destination wallet and amounts for a new transfer or a link to an existing payment. */
 function FundingForm({ form, editId }: { form: FundingState; editId: number | null }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const { source, setSource, sources, walletId, setWalletId, wallets, wallet, usd, eur, pending, save } = form;
   return (
     <>
-      <p className="text-sm">
-        {editId
-          ? "Link the posted USD payment without creating another voucher."
-          : "Post one USD payment and credit the actual EUR received."}
-      </p>
+      <p className="text-sm">{editId ? t("vouchers.linkThePostedUsd") : t("vouchers.postOneUsdPayment")}</p>
       {!editId && (
         <AccountAutocomplete
           value={source}
           allAccounts={sources}
-          placeholder="USD source ledger"
+          placeholder={t("vouchers.usdSourceLedger")}
           onChange={(_, id) => setSource(sources.find((a) => a.id === id) ?? null)}
           disabled={pending}
         />
       )}
       <label className="block text-sm">
-        Destination EUR wallet
+        {t("vouchers.destinationEurWallet")}
         <select
           className="block w-full rounded-md border bg-background p-2"
           value={walletId}
           disabled={pending}
           onChange={(e) => setWalletId(e.target.value)}
         >
-          <option value="">Choose wallet</option>
+          <option value="">{t("vouchers.chooseWallet")}</option>
           {wallets?.map((w) => (
             <option key={w.wallet.id} value={w.wallet.id}>
               {w.wallet.accountName}
@@ -147,14 +157,18 @@ function FundingForm({ form, editId }: { form: FundingState; editId: number | nu
           ))}
         </select>
       </label>
-      {wallet && editId && <p className="text-sm">Unmatched USD ledger amount: {wallet.bookDifferenceUsd}</p>}
+      {wallet && editId && (
+        <p className="text-sm">
+          {tNode("vouchers.unmatchedUsdLedgerAmount", { bookDifferenceUsd: wallet.bookDifferenceUsd })}
+        </p>
+      )}
       <AmountFields form={form} />
       <Button
         type="button"
         disabled={pending || !wallet || (!editId && !source) || !(Number(usd) > 0 && Number(eur) > 0)}
         onClick={() => void save()}
       >
-        {editId ? "Link payment" : "Post transfer"}
+        {editId ? t("vouchers.linkPayment") : t("vouchers.postTransfer")}
       </Button>
     </>
   );
@@ -169,6 +183,7 @@ export function FxWalletFundingPanel({
   editId: number | null;
   requestPickers: () => void;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const form = useFxWalletFunding(accounts, editId);
   return (
     <div className="rounded-md border p-3 space-y-3">
@@ -181,7 +196,7 @@ export function FxWalletFundingPanel({
         }}
         disabled={form.pending}
       >
-        {editId ? "Link existing payment to EUR wallet" : "USD → EUR Wallet Transfer"}
+        {editId ? t("vouchers.linkExistingPaymentTo") : t("vouchers.usdEurWalletTransfer")}
       </Button>
       {form.open && <FundingForm form={form} editId={editId} />}
     </div>

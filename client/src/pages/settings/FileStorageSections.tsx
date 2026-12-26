@@ -2,6 +2,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Download, X, Loader2, FileText, FileImage, FileSpreadsheet, File } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog, settingsExportsText } from "@/i18n/catalog/settings-exports";
 
 interface StoredFile {
   id: number;
@@ -66,6 +68,30 @@ function FileIcon({ fileType, fileName, className }: { fileType: string; fileNam
   return <File className={`text-muted-foreground ${className}`} />;
 }
 
+/** First rows of a spreadsheet file. */
+function CsvPreviewTable({ rows }: { rows: unknown[][] }) {
+  return (
+    <div className="overflow-auto max-h-[65vh] max-sm:max-h-none max-sm:overflow-visible">
+      <MobileCardsTable className="text-xs w-full border-collapse" data-testid="preview-table">
+        <tbody>
+          {rows.map((row, ri) => (
+            <tr
+              key={ri}
+              className={ri === 0 ? "bg-muted font-semibold" : "border-b border-border/40 hover:bg-muted/30"}
+            >
+              {row.map((cell, ci: number) => (
+                <td key={ci} className="px-2 py-1 border-e border-border/40 whitespace-nowrap max-w-[200px] truncate">
+                  {cell == null ? "" : String(cell)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </MobileCardsTable>
+    </div>
+  );
+}
+
 export function PreviewModal({
   preview,
   onClose,
@@ -75,11 +101,16 @@ export function PreviewModal({
   onClose: () => void;
   onDownload: (file: StoredFile) => void;
 }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   if (!preview) return null;
   const { file, type, blobUrl, text, rows, loading, error } = preview;
 
-  const resolveLoadingCsvExcelRows = () => !loading && !error && (type === "csv" || type === "excel") && (!rows || rows.length === 0) && (
-      <p className="text-muted-foreground text-sm">No data to preview.</p>
+  const resolveLoadingCsvExcelRows = () =>
+    !loading &&
+    !error &&
+    (type === "csv" || type === "excel") &&
+    (!rows || rows.length === 0) && (
+      <p className="text-muted-foreground text-sm">{t("settings-exports.noDataToPreview")}</p>
     );
   return (
     <Dialog
@@ -94,9 +125,15 @@ export function PreviewModal({
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" onClick={() => onDownload(file)} data-testid="button-preview-download">
               <Download className="h-4 w-4 me-1" />
-              Download
+              {t("settings-exports.download")}
             </Button>
-            <Button aria-label="Close" size="icon" variant="ghost" onClick={onClose} data-testid="button-preview-close">
+            <Button
+              aria-label={t("settings-exports.close")}
+              size="icon"
+              variant="ghost"
+              onClick={onClose}
+              data-testid="button-preview-close"
+            >
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -106,39 +143,19 @@ export function PreviewModal({
           {loading && (
             <div className="flex items-center justify-center h-40 gap-2 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />
-              <span>Loading preview...</span>
+              <span>{t("settings-exports.loadingPreview")}</span>
             </div>
           )}
           {error && (
             <div className="flex flex-col items-center justify-center h-40 text-muted-foreground gap-2">
               <FileText className="h-10 w-10 opacity-30" />
-              <p>Could not load preview.</p>
+              <p>{t("settings-exports.couldNotLoadPreview")}</p>
             </div>
           )}
           {renderPdfPreview(loading, error, type, blobUrl)}
           {renderImagePreview(loading, error, type, blobUrl, file)}
           {!loading && !error && (type === "csv" || type === "excel") && rows && rows.length > 0 && (
-            <div className="overflow-auto max-h-[65vh] max-sm:max-h-none max-sm:overflow-visible">
-              <MobileCardsTable className="text-xs w-full border-collapse" data-testid="preview-table">
-                <tbody>
-                  {rows.map((row, ri) => (
-                    <tr
-                      key={ri}
-                      className={ri === 0 ? "bg-muted font-semibold" : "border-b border-border/40 hover:bg-muted/30"}
-                    >
-                      {row.map((cell, ci: number) => (
-                        <td
-                          key={ci}
-                          className="px-2 py-1 border-e border-border/40 whitespace-nowrap max-w-[200px] truncate"
-                        >
-                          {cell == null ? "" : String(cell)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </MobileCardsTable>
-            </div>
+            <CsvPreviewTable rows={rows} />
           )}
           {resolveLoadingCsvExcelRows()}
           {renderTextPreview(loading, error, type, text)}
@@ -149,7 +166,7 @@ export function PreviewModal({
               <p className="text-sm">
                 {file.fileType} &bull; {formatSize(file.fileSize)}
               </p>
-              <p className="text-sm">Preview not available for this file type.</p>
+              <p className="text-sm">{t("settings-exports.previewNotAvailableFor")}</p>
             </div>
           )}
         </div>
@@ -188,7 +205,7 @@ function renderPdfPreview(
     blobUrl && (
       <iframe
         src={blobUrl}
-        title="PDF Preview"
+        title={settingsExportsText("settings-exports.pdfPreview")}
         className="w-full h-[65vh] rounded-sm border-0"
         data-testid="preview-pdf"
       />

@@ -1,10 +1,11 @@
+import { Suspense, useState, useRef } from "react";
+import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useMainContentFocus } from "@/hooks/use-main-content-focus";
 import { useDocumentAppShell } from "@/hooks/use-document-app-shell";
 import { useVisualViewportMetrics } from "@/hooks/use-visual-viewport-metrics";
-import { useCompany } from "@/contexts/CompanyContext";
+import { type Company, useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
@@ -12,7 +13,6 @@ import { AppTopBar } from "@/components/AppTopBar";
 import { DailyRateModal } from "@/components/DailyRateModal";
 import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
-import { CommandPalette } from "@/components/CommandPalette";
 import { ModuleIdentity } from "@/components/navigation/module-identity";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import { Router } from "@/routes/AppRoutes";
@@ -35,6 +35,11 @@ import { shellCatalog } from "@/i18n/catalog/shell";
 
 // Phones lay full-height pages out as one scrolling column (the containers card list), so the
 // workspace scrolls there; the desktop canvases manage their own panes.
+// Loaded beside the shell, not inside its startup files.
+const CommandPalette = lazy(() =>
+  import("@/components/CommandPalette").then((module) => ({ default: module.CommandPalette }))
+);
+
 const FULL_HEIGHT_WORKSPACE_CLASSES =
   "flex-1 min-h-0 min-w-0 overflow-hidden overscroll-contain max-md:overflow-y-auto phone-land:overflow-y-auto";
 
@@ -108,7 +113,7 @@ export function PosShell({
   const isFullHeightRoute = isPosFullHeightRoute(currentLocation);
   const hasAdminSearch = canUseAdminSearch(user);
   const userMenuUser = { username: user.username, role: user.role ?? "POS" };
-  const stationName = user.posStation ? `POS ${user.posStation}` : "Point of Sale";
+  const stationName = user.posStation ? `POS ${user.posStation}` : mt("shell.pointOfSale");
   const posContainerRef = useRef<HTMLDivElement>(null);
   useMainContentFocus(currentLocation, isFullHeightRoute);
   // Shell-scoped dialog styling keys off this marker, as in the other shells.
@@ -189,15 +194,11 @@ export function PosShell({
               // POS sessions have no notifications feed (its API is outside the POS scope).
               showNotifications={false}
               leftContent={
-                <span className="flex min-w-0 items-center gap-3">
-                  <span className="block min-w-0 max-w-48">
-                    <span data-business-value="true" dir="auto" className="block truncate text-sm font-semibold">
-                      {stationName}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">{selectedCompany?.name}</span>
-                  </span>
-                  {currentLocation === "/pos-containers" && <PosContainerSearchSection />}
-                </span>
+                <StationIdentity
+                  stationName={stationName}
+                  selectedCompany={selectedCompany}
+                  currentLocation={currentLocation}
+                />
               }
               extraActions={
                 christmasSwitch ? <span data-slot="pos-top-bar-actions">{christmasSwitch}</span> : undefined
@@ -216,8 +217,8 @@ export function PosShell({
             >
               <WorkspaceRouteBoundary
                 resetKey={currentLocation}
-                loadingTitle="Loading point of sale"
-                loadingDescription="Preparing the latest sales workspace."
+                loadingTitle={mt("shell.loadingPointOfSale")}
+                loadingDescription={mt("shell.preparingTheLatestSales")}
                 fill={isFullHeightRoute}
               >
                 <Router user={user} posImportEnabled={posImportEnabled} />
@@ -227,9 +228,35 @@ export function PosShell({
           </div>
         </div>
       </SidebarProvider>
-      {hasAdminSearch && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} isPOS={true} user={user} />}
+      {hasAdminSearch && (
+        <Suspense fallback={null}>
+          <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} isPOS={true} user={user} />
+        </Suspense>
+      )}
       {leaveConfirmDialog}
     </PhoneSheetDialogs>
+  );
+}
+
+function StationIdentity({
+  stationName,
+  selectedCompany,
+  currentLocation,
+}: {
+  stationName: string;
+  selectedCompany: Company | null;
+  currentLocation: string;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <span className="block min-w-0 max-w-48">
+        <span data-business-value="true" dir="auto" className="block truncate text-sm font-semibold">
+          {stationName}
+        </span>
+        <span className="block truncate text-xs text-muted-foreground">{selectedCompany?.name}</span>
+      </span>
+      {currentLocation === "/pos-containers" && <PosContainerSearchSection />}
+    </span>
   );
 }
 

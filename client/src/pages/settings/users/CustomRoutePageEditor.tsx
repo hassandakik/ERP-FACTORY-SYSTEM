@@ -2,6 +2,8 @@ import type { CustomUserType } from "@shared/customUserTypes";
 import { customRoutePages } from "@shared/customRoutePages";
 import { setSelectedKeys } from "@shared/customTypeEditorTools";
 import { BulkPermissionButtons } from "./BulkPermissionButtons";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 export function CustomRoutePageEditor({
   entry,
@@ -12,13 +14,14 @@ export function CustomRoutePageEditor({
   update: (entry: CustomUserType) => void;
   search: string;
 }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const selected = entry.customRoutePaths;
   const visible = customRoutePages.filter((page) =>
     [page.label, page.path, page.area].join(" ").toLowerCase().includes(search.trim().toLowerCase())
   );
   return (
     <fieldset className="space-y-2 rounded border p-3">
-      <legend className="font-medium">Individual page access (pilot)</legend>
+      <legend className="font-medium">{t("settings-users.individualPageAccessPilot")}</legend>
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
@@ -26,13 +29,9 @@ export function CustomRoutePageEditor({
           disabled={!entry.strictDataReads}
           onChange={(event) => update({ ...entry, customRoutePaths: event.target.checked ? [] : undefined })}
         />
-        Restrict individual page routes
+        {t("settings-users.restrictIndividualPageRoutes")}
       </label>
-      <p className="text-sm text-muted-foreground">
-        Requires verified data restrictions. These selections only narrow existing access. Unreviewed data requests and
-        uncatalogued routes remain blocked; selecting a route does not make every feature on it available. For listed
-        hub tabs, select the parent page and each tab you want.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("settings-users.requiresVerifiedDataRestrictio")}</p>
       {selected !== undefined && (
         <>
           <BulkPermissionButtons

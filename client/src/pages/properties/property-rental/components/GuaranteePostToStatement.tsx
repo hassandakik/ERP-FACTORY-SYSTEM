@@ -7,6 +7,8 @@ import { AccountSearchSelect } from "./AccountSearchSelect";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 
 export function GuaranteePostToStatement({
   tenantPays,
@@ -35,29 +37,28 @@ export function GuaranteePostToStatement({
   setPostNotes: Dispatch<SetStateAction<string>>;
   post: UseMutationResult<Response, ClientErrorLike, void, unknown>;
 }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <div className="border rounded-md p-3 space-y-3">
-      <p className="text-sm font-semibold">{tenantPays ? "Post Guarantee Paid" : "Post Guarantee to Statement"}</p>
+      <p className="text-sm font-semibold">
+        {tenantPays ? t("property-rental.postGuaranteePaid") : t("property-rental.postGuaranteeToStatement")}
+      </p>
       <p className="text-xs text-muted-foreground">
         {tenantPays ? (
           <>
-            Records guarantee paid out: Dr Security Deposits Paid / Cr Cash.{" "}
-            <span className="font-medium text-warning-soft-foreground">
-              Select an account to create an accounting entry — without an account only the status badge is updated.
-            </span>
+            {t("property-rental.recordsGuaranteePaidOut")}{" "}
+            <span className="font-medium text-warning-soft-foreground">{t("property-rental.selectAnAccountTo")}</span>
           </>
         ) : (
           <>
-            Records guarantee received: Dr Cash / Cr Tenant Deposits.{" "}
-            <span className="font-medium text-warning-soft-foreground">
-              Select an account to create an accounting entry — without an account only the status badge is updated.
-            </span>
+            {t("property-rental.recordsGuaranteeReceivedDr2")}{" "}
+            <span className="font-medium text-warning-soft-foreground">{t("property-rental.selectAnAccountTo")}</span>
           </>
         )}
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <LabelledNumericInput
-          label="Amount ($)"
+          label={t("property-rental.amount2")}
           wrapperClassName=""
           step="0.01"
           value={postAmount}
@@ -65,7 +66,7 @@ export function GuaranteePostToStatement({
           data-testid={`input-${testIdPrefix}-guarantee-post`}
         />
         <LabelledInput
-          label="Date"
+          label={t("property-rental.date")}
           wrapperClassName=""
           type="date"
           value={postDate}
@@ -74,16 +75,16 @@ export function GuaranteePostToStatement({
         />
         <div className="sm:col-span-2">
           <AccountSearchSelect
-            label={tenantPays ? "Cash account (paid from)" : "Account (where deposit is held)"}
+            label={tenantPays ? t("property-rental.cashAccountPaidFrom") : t("property-rental.accountWhereDepositIs")}
             accounts={cashAccounts}
             value={postAccountId}
             onChange={setPostAccountId}
-            placeholder="Select account…"
+            placeholder={t("property-rental.selectAccount")}
             testId={`select-${testIdPrefix}-guarantee-cash`}
           />
         </div>
         <LabelledTextarea
-          label="Notes"
+          label={t("property-rental.notes")}
           wrapperClassName="sm:col-span-2"
           rows={2}
           value={postNotes}
@@ -97,7 +98,7 @@ export function GuaranteePostToStatement({
           disabled={!postAmount || post.isPending}
           data-testid={`button-${testIdPrefix}-post-guarantee`}
         >
-          {post.isPending ? "Posting…" : "Post to Statement"}
+          {post.isPending ? t("property-rental.posting") : t("property-rental.postToStatement")}
         </Button>
       </div>
     </div>

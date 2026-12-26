@@ -1,5 +1,4 @@
 // Extracted from ./FactoryLocationInventoryModel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -9,8 +8,12 @@ import type { Customer } from "./types";
 import { buildActiveInventoryData } from "./activeInventory";
 import { useFactoryLocationInventoryViewState } from "./useFactoryLocationInventoryViewState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryLocationInventoryStockData() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const factoryLocationInventoryViewState = useFactoryLocationInventoryViewState();
   const {
     selectedCompany,
@@ -32,7 +35,7 @@ export function useFactoryLocationInventoryStockData() {
     queryKey: companyQueryKey(API.factory.categories.path, selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch(API.factory.categories.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch categories");
+      if (!res.ok) throw new Error(t("factory-stock.failedToFetchCategories"));
       return res.json();
     },
     enabled: proformaMode || showZeroStock,
@@ -89,20 +92,21 @@ export function useFactoryLocationInventoryCreateCustomer({
   Awaited<ReturnType<typeof useFactoryLocationInventoryStockData>>,
   "modeApiRequest" | "setNewCustomerName" | "setSelectedCustomerId" | "setShowCreateCustomer" | "toast"
 >) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const createCustomerMutation = useRecordChangeMutation({
     mutationFn: async (data: { legalName: string }) => {
       const response = await modeApiRequest("POST", API.factory.customers.path, data);
       return (await response.json()) as Pick<Customer, "id">;
     },
     onSuccess: (newCustomer) => {
-      toast({ title: "Customer created" });
+      toast({ title: t("factory-stock.customerCreated") });
       void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
       setSelectedCustomerId(String(newCustomer.id));
       setShowCreateCustomer(false);
       setNewCustomerName("");
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.saveFailed") }),
   });
   return { createCustomerMutation };
 }

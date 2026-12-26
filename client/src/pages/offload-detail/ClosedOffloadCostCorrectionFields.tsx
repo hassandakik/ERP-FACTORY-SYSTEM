@@ -20,7 +20,10 @@ export function ClosedOffloadCostCorrectionFields({ form, data, stock }: FieldsP
         name="voucher"
         label={t("offload-detail.originalCharge")}
         required
-        options={data.charges.map((c) => ({ value: String(c.id), label: `${c.number} — USD ${c.amount}` }))}
+        options={data.charges.map((c) => ({
+          value: String(c.id),
+          label: t("offload-detail.usd", { number: c.number, amount: c.amount }),
+        }))}
         onValueChange={(value) => {
           form.setValue("amount", data.charges.find((c) => String(c.id) === value)?.amount ?? "");
           form.setValue("reviewed", false);

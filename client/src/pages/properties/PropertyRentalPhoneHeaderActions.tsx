@@ -8,6 +8,24 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useLocation } from "wouter";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
+
+/** Selects every contract, or clears the selection. */
+const selectAllAction = (
+  selectedContractIds: Set<number>,
+  contractedUnits: Unit[],
+  toggleSelectAll: () => void,
+  testIdPrefix: string
+) => ({
+  label:
+    selectedContractIds.size === contractedUnits.length
+      ? propertyRentalText("property-rental.clearSelection")
+      : propertyRentalText("property-rental.selectAll"),
+  onSelect: toggleSelectAll,
+  separated: true,
+  testId: `checkbox-${testIdPrefix}-select-all`,
+});
 
 export function PropertyRentalPhoneHeaderActions({
   selectedContractIds,
@@ -32,7 +50,7 @@ export function PropertyRentalPhoneHeaderActions({
   showPaymentsLog: boolean;
   navigate: ReturnType<typeof useLocation>[1];
   paymentsLogUrl: string;
-  runMonthly: UseMutationResult<Response, Error, void, unknown>;
+  runMonthly: UseMutationResult<Response, ClientErrorLike, void, unknown>;
   canPostDue: boolean;
   postDue: UseMutationResult<
     { accrued: number; scheduledPaymentsPosted: number; skipped: unknown[] },
@@ -43,47 +61,44 @@ export function PropertyRentalPhoneHeaderActions({
   contractedUnits: Unit[];
   toggleSelectAll: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   return (
     <>
       {selectedContractIds.size > 0 && (
         <Button onClick={() => setBulkPayOpen(true)} data-testid={`button-${testIdPrefix}-bulk-pay`}>
           <CreditCard className="h-4 w-4 me-1" />
-          Pay Selected ({selectedContractIds.size})
+          {tNode("property-rental.paySelected", { size: selectedContractIds.size })}
         </Button>
       )}
       <Button onClick={() => setCreateUnitOpen(true)} data-testid={`button-${testIdPrefix}-add-unit`}>
         <Plus className="h-4 w-4 me-1" />
-        {unitType === "WAREHOUSE" ? "Add Warehouse" : "Add Shop"}
+        {unitType === "WAREHOUSE" ? t("property-rental.addWarehouse") : t("property-rental.addShop")}
       </Button>
       <ErpMobileActionsMenu
         data-testid={`button-${testIdPrefix}-actions`}
         actions={[
           showPaymentsLog && {
-            label: "Payments Log",
+            label: t("property-rental.paymentsLog"),
             icon: ClipboardList,
             onSelect: () => navigate(paymentsLogUrl),
             testId: `button-${testIdPrefix}-payments-log`,
           },
           {
-            label: "Run Monthly Update",
+            label: t("property-rental.runMonthlyUpdate"),
             icon: RefreshCw,
             onSelect: () => runMonthly.mutate(),
             disabled: runMonthly.isPending,
             testId: `button-${testIdPrefix}-run-monthly`,
           },
           canPostDue && {
-            label: "Post due accruals now",
+            label: t("property-rental.postDueAccrualsNow"),
             icon: BookCheck,
             onSelect: () => postDue.mutate(),
             disabled: postDue.isPending,
             testId: `button-${testIdPrefix}-post-due`,
           },
-          contractedUnits.length > 0 && {
-            label: selectedContractIds.size === contractedUnits.length ? "Clear selection" : "Select all",
-            onSelect: toggleSelectAll,
-            separated: true,
-            testId: `checkbox-${testIdPrefix}-select-all`,
-          },
+          contractedUnits.length > 0 &&
+            selectAllAction(selectedContractIds, contractedUnits, toggleSelectAll, testIdPrefix),
         ]}
       />
     </>

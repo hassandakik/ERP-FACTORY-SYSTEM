@@ -16,13 +16,26 @@ import { formatDistanceToNow } from "date-fns";
 import { IntercompanyRequestActions } from "./IntercompanyRequestActions";
 import { IntercompanyRequestDismissDialog } from "./IntercompanyRequestDismissDialog";
 import { useIntercompanyRequestsData } from "./useIntercompanyRequestsData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { intercompanyCatalog, intercompanyText } from "@/i18n/catalog/intercompany";
+
+import { type Dispatch, type SetStateAction } from "react";
 
 function formatRequestAmount(amount: string) {
   const hasFraction = /\.\d*[1-9]/.test(amount);
   return formatUsd(amount, hasFraction ? 2 : 0, 2);
 }
 
+function receivedIntoText(ledgerName: string, accounts: Array<{ id: number; name: string }>, accountId: string) {
+  const account = accountId ? accounts.find((candidate) => candidate.id === parseInt(accountId)) : undefined;
+  return intercompanyText("intercompany.receivedFromInto", {
+    linkDestLedgerName: ledgerName,
+    drName: account?.name ?? intercompanyText("intercompany.theSelectedAccount"),
+  });
+}
+
 export default function IntercompanyRequests() {
+  const { t, tNode } = useModuleTranslation(intercompanyCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   const intercompanyRequestsData = useIntercompanyRequestsData();
   const {
@@ -51,37 +64,23 @@ export default function IntercompanyRequests() {
   return (
     <div className="space-y-4 max-w-5xl mx-auto sm:p-6">
       {/* Header */}
-      <PageHeader
-        title="Intercompany Payment Requests"
-        subtitle="Review and approve cross-company payment notifications"
-      >
-        <Select value={statusFilter} onValueChange={setStatusFilter} data-testid="select-status-filter">
-          <SelectTrigger className="w-full sm:w-36" data-testid="select-trigger-status">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="pending">{uiLabel("pending")}</SelectItem>
-            <SelectItem value="approved">{uiLabel("approved")}</SelectItem>
-            <SelectItem value="dismissed">Dismissed</SelectItem>
-          </SelectContent>
-        </Select>
-      </PageHeader>
+      <IntercompanyRequestsHeader statusFilter={statusFilter} setStatusFilter={setStatusFilter} />
 
       {/* List */}
       {isLoading ? (
         <LoadingState className="py-8" />
       ) : isError && requests.length === 0 ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-8" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("intercompany.tryAgain")} className="py-8" />
       ) : requests.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
             {statusFilter === "pending" ? (
               <div className="flex flex-col items-center gap-2">
                 <CheckCircle className="h-8 w-8 text-success-soft-foreground" />
-                <p className="font-medium">All caught up — no pending requests</p>
+                <p className="font-medium">{t("intercompany.allCaughtUpNo")}</p>
               </div>
             ) : (
-              <p>No {statusFilter} requests found.</p>
+              <p>{tNode("intercompany.noRequestsFound", { statusFilter })}</p>
             )}
           </CardContent>
         </Card>
@@ -112,7 +111,7 @@ export default function IntercompanyRequests() {
                     <p className="font-medium tabular-nums">{formatDisplayUsd(req.amount, 0, 2)}</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground text-xs">IC Account (CR)</p>
+                    <p className="text-muted-foreground text-xs">{t("intercompany.icAccountCr")}</p>
                     <p className="font-medium">{req.linkDestLedgerName}</p>
                   </div>
                 </div>
@@ -121,15 +120,22 @@ export default function IntercompanyRequests() {
 
                 {req.status === "approved" && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Approved by <strong>{req.approvedByUsername}</strong>
-                    {req.approvedAt && ` · ${formatDistanceToNow(new Date(req.approvedAt), { addSuffix: true })}`}
-                    {req.chosenAccountName && ` · DR: ${req.chosenAccountName}`}
+                    {tNode("intercompany.approvedBy", {
+                      approvedByUsername: <strong>{req.approvedByUsername}</strong>,
+                      approvedAt:
+                        req.approvedAt && ` · ${formatDistanceToNow(new Date(req.approvedAt), { addSuffix: true })}`,
+                      chosenAccountName:
+                        req.chosenAccountName &&
+                        ` ${t("intercompany.dr", { chosenAccountName: req.chosenAccountName })}`,
+                    })}
                   </p>
                 )}
                 {req.status === "dismissed" && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Dismissed by <strong>{req.approvedByUsername}</strong>
-                    {req.dismissNote && ` · "${req.dismissNote}"`}
+                    {tNode("intercompany.dismissedBy", {
+                      approvedByUsername: <strong>{req.approvedByUsername}</strong>,
+                      dismissNote: req.dismissNote && ` · "${req.dismissNote}"`,
+                    })}
                   </p>
                 )}
 
@@ -161,47 +167,49 @@ export default function IntercompanyRequests() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Approve Payment Request</DialogTitle>
+            <DialogTitle>{t("intercompany.approvePaymentRequest")}</DialogTitle>
           </DialogHeader>
           {approveDialogRequest && (
             <div className="space-y-4 py-2">
               <PaymentRequestSummary request={approveDialogRequest} />
               <div className="space-y-2">
-                <Label htmlFor="dest-account-select">Debit account (where money was received)</Label>
+                <Label htmlFor="dest-account-select">{t("intercompany.debitAccountWhereMoney")}</Label>
                 <UnifiedAccountPicker
                   options={destAccounts
                     .filter((a) => a.id !== approveDialogRequest.linkDestLedgerAccountId)
                     .map((a) => ({ value: String(a.id), name: a.name }))}
                   value={selectedAccountId}
                   onChange={setSelectedAccountId}
-                  placeholder={"Select account…"}
+                  placeholder={t("intercompany.selectAccount")}
                   testId={"select-dest-account"}
                   id="dest-account-select"
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="approve-description">
-                  Description <span className="text-muted-foreground font-normal">(optional)</span>
+                  {t("intercompany.description")}{" "}
+                  <span className="text-muted-foreground font-normal">{t("intercompany.optional")}</span>
                 </Label>
                 <Textarea
                   id="approve-description"
                   rows={2}
-                  placeholder={(() => {
-                    const drName = selectedAccountId
-                      ? (destAccounts.find((a) => a.id === parseInt(selectedAccountId))?.name ?? "selected account")
-                      : "selected account";
-                    return `Received from ${approveDialogRequest.linkDestLedgerName} into ${drName}`;
-                  })()}
+                  placeholder={receivedIntoText(
+                    approveDialogRequest.linkDestLedgerName,
+                    destAccounts,
+                    selectedAccountId
+                  )}
                   value={approveDescription}
                   onChange={(e) => setApproveDescription(e.target.value)}
                   data-testid="input-approve-description"
                   className="resize-none text-sm"
                 />
-                <p className="text-xs text-muted-foreground">Leave blank to use the placeholder text automatically.</p>
+                <p className="text-xs text-muted-foreground">{t("intercompany.leaveBlankToUse")}</p>
               </div>
               <p className="text-xs text-muted-foreground">
-                A Receipt voucher will be created in <strong>{approveDialogRequest.destCompanyName}</strong>: DR
-                selected account · CR {approveDialogRequest.linkDestLedgerName}
+                {tNode("intercompany.aReceiptVoucherWill", {
+                  destCompanyName: <strong>{approveDialogRequest.destCompanyName}</strong>,
+                  linkDestLedgerName: approveDialogRequest.linkDestLedgerName,
+                })}
               </p>
             </div>
           )}
@@ -214,7 +222,7 @@ export default function IntercompanyRequests() {
               disabled={!selectedAccountId || approveMutation.isPending}
               data-testid="button-confirm-approve"
             >
-              {approveMutation.isPending ? "Approving…" : "Approve & Post"}
+              {approveMutation.isPending ? t("intercompany.approving") : t("intercompany.approvePost")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -231,28 +239,57 @@ export default function IntercompanyRequests() {
   );
 }
 
+function IntercompanyRequestsHeader({
+  statusFilter,
+  setStatusFilter,
+}: {
+  statusFilter: string;
+  setStatusFilter: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
+  return (
+    <PageHeader
+      title={t("intercompany.intercompanyPaymentRequests")}
+      subtitle={t("intercompany.reviewAndApproveCross")}
+    >
+      <Select value={statusFilter} onValueChange={setStatusFilter} data-testid="select-status-filter">
+        <SelectTrigger className="w-full sm:w-36" data-testid="select-trigger-status">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="pending">{uiLabel("pending")}</SelectItem>
+          <SelectItem value="approved">{uiLabel("approved")}</SelectItem>
+          <SelectItem value="dismissed">{t("intercompany.dismissed")}</SelectItem>
+        </SelectContent>
+      </Select>
+    </PageHeader>
+  );
+}
+
 function PaymentRequestSummary({
   request: approveDialogRequest,
 }: {
   request: NonNullable<ReturnType<typeof useIntercompanyRequestsData>["approveDialogRequest"]>;
 }) {
+  const { t, tNode } = useModuleTranslation(intercompanyCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <div className="text-sm space-y-1">
       <p>
-        <span className="text-muted-foreground">From:</span> {approveDialogRequest.fromCompanyName}
+        <span className="text-muted-foreground">{t("intercompany.from")}</span> {approveDialogRequest.fromCompanyName}
       </p>
       <p>
-        <span className="text-muted-foreground">Amount:</span>{" "}
+        <span className="text-muted-foreground">{t("intercompany.amount")}</span>{" "}
         <span className="tabular-nums">
           {formatDisplayUsd(approveDialogRequest.amount, 0, 2)}{" "}
           <span className="text-xs text-muted-foreground">
-            (booked {formatRequestAmount(approveDialogRequest.amount)})
+            {tNode("intercompany.booked", { amount: formatRequestAmount(approveDialogRequest.amount) })}
           </span>
         </span>
       </p>
       <p>
-        <span className="text-muted-foreground">CR side:</span> {approveDialogRequest.linkDestLedgerName}
+        <span className="text-muted-foreground">{t("intercompany.crSide")}</span>{" "}
+        {approveDialogRequest.linkDestLedgerName}
       </p>
     </div>
   );

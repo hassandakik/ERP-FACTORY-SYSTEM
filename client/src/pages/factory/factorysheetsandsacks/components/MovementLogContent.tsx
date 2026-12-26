@@ -6,6 +6,8 @@ import { fmtDate, fmtDateTime } from "../utils";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useMovementLogState } from "./useMovementLogState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export const usd = (value: string | number) => formatUsd(parseFloat(String(value) || "0"), 2);
 
@@ -35,9 +37,14 @@ const actionTone = (action: MovementEntry["action"]) =>
       : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400 border-blue-200";
 
 const actionLabel = (action: MovementEntry["action"]) =>
-  action === "IN" ? "↑ IN" : action === "OUT" ? "↓ OUT" : "⟳ ADJ";
+  action === "IN"
+    ? `↑ ${factoryStockText("factory-stock.in")}`
+    : action === "OUT"
+      ? `↓ ${factoryStockText("factory-stock.out")}`
+      : `⟳ ${factoryStockText("factory-stock.adj")}`;
 
 function MovementDayHeader({ day, dt }: { day: string; dt: DayTotals }) {
+  const { tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="flex items-center justify-between px-4 py-2.5 bg-muted/40 border-b">
       <span className="text-sm font-semibold">{fmtDate(day + "T12:00:00")}</span>
@@ -55,8 +62,7 @@ function MovementDayHeader({ day, dt }: { day: string; dt: DayTotals }) {
         <span
           className={`font-semibold ${dt.net >= 0 ? "text-blue-600 dark:text-blue-400" : "text-warning-soft-foreground"}`}
         >
-          Net: {dt.net >= 0 ? "+" : ""}
-          {dt.net.toLocaleString()} pcs
+          {tNode("factory-stock.netPcs", { value: dt.net >= 0 ? "+" : "", net: dt.net.toLocaleString() })}
         </span>
       </div>
     </div>
@@ -94,17 +100,17 @@ function MovementEntryRow({ e }: { e: MovementEntry }) {
 
 /* Day totals footer */
 function MovementDayFooter({ dt }: { dt: DayTotals }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <tr className="border-t bg-muted/20 text-xs font-semibold">
       <td colSpan={5} className="px-4 py-1.5 text-muted-foreground">
-        Day total
+        {t("factory-stock.dayTotal")}
       </td>
       <td colSpan={4} className="px-4 py-1.5 text-end font-mono">
         {dt.inPcs > 0 && <span className="text-success-soft-foreground me-3">+{dt.inPcs.toLocaleString()}</span>}
         {dt.outPcs > 0 && <span className="text-destructive-soft-foreground me-3">−{dt.outPcs.toLocaleString()}</span>}
         <span className={dt.net >= 0 ? "text-blue-600 dark:text-blue-400" : "text-warning-soft-foreground"}>
-          Net {dt.net >= 0 ? "+" : ""}
-          {dt.net.toLocaleString()} pcs
+          {tNode("factory-stock.netPcs2", { value: dt.net >= 0 ? "+" : "", net: dt.net.toLocaleString() })}
         </span>
       </td>
     </tr>
@@ -120,6 +126,7 @@ function MovementLogDay({
   entries: MovementEntry[];
   dayTotal: LogState["dayTotal"];
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const dt = dayTotal(entries);
   return (
     <div className="rounded-xl border overflow-hidden">
@@ -130,15 +137,15 @@ function MovementLogDay({
         <Table mobileLayout="cards">
           <TableHeader>
             <TableRow className="bg-muted/20">
-              <TableHead className="w-36 text-xs">Time</TableHead>
-              <TableHead className="text-xs">Item</TableHead>
-              <TableHead className="text-xs">Type</TableHead>
-              <TableHead className="text-xs w-20">Action</TableHead>
-              <TableHead className="text-end text-xs">Packs</TableHead>
-              <TableHead className="text-end text-xs">Pcs</TableHead>
-              <TableHead className="text-end text-xs">Unit price</TableHead>
-              <TableHead className="text-end text-xs">Value</TableHead>
-              <TableHead className="text-xs">Notes</TableHead>
+              <TableHead className="w-36 text-xs">{t("factory-stock.time")}</TableHead>
+              <TableHead className="text-xs">{t("factory-stock.item")}</TableHead>
+              <TableHead className="text-xs">{t("factory-stock.type")}</TableHead>
+              <TableHead className="text-xs w-20">{t("factory-stock.action")}</TableHead>
+              <TableHead className="text-end text-xs">{t("factory-stock.packs")}</TableHead>
+              <TableHead className="text-end text-xs">{t("factory-stock.pcs")}</TableHead>
+              <TableHead className="text-end text-xs">{t("factory-stock.unitPrice")}</TableHead>
+              <TableHead className="text-end text-xs">{t("factory-stock.value")}</TableHead>
+              <TableHead className="text-xs">{t("factory-stock.notes")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

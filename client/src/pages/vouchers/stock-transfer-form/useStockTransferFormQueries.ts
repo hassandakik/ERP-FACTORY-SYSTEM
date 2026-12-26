@@ -10,12 +10,15 @@ import { getApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
 import type { Location, StockItem } from "../stocktransferform/types";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
 
 export function useStockTransferFormQueries(
   posUser: { assignedLocationId?: number | null } | undefined,
   isPOS: boolean,
   voucherIdToEdit: number | null
 ) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const appMode = useAppMode();
@@ -50,7 +53,7 @@ export function useStockTransferFormQueries(
     enabled: !!voucherIdToEdit,
     queryFn: async () => {
       const res = await fetch(`/api/vouchers/${voucherIdToEdit}`);
-      if (!res.ok) throw new Error("Failed to fetch voucher");
+      if (!res.ok) throw new Error(t("vouchers.failedToFetchVoucher"));
       return res.json();
     },
   });
@@ -58,12 +61,7 @@ export function useStockTransferFormQueries(
   const { data: stockTransferToEdit } = useEditSourceQuery({
     queryKey: [API.stockTransfers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
-    queryFn: async () => {
-      const res = await fetch(`/api/stock-transfers?voucherId=${voucherIdToEdit}`);
-      if (!res.ok) throw new Error("Failed to fetch stock transfer");
-      const data = await res.json();
-      return Array.isArray(data) ? data[0] : data;
-    },
+    queryFn: async () => loadStockTransferToEdit(voucherIdToEdit),
     staleTime: 15000,
   });
 
@@ -86,4 +84,11 @@ export function useStockTransferFormQueries(
     voucherToEdit,
     stockTransferToEdit,
   };
+}
+
+async function loadStockTransferToEdit(voucherIdToEdit: number | null) {
+  const res = await fetch(`/api/stock-transfers?voucherId=${voucherIdToEdit}`);
+  if (!res.ok) throw new Error(vouchersText("vouchers.failedToFetchStock2"));
+  const data = await res.json();
+  return Array.isArray(data) ? data[0] : data;
 }

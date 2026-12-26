@@ -4,15 +4,33 @@
  * Split out of VoucherDetailsDialog.tsx unchanged, including the POS-user gate
  * that hides rates, totals, supplier balance and the charge breakdown.
  */
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { compareItemNamesAZ } from "@/lib/itemNameSort";
 import type { ViewVoucherEntry } from ".././types";
 import type { PurchaseOrderDialogData } from "./types";
 import { purchaseOrderLinks } from "./purchaseOrderLinks";
 import { PurchaseAccountingEntries, purchaseAccountingEntries } from "./PurchaseAccountingEntries";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { daybookCatalog } from "@/i18n/catalog/daybook";
+import { daybookCatalog, daybookText, DaybookMessage } from "@/i18n/catalog/daybook";
+
+const ITEM_NAME_TO_QTY_COLUMNS: DataTableColumn<ViewVoucherEntry>[] = [
+  {
+    id: "itemName",
+    header: <DaybookMessage k="daybook.itemName" />,
+    className: "font-medium",
+    cell: (entry) => entry.stockItemName || entry.accountName,
+  },
+  {
+    id: "qty",
+    header: <DaybookMessage k="daybook.qty" />,
+    numeric: true,
+    className: "font-mono",
+    cell: (entry) => parseFloat(entry.quantity || "0"),
+  },
+];
 
 export function PurchaseVoucherEntries({
   viewVoucherEntries,
@@ -49,17 +67,7 @@ export function PurchaseVoucherEntries({
     entryBalances
   );
   const totalQty = purchaseItems.reduce((sum: number, e) => sum + parseFloat(e.quantity || "0"), 0);
-  const charges = purchaseOrderData
-    ? [
-        { label: "Items Total", value: purchaseOrderData.itemsTotal },
-        { label: "Freight", value: purchaseOrderData.freight },
-        { label: "Fumigation", value: purchaseOrderData.fumigation },
-        { label: "Surcharge", value: purchaseOrderData.surcharge },
-        { label: "Document Charges", value: purchaseOrderData.documentCharges },
-        { label: "Other Charges", value: purchaseOrderData.otherCharges },
-        { label: "Discount", value: purchaseOrderData.discount },
-      ].filter((c) => c.value != null && parseFloat(String(c.value)) !== 0)
-    : [];
+  const charges = purchaseCharges(purchaseOrderData);
   const links = purchaseOrderData ? purchaseOrderLinks(purchaseOrderData, window.location.pathname) : null;
   const showCharges = getShowCharges(isPOSUser, purchaseOrderData, charges, totalQty);
   const renderPoDestination = (order: NonNullable<typeof purchaseOrderData>) => (
@@ -91,67 +99,33 @@ export function PurchaseVoucherEntries({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b bg-muted/20">
           {renderPoDestination(purchaseOrderData)}
           {!readOnlyPreview && (
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                size="sm"
-                onClick={() => {
-                  onOpenChange(false);
-                  navigate(links.open);
-                }}
-                data-testid="button-open-po"
-              >
-                {t("daybook.open")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  window.open(links.compare, "_blank", "noopener,noreferrer");
-                }}
-                data-testid="button-compare-po"
-              >
-                {t("daybook.compare")}
-              </Button>
-              {!isPOSUser && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    onOpenChange(false);
-                    navigate(links.edit);
-                  }}
-                  data-testid="button-edit-po"
-                >
-                  {t("daybook.editPo")}
-                </Button>
-              )}
-            </div>
+            <PurchaseOrderButtons onOpenChange={onOpenChange} navigate={navigate} links={links} isPOSUser={isPOSUser} />
           )}
         </div>
       )}
       {showPosting && <PurchaseAccountingEntries entries={viewVoucherEntries} entryBalances={entryBalances} />}
       {/* Items table */}
-      <Table mobileLayout="cards">
-        <ItemNameTableHeader isPOSUser={isPOSUser} />
-        <TableBody>
-          {purchaseItems.map((entry) => (
-            <TableRow key={entry.id}>
-              <TableCell className="font-medium">{entry.stockItemName || entry.accountName}</TableCell>
-              <TableCell className="text-end font-mono">{parseFloat(entry.quantity || "0")}</TableCell>
-              {!isPOSUser && (
-                <TableCell className="text-end font-mono">
-                  {entry.rate != null ? formatAmount(entry.rate) : "-"}
-                </TableCell>
-              )}
-              {!isPOSUser && (
-                <TableCell className="text-end font-mono">
-                  {entry.totalAmount != null ? formatAmount(entry.totalAmount) : "-"}
-                </TableCell>
-              )}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <DataTable
+        columns={[
+          ...ITEM_NAME_TO_QTY_COLUMNS,
+          !isPOSUser && {
+            id: "rate",
+            header: t("daybook.rate"),
+            numeric: true,
+            className: "font-mono",
+            cell: (entry) => (entry.rate != null ? formatAmount(entry.rate) : "-"),
+          },
+          !isPOSUser && {
+            id: "total",
+            header: t("daybook.total"),
+            numeric: true,
+            className: "font-mono",
+            cell: (entry) => (entry.totalAmount != null ? formatAmount(entry.totalAmount) : "-"),
+          },
+        ]}
+        rows={purchaseItems}
+        rowKey={(entry) => entry.id}
+      />
       {/* Charges summary */}
       {showCharges && (
         <div className="border-t px-4 py-3 space-y-1">
@@ -173,18 +147,69 @@ export function PurchaseVoucherEntries({
   );
 }
 
-function ItemNameTableHeader({ isPOSUser }: { isPOSUser: boolean }) {
+function PurchaseOrderButtons({
+  onOpenChange,
+  navigate,
+  links,
+  isPOSUser,
+}: {
+  onOpenChange: (open: boolean) => void;
+  navigate: (path: string) => void;
+  links: { open: string; compare: string; edit: string };
+  isPOSUser: boolean;
+}) {
   const { t } = useModuleTranslation(daybookCatalog);
   return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead>{t("daybook.itemName")}</TableHead>
-        <TableHead className="text-end">{t("daybook.qty")}</TableHead>
-        {!isPOSUser && <TableHead className="text-end">{t("daybook.rate")}</TableHead>}
-        {!isPOSUser && <TableHead className="text-end">{t("daybook.total")}</TableHead>}
-      </TableRow>
-    </TableHeader>
+    <div className="flex items-center gap-2 shrink-0">
+      <Button
+        size="sm"
+        onClick={() => {
+          onOpenChange(false);
+          navigate(links.open);
+        }}
+        data-testid="button-open-po"
+      >
+        {t("daybook.open")}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          window.open(links.compare, "_blank", "noopener,noreferrer");
+        }}
+        data-testid="button-compare-po"
+      >
+        {t("daybook.compare")}
+      </Button>
+      {!isPOSUser && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            onOpenChange(false);
+            navigate(links.edit);
+          }}
+          data-testid="button-edit-po"
+        >
+          {t("daybook.editPo")}
+        </Button>
+      )}
+    </div>
   );
+}
+
+function purchaseCharges(purchaseOrderData: PurchaseOrderDialogData | null) {
+  return purchaseOrderData
+    ? [
+        { label: daybookText("daybook.itemsTotal"), value: purchaseOrderData.itemsTotal },
+        { label: daybookText("daybook.freight"), value: purchaseOrderData.freight },
+        { label: daybookText("daybook.fumigation"), value: purchaseOrderData.fumigation },
+        { label: daybookText("daybook.surcharge"), value: purchaseOrderData.surcharge },
+        { label: daybookText("daybook.documentCharges"), value: purchaseOrderData.documentCharges },
+        { label: daybookText("daybook.otherCharges"), value: purchaseOrderData.otherCharges },
+        { label: daybookText("daybook.discount"), value: purchaseOrderData.discount },
+      ].filter((c) => c.value != null && parseFloat(String(c.value)) !== 0)
+    : [];
 }
 
 function getShowCharges(

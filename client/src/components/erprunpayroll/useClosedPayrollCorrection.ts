@@ -8,10 +8,13 @@ import { useToast } from "@/hooks/use-toast";
 import type { PayrollRun, LedgerAccount } from "./types";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { payrollCatalog } from "@/i18n/catalog/payroll";
+import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
 const schema = z.object({
-  reason: z.string().trim().min(3, "Enter at least 3 characters."),
+  reason: z
+    .string()
+    .trim()
+    .min(3, { error: () => payrollText("payroll.enterAtLeast3Characters") }),
   payment: z.string(),
   salaries: z.record(z.string(), z.string()),
   deductions: z.record(z.string(), z.string()),
@@ -46,7 +49,7 @@ function buildCorrectionBody(snapshot: PayrollRun, values: Values) {
 function fundingOptions(originalFunding: number | null | undefined, cashAccounts: LedgerAccount[]) {
   return [
     ...(originalFunding != null && !cashAccounts.some((a) => a.id === originalFunding)
-      ? [{ value: String(originalFunding), label: `Original account #${originalFunding}` }]
+      ? [{ value: String(originalFunding), label: payrollText("payroll.originalAccount", { originalFunding }) }]
       : []),
     ...cashAccounts.map((a) => ({ value: String(a.id), label: a.name })),
   ];
@@ -71,7 +74,7 @@ export function useClosedPayrollCorrection(run: PayrollRun, cashAccounts: Ledger
       void queryClient.invalidateQueries();
       toast({
         title: r.changed ? t("payroll.payrollCorrection") : t("payroll.noChanges"),
-        description: r.changed ? t("payroll.currentPeriod", { delta: String(r.delta) }) : t("payroll.noVoucherCreated"),
+        description: r.changed ? t("payroll.currentPeriod", { delta: r.delta }) : t("payroll.noVoucherCreated"),
       });
     },
     onError: saveErrorToast(toast, { title: t("payroll.correctionFailed") }),

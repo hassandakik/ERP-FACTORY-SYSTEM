@@ -1,4 +1,5 @@
 // Extracted from ./SpPOImport.tsx
+import type { ClientErrorLike } from "@/lib/clientError";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,21 @@ import type { ParsedFile } from "@/pages/poimport/SpPOImportSpPost";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { SpExcelImportContainer } from "@shared/spContainerExcelImport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
+
+/** Suppliers to choose from. */
+function SupplierOptions({ suppliers }: { suppliers: ReturnType<typeof useSpPOImportData>["suppliers"] }) {
+  return (
+    <SelectContent>
+      {suppliers.map((s) => (
+        <SelectItem key={s.id} value={String(s.id)}>
+          {s.legalName}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
+}
 
 export function SpPOImportUploadForm({
   copy,
@@ -42,8 +58,8 @@ export function SpPOImportUploadForm({
   companyMatches,
 }: {
   copy: ReturnType<typeof useSpPOImportData>["copy"];
-  parseMutation: UseMutationResult<ParsedFile, Error, void, unknown>;
-  importMutation: UseMutationResult<{ id?: number; container?: { id: number } }, Error, void, unknown>;
+  parseMutation: UseMutationResult<ParsedFile, ClientErrorLike, void, unknown>;
+  importMutation: UseMutationResult<{ id?: number; container?: { id: number } }, ClientErrorLike, void, unknown>;
   setFile: Dispatch<SetStateAction<File | null>>;
   setParseKey: Dispatch<SetStateAction<`${string}-${string}-${string}-${string}-${string}`>>;
   setParsed: Dispatch<SetStateAction<ParsedFile | null>>;
@@ -67,6 +83,7 @@ export function SpPOImportUploadForm({
   setInvoiceNumber: Dispatch<SetStateAction<string>>;
   companyMatches: boolean;
 }) {
+  const { tNode } = useModuleTranslation(poimportCatalog);
   return (
     <Card>
       <CardHeader>
@@ -117,7 +134,10 @@ export function SpPOImportUploadForm({
                   <SelectContent>
                     {parsed.containers.map((c, index) => (
                       <SelectItem key={index} value={String(index)}>
-                        {c.containerNumber || copy.unnamed} — {c.itemsCount} items
+                        {tNode("poimport.items2", {
+                          containerNumber: c.containerNumber || copy.unnamed,
+                          itemsCount: c.itemsCount,
+                        })}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -144,13 +164,7 @@ export function SpPOImportUploadForm({
                     <SelectTrigger aria-label={copy.supplier} data-testid="select-supplier">
                       <SelectValue placeholder={suppliersLoading ? copy.supplierLoading : copy.supplierSelect} />
                     </SelectTrigger>
-                    <SelectContent>
-                      {suppliers.map((s) => (
-                        <SelectItem key={s.id} value={String(s.id)}>
-                          {s.legalName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
+                    <SupplierOptions suppliers={suppliers} />
                   </Select>
                   <p className="text-xs text-muted-foreground">
                     {copy.supplierHelp}

@@ -1,9 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { type Dispatch, lazy, type SetStateAction, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Clock, RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
+import { applicationEnglishTranslations, type ApplicationMessageKey } from "@/i18n/applicationTranslations";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { db } from "@/lib/db";
@@ -15,6 +15,9 @@ import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { OfflineModePanel } from "@/components/OfflineModePanel";
 import type { OfflineOperation } from "@/lib/offline/operationContract";
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog, offlineWorkspaceText } from "@/i18n/catalog/offline-workspace";
+import { type MessageParams } from "@shared/i18n/messageFormat";
 
 const OfflinePrepPanel = lazy(() =>
   import("@/components/OfflinePrepPanel").then((module) => ({ default: module.OfflinePrepPanel }))
@@ -33,17 +36,17 @@ const REVIEW = new Set(["conflict", "rejected", "needs_review"]);
 function operationSummary(state: OfflineOperation["state"]): string {
   switch (state) {
     case "pending":
-      return "On this device · not yet accepted by LAN";
+      return offlineWorkspaceText("offline-workspace.onThisDeviceNot");
     case "sending":
-      return "Delivery uncertain · original request retained";
+      return offlineWorkspaceText("offline-workspace.deliveryUncertainOriginalReque");
     case "acknowledged":
-      return "LAN acknowledged · cloud posting NOT verified";
+      return offlineWorkspaceText("offline-workspace.lanAcknowledgedCloudPosting");
     case "conflict":
-      return "Conflict · operator review required";
+      return offlineWorkspaceText("offline-workspace.conflictOperatorReviewRequired");
     case "rejected":
-      return "Blocked · server rejected the request";
+      return offlineWorkspaceText("offline-workspace.blockedServerRejectedThe");
     case "needs_review":
-      return "Quarantined · never automatically retried";
+      return offlineWorkspaceText("offline-workspace.quarantinedNeverAutomaticallyR");
   }
 }
 
@@ -59,6 +62,7 @@ export function OfflineBanner({ allowPosCashPilot = false }: { allowPosCashPilot
 }
 
 function OfflineBannerInner() {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { isOnline, isSyncing, refreshCounts, pendingCount, failedCount } = useConnectivity();
   const language = useOptionalApplicationLanguage();
   const t = language?.t ?? ((key: keyof typeof applicationEnglishTranslations) => applicationEnglishTranslations[key]);
@@ -120,42 +124,34 @@ function OfflineBannerInner() {
     }
   };
   if (!visible && !OFFLINE_PAGE_READS_ENABLED) return null;
-  const getOfflineReadinessLabel = () => syntheticPreviewReadyCompany !== null && isOnline
-            ? `Automatic offline data ready · Company ${syntheticPreviewReadyCompany}`
-            : cachedPageAt !== null
-              ? `Saved data · as old as ${formatDateTime(cachedPageAt)}`
-              : !isOnline
-                ? "Connection unavailable · saved data where available"
-                : visible
-                  ? "Offline work requires review"
-                  : "Offline data";
-  const renderSafeRetryButton = () => <Button
-    variant="outline"
-    onClick={() => void retry()}
-    disabled={!isOnline || busy || isSyncing || !snapshot.scoped || pending === 0}
-    data-testid="offline-safe-retry"
-  >
-    <RefreshCw className="h-4 w-4 me-2" />
-    {busy || isSyncing ? "Checking verified outbox…" : "Retry vetted saved vouchers"}
-  </Button>;
+  const getOfflineReadinessLabel = () => readinessLabel(syntheticPreviewReadyCompany, isOnline, cachedPageAt, visible);
+  const renderSafeRetryButton = () => (
+    <Button
+      variant="outline"
+      onClick={() => void retry()}
+      disabled={!isOnline || busy || isSyncing || !snapshot.scoped || pending === 0}
+      data-testid="offline-safe-retry"
+    >
+      <RefreshCw className="h-4 w-4 me-2" />
+      {busy || isSyncing
+        ? mt("offline-workspace.checkingVerifiedOutbox")
+        : mt("offline-workspace.retryVettedSavedVouchers")}
+    </Button>
+  );
   return (
     <>
-      <button
-        type="button"
-        className="w-full px-3 py-2 flex items-center gap-2 text-sm border-b bg-warning-soft text-warning-soft-foreground text-start"
-        onClick={() => setDrawerOpen(true)}
-        data-testid={visible ? "offline-banner" : "offline-read-preparation"}
-      >
-        {isOnline ? <ShieldAlert className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
-        <span className="flex-1">
-          {getOfflineReadinessLabel()}
-          {pending > 0 ? ` · ${pending} device-pending` : ""}
-          {laptopPending > 0 ? ` · ${laptopPending} ${t("offlineMode.pendingSync").toLowerCase()}` : ""}
-          {laptopReview > 0 ? ` · ${laptopReview} ${t("offlineMode.failed").toLowerCase()}` : ""}
-          {review > 0 ? ` · ${review} needing review` : ""}
-          {legacy > 0 ? ` · ${legacy} blocked legacy records` : ""}
-        </span>
-      </button>
+      <PendingSyncSection
+        setDrawerOpen={setDrawerOpen}
+        visible={visible}
+        isOnline={isOnline}
+        getOfflineReadinessLabel={getOfflineReadinessLabel}
+        pending={pending}
+        laptopPending={laptopPending}
+        t={t}
+        laptopReview={laptopReview}
+        review={review}
+        legacy={legacy}
+      />
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
         <SheetContent side="right" className="w-full sm:max-w-md flex flex-col">
           <SheetHeader>
@@ -170,6 +166,67 @@ function OfflineBannerInner() {
         </SheetContent>
       </Sheet>
     </>
+  );
+}
+
+function readinessLabel(
+  syntheticPreviewReadyCompany: number | null,
+  isOnline: boolean,
+  cachedPageAt: number | null,
+  visible: boolean
+) {
+  return syntheticPreviewReadyCompany !== null && isOnline
+    ? offlineWorkspaceText("offline-workspace.automaticOfflineDataReady", { syntheticPreviewReadyCompany })
+    : cachedPageAt !== null
+      ? offlineWorkspaceText("offline-workspace.savedDataAsOld", { cachedPageAt: formatDateTime(cachedPageAt) })
+      : !isOnline
+        ? offlineWorkspaceText("offline-workspace.connectionUnavailableSavedData")
+        : visible
+          ? offlineWorkspaceText("offline-workspace.offlineWorkRequiresReview")
+          : offlineWorkspaceText("offline-workspace.offlineData");
+}
+
+function PendingSyncSection({
+  setDrawerOpen,
+  visible,
+  isOnline,
+  getOfflineReadinessLabel,
+  pending,
+  laptopPending,
+  t,
+  laptopReview,
+  review,
+  legacy,
+}: {
+  setDrawerOpen: Dispatch<SetStateAction<boolean>>;
+  visible: boolean;
+  isOnline: boolean;
+  getOfflineReadinessLabel: () => string;
+  pending: number;
+  laptopPending: number;
+  t: (key: ApplicationMessageKey, params?: MessageParams) => string;
+  laptopReview: number;
+  review: number;
+  legacy: number;
+}) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
+  return (
+    <button
+      type="button"
+      className="w-full px-3 py-2 flex items-center gap-2 text-sm border-b bg-warning-soft text-warning-soft-foreground text-start"
+      onClick={() => setDrawerOpen(true)}
+      data-testid={visible ? "offline-banner" : "offline-read-preparation"}
+    >
+      {isOnline ? <ShieldAlert className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
+      <span className="flex-1">
+        {getOfflineReadinessLabel()}
+        {pending > 0 ? ` ${mt("offline-workspace.devicePending", { pending })}` : ""}
+        {laptopPending > 0 ? ` · ${laptopPending} ${t("offlineMode.pendingSync").toLowerCase()}` : ""}
+        {laptopReview > 0 ? ` · ${laptopReview} ${t("offlineMode.failed").toLowerCase()}` : ""}
+        {review > 0 ? ` ${mt("offline-workspace.needingReview", { review })}` : ""}
+        {legacy > 0 ? ` ${mt("offline-workspace.blockedLegacyRecords", { legacy })}` : ""}
+      </span>
+    </button>
   );
 }
 
@@ -247,11 +304,12 @@ function OfflineDeliveryRecords({
   snapshot: VisibleQueue;
   t: (key: keyof typeof applicationEnglishTranslations) => string;
 }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(offlineWorkspaceCatalog);
   const legacy = snapshot.legacyCount;
   return (
     <div className="space-y-3 overflow-y-auto flex-1 py-3">
       {OFFLINE_PAGE_READS_ENABLED && drawerOpen && (
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <Suspense fallback={<p role="status">{mt("offline-workspace.loading")}</p>}>
           <OfflinePrepPanel />
         </Suspense>
       )}
@@ -260,12 +318,9 @@ function OfflineDeliveryRecords({
         <div role="alert" className="border rounded-md p-3 space-y-1" data-testid="offline-legacy-blocked">
           <p className="font-medium text-sm flex items-center gap-2">
             <AlertTriangle className="h-4 w-4" />
-            {legacy} legacy records blocked
+            {mtNode("offline-workspace.legacyRecordsBlocked", { legacy })}
           </p>
-          <p className="text-xs text-muted-foreground">
-            Old browser queues lack verified user/company identity and atomic replay evidence. They are preserved on
-            this device for supervised recovery, NOT sent, retried, or deleted.
-          </p>
+          <p className="text-xs text-muted-foreground">{mt("offline-workspace.oldBrowserQueuesLack")}</p>
         </div>
       )}
       {!snapshot.scoped && (

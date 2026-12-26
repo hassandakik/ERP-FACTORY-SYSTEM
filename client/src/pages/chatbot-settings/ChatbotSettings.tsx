@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -5,7 +6,6 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/PageHeader";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Bot, Users, MessageCircle, Loader2, Check, Settings, History } from "lucide-react";
 import { useChatbotSettingsState } from "./useChatbotSettingsState";
 import { ChatbotSettingsTabsContentSection, ChatbotSettingsAppliedPatches } from "./ChatbotSettingsTabsContentSection";
@@ -58,48 +58,54 @@ export default function ChatbotSettings() {
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     ) : usersError && users.length === 0 ? (
-      <ErrorState onAction={() => void refetchUsers()} actionLabel="Try again" className="py-8" />
+      <ErrorState onAction={() => void refetchUsers()} actionLabel={t("chatbot-settings.tryAgain")} className="py-8" />
     ) : users.length === 0 ? (
       <EmptyState title={t("chatbot-settings.noUsersFound")} className="py-8" />
     ) : (
       <div className="table-responsive">
-        <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("chatbot-settings.username")}</TableHead>
-              <TableHead>{t("chatbot-settings.status")}</TableHead>
-              <TableHead className="text-end">{t("chatbot-settings.chatbotAccess")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.map((user) => (
-              <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
-                <TableCell className="font-medium">{user.username}</TableCell>
-                <TableCell>
-                  <Badge variant={user.active ? "default" : "secondary"}>
-                    {user.active ? t("chatbot-settings.active") : t("chatbot-settings.inactive")}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-end">
-                  <Switch
-                    checked={user.chatbotEnabled || false}
-                    onCheckedChange={(checked) => toggleMutation.mutate({ userId: user.id, enabled: checked })}
-                    disabled={toggleMutation.isPending}
-                    aria-label={t("chatbot-settings.chatbotAccessLabel", { username: String(user.username) })}
-                    data-testid={`switch-chatbot-${user.id}`}
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          rows={users}
+          rowKey={(user) => user.id}
+          rowProps={(user) => ({ "data-testid": `row-user-${user.id}` })}
+          columns={[
+            {
+              id: "username",
+              header: t("chatbot-settings.username"),
+              className: "font-medium",
+              cell: (user) => user.username,
+            },
+            {
+              id: "status",
+              header: t("chatbot-settings.status"),
+              cell: (user) => (
+                <Badge variant={user.active ? "default" : "secondary"}>
+                  {user.active ? t("chatbot-settings.active") : t("chatbot-settings.inactive")}
+                </Badge>
+              ),
+            },
+            {
+              id: "chatbotAccess",
+              header: t("chatbot-settings.chatbotAccess"),
+              align: "end",
+              cell: (user) => (
+                <Switch
+                  checked={user.chatbotEnabled || false}
+                  onCheckedChange={(checked) => toggleMutation.mutate({ userId: user.id, enabled: checked })}
+                  disabled={toggleMutation.isPending}
+                  aria-label={t("chatbot-settings.chatbotAccessLabel", { username: user.username })}
+                  data-testid={`switch-chatbot-${user.id}`}
+                />
+              ),
+            },
+          ]}
+        />
       </div>
     );
   return (
     <div className="container mx-auto space-y-6 px-0 py-0 sm:px-6 sm:py-6">
       <PageHeader
         title={t("chatbot-settings.aiChatbotSettings")}
-        subtitle="Manage chatbot access and view conversations"
+        subtitle={t("chatbot-settings.manageChatbotAccessAnd")}
         icon={<Bot className="h-5 w-5 text-primary" />}
         backTarget="/settings"
       />
@@ -139,13 +145,7 @@ export default function ChatbotSettings() {
         </TabsList>
         <TabsContent value="users" className="space-y-4">
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
-                {t("chatbot-settings.userChatbotAccess")}
-              </CardTitle>
-              <CardDescription>{t("chatbot-settings.enableDisableAi")}</CardDescription>
-            </CardHeader>
+            <UserChatbotAccessHeader />
             <CardContent>{renderTableHeader()}</CardContent>
           </Card>
         </TabsContent>
@@ -178,6 +178,19 @@ export default function ChatbotSettings() {
 }
 
 type ChatbotState = ReturnType<typeof useChatbotSettingsState>;
+
+function UserChatbotAccessHeader() {
+  const { t } = useModuleTranslation(chatbotSettingsCatalog);
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <Users className="h-5 w-5" />
+        {t("chatbot-settings.userChatbotAccess")}
+      </CardTitle>
+      <CardDescription>{t("chatbot-settings.enableDisableAi")}</CardDescription>
+    </CardHeader>
+  );
+}
 
 /** The global AI provider: Admins and Owners see it, only a Developer can switch it. */
 function AiProviderCard({

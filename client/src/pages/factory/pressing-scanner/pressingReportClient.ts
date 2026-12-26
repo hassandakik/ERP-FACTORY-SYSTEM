@@ -10,6 +10,7 @@ import {
   type PressingReportFilters,
 } from "@shared/pressingReportContracts";
 import { type PressingDetailRow } from "./PressingDetailRow";
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 export { type PressingDetailRow } from "./PressingDetailRow";
 export interface PressingCondensedRow {
   productionDate: string;
@@ -81,7 +82,9 @@ export function pressingKpiWorkers(
     const workerTotals = byOperator.find((item) => item.userId === operator?.userId);
     return {
       slot,
-      label: operator?.displayName?.trim() || `Worker ${index + 1} (display name not set)`,
+      label:
+        operator?.displayName?.trim() ||
+        factorySetupText("factory-setup.workerDisplayNameNot", { value: String(index + 1) }),
       userId: operator?.userId,
       bales: Number(workerTotals?.totalBales || 0),
       kg: Number(workerTotals?.totalKg || 0),
@@ -102,13 +105,14 @@ export async function fetchPressingReport(
 ): Promise<PressingReportResponse> {
   return apiGetFresh<PressingReportResponse>(
     API.factory.pressingReport.path + "?" + pressingParams(filters).toString(),
-    (status) => "Could not load pressing history (" + status + ")",
+    (status) => factorySetupText("factory-setup.couldNotLoadPressing", { status: String(status) }),
     { signal }
   );
 }
 function pressingRowKey(row: PressingDetailRow | PressingCondensedRow): string {
   if ("id" in row) {
-    if (!Number.isSafeInteger(row.id) || row.id <= 0) throw new Error("Invalid pressing scan identity");
+    if (!Number.isSafeInteger(row.id) || row.id <= 0)
+      throw new Error(factorySetupText("factory-setup.invalidPressingScanIdentity"));
     return "scan:" + row.id;
   }
   return JSON.stringify([
@@ -134,11 +138,25 @@ export async function fetchCompletePressingReport(
     Omit<PressingReportResponse, "rows">
   >(API.factory.pressingReport.path + "?" + params, companyId, pressingRowKey, signal);
   if (!metadata || metadata.mode !== filters.mode || metadata.total !== items.length)
-    throw new Error("Incomplete pressing report");
+    throw new Error(factorySetupText("factory-setup.incompletePressingReport"));
   return { ...metadata, rows: items };
 }
 export { pressingCell, pressingDisplayDateTime } from "./pressingReportCells";
 export const PRESSING_EXPORT_LIMIT = 30000;
+function pressingSheetColumns(columns: PressingReportColumn[]) {
+  return columns.map((key) => ({
+    key,
+    header: PRESSING_COLUMN_LABELS[key],
+    type:
+      key === "weightKg" || key === "secondsSincePrevious"
+        ? ("decimal" as const)
+        : key === "bales"
+          ? ("integer" as const)
+          : ("auto" as const),
+    width: Math.min(40, Math.max(14, (PRESSING_COLUMN_LABELS[key] || "").length + 5)),
+  }));
+}
+
 export async function exportPressingReport(
   filters: PressingReportFilters,
   columns: PressingReportColumn[],
@@ -150,36 +168,37 @@ export async function exportPressingReport(
   const first = completeReport ?? (await fetchPressingReport({ ...filters, asOf: undefined, page: 1, limit: 250 }));
   if (!completeReport && first.total > PRESSING_EXPORT_LIMIT) {
     throw new Error(
-      "The report has " +
-        first.total.toLocaleString() +
-        " groups/rows. Narrow your dates or filters to export at most " +
-        PRESSING_EXPORT_LIMIT.toLocaleString() +
-        " at once."
+      factorySetupText("factory-setup.theReportHasGroupsRows", {
+        total: first.total.toLocaleString(),
+        limit: PRESSING_EXPORT_LIMIT.toLocaleString(),
+      })
     );
   }
-  const hasInvalidPressingExportSnapshot = () => first.mode !== filters.mode || !Number.isSafeInteger(first.total) || first.total < 0;
+  const hasInvalidPressingExportSnapshot = () =>
+    first.mode !== filters.mode || !Number.isSafeInteger(first.total) || first.total < 0;
   if (hasInvalidPressingExportSnapshot())
-    throw new Error("Invalid pressing export snapshot");
+    throw new Error(factorySetupText("factory-setup.invalidPressingExportSnapshot"));
   const all: Array<PressingDetailRow | PressingCondensedRow> = [];
   const seen = new Set<string>();
   appendUniqueHistoryRows(all, seen, first.rows, pressingRowKey);
   const pages = completeReport ? 1 : Math.ceil(first.total / 250);
   for (let page = 2; page <= pages; page++) {
-    onProgress?.("Downloading page " + page + " of " + pages);
+    onProgress?.(`Downloading page ${page} of ${pages}`);
     const result = await fetchPressingReport({ ...filters, asOf: first.asOf, page, limit: 250 });
     assertCompanyReadSnapshot(scope);
-    const hasPressingRecordsChangedDuring = () => result.asOf !== first.asOf ||
+    const hasPressingRecordsChangedDuring = () =>
+      result.asOf !== first.asOf ||
       result.total !== first.total ||
       result.mode !== first.mode ||
       result.page !== page ||
       result.limit !== 250;
     if (hasPressingRecordsChangedDuring())
-      throw new Error("Pressing records changed during export; refresh and try again.");
+      throw new Error(factorySetupText("factory-setup.pressingRecordsChangedDuring"));
     appendUniqueHistoryRows(all, seen, result.rows, pressingRowKey);
   }
   // Never silently distribute a partial workbook.
-  if (all.length !== first.total) throw new Error("Pressing records changed during export; refresh and try again.");
-  if (columns.length === 0) throw new Error("Select at least one pressing report column");
+  if (all.length !== first.total) throw new Error(factorySetupText("factory-setup.pressingRecordsChangedDuring"));
+  if (columns.length === 0) throw new Error(factorySetupText("factory-setup.selectAtLeastOne"));
   const { exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
   const rows = all.map((item) => Object.fromEntries(columns.map((key) => [key, pressingCell(item, key)])));
   const footer = Object.fromEntries(
@@ -190,7 +209,7 @@ export async function exportPressingReport(
         : key === "bales"
           ? first.summary.totalBales
           : key === columns[0]
-            ? "TOTAL ACTIVE"
+            ? factorySetupText("factory-setup.totalActive")
             : "",
     ])
   );
@@ -198,32 +217,25 @@ export async function exportPressingReport(
   onProgress?.("Preparing Excel workbook");
   assertCompanyReadSnapshot(scope);
   await exportOperationalWorkbook({
-    title: filters.mode === "condensed" ? "Pressing Machines — Daily Summary" : "Pressing Machines — Detailed History",
+    title:
+      filters.mode === "condensed"
+        ? factorySetupText("factory-setup.pressingMachinesDailySummary")
+        : factorySetupText("factory-setup.pressingMachinesDetailedHistor"),
     fileName: "pressing-machines-" + filters.mode + "-" + stamp + ".xlsx",
     filters: [
       {
-        label: "Period (Beirut)",
+        label: factorySetupText("factory-setup.periodBeirut"),
         value: resolveStartDate(filters),
       },
-      { label: "As of", value: pressingDisplayDateTime(first.asOf) },
-      { label: "Accepted bales", value: String(first.summary.totalBales) },
-      { label: "Voided bales", value: String(first.summary.voidedBales) },
-      { label: "Accepted KG", value: first.summary.totalKg },
+      { label: factorySetupText("factory-setup.asOf"), value: pressingDisplayDateTime(first.asOf) },
+      { label: factorySetupText("factory-setup.acceptedBales"), value: String(first.summary.totalBales) },
+      { label: factorySetupText("factory-setup.voidedBales"), value: String(first.summary.voidedBales) },
+      { label: factorySetupText("factory-setup.acceptedKg"), value: first.summary.totalKg },
     ],
     sheets: [
       {
         name: filters.mode === "condensed" ? "Daily Summary" : "Detailed History",
-        columns: columns.map((key) => ({
-          key,
-          header: PRESSING_COLUMN_LABELS[key],
-          type:
-            key === "weightKg" || key === "secondsSincePrevious"
-              ? ("decimal" as const)
-              : key === "bales"
-                ? ("integer" as const)
-                : ("auto" as const),
-          width: Math.min(40, Math.max(14, (PRESSING_COLUMN_LABELS[key] || "").length + 5)),
-        })),
+        columns: pressingSheetColumns(columns),
         rows,
         footer,
       },
@@ -232,9 +244,9 @@ export async function exportPressingReport(
 }
 
 function resolveStartDate(filters: PressingReportFilters) {
-  return (
-    (filters.from ? filters.from + (filters.fromTime ? " " + filters.fromTime : "") : "All time") +
-    " to " +
-    (filters.to ? filters.to + (filters.toTime ? " " + filters.toTime : "") : "All time")
-  );
+  const allTime = factorySetupText("factory-setup.allTime");
+  return factorySetupText("factory-setup.to", {
+    from: filters.from ? filters.from + (filters.fromTime ? " " + filters.fromTime : "") : allTime,
+    to: filters.to ? filters.to + (filters.toTime ? " " + filters.toTime : "") : allTime,
+  });
 }

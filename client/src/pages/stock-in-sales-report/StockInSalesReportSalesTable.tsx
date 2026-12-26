@@ -10,8 +10,11 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
 import { salesDetailColumns } from "./stockInSalesColumns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockInSalesReportCatalog } from "@/i18n/catalog/stock-in-sales-report";
 
 export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useStockInSalesReportDetailModel> }) {
+  const { t, tNode } = useModuleTranslation(stockInSalesReportCatalog);
   const { selectedCompany } = useCompany();
   const complete = completeStockFlowRows(m.data?.stockOut) && !m.isLoading && !m.isFetching && !m.isError;
   const rules = useToolbarColumnRules(
@@ -19,45 +22,43 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
     salesDetailColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, m.detailScopeKey, complete]),
     "stock-out-detail",
-    "Sales column filters"
+    t("stock-in-sales-report.salesColumnFilters")
   );
   return (
     <section className="space-y-2">
       <div className="flex items-center gap-2">
         <PackageMinus className="h-5 w-5" />
-        <h2 className="text-lg font-semibold">Sales</h2>
-        <span className="text-xs text-muted-foreground">{formatNumber(m.groupedSales.length, 0)} item/day totals</span>
+        <h2 className="text-lg font-semibold">{t("stock-in-sales-report.sales")}</h2>
+        <span className="text-xs text-muted-foreground">
+          {tNode("stock-in-sales-report.itemDayTotals", { count: formatNumber(m.groupedSales.length, 0) })}
+        </span>
       </div>
       {rules.controls}
-      {!complete && !m.isLoading && <p className="text-xs text-muted-foreground">Column filters unavailable until the complete report is loaded.</p>}
+      {!complete && !m.isLoading && (
+        <p className="text-xs text-muted-foreground">{t("stock-in-sales-report.columnFiltersUnavailableUntil")}</p>
+      )}
       <div className="overflow-hidden rounded-xl border">
         <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <Table className="min-w-[1100px]" mobileLayout="cards">
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead>Date</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Item</TableHead>
-                <TableHead className="text-end">Qty</TableHead>
-                <TableHead className="text-end">Avg Rate</TableHead>
-                <TableHead className="text-end">Value</TableHead>
-                <TableHead className="text-end">Profit / Bale</TableHead>
-                <TableHead className="text-end">Total Profit</TableHead>
+                <TableHead>{t("stock-in-sales-report.date")}</TableHead>
+                <TableHead>{t("stock-in-sales-report.location")}</TableHead>
+                <TableHead>{t("stock-in-sales-report.item")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.qty")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.avgRate")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.value")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.profitBale")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.totalProfit")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {m.isLoading ? (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell colSpan={8}>
-                      <Skeleton className="h-5 w-full" />
-                    </TableCell>
-                  </TableRow>
-                ))
+                Array.from({ length: 4 }).map((_, i) => <LoadingRow key={i} />)
               ) : m.groupedSales.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                    No sales found.
+                    {t("stock-in-sales-report.noSalesFound")}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -66,18 +67,7 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
                   {(complete ? rules.filteredRows : m.groupedSales).map((row) => (
                     <TableRow key={row.key}>
                       <TableCell>{m.displayDate(row.activityDate)}</TableCell>
-                      <TableCell
-                        className={
-                          row.locations.length > 1 ? "cursor-help underline decoration-dotted underline-offset-4" : ""
-                        }
-                        title={
-                          row.locations.length > 1 ? breakdownTitle("Locations / Qty Sold", row.locations) : undefined
-                        }
-                      >
-                        {row.locations.length === 1
-                          ? row.locations[0].name
-                          : `${formatNumber(row.locations.length, 0)} locations`}
-                      </TableCell>
+                      <SaleLocationsCell locations={row.locations} />
                       <TableCell className="font-medium">{row.stockItemName}</TableCell>
                       <TableCell className="text-end font-mono">{formatNumber(row.quantity, 0)}</TableCell>
                       <TableCell className="text-end font-mono">{m.rate(row.avgRate)}</TableCell>
@@ -92,7 +82,7 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
                   ))}
                   <TableRow className="sticky bottom-0 z-10 border-t-2 bg-muted/95 font-semibold hover:bg-muted/95">
                     <TableCell colSpan={3} className="uppercase tracking-wide">
-                      Total
+                      {t("stock-in-sales-report.total")}
                     </TableCell>
                     <TableCell className="text-end font-mono">{formatNumber(m.salesTotals.quantity, 0)}</TableCell>
                     <TableCell className="text-end text-muted-foreground">—</TableCell>
@@ -109,5 +99,31 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
         </div>
       </div>
     </section>
+  );
+}
+
+function LoadingRow() {
+  return (
+    <TableRow>
+      <TableCell colSpan={8}>
+        <Skeleton className="h-5 w-full" />
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function SaleLocationsCell({ locations }: { locations: Parameters<typeof breakdownTitle>[1] }) {
+  const { t } = useModuleTranslation(stockInSalesReportCatalog);
+  return (
+    <TableCell
+      className={locations.length > 1 ? "cursor-help underline decoration-dotted underline-offset-4" : ""}
+      title={locations.length > 1 ? breakdownTitle(t("stock-in-sales-report.locationsQtySold"), locations) : undefined}
+    >
+      {locations.length === 1
+        ? locations[0].name
+        : t("stock-in-sales-report.locations2", {
+            count: String(formatNumber(locations.length, 0)),
+          })}
+    </TableCell>
   );
 }

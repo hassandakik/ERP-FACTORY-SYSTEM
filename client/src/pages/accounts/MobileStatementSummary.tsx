@@ -3,6 +3,10 @@ import { ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 import { drCrClass } from "@/lib/formatNumber";
 import { OpeningBalanceAmount, openingBalanceLabel } from "./AccountStatementOpeningBalance";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
+
+type AccountStatementViewModel = ReturnType<typeof useAccountStatementViewState>;
 
 export function MobileStatementSummary({
   transactionCount,
@@ -15,22 +19,16 @@ export function MobileStatementSummary({
   totalDebit,
   totalCredit,
 }: Pick<
-  ReturnType<typeof useAccountStatementViewState>,
-  | "transactionCount"
-  | "showNativeBalance"
-  | "openingBalance"
-  | "openingSide"
-  | "formatAmount"
-  | "displayClosingBalance"
-  | "balSide"
-  | "totalDebit"
-  | "totalCredit"
->) {
+  AccountStatementViewModel,
+  "showNativeBalance" | "openingBalance" | "formatAmount" | "displayClosingBalance" | "balSide"
+> &
+  AccountStatementViewModel["totals"]) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <ErpMobileSummaryGrid
       data-testid="account-statement-summary"
       items={[
-        { label: "Transactions", value: transactionCount },
+        { label: t("accounts.transactions"), value: transactionCount },
         {
           label: openingBalanceLabel(showNativeBalance),
           value: (
@@ -38,7 +36,7 @@ export function MobileStatementSummary({
           ),
         },
         {
-          label: showNativeBalance ? "Historical USD closing" : "Closing Balance",
+          label: showNativeBalance ? t("accounts.historicalUsdClosing") : t("accounts.closingBalance"),
           value: (
             <>
               {formatAmount(Math.abs(displayClosingBalance))}
@@ -48,8 +46,14 @@ export function MobileStatementSummary({
             </>
           ),
         },
-        { label: showNativeBalance ? "Historic USD debit" : "Total Debit", value: formatAmount(totalDebit) },
-        { label: showNativeBalance ? "Historic USD credit" : "Total Credit", value: formatAmount(totalCredit) },
+        {
+          label: showNativeBalance ? t("accounts.historicUsdDebit") : t("accounts.totalDebit"),
+          value: formatAmount(totalDebit),
+        },
+        {
+          label: showNativeBalance ? t("accounts.historicUsdCredit") : t("accounts.totalCredit"),
+          value: formatAmount(totalCredit),
+        },
       ]}
     />
   );

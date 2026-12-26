@@ -11,7 +11,7 @@ import { FINANCIAL_METRICS } from "@shared/reportBuilder/financialAnalysis";
 import { tableTotalUnit, equalUnit } from "@shared/reportBuilder/formulaUnits";
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { reportBuilderText, reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 type Reference = { label: string; node: FormulaInstruction; unit: FormulaUnit };
 type Sheet = TemplateDefinition["worksheets"][number];
 type Section = Sheet["sections"][number];
@@ -19,7 +19,11 @@ type FinancialSection = Extract<Section, { kind: "financial" }>;
 const FINANCIAL_UNIT: FormulaUnit = { kind: "currency", code: "USD" };
 function tableTotalChoices(sheet: Sheet, s: Extract<Section, { kind: "table" }>): Reference[] {
   return s.totals.map((t) => ({
-    label: sheet.name + " / " + s.key + " / " + t.targetField + " total",
+    label: reportBuilderText("report-builder.nameKeyTargetfieldTotal", {
+      name: sheet.name,
+      key: s.key,
+      targetField: t.targetField,
+    }),
     node: { key: "a", op: "total", sheetKey: sheet.key, sectionKey: s.key, field: t.targetField },
     unit: tableTotalUnit(t),
   }));
@@ -41,7 +45,9 @@ function financialChoices(sheet: Sheet, s: FinancialSection): Reference[] {
     financialMetricChoices(sheet, s, group.label + " / ", { kind: "group", groupKey: group.key })
   );
   const grand = s.financial.grandTotal
-    ? financialMetricChoices(sheet, s, s.key + " grand total / ", { kind: "grand" })
+    ? financialMetricChoices(sheet, s, reportBuilderText("report-builder.keyGrandTotal", { key: s.key }), {
+        kind: "grand",
+      })
     : [];
   return [...groups, ...grand];
 }
@@ -68,7 +74,7 @@ export function buildReferenceFormula(
 ): ReportFormula {
   if (op === "reference")
     return reportFormulaSchema.parse({ unit: a.unit, instructions: [{ ...a.node, key: "a" }], result: "a" });
-  if (!b || !equalUnit(a.unit, b.unit)) throw Error("Select two compatible units");
+  if (!b || !equalUnit(a.unit, b.unit)) throw Error(reportBuilderText("report-builder.selectTwoCompatibleUnits"));
   const arithmetic =
     op === "divide"
       ? { key: "result", op, left: "a", right: "b", scale: 6 }
@@ -148,10 +154,10 @@ export function FormulaMappingEditor({
   const insert = () => {
     try {
       const first = choices[Number(a)];
-      if (!first) throw Error("Reference unavailable");
+      if (!first) throw Error(mt("report-builder.referenceUnavailable"));
       if (onApply(buildReferenceFormula(first, b ? choices[Number(b)] : undefined, op))) setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Invalid formula");
+      setError(e instanceof Error ? e.message : mt("report-builder.invalidFormula"));
     }
   };
   return (

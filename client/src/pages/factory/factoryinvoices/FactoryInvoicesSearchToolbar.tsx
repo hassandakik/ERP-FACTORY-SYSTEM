@@ -12,6 +12,8 @@ import type { InvoiceColumnKey } from "@/pages/factory/factoryinvoices/InvoiceOr
 import type { TablePrefs } from "@/hooks/use-table-prefs";
 import type { CustomerOrderGroup } from "@/pages/factory/factoryinvoices/invoiceCalculations";
 import { labelled } from "../shared/factoryA11yProps";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryInvoicesSearchToolbar({
   searchTerm,
@@ -42,12 +44,13 @@ export function FactoryInvoicesSearchToolbar({
   orderedCustomerGroups: CustomerOrderGroup[];
   formatDisplayDate: (date: Date | string) => string;
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-3 py-2.5">
       <SearchField
         value={searchTerm}
         onValueChange={setSearchTerm}
-        placeholder="Search customer, booking info, agent, container..."
+        placeholder={t("factory-sales.searchCustomerBookingInfo")}
         wrapperClassName="min-w-[210px] flex-1"
         className="h-9 rounded-lg border-border/70 bg-background/80 text-xs"
         data-testid="input-invoice-search"
@@ -60,7 +63,7 @@ export function FactoryInvoicesSearchToolbar({
         aria-expanded={showMoreFilters}
         data-testid="button-invoice-more-filters"
       >
-        <Filter className="me-1.5 h-3.5 w-3.5" /> More Filters
+        <Filter className="me-1.5 h-3.5 w-3.5" /> {t("factory-sales.moreFilters")}
         <ChevronDown className={cn("ms-1.5 h-3.5 w-3.5 transition-transform", showMoreFilters && "rotate-180")} />
       </Button>
       <Popover>
@@ -69,19 +72,26 @@ export function FactoryInvoicesSearchToolbar({
             size="sm"
             variant="outline"
             className="h-9 rounded-lg text-xs"
-            title="Choose visible invoice columns"
+            title={t("factory-sales.chooseVisibleInvoiceColumns")}
             data-testid="button-invoice-columns"
           >
             <SlidersHorizontal className="me-1.5 h-3.5 w-3.5" />
-            Columns{" "}
-            <span className="ms-1 text-muted-foreground">
-              ({visibleOptionalColumns}/{allowedInvoiceColumns.length})
-            </span>
+            {tNode("factory-sales.columns", {
+              visibleOptionalColumns: (
+                <span className="ms-1 text-muted-foreground">
+                  ({visibleOptionalColumns}/{allowedInvoiceColumns.length})
+                </span>
+              ),
+            })}
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-64 p-3" {...labelled("Visible columns", "invoice-columns-menu")}>
-          <div className="text-sm font-semibold">Visible columns</div>
-          <p className="mt-0.5 text-xs text-muted-foreground">Your choices are saved on this device.</p>
+        <PopoverContent
+          align="end"
+          className="w-64 p-3"
+          {...labelled(t("factory-sales.visibleColumns"), "invoice-columns-menu")}
+        >
+          <div className="text-sm font-semibold">{t("factory-sales.visibleColumns")}</div>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t("factory-sales.yourChoicesAreSaved")}</p>
           <div className="mt-3 max-h-72 space-y-1 overflow-y-auto">
             {allowedInvoiceColumns.map(({ key, label }) => (
               <label
@@ -100,16 +110,8 @@ export function FactoryInvoicesSearchToolbar({
             ))}
           </div>
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-2">
-            <span className="text-[11px] text-muted-foreground">Customer & Actions stay visible</span>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="shrink-0 text-xs"
-              onClick={() => setTablePrefs((previous) => ({ ...previous, columns: {} }))}
-              data-testid="button-invoice-show-all-columns"
-            >
-              Show all
-            </Button>
+            <span className="text-[11px] text-muted-foreground">{t("factory-sales.customerActionsStayVisible")}</span>
+            <ShowAllButton setTablePrefs={setTablePrefs} />
           </div>
         </PopoverContent>
       </Popover>
@@ -120,5 +122,24 @@ export function FactoryInvoicesSearchToolbar({
         period={{ from: fromDate, to: toDate }}
       />
     </div>
+  );
+}
+
+function ShowAllButton({
+  setTablePrefs,
+}: {
+  setTablePrefs: (update: Partial<TablePrefs> | ((previous: TablePrefs) => TablePrefs)) => void;
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      className="shrink-0 text-xs"
+      onClick={() => setTablePrefs((previous) => ({ ...previous, columns: {} }))}
+      data-testid="button-invoice-show-all-columns"
+    >
+      {t("factory-sales.showAll")}
+    </Button>
   );
 }

@@ -4,7 +4,7 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
-import { formatNumber } from "@/lib/formatNumber";
+import { type RevisionChange, RevisionChangeRows } from "@/components/stock-transfer/RevisionChangeRows";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { GitBranch } from "lucide-react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function SaveAsRevisionDialog({
   computeTransferRevisionItems,
@@ -40,63 +42,40 @@ export function SaveAsRevisionDialog({
   transferRevisionNote: string;
   transferRevisions: readonly unknown[];
 }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
     <Dialog open={transferRevisionDialogOpen} onOpenChange={setTransferRevisionDialogOpen}>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <GitBranch className="h-4 w-4" />
-            Save as Revision
+            {t("vouchers.saveAsRevision")}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            This will update the transfer <strong>and</strong> record the changes as{" "}
-            <strong>Rev {transferRevisions.length + 1}</strong>.
+            {tNode("vouchers.thisWillUpdateThe", {
+              strong: <strong>{t("vouchers.and")}</strong>,
+              strong2: <strong>{tNode("vouchers.rev3", { value: transferRevisions.length + 1 })}</strong>,
+            })}
           </p>
           {(() => {
             const items = computeTransferRevisionItems();
             return items.length === 0 ? (
               <p className="text-sm status-warning rounded-md px-3 py-2">
-                No differences detected compared to the saved transfer.
+                {t("vouchers.noDifferencesDetectedCompared")}
               </p>
             ) : (
               <div className="border rounded-md overflow-hidden text-sm">
-                <MobileCardsTable className="w-full">
-                  <thead className="bg-muted/50">
-                    <tr>
-                      <th className="text-start p-2 font-medium">Item</th>
-                      <th className="text-end p-2 font-medium">Was</th>
-                      <th className="text-end p-2 font-medium">Change</th>
-                      <th className="text-end p-2 font-medium">Now</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item, idx) => (
-                      <tr key={idx} className="border-t">
-                        <td className="p-2 font-medium truncate max-w-[120px]">{item.stockItemName}</td>
-                        <td className="p-2 text-end font-mono text-muted-foreground">
-                          {formatNumber(item.originalQuantity, 0)}
-                        </td>
-                        <td
-                          className={`p-2 text-end font-mono font-semibold ${item.delta > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
-                        >
-                          {item.delta > 0 ? "+" : ""}
-                          {formatNumber(item.delta, 0)}
-                        </td>
-                        <td className="p-2 text-end font-mono">{formatNumber(item.newQuantity, 0)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </MobileCardsTable>
+                <RevisionChangesTable items={items} />
               </div>
             );
           })()}
           <div className="space-y-1.5">
-            <Label htmlFor="transfer-revision-note">Note (optional)</Label>
+            <Label htmlFor="transfer-revision-note">{t("vouchers.noteOptional")}</Label>
             <Textarea
               id="transfer-revision-note"
-              placeholder="Why was this revised? e.g. Shop sold 10 bales"
+              placeholder={t("vouchers.whyWasThisRevised")}
               value={transferRevisionNote}
               onChange={(e) => setTransferRevisionNote(e.target.value)}
               rows={2}
@@ -110,17 +89,34 @@ export function SaveAsRevisionDialog({
             onClick={() => setTransferRevisionDialogOpen(false)}
             disabled={isTransferSavingRevision}
           >
-            Cancel
+            {t("vouchers.cancel")}
           </Button>
           <Button
             onClick={voidAsync(confirmTransferSaveAsRevision)}
             disabled={isTransferSavingRevision || computeTransferRevisionItems().length === 0}
             data-testid="button-confirm-transfer-revision"
           >
-            {isTransferSavingRevision ? "Saving..." : "Save Revision"}
+            {isTransferSavingRevision ? t("vouchers.saving") : t("vouchers.saveRevision")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RevisionChangesTable({ items }: { items: RevisionChange[] }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <MobileCardsTable className="w-full">
+      <thead className="bg-muted/50">
+        <tr>
+          <th className="text-start p-2 font-medium">{t("vouchers.item")}</th>
+          <th className="text-end p-2 font-medium">{t("vouchers.was")}</th>
+          <th className="text-end p-2 font-medium">{t("vouchers.change")}</th>
+          <th className="text-end p-2 font-medium">{t("vouchers.now")}</th>
+        </tr>
+      </thead>
+      <RevisionChangeRows items={items} />
+    </MobileCardsTable>
   );
 }

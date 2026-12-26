@@ -14,6 +14,8 @@ import { useMemo } from "react";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { InventoryTableRow } from "./InventoryTableRow";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 interface InventoryTableProps {
   stockQueryEnabled?: boolean;
@@ -48,6 +50,7 @@ export function InventoryTable({
   inventory,
   selectedGroup,
 }: InventoryTableProps) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   const mobileCards = useMobileCardTable();
   const mhd = useContext(MhdSales);
   const colSpan = inventoryColSpan(canViewCost, showMovement) + Number(!!mhd) + Number(useDraftColumn());
@@ -102,17 +105,7 @@ export function InventoryTable({
             renderColumnHeader={renderColumnHeader}
           />
           {filteredStockItems.length === 0 ? (
-            <tbody>
-              <tr>
-                <td colSpan={colSpan} className="text-center py-8 text-muted-foreground">
-                  {filteredLabel
-                    ? "No items match these filters"
-                    : itemSearchTerm
-                      ? "No items found matching your search"
-                      : "No items in this group"}
-                </td>
-              </tr>
-            </tbody>
+            <NoInventoryRows colSpan={colSpan} filteredLabel={filteredLabel} itemSearchTerm={itemSearchTerm} />
           ) : mhd ? (
             <tbody>{filteredStockItems.map(renderRow)}</tbody>
           ) : (
@@ -128,7 +121,9 @@ export function InventoryTable({
           {filteredStockItems.length > 0 && (
             <tfoot className="border-t-2 border-violet-200/60 bg-violet-50/70 font-semibold dark:border-violet-400/20 dark:bg-violet-950/30">
               <tr className="h-12">
-                <td className="px-3 font-bold">{filteredLabel ? "Filtered total" : "Total"}</td>
+                <td className="px-3 font-bold">
+                  {filteredLabel ? t("location-inventory.filteredTotal") : t("location-inventory.total")}
+                </td>
                 <td className="px-3"></td>
                 {renderMovementCells()}
                 {canViewCost && (
@@ -146,10 +141,35 @@ export function InventoryTable({
       </div>
       {filteredStockItems.length > 0 && selectedGroup && (
         <div className="border-t border-border/60 px-4 py-3 text-xs text-muted-foreground">
-          Showing {filteredStockItems.length} of {groupItemCount} items
+          {tNode("location-inventory.showingOfItems", { count: filteredStockItems.length, groupItemCount })}
         </div>
       )}
     </Card>
+  );
+}
+
+function NoInventoryRows({
+  colSpan,
+  filteredLabel,
+  itemSearchTerm,
+}: {
+  colSpan: number;
+  filteredLabel: boolean;
+  itemSearchTerm: string;
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <tbody>
+      <tr>
+        <td colSpan={colSpan} className="text-center py-8 text-muted-foreground">
+          {filteredLabel
+            ? t("location-inventory.noItemsMatchThese")
+            : itemSearchTerm
+              ? t("location-inventory.noItemsFoundMatching")
+              : t("location-inventory.noItemsInThis2")}
+        </td>
+      </tr>
+    </tbody>
   );
 }
 

@@ -6,6 +6,8 @@ import { StockGroupsViewSection, StockGroupsActionsBar } from "./StockGroupsView
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function StockGroupsViewContent({
   activeInventoryLoading,
@@ -65,22 +67,8 @@ export function StockGroupsViewContent({
   | "totalValue"
   | "whatsappTitle"
 >) {
-  const renderAvgRate = () => <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-card">
-    <th className="text-start px-4 py-3 font-medium">{renderGroupHeader?.("name", "desktop") ?? "Name"}</th>
-    <th className="text-center px-4 py-3 font-medium">
-      {renderGroupHeader?.("items", "desktop") ?? "Items"}
-    </th>
-    <th className="text-end px-4 py-3 font-medium">
-      {renderGroupHeader?.("quantity", "desktop") ?? "Total Qty (BL)"}
-    </th>
-    {canViewCost && (
-      <>
-        <th className="text-end px-4 py-3 font-medium">Avg Rate</th>
-        <th className="text-end px-4 py-3 font-medium">Total Value</th>
-      </>
-    )}
-    <th className="text-end px-4 py-3 font-medium">Export</th>
-  </tr>;
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
+  const renderAvgRate = () => <StockGroupsHeadRow canViewCost={canViewCost} renderGroupHeader={renderGroupHeader} />;
   return (
     <section className="space-y-4" data-testid="stock-groups-desktop">
       {/* Location summary — a restrained gradient works in light and dark themes. */}
@@ -138,9 +126,7 @@ export function StockGroupsViewContent({
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-violet-200/80 bg-card shadow-[0_14px_36px_-24px_rgba(79,70,229,0.55)] dark:border-violet-500/25 dark:bg-card">
           <MobileCardsTable className="w-full min-w-[720px] border-collapse text-sm">
-            <thead>
-              {renderAvgRate()}
-            </thead>
+            <thead>{renderAvgRate()}</thead>
             <tbody>
               {filteredStockGroups.length === 0 && (
                 <tr>
@@ -193,7 +179,7 @@ export function StockGroupsViewContent({
             <tfoot>
               <tr className="border-t border-violet-300/60 bg-violet-100/70 font-semibold dark:border-violet-400/25 dark:bg-violet-500/15">
                 <td className="px-4 py-3 font-bold text-violet-800 dark:text-violet-200">
-                  {headerFiltersActive ? "Filtered total" : "Total"}
+                  {headerFiltersActive ? t("location-inventory.filteredTotal") : t("location-inventory.total")}
                 </td>
                 <td className="px-4 py-3 text-center">
                   <Badge variant="secondary">{filteredStockGroups.reduce((s, g) => s + g.itemCount, 0)}</Badge>
@@ -222,10 +208,44 @@ export function StockGroupsViewContent({
 
       {filteredStockGroups.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Showing {filteredStockGroups.length} of {stockGroups.length} stock{" "}
-          {stockGroups.length === 1 ? "group" : "groups"}
+          {tNode("location-inventory.showingOfStockGroups", {
+            count: stockGroups.length,
+            count2: filteredStockGroups.length,
+          })}
         </p>
       )}
     </section>
+  );
+}
+
+function StockGroupsHeadRow({
+  canViewCost,
+  renderGroupHeader,
+}: {
+  canViewCost: boolean;
+  renderGroupHeader:
+    | ((field: "name" | "items" | "quantity", surface: "desktop" | "mobile", iconOnly?: boolean) => React.JSX.Element)
+    | undefined;
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-card">
+      <th className="text-start px-4 py-3 font-medium">
+        {renderGroupHeader?.("name", "desktop") ?? t("location-inventory.name")}
+      </th>
+      <th className="text-center px-4 py-3 font-medium">
+        {renderGroupHeader?.("items", "desktop") ?? t("location-inventory.items")}
+      </th>
+      <th className="text-end px-4 py-3 font-medium">
+        {renderGroupHeader?.("quantity", "desktop") ?? t("location-inventory.totalQtyBl")}
+      </th>
+      {canViewCost && (
+        <>
+          <th className="text-end px-4 py-3 font-medium">{t("location-inventory.avgRate")}</th>
+          <th className="text-end px-4 py-3 font-medium">{t("location-inventory.totalValue2")}</th>
+        </>
+      )}
+      <th className="text-end px-4 py-3 font-medium">{t("location-inventory.export")}</th>
+    </tr>
   );
 }

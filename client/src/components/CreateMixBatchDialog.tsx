@@ -13,7 +13,7 @@ import { CreateMixBatchDialogSection } from "./CreateMixBatchDialogSection";
 import { ViewUsd } from "@/components/ViewUsd";
 import { CreateMixBatchDialogContent } from "./CreateMixBatchDialogContent";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
+import { mixbatchesCatalog, mixbatchesText } from "@/i18n/catalog/mixbatches";
 
 export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
   const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
@@ -266,8 +266,8 @@ function submissionLabel(isPending: boolean, mode: DialogMode) {
       ? "Adding..."
       : "Creating..."
     : mode === "topup"
-      ? "Add to Batch"
-      : "Create Batch";
+      ? mixbatchesText("mixbatches.addToBatch")
+      : mixbatchesText("mixbatches.createBatch");
 }
 
 function BatchDialogHeader({ mode }: { mode: DialogMode }) {

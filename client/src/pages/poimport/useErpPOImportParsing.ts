@@ -4,6 +4,8 @@ import { useCallback, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { draftStorageKey, type POImportContainer } from "./poImportShared";
 import { useErpPOImportData } from "./useErpPOImportData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
 
 export function useErpPOImportParsing({
   containerNumber,
@@ -24,36 +26,7 @@ export function useErpPOImportParsing({
   toast,
   validationResult,
 }: Pick<
-  Pick<
-    Awaited<ReturnType<typeof useErpPOImportData>>,
-    | "containerNumber"
-    | "file"
-    | "freightPaidBy"
-    | "freightParentAccountId"
-    | "importCurrency"
-    | "importDate"
-    | "importMutation"
-    | "parseMutation"
-    | "preview"
-    | "refreshInFlight"
-    | "refreshStockItemsMutation"
-    | "requiresImportCurrency"
-    | "selectedCompany"
-    | "selectedSupplier"
-    | "setContainerNumber"
-    | "setFile"
-    | "setFreightPaidBy"
-    | "setFreightParentAccountId"
-    | "setPreview"
-    | "setSelectedSupplier"
-    | "setValidatedAgainstStockItemsAt"
-    | "setValidationResult"
-    | "stockItemsUpdatedAt"
-    | "toast"
-    | "validateMutation"
-    | "validatedAgainstStockItemsAt"
-    | "validationResult"
-  >,
+  Awaited<ReturnType<typeof useErpPOImportData>>,
   | "containerNumber"
   | "file"
   | "freightPaidBy"
@@ -72,6 +45,7 @@ export function useErpPOImportParsing({
   | "toast"
   | "validationResult"
 >) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
@@ -95,16 +69,16 @@ export function useErpPOImportParsing({
   const handleParse = () => {
     if (!file) {
       toast({
-        title: "No file selected",
-        description: "Please select an Excel file to upload",
+        title: t("poimport.noFileSelected"),
+        description: t("poimport.pleaseSelectAnExcel"),
         variant: "destructive",
       });
       return;
     }
     if (!navigator.onLine) {
       toast({
-        title: "Not available offline",
-        description: "File imports require a connection",
+        title: t("poimport.notAvailableOffline"),
+        description: t("poimport.fileImportsRequireA"),
         variant: "destructive",
       });
       return;
@@ -126,7 +100,7 @@ export function useErpPOImportParsing({
       const response = await fetch(`/api/exchange-rates/latest?fromCurrency=USD&toCurrency=ZMW&asOf=${importDate}`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Unable to load the approved historical USD/ZMW rate");
+      if (!response.ok) throw new Error(poimportText("poimport.unableToLoadThe"));
       return response.json();
     },
   });

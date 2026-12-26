@@ -30,7 +30,6 @@ type UsedFields =
   | "selections"
   | "setDeleteDialogOpen"
   | "setDeleteProduct"
-  | "setDeleteQty"
   | "toggleSelection"
   | "updateSelectionPrice"
   | "updateSelectionQty";
@@ -77,7 +76,6 @@ function model(overrides: Partial<Pick<FactoryLocationInventoryModel, UsedFields
     selections: new Map<number, ProformaSelection>(),
     setDeleteDialogOpen: vi.fn(),
     setDeleteProduct: vi.fn(),
-    setDeleteQty: vi.fn(),
     toggleSelection: vi.fn(),
     updateSelectionPrice: vi.fn(),
     updateSelectionQty: vi.fn(),
@@ -132,12 +130,11 @@ describe("Location inventory product row", () => {
       loadingCount: 0,
       totalWeight: 400,
     });
-    expect(inventory.setDeleteQty).toHaveBeenCalledWith(1);
     expect(inventory.setDeleteDialogOpen).toHaveBeenCalledWith(true);
   });
 
   it("keeps the full weight when no bales were lost", () => {
-    const setters = { setDeleteDialogOpen: vi.fn(), setDeleteProduct: vi.fn(), setDeleteQty: vi.fn() };
+    const setters = { setDeleteDialogOpen: vi.fn(), setDeleteProduct: vi.fn() };
     openRemoveBalesDialog(setters, product(), 10);
     expect(setters.setDeleteProduct).toHaveBeenCalledWith(expect.objectContaining({ totalWeight: 500 }));
   });

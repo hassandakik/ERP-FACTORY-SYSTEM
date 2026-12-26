@@ -4,6 +4,8 @@ import { Loader2, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 export interface SearchFieldProps extends Omit<
   React.ComponentProps<typeof Input>,
@@ -103,21 +105,36 @@ export const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
           )}
         />
         {showClear && value.length > 0 ? (
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="no-default-hover-elevate no-default-active-elevate absolute end-0 top-1/2 h-11 w-11 -translate-y-1/2 sm:end-1 sm:h-8 sm:w-8"
-            aria-label="Clear search"
-            disabled={loading}
-            data-testid={clearTestId}
-            onClick={clear}
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </Button>
+          <ClearSearchButton loading={loading} clearTestId={clearTestId} clear={clear} />
         ) : null}
       </div>
     );
   }
 );
 SearchField.displayName = "SearchField";
+
+function ClearSearchButton({
+  loading,
+  clearTestId,
+  clear,
+}: {
+  loading: boolean;
+  clearTestId: string;
+  clear: () => void;
+}) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <Button
+      type="button"
+      size="icon"
+      variant="ghost"
+      className="no-default-hover-elevate no-default-active-elevate absolute end-0 top-1/2 h-11 w-11 -translate-y-1/2 sm:end-1 sm:h-8 sm:w-8"
+      aria-label={t("shell.clearSearch")}
+      disabled={loading}
+      data-testid={clearTestId}
+      onClick={clear}
+    >
+      <X className="h-3.5 w-3.5" aria-hidden="true" />
+    </Button>
+  );
+}

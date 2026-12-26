@@ -8,6 +8,8 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Clock } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
 
 const TIMEZONE_OPTIONS = [
   { value: "browser", label: "Browser / Device local time" },
@@ -34,6 +36,7 @@ const TIMEZONE_OPTIONS = [
 
 /** The company's business-day timezone, shared by ERP POS Setup and Factory settings. */
 export function CompanyTimezoneCard() {
+  const { t, tNode } = useModuleTranslation(settingsSystemCatalog);
   const { selectedCompany } = useCompany();
   const modeApiRequest = getApiRequest(useAppMode());
 
@@ -74,11 +77,10 @@ export function CompanyTimezoneCard() {
         <div className="flex-1 min-w-0 space-y-3">
           <div>
             <h3 className="font-semibold" data-testid="text-company-timezone-title">
-              Company Timezone
+              {t("settings-system.companyTimezone")}
             </h3>
             <p className="text-sm text-muted-foreground">
-              Fix the date used for all transactions and reports of {selectedCompany.name} to a specific timezone.
-              Useful when staff computers are in a different timezone than the business location.
+              {tNode("settings-system.fixTheDateUsed", { name: selectedCompany.name })}
             </p>
           </div>
           <Select
@@ -109,9 +111,14 @@ export function CompanyTimezoneCard() {
 }
 
 function TimezoneTrigger() {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   return (
-    <SelectTrigger aria-label="Company Timezone" className="w-full max-w-sm" data-testid="select-company-timezone">
-      <SelectValue placeholder="Select timezone…" />
+    <SelectTrigger
+      aria-label={t("settings-system.companyTimezone")}
+      className="w-full max-w-sm"
+      data-testid="select-company-timezone"
+    >
+      <SelectValue placeholder={t("settings-system.selectTimezone")} />
     </SelectTrigger>
   );
 }

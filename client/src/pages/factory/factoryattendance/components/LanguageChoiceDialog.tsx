@@ -1,6 +1,8 @@
 import { Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 interface LanguageChoiceDialogProps {
   open: boolean;
@@ -21,6 +23,7 @@ export function LanguageChoiceDialog({
   isExport,
   onChoose,
 }: LanguageChoiceDialogProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Dialog
       open={open}
@@ -32,12 +35,12 @@ export function LanguageChoiceDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Languages className="h-4 w-4" />
-            {isExport ? "Choose Export Language" : "Choose Print Language"}
+            {isExport ? t("factory-staff.chooseExportLanguage") : t("factory-staff.choosePrintLanguage")}
           </DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-3 pt-2">
           <Button onClick={() => onChoose("en")} data-testid={`${buttonTestIdPrefix}-english`}>
-            English
+            {t("factory-staff.english")}
           </Button>
           <Button
             variant="outline"

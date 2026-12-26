@@ -83,11 +83,12 @@ function MixBatchCostStat({
   precision: number | readonly [number, number];
   testId?: string;
 }) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   return (
     <div>
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="text-2xl font-bold font-mono" data-testid={testId}>
-        {unavailable ? "Unavailable" : <ViewUsd value={value} precision={precision} />}
+        {unavailable ? t("mixbatches.unavailable") : <ViewUsd value={value} precision={precision} />}
       </p>
     </div>
   );

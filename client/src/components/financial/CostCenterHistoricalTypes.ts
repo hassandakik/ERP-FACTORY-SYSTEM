@@ -1,3 +1,4 @@
+import { financialText } from "@/i18n/catalog/financial";
 // Extracted from ./CostCenterHistorical.tsx to keep that module under the source-size cap.
 
 export type Kind = "VOUCHER_ENTRY" | "FACTORY_DAYBOOK";
@@ -80,4 +81,5 @@ export function dateToday() {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 
-export const err = (e: unknown) => (e instanceof Error ? e.message : "Historical allocation operation failed");
+export const err = (e: unknown) =>
+  e instanceof Error ? e.message : financialText("financial.historicalAllocationOperationF");

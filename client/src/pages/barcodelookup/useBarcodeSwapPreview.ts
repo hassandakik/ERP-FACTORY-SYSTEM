@@ -4,7 +4,7 @@ import type { ReferenceLookupResult } from "./types";
 import { isGloballyHandledError, readError } from "./useBarcodeLookupScanActions";
 import type { useBarcodeLookupState } from "./useBarcodeLookupState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
+import { barcodelookupCatalog, barcodelookupText } from "@/i18n/catalog/barcodelookup";
 
 export function useBarcodeSwapPreview({
   modeApiRequest,
@@ -16,7 +16,7 @@ export function useBarcodeSwapPreview({
   const swapPreviewMutation = useMutation({
     mutationFn: async (ref: string): Promise<ReferenceLookupResult> => {
       const response = await modeApiRequest("GET", `/api/lookup/reference/${encodeURIComponent(ref.trim())}`);
-      if (!response.ok) throw await readError(response, "Bale not found");
+      if (!response.ok) throw await readError(response, barcodelookupText("barcodelookup.baleNotFound"));
       return (await response.json()) as ReferenceLookupResult;
     },
     onSuccess: (data) => {

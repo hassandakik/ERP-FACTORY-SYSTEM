@@ -96,14 +96,14 @@ export function POSContainerTrackingContent({
           testId="select-pos-container-supplier"
           value={supplierFilter}
           onChange={setSupplierFilter}
-          options={withAllOption("All suppliers", supplierOptions)}
+          options={withAllOption(t("pos.allSuppliers"), supplierOptions)}
         />
         <POSContainerTrackingFilterSelect
           label={t("pos.pOSContainerTrackingContent.status")}
           testId="select-pos-container-status"
           value={statusFilter}
           onChange={setStatusFilter}
-          options={withAllOption("All statuses", statusOptions)}
+          options={withAllOption(t("pos.allStatuses"), statusOptions)}
         />
         <POSContainerTrackingFilterSelect
           label={t("pos.pOSContainerTrackingContent.docs")}
@@ -117,14 +117,14 @@ export function POSContainerTrackingContent({
           testId="select-pos-container-transporter"
           value={transporterFilter}
           onChange={setTransporterFilter}
-          options={withAllOption("All transporters", transporterOptions)}
+          options={withAllOption(t("pos.allTransporters"), transporterOptions)}
         />
         <POSContainerTrackingFilterSelect
           label={t("pos.pOSContainerTrackingContent.agent")}
           testId="select-pos-container-agent"
           value={agentFilter}
           onChange={setAgentFilter}
-          options={withAllOption("All agents", agentOptions)}
+          options={withAllOption(t("pos.allAgents"), agentOptions)}
         />
 
         <DropdownMenu>
@@ -146,7 +146,7 @@ export function POSContainerTrackingContent({
                 onSelect={(event) => event.preventDefault()}
               >
                 {column.label}
-                {column.key === "container" ? " (fixed)" : ""}
+                {column.key === "container" ? ` ${t("pos.fixed")}` : ""}
               </DropdownMenuCheckboxItem>
             ))}
           </DropdownMenuContent>

@@ -6,9 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowRight, ExternalLink, Pencil } from "lucide-react";
 import { ErpListTable } from "@/erp-core";
-import { useStockTransfersState } from "./useStockTransfersState";
+import { type StockTransferRow, useStockTransfersState } from "./useStockTransfersState";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesToolsHubCatalog } from "@/i18n/catalog/sales-tools-hub";
 
 export function StockTransfersContent({
   filtered,
@@ -30,6 +32,7 @@ export function StockTransfersContent({
   | "selectedCompany"
   | "startEdit"
 >) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(salesToolsHubCatalog);
   function renderActions(t: (typeof filtered)[number]) {
     return (
       <>
@@ -38,7 +41,7 @@ export function StockTransfersContent({
           <Button
             size="icon"
             variant="ghost"
-            title="Edit notes"
+            title={mt("sales-tools-hub.editNotes")}
             onClick={() => startEdit(t)}
             data-testid={`button-edit-mobile-${t.transferId}`}
           >
@@ -48,7 +51,7 @@ export function StockTransfersContent({
         <Button
           size="icon"
           variant="ghost"
-          title="Open voucher"
+          title={mt("sales-tools-hub.openVoucher")}
           onClick={() => openVoucher(t.voucherId)}
           data-testid={`button-open-mobile-${t.transferId}`}
         >
@@ -62,7 +65,11 @@ export function StockTransfersContent({
       {/* Desktop table */}
       <div className="hidden md:block phone-land:hidden border rounded-xl overflow-hidden">
         <div className="table-responsive">
-          <ErpListTable pageKey="stock-transfers" companyId={selectedCompany?.id} scrollLabel="Stock transfer history">
+          <ErpListTable
+            pageKey="stock-transfers"
+            companyId={selectedCompany?.id}
+            scrollLabel={mt("sales-tools-hub.stockTransferHistory")}
+          >
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
                 {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">{uiLabel("voucher")}</TableHead>}
@@ -106,7 +113,7 @@ export function StockTransfersContent({
                             <span className="cursor-default underline decoration-dotted underline-offset-2">
                               {(t.stockItemNames ?? [])[0]}{" "}
                               <span className="text-muted-foreground text-xs">
-                                +{(t.stockItemNames ?? []).length - 1} more
+                                {mtNode("sales-tools-hub.more", { value: (t.stockItemNames ?? []).length - 1 })}
                               </span>
                             </span>
                           </TooltipTrigger>
@@ -126,7 +133,7 @@ export function StockTransfersContent({
                   </TableCell>
                   <TableCell>
                     <Badge variant={t.inventoryApplied ? "default" : "secondary"} className="text-xs whitespace-nowrap">
-                      {t.inventoryApplied ? "Applied" : "Pending"}
+                      {t.inventoryApplied ? mt("sales-tools-hub.applied") : mt("sales-tools-hub.pending")}
                     </Badge>
                   </TableCell>
                   {!hideVoucherNotes && (
@@ -140,7 +147,7 @@ export function StockTransfersContent({
                         <Button
                           size="icon"
                           variant="ghost"
-                          title="Edit notes"
+                          title={mt("sales-tools-hub.editNotes")}
                           onClick={() => startEdit(t)}
                           data-testid={`button-edit-${t.transferId}`}
                         >
@@ -150,7 +157,7 @@ export function StockTransfersContent({
                       <Button
                         size="icon"
                         variant="ghost"
-                        title="Open voucher"
+                        title={mt("sales-tools-hub.openVoucher")}
                         onClick={() => openVoucher(t.voucherId)}
                         data-testid={`button-open-${t.transferId}`}
                       >
@@ -190,19 +197,7 @@ export function StockTransfersContent({
                 </div>
                 <div className="text-end shrink-0">
                   <div className="font-mono text-sm font-medium">{formatAmount(t.totalAmount)}</div>
-                  <div className="flex items-center justify-end gap-1 mt-1">
-                    {t.itemCount > 0 && (
-                      <span
-                        className="text-xs text-muted-foreground"
-                        data-testid={`text-item-count-mobile-${t.transferId}`}
-                      >
-                        {t.itemCount} {t.itemCount === 1 ? "item" : "items"}
-                      </span>
-                    )}
-                    <Badge variant={t.inventoryApplied ? "default" : "secondary"} className="text-xs">
-                      {t.inventoryApplied ? "Applied" : "Pending"}
-                    </Badge>
-                  </div>
+                  <TransferStatusBadges t={t} />
                 </div>
               </div>
               {showDetails && (
@@ -224,5 +219,21 @@ export function StockTransfersContent({
         })}
       </div>
     </>
+  );
+}
+
+function TransferStatusBadges({ t }: { t: StockTransferRow }) {
+  const { t: mt } = useModuleTranslation(salesToolsHubCatalog);
+  return (
+    <div className="flex items-center justify-end gap-1 mt-1">
+      {t.itemCount > 0 && (
+        <span className="text-xs text-muted-foreground" data-testid={`text-item-count-mobile-${t.transferId}`}>
+          {t.itemCount} {t.itemCount === 1 ? mt("sales-tools-hub.item") : mt("sales-tools-hub.items2")}
+        </span>
+      )}
+      <Badge variant={t.inventoryApplied ? "default" : "secondary"} className="text-xs">
+        {t.inventoryApplied ? mt("sales-tools-hub.applied") : mt("sales-tools-hub.pending")}
+      </Badge>
+    </div>
   );
 }

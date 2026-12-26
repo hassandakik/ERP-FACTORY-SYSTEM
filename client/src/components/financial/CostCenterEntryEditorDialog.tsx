@@ -19,7 +19,7 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { financialCatalog, FinancialMessage } from "@/i18n/catalog/financial";
+import { financialCatalog, FinancialMessage, financialText } from "@/i18n/catalog/financial";
 
 export type DraftSplit = { costCenterId: string; amountNative: string };
 
@@ -36,7 +36,7 @@ export function money(v: string | number, currency: string) {
 }
 
 export function apiError(e: unknown): string {
-  return e instanceof Error ? e.message : "Unable to save cost-center allocation";
+  return e instanceof Error ? e.message : financialText("financial.unableToSaveCost");
 }
 
 function emptySplit(): DraftSplit {

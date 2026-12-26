@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatNumber } from "@/lib/format/numbers";
 import { DataTable } from "@/components/ui/data-table";
 import { StatCard } from "@/components/StatCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 export interface DashboardRow {
   product_id?: number;
@@ -70,7 +72,7 @@ export async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { credentials: "include" });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.message || `Request failed (${response.status})`);
+    throw new Error(body.message || retailText("retail.requestFailed", { status: response.status }));
   }
   return response.json();
 }
@@ -109,6 +111,7 @@ export function RankingTable({
   label: (row: DashboardRow) => string;
   showProfit?: boolean;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const formatDisplayUsd = useDisplayUsdNumberFormatter();
   return (
     <Card>
@@ -118,24 +121,24 @@ export function RankingTable({
       <CardContent className="p-0">
         <DataTable
           columns={[
-            { id: "name", header: "Name", className: "font-medium", cell: (row) => label(row) },
+            { id: "name", header: t("retail.name"), className: "font-medium", cell: (row) => label(row) },
             {
               id: "quantity",
-              header: "Qty",
+              header: t("retail.qty"),
               numeric: true,
               value: (row) => row.quantity,
               format: (value) => quantity(value as number | undefined),
             },
             {
               id: "revenue",
-              header: "Revenue",
+              header: t("retail.revenue"),
               numeric: true,
               value: (row) => row.revenue,
               format: (value) => formatDisplayUsd((value as number | undefined) ?? 0, 2),
             },
             showProfit && {
               id: "profit",
-              header: "Profit",
+              header: t("retail.profit"),
               numeric: true,
               value: (row) => row.profit,
               format: (value) => formatDisplayUsd((value as number | undefined) ?? 0, 2),
@@ -143,7 +146,7 @@ export function RankingTable({
           ]}
           rows={rows}
           rowKey={(row, index) => `${label(row)}-${index}`}
-          emptyMessage="No activity in this period."
+          emptyMessage={t("retail.noActivityInThis")}
           minimumWidth="420px"
           wrapperClassName="rounded-none border-x-0"
         />

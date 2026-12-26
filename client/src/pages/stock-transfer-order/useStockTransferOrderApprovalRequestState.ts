@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getErrorDetails } from "@shared/errorUtils";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import type { StockTransferOrderWaSettings } from "../settings/StockTransferOrderApprovalSettings";
+import { stockTransferOrderText, type StockTransferOrderMessageKey } from "@/i18n/catalog/stock-transfer-order";
 
 export type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -129,17 +130,14 @@ export function useStockTransferOrderApprovalRequestState(
       void queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
       void queryClient.invalidateQueries({ queryKey: [base + "/recent"] });
       toast({
-        title: data.ok ? "Approval request sent" : "Delivery needs verification",
+        title: data.ok
+          ? stockTransferOrderText("stock-transfer-order.approvalRequestSent")
+          : stockTransferOrderText("stock-transfer-order.deliveryNeedsVerification"),
         description: data.message,
         variant: data.ok ? "default" : "destructive",
       });
     },
-    onError: (error) =>
-      toast({
-        title: "Approval request not sent",
-        description: getErrorDetails(error).message,
-        variant: "destructive",
-      }),
+    onError: (error) => toast(failure("stock-transfer-order.approvalRequestNotSent", error)),
   });
   const enrollLegacy = useMutation({
     mutationFn: async () =>
@@ -154,14 +152,9 @@ export function useStockTransferOrderApprovalRequestState(
       setLegacyIds([]);
       void queryClient.invalidateQueries({ queryKey: [base + "/legacy"] });
       void queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
-      toast({ title: "Historical Stock Transfer Orders enabled for approval" });
+      toast({ title: stockTransferOrderText("stock-transfer-order.historicalStockTransferOrders") });
     },
-    onError: (error) =>
-      toast({
-        title: "Historical order enrollment failed",
-        description: getErrorDetails(error).message,
-        variant: "destructive",
-      }),
+    onError: (error) => toast(failure("stock-transfer-order.historicalOrderEnrollmentFaile", error)),
   });
   const cancel = useMutation({
     mutationFn: async (batchId: number) =>
@@ -170,14 +163,9 @@ export function useStockTransferOrderApprovalRequestState(
       void queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
       void queryClient.invalidateQueries({ queryKey: [base + "/recent"] });
       setSelectedIds([]);
-      toast({ title: "Approval request cancelled" });
+      toast({ title: stockTransferOrderText("stock-transfer-order.approvalRequestCancelled") });
     },
-    onError: (error) =>
-      toast({
-        title: "Could not cancel approval request",
-        description: getErrorDetails(error).message,
-        variant: "destructive",
-      }),
+    onError: (error) => toast(failure("stock-transfer-order.couldNotCancelApproval", error)),
   });
 
   function selectDestination(value: string) {
@@ -213,5 +201,13 @@ export function useStockTransferOrderApprovalRequestState(
     cancel,
     selectDestination,
     toggle,
+  };
+}
+
+function failure(titleKey: StockTransferOrderMessageKey, error: unknown) {
+  return {
+    title: stockTransferOrderText(titleKey),
+    description: getErrorDetails(error).message,
+    variant: "destructive" as const,
   };
 }

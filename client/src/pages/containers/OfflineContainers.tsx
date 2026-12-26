@@ -40,7 +40,11 @@ export function OfflineContainers({
           {saved.containers.length === 0 ? (
             <p>{t("containers.noActiveContainers")}</p>
           ) : (
-            <ErpListTable companyId={companyId} pageKey="containers" scrollLabel="Saved active containers">
+            <ErpListTable
+              companyId={companyId}
+              pageKey="containers"
+              scrollLabel={t("containers.savedActiveContainers")}
+            >
               <TableHeader>
                 <TableRow>
                   <TableHead>{uiLabel("container")}</TableHead>

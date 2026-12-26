@@ -1,4 +1,5 @@
 import type { TestOtwReview } from "./PropertiesTestCutoverPanel";
+import { poimportText } from "@/i18n/catalog/poimport";
 
 export type HistoricalOtwCandidate = {
   containerId: number;
@@ -111,14 +112,14 @@ export const EMPTY_PARENT_PROOF: ParentProof = {
 
 export function parentProofPlaceholder(key: ParentProofKey) {
   return key === "voucherId"
-    ? "Parent voucher ID"
+    ? poimportText("poimport.parentVoucherId")
     : key === "receivableAccountId"
-      ? "Receivable account ID"
+      ? poimportText("poimport.receivableAccountId")
       : key === "localCorrectionVoucherIds"
-        ? "One or two correction IDs (optional)"
+        ? poimportText("poimport.oneOrTwoCorrection")
         : key === "previousContainerNumber"
-          ? "Previous container number (if renamed)"
-          : "Review evidence";
+          ? poimportText("poimport.previousContainerNumberIf")
+          : poimportText("poimport.reviewEvidence");
 }
 
 export function parentProofMaxLength(key: ParentProofKey) {
@@ -147,7 +148,7 @@ function confirmationFor(
       Number(proof.receivableAccountId) <= 0 ||
       proof.evidence.trim().length < 8)
   )
-    throw new Error("Complete the reviewed parent journal/account evidence or leave all three fields blank");
+    throw new Error(poimportText("poimport.completeTheReviewedParent"));
   const correctionIds = proof?.localCorrectionVoucherIds.trim()
     ? proof.localCorrectionVoucherIds.split(",").map((v) => Number(v.trim()))
     : [];
@@ -157,10 +158,10 @@ function confirmationFor(
       new Set(correctionIds).size !== correctionIds.length ||
       correctionIds.some((id) => !Number.isSafeInteger(id) || id <= 0))
   )
-    throw new Error("Enter one or two distinct original correction voucher IDs separated by a comma");
+    throw new Error(poimportText("poimport.enterOneOrTwo"));
   const previousNumber = proof?.previousContainerNumber.trim().toUpperCase();
   if (previousNumber && (!/^[A-Z]{4}\d{7}$/.test(previousNumber) || correctionIds.length !== 1))
-    throw new Error("A reviewed previous container number requires one original correction voucher ID");
+    throw new Error(poimportText("poimport.aReviewedPreviousContainer"));
   return {
     containerId: candidate.containerId,
     cost,
@@ -202,9 +203,9 @@ export function buildHistoricalOtwRequest(
       : []
   );
   const reviewed: unknown = JSON.parse(form.stockMappings);
-  if (!Array.isArray(reviewed)) throw new Error("Reviewed stock mapping must be a JSON array");
+  if (!Array.isArray(reviewed)) throw new Error(poimportText("poimport.reviewedStockMappingMust"));
   const retained: unknown = JSON.parse(form.retainedPartnerJson);
-  if (!Array.isArray(retained)) throw new Error("Retained partner supplier decisions must be a JSON array");
+  if (!Array.isArray(retained)) throw new Error(poimportText("poimport.retainedPartnerSupplierDecisio2"));
   const request = {
     postingDate: props.asOf,
     baselineDigest: props.baselineDigest,

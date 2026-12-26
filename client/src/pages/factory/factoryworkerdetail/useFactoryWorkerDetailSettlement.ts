@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from "react";
+import type { WorkerWithStats } from "@/pages/factory/factoryworkerdetail/types";
 // Extracted from ./useFactoryWorkerDetailModel.tsx to keep that module under the source-size cap.
 import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { queryClient } from "@/lib/queryClient";
@@ -7,6 +9,7 @@ import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { factoryStaffText } from "@/i18n/catalog/factory-staff";
 export function useFactoryWorkerDetailSettlement({
   endCashAccountId,
   endEnd,
@@ -62,34 +65,36 @@ export function useFactoryWorkerDetailSettlement({
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || "Upload failed");
+        throw new Error(err.message || factoryStaffText("factory-staff.uploadFailed"));
       }
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({ title: "Photo updated" });
+      toast({ title: factoryStaffText("factory-staff.photoUpdated") });
     } catch (err: unknown) {
-      toast({ title: "Photo upload failed", description: errorMessage(err), variant: "destructive" });
+      toast({
+        title: factoryStaffText("factory-staff.photoUploadFailed"),
+        description: errorMessage(err),
+        variant: "destructive",
+      });
     }
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const openEndContract = () => {
-    if (!worker) return;
-    setEndStep(1);
-    setEndResult(null);
-    setEndCashAccountId("");
-    const today = toIsoLocalDate(new Date());
-    const firstOfMonth = today.slice(0, 7) + "-01";
-    setEndStart(worker.contractStartDate || worker.dateJoined || firstOfMonth);
-    setEndEnd(today);
-    setEndOpen(true);
-  };
+  const openEndContract = createOpenEndContract({
+    worker,
+    setEndStep,
+    setEndResult,
+    setEndCashAccountId,
+    setEndStart,
+    setEndEnd,
+    setEndOpen,
+  });
 
   const handleCalculate = async () => {
     if (!worker || !endStart || !endEnd) return;
     if (!navigator.onLine) {
       toast({
-        title: "Not available offline",
-        description: "Settle-and-end requires a connection",
+        title: factoryStaffText("factory-staff.notAvailableOffline"),
+        description: factoryStaffText("factory-staff.settleAndEndRequires"),
         variant: "destructive",
       });
       return;
@@ -103,11 +108,15 @@ export function useFactoryWorkerDetailSettlement({
         dryRun: true,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Calculation failed");
+      if (!res.ok) throw new Error(data.message || factoryStaffText("factory-staff.calculationFailed"));
       setEndResult(data);
       setEndStep(2);
     } catch (err: unknown) {
-      toast({ title: "Preview failed", description: errorMessage(err), variant: "destructive" });
+      toast({
+        title: factoryStaffText("factory-staff.previewFailed"),
+        description: errorMessage(err),
+        variant: "destructive",
+      });
     } finally {
       setEndCalculating(false);
     }
@@ -117,8 +126,8 @@ export function useFactoryWorkerDetailSettlement({
     if (!worker || !recordChanges.allowed) return;
     if (!navigator.onLine) {
       toast({
-        title: "Not available offline",
-        description: "Settle-and-end requires a connection",
+        title: factoryStaffText("factory-staff.notAvailableOffline"),
+        description: factoryStaffText("factory-staff.settleAndEndRequires"),
         variant: "destructive",
       });
       return;
@@ -133,17 +142,21 @@ export function useFactoryWorkerDetailSettlement({
         cashAccountId: payNow ? endCashAccountId : undefined,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to end contract");
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      if (!res.ok) throw new Error(data.message || factoryStaffText("factory-staff.failedToEndContract"));
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({
-        title: "Contract ended",
-        description: payNow ? `Paid ${formatUsdOrZero(data.balance)}` : "Balance recorded as pending",
+        title: factoryStaffText("factory-staff.contractEnded"),
+        description: payNow
+          ? factoryStaffText("factory-staff.paid3", { balance: String(formatUsdOrZero(data.balance)) })
+          : factoryStaffText("factory-staff.balanceRecordedAsPending"),
       });
       setEndOpen(false);
     } catch (err: unknown) {
-      toast({ title: "Settlement failed", description: errorMessage(err), variant: "destructive" });
+      toast({
+        title: factoryStaffText("factory-staff.settlementFailed"),
+        description: errorMessage(err),
+        variant: "destructive",
+      });
     } finally {
       setEndSubmitting(false);
     }
@@ -152,7 +165,11 @@ export function useFactoryWorkerDetailSettlement({
   const handleSkipAndEnd = async () => {
     if (!worker || !recordChanges.allowed) return;
     if (!navigator.onLine) {
-      toast({ title: "Not available offline", description: "Requires a connection", variant: "destructive" });
+      toast({
+        title: factoryStaffText("factory-staff.notAvailableOffline"),
+        description: factoryStaffText("factory-staff.requiresAConnection"),
+        variant: "destructive",
+      });
       return;
     }
     setEndSubmitting(true);
@@ -164,19 +181,43 @@ export function useFactoryWorkerDetailSettlement({
         skipSettlement: true,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to end contract");
+      if (!res.ok) throw new Error(data.message || factoryStaffText("factory-staff.failedToEndContract"));
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({ title: "Contract ended", description: "Worker deactivated. No settlement payroll was created." });
+      toast({
+        title: factoryStaffText("factory-staff.contractEnded"),
+        description: factoryStaffText("factory-staff.workerDeactivatedNoSettlement"),
+      });
       setEndOpen(false);
     } catch (err: unknown) {
-      toast({ title: "Update failed", description: errorMessage(err), variant: "destructive" });
+      toast({
+        title: factoryStaffText("factory-staff.updateFailed"),
+        description: errorMessage(err),
+        variant: "destructive",
+      });
     } finally {
       setEndSubmitting(false);
     }
   };
 
+  const totals = workerPayTotals(payrolls, workerAdvances, endResult);
+  return {
+    ...totals,
+    handleCalculate,
+    handleEndContract,
+    handlePhotoUpload,
+    handleSkipAndEnd,
+    openEndContract,
+  };
+}
+
+type SettlementState = Awaited<ReturnType<typeof useFactoryWorkerDetailState>>;
+
+/** What the worker was paid, is still owed and still owes, from payrolls and advances. */
+function workerPayTotals(
+  payrolls: SettlementState["payrolls"],
+  workerAdvances: SettlementState["workerAdvances"],
+  endResult: SettlementState["endResult"]
+) {
   const payrollBalance = endResult ? parseFloat(endResult.balance) : 0;
   const totalPaidSalary =
     payrolls?.filter((p) => p.status === "PAID").reduce((s, p) => s + parseFloat(p.netSalary || "0"), 0) ?? 0;
@@ -193,17 +234,42 @@ export function useFactoryWorkerDetailSettlement({
   const netBalance = totalPaidSalary + totalPaidBonuses - advancesLeft;
   return {
     advancesLeft,
-    handleCalculate,
-    handleEndContract,
-    handlePhotoUpload,
-    handleSkipAndEnd,
     netBalance,
-    openEndContract,
     payrollBalance,
     totalAdvancesGiven,
     totalPaid,
     totalPaidBonuses,
     totalPaidSalary,
     totalPending,
+  };
+}
+
+function createOpenEndContract({
+  worker,
+  setEndStep,
+  setEndResult,
+  setEndCashAccountId,
+  setEndStart,
+  setEndEnd,
+  setEndOpen,
+}: {
+  worker: WorkerWithStats | undefined;
+  setEndStep: Dispatch<SetStateAction<2 | 1>>;
+  setEndResult: Dispatch<SetStateAction<{ earned: string; paid: string; advances: string; balance: string } | null>>;
+  setEndCashAccountId: Dispatch<SetStateAction<string>>;
+  setEndStart: Dispatch<SetStateAction<string>>;
+  setEndEnd: Dispatch<SetStateAction<string>>;
+  setEndOpen: Dispatch<SetStateAction<boolean>>;
+}) {
+  return () => {
+    if (!worker) return;
+    setEndStep(1);
+    setEndResult(null);
+    setEndCashAccountId("");
+    const today = toIsoLocalDate(new Date());
+    const firstOfMonth = today.slice(0, 7) + "-01";
+    setEndStart(worker.contractStartDate || worker.dateJoined || firstOfMonth);
+    setEndEnd(today);
+    setEndOpen(true);
   };
 }

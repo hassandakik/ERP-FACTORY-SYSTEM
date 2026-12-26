@@ -26,6 +26,8 @@ import type {
   SilentTransferWarnItem,
 } from "./types";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
 
 export interface SilentTransferDialogProps {
   /** Bump to open the dialog at the setup step (chosen locations are kept). */
@@ -33,8 +35,28 @@ export interface SilentTransferDialogProps {
   locations: DataToolsLocation[];
 }
 
+/** File heading with the template download. */
+function SilentTransferTemplateRow({ downloadTemplate }: { downloadTemplate: () => Promise<void> }) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
+  return (
+    <div className="flex items-center justify-between">
+      <Label htmlFor="silent-transfer-file">{t("settings-data-tools.excelFile")}</Label>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={voidAsync(downloadTemplate)}
+        data-testid="button-silent-transfer-template"
+      >
+        <Download className="h-4 w-4 me-1" />
+        {t("settings-data-tools.downloadTemplate")}
+      </Button>
+    </div>
+  );
+}
+
 /** Silent stock transfer from an Excel file. Owns all of its own state. */
 export function SilentTransferDialog({ openRequest, locations }: SilentTransferDialogProps) {
+  const { t, tNode } = useModuleTranslation(settingsDataToolsCatalog);
   const { open: silentTransferOpen, setOpen: setSilentTransferOpen, opening } = useOpenOnRequest(openRequest);
   const [silentSrcId, setSilentSrcId] = useState("");
   const [silentDstId, setSilentDstId] = useState("");
@@ -67,8 +89,8 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
       });
     } catch (error) {
       toast({
-        title: "Template download failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("settings-data-tools.templateDownloadFailed"),
+        description: error instanceof Error ? error.message : t("settings-data-tools.pleaseTryAgain"),
         variant: "destructive",
       });
     }
@@ -83,20 +105,18 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
     >
       <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Silent Stock Transfer</DialogTitle>
-          <DialogDescription>
-            Upload an Excel file to move stock between locations without creating a daybook entry.
-          </DialogDescription>
+          <DialogTitle>{t("settings-data-tools.silentStockTransfer")}</DialogTitle>
+          <DialogDescription>{t("settings-data-tools.uploadAnExcelFile3")}</DialogDescription>
         </DialogHeader>
 
         {silentStep === "setup" && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="silent-source">Source Location</Label>
+                <Label htmlFor="silent-source">{t("settings-data-tools.sourceLocation")}</Label>
                 <Select value={silentSrcId} onValueChange={setSilentSrcId}>
                   <SelectTrigger id="silent-source" data-testid="select-silent-source">
-                    <SelectValue placeholder="From location..." />
+                    <SelectValue placeholder={t("settings-data-tools.fromLocation")} />
                   </SelectTrigger>
                   <SelectContent>
                     {locations.map((location) => (
@@ -108,10 +128,10 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="silent-destination">Destination Location</Label>
+                <Label htmlFor="silent-destination">{t("settings-data-tools.destinationLocation")}</Label>
                 <Select value={silentDstId} onValueChange={setSilentDstId}>
                   <SelectTrigger id="silent-destination" data-testid="select-silent-destination">
-                    <SelectValue placeholder="To location..." />
+                    <SelectValue placeholder={t("settings-data-tools.toLocation")} />
                   </SelectTrigger>
                   <SelectContent>
                     {locations
@@ -127,18 +147,7 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="silent-transfer-file">Excel File</Label>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={voidAsync(downloadTemplate)}
-                  data-testid="button-silent-transfer-template"
-                >
-                  <Download className="h-4 w-4 me-1" />
-                  Download Template
-                </Button>
-              </div>
+              <SilentTransferTemplateRow downloadTemplate={downloadTemplate} />
               <Input
                 id="silent-transfer-file"
                 type="file"
@@ -146,12 +155,18 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
                 onChange={(event) => setSilentFile(event.target.files?.[0] ?? null)}
                 data-testid="input-silent-transfer-file"
               />
-              {silentFile && <p className="text-sm text-muted-foreground">Selected: {silentFile.name}</p>}
+              {silentFile && (
+                <p className="text-sm text-muted-foreground">
+                  {tNode("settings-data-tools.selected", { name: silentFile.name })}
+                </p>
+              )}
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Template columns: <strong>Barcode</strong> (item code), <strong>Quantity</strong> — duplicate barcodes are
-              detected automatically.
+              {tNode("settings-data-tools.templateColumnsItemCode", {
+                strong: <strong>{t("settings-data-tools.barcode")}</strong>,
+                strong2: <strong>{t("settings-data-tools.quantity")}</strong>,
+              })}
             </p>
 
             {silentParseError && (
@@ -163,7 +178,7 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
 
             <DialogFooter>
               <Button variant="outline" onClick={() => setSilentTransferOpen(false)}>
-                Cancel
+                {t("settings-data-tools.cancel")}
               </Button>
               <Button
                 onClick={voidAsync(async () => {
@@ -199,10 +214,10 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
                 {isSilentParsing ? (
                   <>
                     <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                    Validating...
+                    {t("settings-data-tools.validating")}
                   </>
                 ) : (
-                  "Validate File"
+                  settingsDataToolsText("settings-data-tools.validateFile")
                 )}
               </Button>
             </DialogFooter>
@@ -235,10 +250,12 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
           <div className="flex flex-col items-center gap-4 py-6">
             <CheckCircle2 className="h-12 w-12 text-success-soft-foreground" />
             <div className="text-center">
-              <p className="font-semibold text-lg">Transfer Complete</p>
+              <p className="font-semibold text-lg">{t("settings-data-tools.transferComplete")}</p>
               <p className="text-sm text-muted-foreground">
-                {silentAppliedCount} item{silentAppliedCount !== 1 ? "s" : ""} moved silently. No daybook entry was
-                created.
+                {tNode("settings-data-tools.itemsMovedSilentlyNo", {
+                  count: Number(silentAppliedCount),
+                  silentAppliedCount,
+                })}
               </p>
             </div>
             <Button
@@ -256,7 +273,7 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
               }}
               data-testid="button-silent-transfer-close"
             >
-              Close
+              {t("settings-data-tools.close")}
             </Button>
           </div>
         )}

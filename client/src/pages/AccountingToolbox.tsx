@@ -9,15 +9,42 @@ import {
   type AccountingToolCategory,
 } from "@/lib/accountingToolboxNavigation";
 import { PageHeader } from "@/components/PageHeader";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountingToolboxCatalog, accountingToolboxText } from "@/i18n/catalog/accounting-toolbox";
 
-const groups: Array<{ title: AccountingToolCategory; icon: typeof ClipboardList }> = [
-  { title: "Reconciliation", icon: ClipboardList },
-  { title: "Reporting & history", icon: FileText },
-  { title: "Release & audit", icon: ShieldCheck },
-  { title: "Diagnostics & maintenance", icon: ClipboardList },
+const groups: Array<{ category: AccountingToolCategory; title: string; icon: typeof ClipboardList }> = [
+  {
+    category: "Reconciliation",
+    get title() {
+      return accountingToolboxText("accounting-toolbox.reconciliation");
+    },
+    icon: ClipboardList,
+  },
+  {
+    category: "Reporting & history",
+    get title() {
+      return accountingToolboxText("accounting-toolbox.reportingHistory");
+    },
+    icon: FileText,
+  },
+  {
+    category: "Release & audit",
+    get title() {
+      return accountingToolboxText("accounting-toolbox.releaseAudit");
+    },
+    icon: ShieldCheck,
+  },
+  {
+    category: "Diagnostics & maintenance",
+    get title() {
+      return accountingToolboxText("accounting-toolbox.diagnosticsMaintenance");
+    },
+    icon: ClipboardList,
+  },
 ];
 
 export default function AccountingToolbox() {
+  const { t } = useModuleTranslation(accountingToolboxCatalog);
   const [path] = useLocation();
   const mode: AccountingToolboxMode = path.startsWith("/factory/")
     ? "factory"
@@ -28,8 +55,8 @@ export default function AccountingToolbox() {
   return (
     <main className="w-full min-w-0 max-w-full space-y-6 p-4 md:p-6" data-testid="accounting-toolbox">
       <PageHeader
-        title="Accounting Toolbox"
-        subtitle="Developer reconciliation, financial reporting, and release review tools. These links open the existing pages; no records or calculations are changed here. Some maintenance destinations can modify records if actions are explicitly submitted."
+        title={t("accounting-toolbox.accountingToolbox")}
+        subtitle={t("accounting-toolbox.developerReconciliationFinanci")}
       />
       <div className="grid gap-4 lg:grid-cols-2">
         {groups.map(({ title, icon: Icon }) => (

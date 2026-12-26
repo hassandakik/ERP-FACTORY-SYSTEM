@@ -1,4 +1,5 @@
 // Extracted from ./useCompaniesTabState.tsx
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -9,13 +10,26 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type Company, insertCompanySchema } from "@shared/schema";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
 
 export type CompanyFormValues = z.infer<typeof insertCompanySchema>;
 
 /** Passed with the request: the dialog's own state may be cleared while it is being sent. */
 type CompanyDeletion = { id: number; forceDeleteWithHistory: boolean; confirmedCompanyCode: string };
 
+const BLANK_COMPANY: CompanyFormValues = {
+  name: "",
+  code: "",
+  companyType: "erp",
+  active: true,
+  baseCurrency: "USD",
+  displayCurrency: "none",
+  parentCompanyId: undefined,
+};
+
 export function useCompaniesTabData() {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   const { toast } = useToast();
   const [isCompanyDialogOpen, setIsCompanyDialogOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
@@ -35,15 +49,7 @@ export function useCompaniesTabData() {
 
   const companyForm = useForm<CompanyFormValues>({
     resolver: zodResolver(insertCompanySchema),
-    defaultValues: {
-      name: "",
-      code: "",
-      companyType: "erp",
-      active: true,
-      baseCurrency: "USD",
-      displayCurrency: "none",
-      parentCompanyId: undefined,
-    },
+    defaultValues: BLANK_COMPANY,
   });
 
   const createCompanyMutation = useMutation({
@@ -59,8 +65,8 @@ export function useCompaniesTabData() {
     },
     onSuccess: () => {
       toast({
-        title: editingCompany ? "Updated" : "Created",
-        description: editingCompany ? "Company updated." : "Company created.",
+        title: editingCompany ? t("settings-system.updated") : t("settings-system.created"),
+        description: editingCompany ? t("settings-system.companyUpdated") : t("settings-system.companyCreated"),
       });
       void queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/user/companies"] });
@@ -83,41 +89,31 @@ export function useCompaniesTabData() {
 
       setIsCompanyDialogOpen(false);
       setEditingCompany(null);
-      companyForm.reset({
-        name: "",
-        code: "",
-        companyType: "erp",
-        active: true,
-        baseCurrency: "USD",
-        displayCurrency: "none",
-        parentCompanyId: undefined,
-      });
+      companyForm.reset(BLANK_COMPANY);
     },
     onError: (error: ClientErrorLike) => {
-      toast({ title: "Save failed", description: error.message || "Failed to save company.", variant: "destructive" });
+      toast({
+        title: t("settings-system.saveFailed"),
+        description: error.message || t("settings-system.failedToSaveCompany"),
+        variant: "destructive",
+      });
     },
   });
 
-  const deleteCompanyMutation = useMutation({
+  const deleteCompanyMutation = useSaveAction({
     mutationFn: async ({ id, ...confirmation }: CompanyDeletion) => {
       const res = await apiRequest("DELETE", `/api/companies/${id}`, confirmation);
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: "Deleted", description: "Company deleted successfully." });
-      void queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/user/companies"] });
+    invalidate: [[API.companies.list.path], ["/api/user/companies"]],
+    success: { title: t("settings-system.deleted"), description: t("settings-system.companyDeletedSuccessfully") },
+    onSaved: () => {
       setCompanyToDelete(null);
       setDeleteConfirmationCode("");
       setForceDeleteWithHistory(false);
     },
-    onError: (error: ClientErrorLike) => {
-      toast({
-        title: "Delete failed",
-        description: error.message || "Failed to delete company.",
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("settings-system.deleteFailed"),
+    errorFallback: t("settings-system.failedToDeleteCompany"),
   });
 
   function handleEditCompany(company: Company) {

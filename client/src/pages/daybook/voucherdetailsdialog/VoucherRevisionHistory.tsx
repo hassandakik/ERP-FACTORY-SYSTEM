@@ -5,19 +5,58 @@
  * states, same retry affordance, same zero-delta filtering and the same
  * merged POS-adjustment badge.
  */
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import type { VoucherRevision, VoucherRevisionItem } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { daybookCatalog } from "@/i18n/catalog/daybook";
+import { daybookCatalog, DaybookMessage } from "@/i18n/catalog/daybook";
+
+type VoucherRevisionHistoryRow = { item: VoucherRevisionItem; delta: number };
 
 function deltaClass(delta: number): string {
   if (delta > 0) return "text-success-soft-foreground";
   if (delta < 0) return "text-destructive-soft-foreground";
   return "text-muted-foreground";
 }
+
+const VOUCHER_REVISION_HISTORY_COLUMNS: DataTableColumn<VoucherRevisionHistoryRow>[] = [
+  {
+    id: "item",
+    header: <DaybookMessage k="daybook.item" />,
+    className: "py-1.5 text-sm",
+    cell: ({ item }) => item.stockItemName,
+  },
+  {
+    id: "was",
+    header: <DaybookMessage k="daybook.was" />,
+    numeric: true,
+    className: "py-1.5 font-mono text-sm text-muted-foreground",
+    cell: ({ item }) => parseFloat(String(item.originalQuantity ?? 0)),
+  },
+  {
+    id: "now",
+    header: <DaybookMessage k="daybook.now" />,
+    numeric: true,
+    className: "py-1.5 font-mono text-sm font-semibold",
+    cell: ({ item }) => parseFloat(String(item.newQuantity ?? 0)),
+  },
+  {
+    id: "change",
+    header: <DaybookMessage k="daybook.change" />,
+    numeric: true,
+    className: ({ delta }) => `py-1.5 font-mono text-sm font-semibold ${deltaClass(delta)}`,
+    cell: ({ delta }) => (
+      <>
+        {delta > 0 ? "+" : ""}
+        {delta}
+      </>
+    ),
+  },
+];
 
 export function VoucherRevisionHistory({
   voucherRevisions,
@@ -89,40 +128,16 @@ function RevSection({ voucherRevisions }: { voucherRevisions: VoucherRevision[] 
           </div>
           {rev.note && <p className="text-sm text-muted-foreground">{rev.note}</p>}
           {rev.items && rev.items.length > 0 && (
-            <div className="border rounded-md overflow-hidden">
-              <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs py-2">{t("daybook.item")}</TableHead>
-                    <TableHead className="text-end text-xs py-2">{t("daybook.was")}</TableHead>
-                    <TableHead className="text-end text-xs py-2">{t("daybook.now")}</TableHead>
-                    <TableHead className="text-end text-xs py-2">{t("daybook.change")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rev.items
-                    .filter((item: VoucherRevisionItem) => parseFloat(String(item.delta ?? "0")) !== 0)
-                    .map((item: VoucherRevisionItem, idx: number) => {
-                      const delta = parseFloat(String(item.delta ?? "0"));
-                      return (
-                        <TableRow key={idx}>
-                          <TableCell className="py-1.5 text-sm">{item.stockItemName}</TableCell>
-                          <TableCell className="py-1.5 text-end font-mono text-sm text-muted-foreground">
-                            {parseFloat(String(item.originalQuantity ?? 0))}
-                          </TableCell>
-                          <TableCell className="py-1.5 text-end font-mono text-sm font-semibold">
-                            {parseFloat(String(item.newQuantity ?? 0))}
-                          </TableCell>
-                          <TableCell className={`py-1.5 text-end font-mono text-sm font-semibold ${deltaClass(delta)}`}>
-                            {delta > 0 ? "+" : ""}
-                            {delta}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              columns={VOUCHER_REVISION_HISTORY_COLUMNS}
+              rows={rev.items
+                .filter((item: VoucherRevisionItem) => parseFloat(String(item.delta ?? "0")) !== 0)
+                .map((item: VoucherRevisionItem) => {
+                  const delta = parseFloat(String(item.delta ?? "0"));
+                  return { item, delta };
+                })}
+              rowKey={(_item, idx) => idx}
+            />
           )}
         </div>
       ))}

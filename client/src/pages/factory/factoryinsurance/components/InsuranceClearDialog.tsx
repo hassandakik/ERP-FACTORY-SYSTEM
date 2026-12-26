@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, Trash2 } from "lucide-react";
@@ -9,6 +8,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const CONFIRMATION = "CLEAR ALL INSURANCE";
 const clearSchema = z.object({ confirmation: z.string() });
@@ -20,6 +22,7 @@ interface InsuranceClearDialogProps {
 }
 
 export function InsuranceClearDialog({ open, companyName, onClose }: InsuranceClearDialogProps) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const form = useFormDialogForm(clearSchema, { confirmation: "" });
@@ -34,12 +37,16 @@ export function InsuranceClearDialog({ open, companyName, onClose }: InsuranceCl
     onSuccess: (result) => {
       void queryClient.invalidateQueries();
       toast({
-        title: "Insurance records cleared",
-        description: `${result.membersDeleted} member(s), ${result.vouchersDeleted} voucher(s), and ${result.ledgerAccountsArchived} Insurance account(s) removed.`,
+        title: t("factory-staff.insuranceRecordsCleared"),
+        description: t("factory-staff.memberSVoucherS", {
+          membersDeleted: String(result.membersDeleted),
+          vouchersDeleted: String(result.vouchersDeleted),
+          ledgerAccountsArchived: String(result.ledgerAccountsArchived),
+        }),
       });
       onClose();
     },
-    onError: saveErrorToast(toast, { title: "Clear failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.clearFailed") }),
   });
 
   return (
@@ -52,7 +59,7 @@ export function InsuranceClearDialog({ open, companyName, onClose }: InsuranceCl
       title={
         <span className="flex items-center gap-2 text-destructive">
           <Trash2 className="h-5 w-5" />
-          Clear All Insurance Records
+          {t("factory-staff.clearAllInsuranceRecords")}
         </span>
       }
       onSubmit={(values) => clearMutation.mutateAsync(values.confirmation)}
@@ -60,31 +67,40 @@ export function InsuranceClearDialog({ open, companyName, onClose }: InsuranceCl
       submitDisabled={confirmation !== CONFIRMATION}
       hideSubmit={!recordChanges.allowed}
       submitVariant="destructive"
-      submitLabel="Delete All Insurance Data"
+      submitLabel={t("factory-staff.deleteAllInsuranceData")}
       otherErrors="caller"
       contentClassName="max-w-md"
       submitTestId="button-confirm-clear-insurance"
     >
       <Alert variant="destructive">
         <AlertTriangle className="h-4 w-4" />
-        <AlertTitle>This permanently deletes accounting history</AlertTitle>
-        <AlertDescription>
-          For {companyName || "the selected company"}, this removes all Insurance members, monthly imported amounts,
-          Insurance vouchers and voucher entries, and archives the Insurance ledger accounts. Other modules and
-          unrelated vouchers are not touched.
-        </AlertDescription>
+        <AlertTitle>{t("factory-staff.thisPermanentlyDeletesAccounti")}</AlertTitle>
+        <ForThisRemovesAllAlert companyName={companyName} />
       </Alert>
       <FormTextField
         control={form.control}
         name="confirmation"
         label={
           <>
-            Type <span className="font-mono font-semibold">{CONFIRMATION}</span> to continue
+            {tNode("factory-staff.typeToContinue", {
+              CONFIRMATION: <span className="font-mono font-semibold">{CONFIRMATION}</span>,
+            })}
           </>
         }
         testId="input-clear-insurance-confirmation"
         inputProps={{ autoComplete: "off" }}
       />
     </FormDialog>
+  );
+}
+
+function ForThisRemovesAllAlert({ companyName }: { companyName: InsuranceClearDialogProps["companyName"] }) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <AlertDescription>
+      {tNode("factory-staff.forThisRemovesAll", {
+        companyName: companyName || t("factory-staff.theSelectedCompany"),
+      })}
+    </AlertDescription>
   );
 }

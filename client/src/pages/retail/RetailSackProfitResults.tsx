@@ -10,7 +10,7 @@ import {
   SackComparison,
   reportNumber,
 } from "./RetailSackProfitTables";
-import { profitGroups, profitPageSize, type ProfitReportView } from "./useRetailSackProfitReport";
+import { profitGroupLabel, profitGroups, profitPageSize, type ProfitReportView } from "./useRetailSackProfitReport";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -57,7 +57,7 @@ function GroupControls({ view }: { view: ProfitReportView }) {
       <ToggleGroup aria-label={t("retail.retailSackProfitResults.compareBy")}>
         {profitGroups.map((name) => (
           <ToggleGroupItem pressed={group === name} key={name} onClick={() => setGroup(name)}>
-            {name}
+            {profitGroupLabel(name)}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -107,7 +107,7 @@ function ComparisonTable({ view, data }: ResultsProps) {
   }
   return (
     <GroupComparison
-      group={suppliers ? "Supplier" : "Bale type"}
+      group={suppliers ? t("retail.supplier2") : t("retail.baleType")}
       rows={suppliers ? data.suppliers : data.baleTypes}
       totals={data.summary}
       onOpen={openGroup}
@@ -137,19 +137,15 @@ export function RetailSackProfitResults({ view }: { view: ProfitReportView }) {
   if (report.isLoading) return <LoadingState title={t("retail.retailSackProfitResults.loadingSackProfitability")} />;
   if (report.isError)
     return (
-      <ErrorState description={report.error.message} actionLabel="Try again" onAction={() => void report.refetch()} />
+      <ErrorState
+        description={report.error.message}
+        actionLabel={t("retail.tryAgain")}
+        onAction={() => void report.refetch()}
+      />
     );
   if (!data) return null;
   if (!data.total)
-    return (
-      <EmptyState
-        title={
-          view.scope.sackId
-            ? "This sack has no reportable rows for the selected filters."
-            : "No sacks match the selected filters."
-        }
-      />
-    );
+    return <EmptyState title={view.scope.sackId ? t("retail.thisSackHasNo") : t("retail.noSacksMatchThe")} />;
   return (
     <>
       {detail?.status === "reversed" && (

@@ -5,6 +5,7 @@ import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import type { useVoucherFxWallets } from "./useVoucherFxWallets";
 import { API } from "@/lib/api/endpoints";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 export function useVoucherFxWalletSelection(
   { fxWallets }: Pick<ReturnType<typeof useVoucherFxWallets>, "fxWallets">,
@@ -140,7 +141,7 @@ export function useVoucherFxWalletSelection(
       const response = await fetch(`/api/factory/suppliers/${fxSupplierId}/balance?fxEurPayout=true`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Unable to load supplier currency balance");
+      if (!response.ok) throw new Error(vouchersText("vouchers.unableToLoadSupplier"));
       return response.json();
     },
     enabled: !!fxSupplierId && isFactoryMode && !isPOS,

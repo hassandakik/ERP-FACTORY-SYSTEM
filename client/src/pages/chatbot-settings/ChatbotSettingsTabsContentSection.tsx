@@ -12,6 +12,8 @@ import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { chatbotSettingsCatalog } from "@/i18n/catalog/chatbot-settings";
+
+import { type Dispatch, type SetStateAction } from "react";
 export { ChatbotSettingsAppliedPatches } from "./ChatbotSettingsAppliedPatches";
 
 export function ChatbotSettingsTabsContentSection({
@@ -87,7 +89,7 @@ export function ChatbotSettingsTabsContentSection({
                   variant="ghost"
                   className="h-8 w-8 mt-1.5 me-1 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0 text-destructive"
                   onClick={voidAsync(async () => {
-                    if (await confirmDestructive("Delete")) deleteSessionMutation.mutate(sid);
+                    if (await confirmDestructive(t("chatbot-settings.delete"))) deleteSessionMutation.mutate(sid);
                   })}
                   disabled={deleteSessionMutation.isPending}
                   title={t("chatbot-settings.deleteConversation")}
@@ -105,31 +107,11 @@ export function ChatbotSettingsTabsContentSection({
     <TabsContent value="history" className="space-y-4">
       {/* Admin toggle between My Chats / All Chats */}
       {chatStatus?.isAdminOrOwner && (
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant={!viewAllChats ? "default" : "outline"}
-            onClick={() => {
-              setViewAllChats(false);
-              setSelectedSession(null);
-            }}
-            data-testid="button-my-chats"
-          >
-            {t("chatbot-settings.myChats")}
-          </Button>
-          <Button
-            size="sm"
-            variant={viewAllChats ? "default" : "outline"}
-            onClick={() => {
-              setViewAllChats(true);
-              setSelectedSession(null);
-            }}
-            data-testid="button-all-chats"
-          >
-            <Users className="h-3.5 w-3.5 me-1.5" />
-            {t("chatbot-settings.allUsers")}
-          </Button>
-        </div>
+        <HistoryScopeButtons
+          viewAllChats={viewAllChats}
+          setViewAllChats={setViewAllChats}
+          setSelectedSession={setSelectedSession}
+        />
       )}
       <div className="grid md:grid-cols-3 gap-4">
         {/* Session list */}
@@ -160,7 +142,8 @@ export function ChatbotSettingsTabsContentSection({
                   variant="outline"
                   className="text-destructive border-destructive/40 hover:bg-destructive/10"
                   onClick={voidAsync(async () => {
-                    if (await confirmDestructive("Delete")) deleteSessionMutation.mutate(selectedSession);
+                    if (await confirmDestructive(t("chatbot-settings.delete")))
+                      deleteSessionMutation.mutate(selectedSession);
                   })}
                   disabled={deleteSessionMutation.isPending}
                   data-testid="button-delete-selected-session"
@@ -221,6 +204,45 @@ export function ChatbotSettingsTabsContentSection({
         </Card>
       </div>
     </TabsContent>
+  );
+}
+
+function HistoryScopeButtons({
+  viewAllChats,
+  setViewAllChats,
+  setSelectedSession,
+}: {
+  viewAllChats: boolean;
+  setViewAllChats: Dispatch<SetStateAction<boolean>>;
+  setSelectedSession: Dispatch<SetStateAction<string | null>>;
+}) {
+  const { t } = useModuleTranslation(chatbotSettingsCatalog);
+  return (
+    <div className="flex items-center gap-2">
+      <Button
+        size="sm"
+        variant={!viewAllChats ? "default" : "outline"}
+        onClick={() => {
+          setViewAllChats(false);
+          setSelectedSession(null);
+        }}
+        data-testid="button-my-chats"
+      >
+        {t("chatbot-settings.myChats")}
+      </Button>
+      <Button
+        size="sm"
+        variant={viewAllChats ? "default" : "outline"}
+        onClick={() => {
+          setViewAllChats(true);
+          setSelectedSession(null);
+        }}
+        data-testid="button-all-chats"
+      >
+        <Users className="h-3.5 w-3.5 me-1.5" />
+        {t("chatbot-settings.allUsers")}
+      </Button>
+    </div>
   );
 }
 

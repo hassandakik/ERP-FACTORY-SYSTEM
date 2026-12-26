@@ -1,6 +1,7 @@
 // Extracted from ./PropertiesQuickCutoverReview.tsx: types, draft persistence and pure helpers.
 import { downloadJson } from "@/lib/downloadBlob";
 import type { TestOtwReview, TestParentReview } from "./PropertiesTestCutoverPanel";
+import { poimportText } from "@/i18n/catalog/poimport";
 
 export type QuickCutoverProps = { companyId: number; erpCompanyId: number };
 export type Company = {
@@ -132,11 +133,21 @@ export const emptyProof: Proof = {
 };
 export const proofFields = ["voucherId", "receivableId", "correctionIds", "previousNumber", "evidence"] as const;
 export const proofLabels = {
-  voucherId: "Parent voucher ID",
-  receivableId: "Parent receivable account ID",
-  correctionIds: "Existing correction voucher ID(s), comma-separated",
-  previousNumber: "Previous container number (if renamed)",
-  evidence: "Reviewed journal/renumbering evidence",
+  get voucherId() {
+    return poimportText("poimport.parentVoucherId");
+  },
+  get receivableId() {
+    return poimportText("poimport.parentReceivableAccountId");
+  },
+  get correctionIds() {
+    return poimportText("poimport.existingCorrectionVoucherId");
+  },
+  get previousNumber() {
+    return poimportText("poimport.previousContainerNumberIf");
+  },
+  get evidence() {
+    return poimportText("poimport.reviewedJournalRenumberingEvid");
+  },
 };
 export const keyFor = (c: Candidate) => [c.companyId, c.containerId, c.poIds.join(","), c.containerNumber].join(":");
 export const sameIds = (a: number[], b: number[]) =>
@@ -164,11 +175,12 @@ export const fresh = (p: QuickCutoverProps): Draft => ({
 /** Restore draft inputs only. Never store baselines, financial exports, preview
  * digests, backup assertions, passwords, posting confirmation or approval. */
 export function parseQuickCutoverDraft(raw: unknown, p: QuickCutoverProps): Draft {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Invalid saved review draft");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw new Error(poimportText("poimport.invalidSavedReviewDraft"));
   const d = raw as Partial<Draft>;
   if (d.version !== 1 || d.propertiesCompanyId !== p.companyId || d.erpCompanyId !== p.erpCompanyId)
-    throw new Error("Saved draft belongs to a different company pair");
-  if (!hasReviewFields(d)) throw new Error("Saved draft fields are invalid");
+    throw new Error(poimportText("poimport.savedDraftBelongsTo"));
+  if (!hasReviewFields(d)) throw new Error(poimportText("poimport.savedDraftFieldsAre"));
   const proofs: Record<string, Proof> = {};
   for (const [key, value] of Object.entries(d.proofs)) {
     if (
@@ -179,12 +191,13 @@ export function parseQuickCutoverDraft(raw: unknown, p: QuickCutoverProps): Draf
         (field) => typeof value[field] !== "string" || value[field].length > (field === "evidence" ? 2000 : 40)
       )
     )
-      throw new Error("Invalid saved exception");
+      throw new Error(poimportText("poimport.invalidSavedException"));
     proofs[key] = Object.fromEntries(proofFields.map((field) => [field, value[field]])) as Proof;
   }
   const retained: Record<string, boolean> = {};
   for (const [key, value] of Object.entries(d.retained)) {
-    if (!/^\d+$/.test(key) || typeof value !== "boolean") throw new Error("Invalid saved partner decision");
+    if (!/^\d+$/.test(key) || typeof value !== "boolean")
+      throw new Error(poimportText("poimport.invalidSavedPartnerDecision"));
     retained[key] = value;
   }
   return { ...fresh(p), reason: d.reason, reviewEvidence: d.reviewEvidence, proofs, retained };
@@ -220,7 +233,7 @@ export function saveJson(filename: string, value: unknown) {
 export function positive(value: string, label: string) {
   const n = Number(value);
   if (!/^\d+$/.test(value.trim()) || !Number.isSafeInteger(n) || n <= 0 || n > 2147483647)
-    throw new Error(`Enter a valid ${label}`);
+    throw new Error(poimportText("poimport.enterAValid", { label: String(label) }));
   return n;
 }
 function validReviewText(value: unknown) {

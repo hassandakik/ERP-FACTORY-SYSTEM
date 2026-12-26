@@ -15,6 +15,8 @@ import { useOffloadDetailTotals } from "./useOffloadDetailTotals";
 import { OffloadDetailItemsAndCharges } from "./OffloadDetailItemsAndCharges";
 import { OffloadReceiptJournal } from "./OffloadReceiptJournal";
 import { OffloadDetailReceiptNotes } from "./OffloadDetailReceiptNotes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog, OffloadDetailMessage } from "@/i18n/catalog/offload-detail";
 
 export default function OffloadDetail() {
   const offloadDetailData = useOffloadDetailData();
@@ -51,20 +53,28 @@ export default function OffloadDetail() {
     return { anyVoucherUpdated, storedTransferCharges };
   };
   const { anyVoucherUpdated, storedTransferCharges } = summarizeVoucherCharges();
-  const renderLinkedReceiptCorrectionControls = () => <PageHeader
-    title={isLoading ? <Skeleton className="h-7 w-40" /> : offload?.containerNumber}
-    onBack={handleBack}
-    backButtonTestId="button-back-offload"
-    meta={<OffloadDetailStatusBadges offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
-  >
-    {offload && !offload.goldenCoastOffload && recordChanges.allowed && <ClosedOffloadCostCorrection offload={offload} />}
-    {offload && !offload.goldenCoastOffload && !offload.linkedReceipt && !offload.managementCostCorrection && recordChanges.allowed && (
-      <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
-    )}
-    {offload?.goldenCoastOffload && recordChanges.allowed && <GoldenCoastReverseOffload offload={offload} />}
-    {offload?.linkedReceipt && recordChanges.allowed && <LinkedReceiptCorrectionControls offload={offload} />}
-    <OffloadStockExport {...{ offload, sortedItems, itemsTotal, copy }} />
-  </PageHeader>;
+  const renderLinkedReceiptCorrectionControls = () => (
+    <PageHeader
+      title={isLoading ? <Skeleton className="h-7 w-40" /> : offload?.containerNumber}
+      onBack={handleBack}
+      backButtonTestId="button-back-offload"
+      meta={<OffloadDetailStatusBadges offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
+    >
+      {offload && !offload.goldenCoastOffload && recordChanges.allowed && (
+        <ClosedOffloadCostCorrection offload={offload} />
+      )}
+      {offload &&
+        !offload.goldenCoastOffload &&
+        !offload.linkedReceipt &&
+        !offload.managementCostCorrection &&
+        recordChanges.allowed && (
+          <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
+        )}
+      {offload?.goldenCoastOffload && recordChanges.allowed && <GoldenCoastReverseOffload offload={offload} />}
+      {offload?.linkedReceipt && recordChanges.allowed && <LinkedReceiptCorrectionControls offload={offload} />}
+      <OffloadStockExport {...{ offload, sortedItems, itemsTotal, copy }} />
+    </PageHeader>
+  );
   return (
     <div className="w-full space-y-6 sm:p-8">
       {renderLinkedReceiptCorrectionControls()}
@@ -119,14 +129,15 @@ function OffloadStockExport({
   copy,
 }: Pick<ReturnType<typeof useOffloadDetailData>, "offload" | "copy"> &
   Pick<ReturnType<typeof useOffloadDetailTotals>, "sortedItems" | "itemsTotal">) {
+  const { t } = useModuleTranslation(offloadDetailCatalog);
   const projection = useUsdReportProjection();
   return (
     <RowsExportMenu
-      title={`Offload ${offload?.containerNumber ?? ""} Stock Items`}
-      sheetName="Stock Items"
+      title={t("offload-detail.offloadStockItems", { containerNumber: offload?.containerNumber })}
+      sheetName={t("offload-detail.stockItems")}
       rows={sortedItems}
       columns={[
-        { header: "Item", value: (item) => offloadItemDisplayName(item) },
+        { header: t("offload-detail.item"), value: (item) => offloadItemDisplayName(item) },
         { header: copy.offloaded, value: (item) => item.quantity, type: "number" },
         {
           header: copy.returned,
@@ -134,7 +145,7 @@ function OffloadStockExport({
           type: "number",
         },
         { header: copy.netQty, value: (item) => item.netQty ?? item.quantity, type: "number" },
-        { header: "Rate", value: (item) => projection.amount(item.rate), type: "unit-price" },
+        { header: t("offload-detail.rate"), value: (item) => projection.amount(item.rate), type: "unit-price" },
         { header: copy.originalLanded, value: (item) => projection.amount(item.totalValue), type: "money" },
       ]}
       footer={
@@ -163,19 +174,25 @@ function renderLoading(isLoading: boolean, isError: boolean, id: string, error: 
     </div>
   ) : isError ? (
     <div className="text-center py-12 space-y-2">
-      <p className="text-muted-foreground font-medium">Could not load offload #{id}</p>
-      <p className="text-sm text-muted-foreground">{error?.message || "Unknown error"}</p>
+      <p className="text-muted-foreground font-medium">
+        <OffloadDetailMessage k="offload-detail.couldNotLoadOffload" params={{ id }} />
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {error?.message || <OffloadDetailMessage k="offload-detail.unknownError" />}
+      </p>
       <Button variant="outline" className="mt-4" onClick={handleBack}>
         <ArrowLeft className="w-4 h-4 me-2 rtl:-scale-x-100" />
-        Go Back
+        <OffloadDetailMessage k="offload-detail.goBack" />
       </Button>
     </div>
   ) : (
     <div className="text-center py-12 space-y-2">
-      <p className="text-muted-foreground font-medium">Offload #{id} not found.</p>
+      <p className="text-muted-foreground font-medium">
+        <OffloadDetailMessage k="offload-detail.offloadNotFound" params={{ id }} />
+      </p>
       <Button variant="outline" className="mt-4" onClick={handleBack}>
         <ArrowLeft className="w-4 h-4 me-2 rtl:-scale-x-100" />
-        Go Back
+        <OffloadDetailMessage k="offload-detail.goBack" />
       </Button>
     </div>
   );

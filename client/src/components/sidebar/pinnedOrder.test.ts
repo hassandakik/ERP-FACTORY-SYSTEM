@@ -53,7 +53,12 @@ describe("reconcilePinnedOrder", () => {
       const vouchers = prefix + "/vouchers";
       const urls = [agents, global, daybook, vouchers];
       expect(reconcilePinnedOrder([vouchers, agents, daybook], urls)).toEqual([vouchers, agents, global, daybook]);
-      expect(reconcilePinnedOrder([global, daybook, agents, vouchers], urls)).toEqual([global, daybook, agents, vouchers]);
+      expect(reconcilePinnedOrder([global, daybook, agents, vouchers], urls)).toEqual([
+        global,
+        daybook,
+        agents,
+        vouchers,
+      ]);
       expect(reconcilePinnedOrder(null, urls)).toEqual(urls);
     }
   });

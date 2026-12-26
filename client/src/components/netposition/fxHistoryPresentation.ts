@@ -1,4 +1,5 @@
 import { formatNumber } from "@/lib/format";
+import { dashboardText } from "@/i18n/catalog/dashboard";
 export interface FxActivityEntry {
   id: string;
   kind: "voucher" | "rate" | "container" | "supplier_payment" | "supplier_transfer";
@@ -17,11 +18,21 @@ export const num = (value: string | null) =>
 export const color = (value: number) =>
   value > 0 ? "text-success-soft-foreground" : value < 0 ? "text-destructive-soft-foreground" : "text-foreground";
 export const eventLabels: Record<FxActivityEntry["kind"], string> = {
-  voucher: "Voucher",
-  rate: "Saved rate",
-  container: "Container",
-  supplier_payment: "Supplier payment",
-  supplier_transfer: "Supplier transfer",
+  get voucher() {
+    return dashboardText("dashboard.voucher");
+  },
+  get rate() {
+    return dashboardText("dashboard.savedRate");
+  },
+  get container() {
+    return dashboardText("dashboard.container");
+  },
+  get supplier_payment() {
+    return dashboardText("dashboard.supplierPayment");
+  },
+  get supplier_transfer() {
+    return dashboardText("dashboard.supplierTransfer");
+  },
 };
 export function sourceLink(key: string | null | undefined, factory: boolean): string | null {
   if (!key) return null;

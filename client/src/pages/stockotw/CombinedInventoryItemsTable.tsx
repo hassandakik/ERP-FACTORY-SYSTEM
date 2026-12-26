@@ -17,22 +17,94 @@ import {
   ItemsDesktopFooter,
   ItemsMobileTotal,
 } from "./CombinedInventoryRowParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockotwCatalog, stockotwText } from "@/i18n/catalog/stockotw";
 
 // Quantity and name facets only. Avg Rate and Total Value are derived from stock
 // rates and container costs and are never offered as filters, for any grant.
 const GROUP_COLUMNS: StockReportColumn<StockGroupSummary>[] = [
-  { id: "group", label: "Stock Group", kind: "text", value: (r) => r.stockGroupName },
-  { id: "items", label: "Items", kind: "number", value: (r) => r.itemCount },
-  { id: "otw", label: "OTW Qty", kind: "number", value: (r) => r.otwQty },
-  { id: "inHand", label: "In-Hand Qty", kind: "number", value: (r) => r.inHandQty },
-  { id: "total", label: "Total Qty", kind: "number", value: (r) => r.totalQty },
+  {
+    id: "group",
+    get label() {
+      return stockotwText("stockotw.stockGroup");
+    },
+    kind: "text",
+    value: (r) => r.stockGroupName,
+  },
+  {
+    id: "items",
+    get label() {
+      return stockotwText("stockotw.items");
+    },
+    kind: "number",
+    value: (r) => r.itemCount,
+  },
+  {
+    id: "otw",
+    get label() {
+      return stockotwText("stockotw.otwQty2");
+    },
+    kind: "number",
+    value: (r) => r.otwQty,
+  },
+  {
+    id: "inHand",
+    get label() {
+      return stockotwText("stockotw.inHandQty");
+    },
+    kind: "number",
+    value: (r) => r.inHandQty,
+  },
+  {
+    id: "total",
+    get label() {
+      return stockotwText("stockotw.totalQty");
+    },
+    kind: "number",
+    value: (r) => r.totalQty,
+  },
 ];
 const ITEM_COLUMNS: StockReportColumn<CombinedRow>[] = [
-  { id: "name", label: "Item Name", kind: "text", value: (r) => r.stockItemName },
-  { id: "group", label: "Stock Group", kind: "text", value: (r) => r.stockGroupName || null },
-  { id: "otw", label: "OTW Qty", kind: "number", value: (r) => r.otwQty },
-  { id: "inHand", label: "In-Hand Qty", kind: "number", value: (r) => r.inHandQty },
-  { id: "total", label: "Total Qty", kind: "number", value: (r) => r.totalQty },
+  {
+    id: "name",
+    get label() {
+      return stockotwText("stockotw.itemName");
+    },
+    kind: "text",
+    value: (r) => r.stockItemName,
+  },
+  {
+    id: "group",
+    get label() {
+      return stockotwText("stockotw.stockGroup");
+    },
+    kind: "text",
+    value: (r) => r.stockGroupName || null,
+  },
+  {
+    id: "otw",
+    get label() {
+      return stockotwText("stockotw.otwQty2");
+    },
+    kind: "number",
+    value: (r) => r.otwQty,
+  },
+  {
+    id: "inHand",
+    get label() {
+      return stockotwText("stockotw.inHandQty");
+    },
+    kind: "number",
+    value: (r) => r.inHandQty,
+  },
+  {
+    id: "total",
+    get label() {
+      return stockotwText("stockotw.totalQty");
+    },
+    kind: "number",
+    value: (r) => r.totalQty,
+  },
 ];
 
 export function GroupsView({
@@ -51,6 +123,7 @@ export function GroupsView({
   formatAmount: (v: number) => string;
   isLoadingOtw: boolean;
 }) {
+  const { t } = useModuleTranslation(stockotwCatalog);
   const menus = useStockReportColumnMenus(
     filtersReady ? groups : [],
     GROUP_COLUMNS,
@@ -62,8 +135,8 @@ export function GroupsView({
     return (
       <EmptyState
         icon={Layers}
-        title="No stock groups found"
-        description="Try adjusting your search."
+        title={t("stockotw.noStockGroupsFound")}
+        description={t("stockotw.tryAdjustingYourSearch")}
         className="py-16"
       />
     );
@@ -72,7 +145,7 @@ export function GroupsView({
   return (
     <div className="space-y-2">
       {filtersReady && <StockReportColumnControls menus={menus} allSurfaces />}
-      {!visible.length && <EmptyState title="No matching stock groups" />}
+      {!visible.length && <EmptyState title={t("stockotw.noMatchingStockGroups")} />}
       {visible.map((g) => (
         <GroupCard
           key={g.stockGroupId ?? "__null__"}
@@ -103,6 +176,7 @@ export function ItemsTable({
   formatAmount: (v: number) => string;
   emptyMessage: string;
 }) {
+  const { t } = useModuleTranslation(stockotwCatalog);
   const totals = useMemo(
     () => ({
       otwQty: rows.reduce((s, r) => s + r.otwQty, 0),
@@ -121,26 +195,28 @@ export function ItemsTable({
   );
   const visible = filtersReady ? menus.filteredRows : rows;
   if (rows.length === 0 && !filtersReady) {
-    return <EmptyState icon={Layers} title="No stock items found" description={emptyMessage} className="py-16" />;
+    return (
+      <EmptyState icon={Layers} title={t("stockotw.noStockItemsFound2")} description={emptyMessage} className="py-16" />
+    );
   }
 
   return (
     <>
       {filtersReady && <StockReportColumnControls menus={menus} allSurfaces />}
-      {!visible.length && <EmptyState title="No matching stock items" />}
+      {!visible.length && <EmptyState title={t("stockotw.noMatchingStockItems")} />}
       {/* Desktop table */}
       <div className="hidden md:block phone-land:hidden">
         <Table mobileLayout="cards">
           <TableHeader className="bg-muted">
             <TableRow>
-              <TableHead>Item Name</TableHead>
-              <TableHead className="text-end">OTW Qty</TableHead>
-              <TableHead className="text-end">In-Hand Qty</TableHead>
-              <TableHead className="text-end">Total Qty</TableHead>
+              <TableHead>{t("stockotw.itemName")}</TableHead>
+              <TableHead className="text-end">{t("stockotw.otwQty2")}</TableHead>
+              <TableHead className="text-end">{t("stockotw.inHandQty")}</TableHead>
+              <TableHead className="text-end">{t("stockotw.totalQty")}</TableHead>
               {costFieldsAllowed && (
                 <>
-                  <TableHead className="text-end">Avg Rate</TableHead>
-                  <TableHead className="text-end">Total Value</TableHead>
+                  <TableHead className="text-end">{t("stockotw.avgRate")}</TableHead>
+                  <TableHead className="text-end">{t("stockotw.totalValue")}</TableHead>
                 </>
               )}
             </TableRow>
@@ -165,22 +241,46 @@ export function ItemsTable({
       </div>
 
       {/* Mobile cards */}
-      <div className="md:hidden phone-land:block space-y-2">
-        {visible.map((row) => (
-          <ItemMobileCard
-            key={row.stockItemId ?? row.stockItemName}
-            row={row}
-            costFieldsAllowed={costFieldsAllowed}
-            formatAmount={formatAmount}
-          />
-        ))}
-        <ItemsMobileTotal
-          count={rows.length}
-          totals={totals}
+      <InventoryMobileCards
+        visible={visible}
+        costFieldsAllowed={costFieldsAllowed}
+        formatAmount={formatAmount}
+        rows={rows}
+        totals={totals}
+      />
+    </>
+  );
+}
+
+function InventoryMobileCards({
+  visible,
+  costFieldsAllowed,
+  formatAmount,
+  rows,
+  totals,
+}: {
+  visible: CombinedRow[];
+  costFieldsAllowed: boolean;
+  formatAmount: (v: number) => string;
+  rows: CombinedRow[];
+  totals: { otwQty: number; inHandQty: number; totalQty: number; combinedValue: number };
+}) {
+  return (
+    <div className="md:hidden phone-land:block space-y-2">
+      {visible.map((row) => (
+        <ItemMobileCard
+          key={row.stockItemId ?? row.stockItemName}
+          row={row}
           costFieldsAllowed={costFieldsAllowed}
           formatAmount={formatAmount}
         />
-      </div>
-    </>
+      ))}
+      <ItemsMobileTotal
+        count={rows.length}
+        totals={totals}
+        costFieldsAllowed={costFieldsAllowed}
+        formatAmount={formatAmount}
+      />
+    </div>
   );
 }

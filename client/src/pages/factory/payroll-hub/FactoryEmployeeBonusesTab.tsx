@@ -16,8 +16,11 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFactoryEmployeeBonusesTabState } from "./useFactoryEmployeeBonusesTabState";
 import { FactoryEmployeeBonusesTabSection } from "./FactoryEmployeeBonusesTabSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export default function FactoryEmployeeBonusesTab() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const {
     AdminDialog,
     addForm,
@@ -81,10 +84,10 @@ export default function FactoryEmployeeBonusesTab() {
           <AddBonusHeader />
           <div className="space-y-3">
             <div>
-              <Label htmlFor="select-bonus-employee">Employee</Label>
+              <Label htmlFor="select-bonus-employee">{t("factory-payroll.employee")}</Label>
               <Select value={addForm.employeeId} onValueChange={(v) => setAddForm((f) => ({ ...f, employeeId: v }))}>
                 <SelectTrigger id="select-bonus-employee" data-testid="select-bonus-employee">
-                  <SelectValue placeholder="Select employee" />
+                  <SelectValue placeholder={t("factory-payroll.selectEmployee")} />
                 </SelectTrigger>
                 <SelectContent>
                   {employees.map((e) => (
@@ -97,7 +100,7 @@ export default function FactoryEmployeeBonusesTab() {
             </div>
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <div>
-                <Label htmlFor="input-bonus-date">Date</Label>
+                <Label htmlFor="input-bonus-date">{t("factory-payroll.date")}</Label>
                 <Input
                   id="input-bonus-date"
                   type="date"
@@ -107,7 +110,7 @@ export default function FactoryEmployeeBonusesTab() {
                 />
               </div>
               <div>
-                <Label htmlFor="input-bonus-amount">Amount</Label>
+                <Label htmlFor="input-bonus-amount">{t("factory-payroll.amount")}</Label>
                 <NumericInput
                   id="input-bonus-amount"
                   placeholder="0.00"
@@ -118,10 +121,10 @@ export default function FactoryEmployeeBonusesTab() {
               </div>
             </div>
             <div>
-              <Label htmlFor="input-bonus-notes">Notes (optional)</Label>
+              <Label htmlFor="input-bonus-notes">{t("factory-payroll.notesOptional")}</Label>
               <Textarea
                 id="input-bonus-notes"
-                placeholder="e.g. Performance bonus Q1..."
+                placeholder={t("factory-payroll.eGPerformanceBonus")}
                 value={addForm.notes}
                 onChange={(e) => setAddForm((f) => ({ ...f, notes: e.target.value }))}
                 rows={2}
@@ -131,15 +134,15 @@ export default function FactoryEmployeeBonusesTab() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddOpen(false)}>
-              Cancel
+              {t("factory-payroll.cancel")}
             </Button>
             <Button
-              onClick={() => wrapAdminAction(() => addMutation.mutate(), "Credit Bonus")}
+              onClick={() => wrapAdminAction(() => addMutation.mutate(), t("factory-payroll.creditBonus"))}
               disabled={addMutation.isPending || !addForm.employeeId || !addForm.amount}
               data-testid="button-confirm-add-bonus"
             >
               {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-              Credit Bonus
+              {t("factory-payroll.creditBonus")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -148,27 +151,26 @@ export default function FactoryEmployeeBonusesTab() {
       <Dialog open={!!deleteConfirm} onOpenChange={(o) => !o && setDeleteConfirm(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reverse Bonus</DialogTitle>
-            <DialogDescription>
-              This will reverse and delete the bonus of{" "}
-              <strong>{deleteConfirm && formatFixed(deleteConfirm.amount)}</strong> for {deleteConfirm?.firstName}{" "}
-              {deleteConfirm?.lastName}. The amount will be deducted from their account balance. This cannot be undone.
-            </DialogDescription>
+            <DialogTitle>{t("factory-payroll.reverseBonus")}</DialogTitle>
+            <ThisWillReverseAndSection deleteConfirm={deleteConfirm} />
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteConfirm(null)}>
-              Cancel
+              {t("factory-payroll.cancel")}
             </Button>
             <Button
               variant="destructive"
               onClick={() =>
-                wrapAdminAction(() => deleteConfirm && deleteMutation.mutate(deleteConfirm.id), "Reverse Bonus")
+                wrapAdminAction(
+                  () => deleteConfirm && deleteMutation.mutate(deleteConfirm.id),
+                  t("factory-payroll.reverseBonus")
+                )
               }
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete-bonus"
             >
               {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-              Reverse Bonus
+              {t("factory-payroll.reverseBonus")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -179,12 +181,28 @@ export default function FactoryEmployeeBonusesTab() {
 }
 
 function AddBonusHeader() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <DialogHeader>
-      <DialogTitle>Add Employee Bonus</DialogTitle>
-      <DialogDescription>
-        The bonus amount will be immediately credited to the employee's account balance.
-      </DialogDescription>
+      <DialogTitle>{t("factory-payroll.addEmployeeBonus")}</DialogTitle>
+      <DialogDescription>{t("factory-payroll.theBonusAmountWill")}</DialogDescription>
     </DialogHeader>
+  );
+}
+
+function ThisWillReverseAndSection({
+  deleteConfirm,
+}: {
+  deleteConfirm: ReturnType<typeof useFactoryEmployeeBonusesTabState>["deleteConfirm"];
+}) {
+  const { tNode } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <DialogDescription>
+      {tNode("factory-payroll.thisWillReverseAnd", {
+        deleteConfirm: <strong>{deleteConfirm && formatFixed(deleteConfirm.amount)}</strong>,
+        firstName: deleteConfirm?.firstName,
+        lastName: deleteConfirm?.lastName,
+      })}
+    </DialogDescription>
   );
 }

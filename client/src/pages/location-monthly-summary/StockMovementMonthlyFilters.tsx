@@ -9,21 +9,49 @@ import {
   type StockMovementMonthlyRow,
 } from "@shared/stockMovementMonthlyHeaders";
 import type { HeaderSelection } from "@shared/columnHeaderFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { monthlySummaryCatalog, monthlySummaryText } from "@/i18n/catalog/monthly-summary";
 
 const labels: Record<StockMovementMonthlyField, string> = {
-  month: "Month",
-  openingQty: "Opening Qty",
-  openingRate: "Opening Rate",
-  openingValue: "Opening Value",
-  inwardQty: "Stock In Qty",
-  inwardRate: "Stock In Rate",
-  inwardValue: "Stock In Value",
-  outwardQty: "Stock Out Qty",
-  outwardRate: "Stock Out Selling Price",
-  outwardValue: "Stock Out Sales Value",
-  closingQty: "Closing Qty",
-  closingRate: "Closing Rate",
-  closingValue: "Closing Value",
+  get month() {
+    return monthlySummaryText("monthly-summary.month");
+  },
+  get openingQty() {
+    return monthlySummaryText("monthly-summary.openingQty");
+  },
+  get openingRate() {
+    return monthlySummaryText("monthly-summary.openingRate");
+  },
+  get openingValue() {
+    return monthlySummaryText("monthly-summary.openingValue");
+  },
+  get inwardQty() {
+    return monthlySummaryText("monthly-summary.stockInQty");
+  },
+  get inwardRate() {
+    return monthlySummaryText("monthly-summary.stockInRate");
+  },
+  get inwardValue() {
+    return monthlySummaryText("monthly-summary.stockInValue");
+  },
+  get outwardQty() {
+    return monthlySummaryText("monthly-summary.stockOutQty");
+  },
+  get outwardRate() {
+    return monthlySummaryText("monthly-summary.stockOutSellingPrice");
+  },
+  get outwardValue() {
+    return monthlySummaryText("monthly-summary.stockOutSalesValue");
+  },
+  get closingQty() {
+    return monthlySummaryText("monthly-summary.closingQty");
+  },
+  get closingRate() {
+    return monthlySummaryText("monthly-summary.closingRate");
+  },
+  get closingValue() {
+    return monthlySummaryText("monthly-summary.closingValue");
+  },
 };
 export function StockMovementMonthlyFilters({
   rows,
@@ -38,16 +66,17 @@ export function StockMovementMonthlyFilters({
   hideMoney?: boolean;
   scope: string;
 }) {
+  const { t } = useModuleTranslation(monthlySummaryCatalog);
   const headers = stockMovementMonthlyContract.parse(encoded || undefined) ?? stockMovementMonthlyContract.empty;
   const fields = hideMoney
     ? stockMovementMonthlyFields.filter((field) => field === "month" || field.endsWith("Qty"))
     : stockMovementMonthlyFields;
   const save = (next: typeof headers) => {
-    if (!stockMovementMonthlyContract.fits(next)) return "Too many selected values.";
+    if (!stockMovementMonthlyContract.fits(next)) return t("monthly-summary.tooManySelectedValues");
     setEncoded(stockMovementMonthlyContract.encode(next) ?? "");
   };
   return (
-    <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Monthly stock movement column controls">
+    <div className="flex flex-wrap gap-1" role="toolbar" aria-label={t("monthly-summary.monthlyStockMovementColumn")}>
       {fields.map((field) => {
         const apply = (selection?: HeaderSelection) => {
           const next = { ...headers, filters: { ...headers.filters }, conditions: { ...headers.conditions } };

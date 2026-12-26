@@ -4,6 +4,7 @@ import { API } from "@/lib/api/endpoints";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { transactionsIncludingCustomerMemo, type Transaction } from "./agentStatementMath";
 import type { GlobalAccount } from "./useGlobalLedger";
+import { agentsText } from "@/i18n/catalog/agents";
 
 type StatementRow = { kind: "posted" | "memo"; row: Transaction; memoIndex: number | null };
 type StatementMetadata = {
@@ -17,7 +18,7 @@ function statementRowKey(entry: StatementRow): string {
     return "memo:" + entry.memoIndex;
   if (entry.kind === "posted" && Number.isSafeInteger(Number(entry.row?.entryId)) && Number(entry.row.entryId) !== 0)
     return "posted:" + entry.row.entryId;
-  throw new Error("Invalid statement row");
+  throw new Error(agentsText("agents.invalidStatementRow"));
 }
 
 export function globalLedgerStatementUrl(selected: GlobalAccount | null): string {
@@ -50,7 +51,7 @@ async function readGlobalLedgerStatement(
     metadata.postedCount !== posted.length ||
     metadata.memoCount !== memo.length
   )
-    throw new Error("Incomplete statement totals");
+    throw new Error(agentsText("agents.incompleteStatementTotals"));
   return {
     transactions: transactionsIncludingCustomerMemo({ transactions: posted, notInLedger: { rows: memo } }),
     opening: metadata.opening,
@@ -68,7 +69,7 @@ export function useGlobalLedgerStatement(
     queryKey: [statementUrl, activeCompanyId, userId, period.fromDate, period.toDate, "complete"],
     enabled: !!selected,
     queryFn: ({ signal }) => {
-      if (!selected) throw new Error("Select an account");
+      if (!selected) throw new Error(agentsText("agents.selectAnAccount"));
       return readGlobalLedgerStatement(statementUrl, selected, period, signal);
     },
     staleTime: 0,

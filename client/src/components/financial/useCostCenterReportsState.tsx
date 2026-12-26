@@ -19,7 +19,7 @@ import {
   type BudgetRow,
 } from "./useCostCenterReportsStateHelpers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { financialCatalog, financialText as t } from "@/i18n/catalog/financial";
+import { financialCatalog, financialText as t, financialText } from "@/i18n/catalog/financial";
 export { strictMoney } from "./useCostCenterReportsStateHelpers";
 
 function dateEnd(): string {
@@ -33,7 +33,7 @@ function dateEnd(): string {
   );
 }
 
-export const message = (e: unknown) => (e instanceof Error ? e.message : "Request failed");
+export const message = (e: unknown) => (e instanceof Error ? e.message : financialText("financial.requestFailed"));
 
 export function useCostCenterReportsState({ baseUrl, centers }: { baseUrl: string; centers: CostCenter[] }) {
   const { selectedCompany } = useCompany();
@@ -229,24 +229,27 @@ export function CostCenterReportsSection({
   ReturnType<typeof useCostCenterReportsState>,
   "activity" | "activityError" | "activityLoading" | "navigateTo"
 >) {
-  const { tNode } = useModuleTranslation(financialCatalog);
+  const { tNode, t } = useModuleTranslation(financialCatalog);
   return (
     <DataTable
       minimumWidth="780px"
       loading={activityLoading}
-      loadingMessage="Loading source transactions…"
+      loadingMessage={t("financial.loadingSourceTransactions")}
       error={activityError}
       errorMessage={activityError ? message(activityError) : undefined}
       columns={[
         {
           id: "source",
-          header: "Date / Source",
+          header: t("financial.dateSource"),
           cell: (x) => (
             <>
               <p>{x.sourceDate?.slice(0, 10)}</p>
               {x.voucherId || x.factoryDaybookEntryId ? (
                 <button className="text-primary text-xs hover:underline text-start" onClick={() => navigateTo(x)}>
-                  {x.voucherNumber || "Daybook #" + x.factoryDaybookEntryId}
+                  {x.voucherNumber ||
+                    financialText("financial.daybookFactorydaybookentryid", {
+                      factoryDaybookEntryId: x.factoryDaybookEntryId,
+                    })}
                 </button>
               ) : (
                 <span className="text-xs">{tNode("financial.allocation", { id: x.id })}</span>
@@ -254,11 +257,11 @@ export function CostCenterReportsSection({
             </>
           ),
         },
-        { id: "center", header: "Cost Center", cell: (x) => `${x.costCenterCode} — ${x.costCenterName}` },
-        { id: "account", header: "Account", value: (x) => x.accountName },
+        { id: "center", header: t("financial.costCenter"), cell: (x) => `${x.costCenterCode} — ${x.costCenterName}` },
+        { id: "account", header: t("financial.account"), value: (x) => x.accountName },
         {
           id: "treatment",
-          header: "Treatment",
+          header: t("financial.treatment"),
           cell: (x) => (
             <>
               <span className="block">{x.treatment}</span>
@@ -268,7 +271,7 @@ export function CostCenterReportsSection({
         },
         {
           id: "original",
-          header: "Original amount",
+          header: t("financial.originalAmount"),
           numeric: true,
           className: "font-mono",
           cell: (x) => `${x.currency} ${formatFixed(x.amountNative)}`,

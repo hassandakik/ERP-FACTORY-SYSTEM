@@ -72,7 +72,7 @@ export function EditEmployeeBaleRatesSection({
                 placeholder={t("payroll.rateLabel")}
                 testName="bale-rate"
                 index={index}
-                removeLabel="Remove bale rate"
+                removeLabel={t("payroll.removeBaleRate")}
                 onPlace={(place) => patchRow(index, place)}
                 onAmount={(rate) => patchRow(index, { rate })}
                 onRemove={() => setEditBaleRates((previous) => previous.filter((_, rateIndex) => rateIndex !== index))}

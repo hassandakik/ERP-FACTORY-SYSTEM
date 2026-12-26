@@ -104,7 +104,7 @@ export function VariantImages({
             className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
           >
             <ImagePlus className="h-4 w-4 text-primary" aria-hidden="true" />
-            {uploadingVariantIndex === variantIndex ? "Uploading…" : "Add variant photos"}
+            {uploadingVariantIndex === variantIndex ? t("retail.uploading") : t("retail.addVariantPhotos")}
           </Label>
         </div>
       </div>

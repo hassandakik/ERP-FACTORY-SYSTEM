@@ -1,14 +1,17 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { productImportNotice, sourceImportNotice, detectedColumnLabels } from "./baleImportNotices";
 
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
-import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryBaleProduct } from "@shared/schema";
 import { downloadNoPriceBaleOrderSheet, downloadPricedBaleOrderSheet } from "./baleOrderSheetExport";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { API } from "@/lib/api/endpoints";
 import { clientLog } from "@/lib/clientLog";
+import { baleproductsText } from "@/i18n/catalog/baleproducts";
+import { type ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { type RequestDelegate } from "@/lib/factoryApiHelpers";
+import { type Dispatch, type SetStateAction } from "react";
 
 export function useBaleProductsMutations({
   activeProducts,
@@ -40,7 +43,7 @@ export function useBaleProductsMutations({
   | "setSelectedIds"
   | "toast"
 >) {
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: async (file: File) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const formData = new FormData();
@@ -51,11 +54,11 @@ export function useBaleProductsMutations({
       });
       if (!response.ok) {
         const err = await response.json();
-        throw new Error(err.message || "Import failed");
+        throw new Error(err.message || baleproductsText("baleproducts.importFailed"));
       }
       return response.json();
     },
-    onSuccess: (result) => {
+    onSaved: (result) => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
@@ -68,21 +71,26 @@ export function useBaleProductsMutations({
 
       if (allSkipped || !cols.articleCode) {
         toast({
-          title: "Import Warning",
-          description: `No products were matched — article code column not found. Your file must have a column named "Article Code". Columns seen: ${
-            Object.keys(result.detectedColumns || {})
-              .filter((k) => result.detectedColumns[k])
-              .map((k: string) => `"${result.detectedColumns[k]}"`)
-              .join(", ") || "none detected"
-          }`,
+          title: baleproductsText("baleproducts.importWarning"),
+          description: baleproductsText("baleproducts.articleCodeColumnMissing", {
+            columns:
+              Object.keys(result.detectedColumns || {})
+                .filter((k) => result.detectedColumns[k])
+                .map((k: string) => `"${result.detectedColumns[k]}"`)
+                .join(", ") || baleproductsText("baleproducts.noColumnsDetected"),
+          }),
           variant: "destructive",
         });
       } else if (cols.source) {
         toast(sourceImportNotice(result));
       } else if (noPriceColsFound) {
         toast({
-          title: "Import Complete — No Prices Updated",
-          description: `${result.updated || 0} updated, ${result.created || 0} created. Column detected: ${detectedInfo}. No price columns found — add "Selling Price" columns to your file.`,
+          title: baleproductsText("baleproducts.importCompleteNoPrices"),
+          description: baleproductsText("baleproducts.updatedCreatedColumnDetected", {
+            updated: result.updated || 0,
+            created: result.created || 0,
+            detectedInfo,
+          }),
           variant: "destructive",
         });
       } else {
@@ -93,10 +101,10 @@ export function useBaleProductsMutations({
       setImportPreview([]);
       setImportFile(null);
     },
-    onError: saveErrorToast(toast, { title: "Import Error" }),
+    errorTitle: baleproductsText("baleproducts.importError"),
   });
 
-  const editProductMutation = useMutation({
+  const editProductMutation = useSaveAction({
     mutationFn: async (
       data: Partial<{
         name: string;
@@ -110,40 +118,19 @@ export function useBaleProductsMutations({
         sellingPrice: string;
         grade: string;
       }>
-    ) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (!editingProduct) throw new Error("Select a product before saving changes");
-      const response = await modeApiRequest(
-        "POST",
-        `/api/factory/bale-products/${editingProduct.id}/cascade-update`,
-        data
-      );
-      const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.message || "Failed to update bale product");
-      if (!result?.product) throw new Error("The product update returned an invalid response");
-      return result;
+    ) => saveProductDetails(recordChanges, editingProduct, modeApiRequest, data),
+    invalidate: [[API.factory.baleProducts.path], { queryKey: ["/api/factory/location-inventory"], exact: false }],
+    success: (result: { product: FactoryBaleProduct; balesUpdated: number }) => ({
+      title: baleproductsText("baleproducts.productUpdated"),
+      description: baleproductsText("baleproducts.baleSAlsoUpdated", { balesUpdated: result.balesUpdated }),
+    }),
+    onSaved: (result: { product: FactoryBaleProduct; balesUpdated: number }) => {
+      finishProductEdit(editingProduct, result, setEditingProduct);
     },
-    onSuccess: (result: { product: FactoryBaleProduct; balesUpdated: number }) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
-      if (editingProduct && result.product.name !== editingProduct.name) {
-        // Factory query keys include URL suffixes and company scopes.
-        void queryClient.invalidateQueries({
-          predicate: ({ queryKey }) =>
-            queryKey.some((key) => typeof key === "string" && key.startsWith("/api/factory/")),
-          refetchType: "active",
-        });
-      }
-      setEditingProduct(null);
-      toast({
-        title: "Product updated",
-        description: `${result.balesUpdated} bale(s) also updated`,
-      });
-    },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    errorTitle: baleproductsText("baleproducts.updateFailed"),
   });
 
-  const colorUpdateMutation = useMutation({
+  const colorUpdateMutation = useSaveAction({
     mutationFn: async ({ id, labelDesignColor }: { id: number; labelDesignColor: string | null }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("POST", `/api/factory/bale-products/${id}/cascade-update`, {
@@ -151,61 +138,64 @@ export function useBaleProductsMutations({
       });
       if (!response.ok) {
         const details = await response.json().catch(() => ({}));
-        throw new Error(details.message || "Failed to update label color");
+        throw new Error(details.message || baleproductsText("baleproducts.failedToUpdateLabel"));
       }
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      toast({ title: "Label color updated" });
-    },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    invalidate: [[API.factory.baleProducts.path]],
+    success: baleproductsText("baleproducts.labelColorUpdated"),
+    errorTitle: baleproductsText("baleproducts.updateFailed"),
   });
 
-  const deleteProductMutation = useMutation({
+  const deleteProductMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("DELETE", `/api/factory/bale-products/${id}`);
-      if (!response.ok) throw new Error("Failed to delete product");
+      if (!response.ok) throw new Error(baleproductsText("baleproducts.failedToDeleteProduct"));
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      setEditingProduct(null);
-      toast({ title: "Product deleted", description: "The product has been removed." });
+    invalidate: [[API.factory.baleProducts.path]],
+    success: {
+      title: baleproductsText("baleproducts.productDeleted"),
+      description: baleproductsText("baleproducts.theProductHasBeen"),
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onSaved: () => {
+      setEditingProduct(null);
+    },
+    errorTitle: baleproductsText("baleproducts.deleteFailed"),
   });
 
-  const bulkToggleActiveMutation = useMutation({
+  const bulkToggleActiveMutation = useSaveAction({
     mutationFn: async ({ ids, active }: { ids: number[]; active: boolean }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("POST", "/api/factory/bale-products/bulk-toggle-active", { ids, active });
-      if (!response.ok) throw new Error("Failed to update products");
+      if (!response.ok) throw new Error(baleproductsText("baleproducts.failedToUpdateProducts"));
       return response.json();
     },
-    onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+    invalidate: [[API.factory.baleProducts.path]],
+    success: (_data, variables) => ({
+      title: variables.active
+        ? baleproductsText("baleproducts.productsUnhidden")
+        : baleproductsText("baleproducts.productsHidden"),
+      description: baleproductsText("baleproducts.productSUpdated", { count: String(variables.ids.length) }),
+    }),
+    onSaved: () => {
       setSelectedIds(new Set());
-      toast({
-        title: variables.active ? "Products unhidden" : "Products hidden",
-        description: `${variables.ids.length} product(s) updated.`,
-      });
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    errorTitle: baleproductsText("baleproducts.updateFailed"),
   });
 
   const handleExportExcel = async (priceType: "selling" | "production") => {
     if (priceType === "selling" && hideSellingPriceBP) {
-      toast({ title: "Selling price is hidden for your account", variant: "destructive" });
+      toast({ title: baleproductsText("baleproducts.sellingPriceIsHidden"), variant: "destructive" });
       return;
     }
     if (priceType === "production" && hideAvgRate) {
-      toast({ title: "Production price is hidden for your account", variant: "destructive" });
+      toast({ title: baleproductsText("baleproducts.productionPriceIsHidden"), variant: "destructive" });
       return;
     }
     if (!activeProducts || activeProducts.length === 0) {
-      toast({ title: "No products to export", variant: "destructive" });
+      toast({ title: baleproductsText("baleproducts.noProductsToExport"), variant: "destructive" });
       return;
     }
     try {
@@ -214,24 +204,24 @@ export function useBaleProductsMutations({
         products: activeProducts,
         categoryMap,
       });
-      toast({ title: `Order sheet downloaded — ${priceHeader}` });
+      toast({ title: baleproductsText("baleproducts.orderSheetDownloaded", { priceHeader }) });
     } catch (err) {
       clientLog.error("Export failed", err);
-      toast({ title: "Export failed", variant: "destructive" });
+      toast({ title: baleproductsText("baleproducts.exportFailed"), variant: "destructive" });
     }
   };
 
   const handleExportNoPrices = async () => {
     if (!activeProducts || activeProducts.length === 0) {
-      toast({ title: "No products to export", variant: "destructive" });
+      toast({ title: baleproductsText("baleproducts.noProductsToExport"), variant: "destructive" });
       return;
     }
     try {
       await downloadNoPriceBaleOrderSheet({ products: activeProducts, categoryMap });
-      toast({ title: "Order sheet (no prices) downloaded" });
+      toast({ title: baleproductsText("baleproducts.orderSheetNoPrices") });
     } catch (err) {
       clientLog.error("Export failed", err);
-      toast({ title: "Export failed", variant: "destructive" });
+      toast({ title: baleproductsText("baleproducts.exportFailed"), variant: "destructive" });
     }
   };
   return {
@@ -243,4 +233,45 @@ export function useBaleProductsMutations({
     handleExportNoPrices,
     importMutation,
   };
+}
+
+function finishProductEdit(
+  editingProduct: FactoryBaleProduct | null,
+  result: { product: FactoryBaleProduct; balesUpdated: number },
+  setEditingProduct: Dispatch<SetStateAction<FactoryBaleProduct | null>>
+) {
+  if (editingProduct && result.product.name !== editingProduct.name) {
+    // Factory query keys include URL suffixes and company scopes.
+    void queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => queryKey.some((key) => typeof key === "string" && key.startsWith("/api/factory/")),
+      refetchType: "active",
+    });
+  }
+  setEditingProduct(null);
+}
+
+async function saveProductDetails(
+  recordChanges: ExistingRecordChangeAccess,
+  editingProduct: FactoryBaleProduct | null,
+  modeApiRequest: RequestDelegate,
+  data: Partial<{
+    name: string;
+    weightPerBaleKg: number | null;
+    articleCode: string;
+    description: string;
+    categoryId: number | null;
+    source: string | null;
+    labelDesignColor: string | null;
+    productionPrice: string;
+    sellingPrice: string;
+    grade: string;
+  }>
+) {
+  if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+  if (!editingProduct) throw new Error(baleproductsText("baleproducts.selectAProductBefore"));
+  const response = await modeApiRequest("POST", `/api/factory/bale-products/${editingProduct.id}/cascade-update`, data);
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(result?.message || baleproductsText("baleproducts.failedToUpdateBale"));
+  if (!result?.product) throw new Error(baleproductsText("baleproducts.theProductUpdateReturned"));
+  return result;
 }

@@ -9,6 +9,8 @@ import { voidAsync } from "@/lib/voidAsync";
 import { clientLog } from "@/lib/clientLog";
 import { useCompany } from "@/contexts/CompanyContext";
 import { DRAFT_KEY, hasRestorableStockTransferDraft, stockTransferDraftKey } from "../stocktransferorder/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 const SOURCE_STORAGE_KEY = "stockTransferOrder_selectedLocations";
 const AUTO_RESTORE_KEY = "stockTransferOrder_smart_auto_restore";
@@ -49,7 +51,7 @@ async function importSmartPreview(payload: SmartPreviewImport, draftKey: string 
   const existingDraft = localStorage.getItem(draftKey) ?? localStorage.getItem(DRAFT_KEY);
   if (hasRestorableStockTransferDraft(existingDraft)) {
     const replace = await confirmAction({
-      title: "Importing this smart preview will replace the current unsaved stock transfer order. Continue?",
+      title: stockTransferOrderText("stock-transfer-order.importingThisSmartPreview"),
     });
     if (!replace) return;
   }
@@ -92,6 +94,7 @@ const smartGenerateClasses =
   "fixed bottom-5 end-5 z-40 h-9 rounded-lg border-border/70 bg-background/90 px-3 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent hover:text-foreground max-sm:static max-sm:mt-3 max-sm:mb-28 max-sm:w-full";
 
 export default function SmartStockTransferOrderPage() {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const [generatorOpen, setGeneratorOpen] = useState(false);
   const { selectedCompany } = useCompany();
   const draftKey = stockTransferDraftKey(selectedCompany?.id);
@@ -134,7 +137,7 @@ export default function SmartStockTransferOrderPage() {
             data-testid="button-open-smart-transfer-generator"
           >
             <Sparkles className="me-1.5 h-3.5 w-3.5" />
-            Smart Generate
+            {t("stock-transfer-order.smartGenerate")}
           </Button>
           <SmartTransferGeneratorDialog
             open={generatorOpen}

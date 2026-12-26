@@ -1,5 +1,4 @@
 // Extracted from ./AICommandCenter.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { apiGet } from "@/lib/api/request";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -19,6 +18,10 @@ import {
 } from "lucide-react";
 import type { StepStatus, TaskStatus, PlanStep, AgentTask, AgentTaskDetail } from "./ApprovalCard";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { aiCommandCenterCatalog, aiCommandCenterText } from "@/i18n/catalog/ai-command-center";
+import { doneToast } from "@/lib/errorToast";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export { ApprovalCard } from "./ApprovalCard";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -26,12 +29,48 @@ export const STATUS_CONFIG: Record<
   TaskStatus,
   { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ReactNode }
 > = {
-  planned: { label: "Planned", variant: "secondary", icon: <ListTodo className="h-3 w-3" /> },
-  running: { label: "Running", variant: "default", icon: <Loader2 className="h-3 w-3 animate-spin" /> },
-  waiting_for_approval: { label: "Needs Approval", variant: "default", icon: <ShieldCheck className="h-3 w-3" /> },
-  completed: { label: "Completed", variant: "secondary", icon: <CheckCheck className="h-3 w-3" /> },
-  failed: { label: "Failed", variant: "destructive", icon: <XCircle className="h-3 w-3" /> },
-  cancelled: { label: "Cancelled", variant: "outline", icon: <Ban className="h-3 w-3" /> },
+  planned: {
+    get label() {
+      return aiCommandCenterText("ai-command-center.planned");
+    },
+    variant: "secondary",
+    icon: <ListTodo className="h-3 w-3" />,
+  },
+  running: {
+    get label() {
+      return aiCommandCenterText("ai-command-center.running");
+    },
+    variant: "default",
+    icon: <Loader2 className="h-3 w-3 animate-spin" />,
+  },
+  waiting_for_approval: {
+    get label() {
+      return aiCommandCenterText("ai-command-center.needsApproval");
+    },
+    variant: "default",
+    icon: <ShieldCheck className="h-3 w-3" />,
+  },
+  completed: {
+    get label() {
+      return aiCommandCenterText("ai-command-center.completed");
+    },
+    variant: "secondary",
+    icon: <CheckCheck className="h-3 w-3" />,
+  },
+  failed: {
+    get label() {
+      return aiCommandCenterText("ai-command-center.failed");
+    },
+    variant: "destructive",
+    icon: <XCircle className="h-3 w-3" />,
+  },
+  cancelled: {
+    get label() {
+      return aiCommandCenterText("ai-command-center.cancelled");
+    },
+    variant: "outline",
+    icon: <Ban className="h-3 w-3" />,
+  },
 };
 
 const STEP_ICON: Record<StepStatus, React.ReactNode> = {
@@ -100,6 +139,7 @@ const TASKS = "/api/ai-agent/tasks";
 const refreshTasks = () => void queryClient.invalidateQueries({ queryKey: [TASKS] });
 
 export function useAICommandCenterState() {
+  const { t: mt } = useModuleTranslation(aiCommandCenterCatalog);
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -109,9 +149,7 @@ export function useAICommandCenterState() {
   const [tab, setTab] = useState("task");
 
   // ── Queries ─────────────────────────────────────────────────────────────
-  const tasksQuery = useQuery<AgentTask[]>({
-    queryKey: [TASKS],
-  });
+  const tasksQuery = useQuery<AgentTask[]>({ queryKey: [TASKS] });
 
   const taskDetailQuery = useQuery<AgentTaskDetail>({
     queryKey: [TASKS, activeTaskId],
@@ -143,15 +181,15 @@ export function useAICommandCenterState() {
       setUploadedFile(null);
       setTab("task");
       refreshTasks();
-      toast({ title: "Task created", description: `Plan ready — ${task.plan?.steps?.length ?? 0} step(s) generated` });
+      toast(taskCreatedMessage(task.plan?.steps?.length ?? 0));
     },
-    onError: saveErrorToast(toast, { title: "Failed to create task" }),
+    onError: saveErrorToast(toast, { title: mt("ai-command-center.failedToCreateTask") }),
   });
 
   const runTask = useMutation({
     mutationFn: (taskId: number) => apiRequest("POST", `/api/ai-agent/tasks/${taskId}/run`, {}),
     onSuccess: refreshTasks,
-    onError: saveErrorToast(toast, { title: "Run failed" }),
+    onError: saveErrorToast(toast, { title: mt("ai-command-center.runFailed") }),
   });
 
   const cancelTask = useMutation({
@@ -163,16 +201,16 @@ export function useAICommandCenterState() {
     mutationFn: (approvalId: number) => apiRequest("POST", `/api/ai-agent/approvals/${approvalId}/approve`, {}),
     onSuccess: () => {
       refreshTasks();
-      toast({ title: "Approved", description: "Action approved and continuing task" });
+      toast(doneToast(mt("ai-command-center.approved"), mt("ai-command-center.actionApprovedAndContinuing")));
     },
-    onError: saveErrorToast(toast, { title: "Approval failed" }),
+    onError: saveErrorToast(toast, { title: mt("ai-command-center.approvalFailed") }),
   });
 
   const rejectAction = useMutation({
     mutationFn: (approvalId: number) => apiRequest("POST", `/api/ai-agent/approvals/${approvalId}/reject`, {}),
     onSuccess: () => {
       refreshTasks();
-      toast({ title: "Rejected", description: "Action rejected. Task cancelled." });
+      toast(doneToast(mt("ai-command-center.rejected"), mt("ai-command-center.actionRejectedTaskCancelled")));
     },
   });
 
@@ -222,4 +260,11 @@ export function useAICommandCenterState() {
     tasksQuery,
     uploadedFile,
   };
+}
+
+function taskCreatedMessage(stepCount: number) {
+  return doneToast(
+    aiCommandCenterText("ai-command-center.taskCreated"),
+    aiCommandCenterText("ai-command-center.planReadyStepS", { count: String(stepCount) })
+  );
 }

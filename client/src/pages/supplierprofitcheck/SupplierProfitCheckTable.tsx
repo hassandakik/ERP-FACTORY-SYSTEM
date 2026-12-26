@@ -1,3 +1,5 @@
+import type { ColVisibility } from "./types";
+import type { JSX } from "react";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Package } from "lucide-react";
@@ -10,7 +12,75 @@ import type { ComputedRow } from "./types";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { ErpMobileRecordList } from "@/components/ui/erp-mobile-records";
 import { AverageSellValue, DubaiPriceValue, ProfitCard, type ProfitModel } from "./SupplierProfitCheckTableParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierprofitcheckCatalog } from "@/i18n/catalog/supplierprofitcheck";
+/** Column headings of the shown columns. */
+function ProfitCheckHeadings({
+  visibility,
+  renderHeader,
+}: {
+  visibility: ColVisibility;
+  renderHeader: () => false | JSX.Element;
+}) {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
+  return (
+    <TableHeader className="sticky top-0 z-30">
+      <TableRow className="bg-muted/60 border-b-2 hover:bg-muted/60">
+        {visibility.code && <Header className="min-w-[90px]">{uiLabel("code")}</Header>}
+        {visibility.name && <Header className="min-w-[200px]">{uiLabel("name")}</Header>}
+        {visibility.salesQty && <Header className="text-end min-w-[80px]">{t("supplierprofitcheck.salesQty")}</Header>}
+        {renderHeader()}
+        {visibility.dubaiPrice && (
+          <TableHead className="text-end min-w-[110px] text-[11px] font-bold uppercase tracking-wide">
+            <span className="text-warning-soft-foreground">{t("supplierprofitcheck.dubaiPrice")}</span>
+            <div className="font-normal text-muted-foreground normal-case text-[11px]">
+              {t("supplierprofitcheck.poRate")}
+            </div>
+          </TableHead>
+        )}
+        {visibility.extraPerBale && (
+          <TableHead className="text-end min-w-[90px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            {t("supplierprofitcheck.extraBale")}
+            <div className="font-normal normal-case text-[11px]">{t("supplierprofitcheck.freightDuties")}</div>
+          </TableHead>
+        )}
+        {visibility.landingCost && (
+          <TableHead className="text-end min-w-[110px] text-[11px] font-bold uppercase tracking-wide">
+            <span className="text-blue-500">{t("supplierprofitcheck.landingCost")}</span>
+            <div className="font-normal text-muted-foreground normal-case text-[11px]">
+              {t("supplierprofitcheck.dubaiExtra")}
+            </div>
+          </TableHead>
+        )}
+        {visibility.costProfit && (
+          <TableHead className="text-end min-w-[130px] text-[11px] font-bold uppercase tracking-wide">
+            <span className="text-success-soft-foreground">{t("supplierprofitcheck.costProfit")}</span>
+            <div className="font-normal text-muted-foreground normal-case text-[11px]">
+              {t("supplierprofitcheck.sellLanding")}
+            </div>
+          </TableHead>
+        )}
+        {visibility.status && <Header className="min-w-[100px]">{uiLabel("status")}</Header>}
+        {visibility.qtyToOrder && (
+          <Header className="text-end min-w-[100px]">{t("supplierprofitcheck.qtyToOrder")}</Header>
+        )}
+        {visibility.inventoryAvgCost && (
+          <Header className="text-end min-w-[130px]">{t("supplierprofitcheck.invAvgCost")}</Header>
+        )}
+        {visibility.hassanPrice && (
+          <Header className="text-end min-w-[110px]">{t("supplierprofitcheck.hassanPrice")}</Header>
+        )}
+        {visibility.hassanProfit && (
+          <Header className="text-end min-w-[120px]">{t("supplierprofitcheck.hassanProfit")}</Header>
+        )}
+        {visibility.currentStock && <Header className="text-end min-w-[100px]">{uiLabel("stock")}</Header>}
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
   const isPhone = useErpPhoneLayout();
   if (!model.loaded) return null;
   const visibility = model.colVisibility;
@@ -18,7 +88,7 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
     return (
       <ErpMobileRecordList
         isEmpty={model.filteredRows.length === 0}
-        empty="No items match your filters"
+        empty={t("supplierprofitcheck.noItemsMatchYour")}
         data-testid="profit-check-cards"
       >
         {model.filteredRows.map((row) => (
@@ -30,7 +100,9 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
   const renderHeader = () =>
     visibility.avgSell && (
       <Header className="text-end min-w-[100px]">
-        {model.sellPriceSource === "location_group" ? "Group Sell" : "Avg Sell"}
+        {model.sellPriceSource === "location_group"
+          ? t("supplierprofitcheck.groupSell")
+          : t("supplierprofitcheck.avgSell")}
       </Header>
     );
   const renderTableBody = () => (
@@ -39,7 +111,7 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
         <TableRow>
           <TableCell colSpan={model.visibleColCount} className="text-center py-16 text-muted-foreground">
             <Package className="w-8 h-8 mx-auto mb-2 opacity-30" />
-            <p className="text-sm">No items match your filters</p>
+            <p className="text-sm">{t("supplierprofitcheck.noItemsMatchYour")}</p>
           </TableCell>
         </TableRow>
       ) : (
@@ -51,44 +123,8 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
   );
   return (
     <div className="rounded-xl border overflow-hidden">
-      <ErpListTable pageKey="supplier-profit-check" scrollLabel="Supplier profit check">
-        <TableHeader className="sticky top-0 z-30">
-          <TableRow className="bg-muted/60 border-b-2 hover:bg-muted/60">
-            {visibility.code && <Header className="min-w-[90px]">{uiLabel("code")}</Header>}
-            {visibility.name && <Header className="min-w-[200px]">{uiLabel("name")}</Header>}
-            {visibility.salesQty && <Header className="text-end min-w-[80px]">Sales Qty</Header>}
-            {renderHeader()}
-            {visibility.dubaiPrice && (
-              <TableHead className="text-end min-w-[110px] text-[11px] font-bold uppercase tracking-wide">
-                <span className="text-warning-soft-foreground">Dubai Price</span>
-                <div className="font-normal text-muted-foreground normal-case text-[11px]">PO rate</div>
-              </TableHead>
-            )}
-            {visibility.extraPerBale && (
-              <TableHead className="text-end min-w-[90px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                Extra / Bale<div className="font-normal normal-case text-[11px]">freight+duties</div>
-              </TableHead>
-            )}
-            {visibility.landingCost && (
-              <TableHead className="text-end min-w-[110px] text-[11px] font-bold uppercase tracking-wide">
-                <span className="text-blue-500">Landing Cost</span>
-                <div className="font-normal text-muted-foreground normal-case text-[11px]">Dubai + Extra</div>
-              </TableHead>
-            )}
-            {visibility.costProfit && (
-              <TableHead className="text-end min-w-[130px] text-[11px] font-bold uppercase tracking-wide">
-                <span className="text-success-soft-foreground">Cost Profit</span>
-                <div className="font-normal text-muted-foreground normal-case text-[11px]">Sell − Landing</div>
-              </TableHead>
-            )}
-            {visibility.status && <Header className="min-w-[100px]">{uiLabel("status")}</Header>}
-            {visibility.qtyToOrder && <Header className="text-end min-w-[100px]">Qty to Order</Header>}
-            {visibility.inventoryAvgCost && <Header className="text-end min-w-[130px]">Inv. Avg Cost</Header>}
-            {visibility.hassanPrice && <Header className="text-end min-w-[110px]">Hassan Price</Header>}
-            {visibility.hassanProfit && <Header className="text-end min-w-[120px]">Hassan Profit</Header>}
-            {visibility.currentStock && <Header className="text-end min-w-[100px]">{uiLabel("stock")}</Header>}
-          </TableRow>
-        </TableHeader>
+      <ErpListTable pageKey="supplier-profit-check" scrollLabel={t("supplierprofitcheck.supplierProfitCheck2")}>
+        <ProfitCheckHeadings visibility={visibility} renderHeader={renderHeader} />
         {renderTableBody()}
       </ErpListTable>
     </div>
@@ -103,6 +139,7 @@ function Header({ children, className = "" }: { children: React.ReactNode; class
 }
 
 function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; model: ProfitModel }) {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   const visibility = model.colVisibility;
   const isLosing = row.computedStatus === "losing";
@@ -119,7 +156,9 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       <TableCell className="font-medium text-sm py-2.5">
         <div>{row.name}</div>
         {row.unresolved && (
-          <div className="text-[11px] text-warning-soft-foreground font-medium">Unresolved stock code</div>
+          <div className="text-[11px] text-warning-soft-foreground font-medium">
+            {t("supplierprofitcheck.unresolvedStockCode")}
+          </div>
         )}
       </TableCell>
     );
@@ -169,7 +208,7 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
         <TableCell className="py-2.5">
           {row.unresolved ? (
             <span className="inline-flex items-center rounded-md border border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning-soft-foreground">
-              Unresolved
+              {t("supplierprofitcheck.unresolved")}
             </span>
           ) : (
             <StatusBadge status={row.computedStatus} />

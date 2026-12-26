@@ -1,5 +1,7 @@
 // Extracted from ./DetailsCustomNetPositionView.tsx
 import { Eye, EyeOff } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export interface PayrollEmployee {
   id: number;
@@ -19,10 +21,11 @@ export function CustomNetPositionPayrollBreakdown({
   toggleKey: (key: string) => void;
   formatAmount: (n: number) => string;
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <>
       <div className="flex items-center justify-between px-3 py-2 text-sm">
-        <span className="font-medium text-foreground">Payroll Payable</span>
+        <span className="font-medium text-foreground">{t("factory-books.payrollPayable")}</span>
       </div>
       {payrollEmployees.map((emp) => {
         const key = `payroll:${emp.id}`;

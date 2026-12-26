@@ -37,8 +37,8 @@ export function DepositDialog({ open, onOpenChange, selectedEmployee, form, muta
       resetValues={() => form.getValues()}
       onSubmit={(data) => mutation.mutateAsync(data)}
       pending={mutation.isPending}
-      submitLabel="Deposit"
-      pendingLabel="Processing…"
+      submitLabel={t("payroll.deposit")}
+      pendingLabel={t("payroll.processing2")}
       otherErrors="caller"
       contentTestId="dialog-deposit"
       submitTestId="button-submit-deposit"
@@ -69,7 +69,7 @@ export function DepositDialog({ open, onOpenChange, selectedEmployee, form, muta
         name="notes"
         label={t("payroll.notesOptional")}
         testId="input-deposit-notes"
-        textareaProps={{ placeholder: "Additional notes..." }}
+        textareaProps={{ placeholder: t("payroll.additionalNotes") }}
       />
     </FormDialog>
   );

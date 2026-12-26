@@ -8,6 +8,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 interface ShippingConfirmDialogsProps {
   pendingDeleteId: number | null;
@@ -27,6 +29,7 @@ export function ShippingConfirmDialogs({
   onCancelDone,
   onConfirmDone,
 }: ShippingConfirmDialogsProps) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <>
       {/* Confirm delete */}
@@ -38,14 +41,11 @@ export function ShippingConfirmDialogs({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this record?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete the shipping container record and all its attached documents. This cannot be
-              undone.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("factory-loading.deleteThisRecord")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("factory-loading.thisWillPermanentlyDelete")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("factory-loading.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground"
               onClick={() => {
@@ -53,7 +53,7 @@ export function ShippingConfirmDialogs({
               }}
               data-testid="button-confirm-delete-row"
             >
-              Yes, Delete
+              {t("factory-loading.yesDelete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -68,20 +68,18 @@ export function ShippingConfirmDialogs({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Mark as Done?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will move the shipment to the Done / Hidden section. You can restore it later.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("factory-loading.markAsDone")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("factory-loading.thisWillMoveThe")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("factory-loading.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (pendingDoneId) onConfirmDone(pendingDoneId);
               }}
               data-testid="button-confirm-done"
             >
-              Yes, Mark as Done
+              {t("factory-loading.yesMarkAsDone")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

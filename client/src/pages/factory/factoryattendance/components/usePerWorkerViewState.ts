@@ -1,5 +1,6 @@
+import { useAttendanceApproval } from "../useAttendanceApproval";
+import { useAttendanceDateRange } from "../useAttendanceDateRange";
 // Extracted from ./PerWorkerView.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useState, useEffect } from "react";
@@ -11,24 +12,26 @@ import {
   attendancePastDates,
   attendanceSaveDates,
   canSkipAttendanceApproval,
-  attendanceToday,
   type AttendanceAdminCredentials,
 } from "../attendanceEditPolicy";
 import { generateDateRange } from "../utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function usePerWorkerViewState() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const [selectedWorkerId, setSelectedWorkerId] = useState<string>("");
   const [workerComboOpen, setWorkerComboOpen] = useState(false);
-  const [startDate, setStartDate] = useState<string>(attendanceToday);
-  const [endDate, setEndDate] = useState<string>(attendanceToday);
+  const range = useAttendanceDateRange();
+  const { startDate, endDate } = range;
   const [initialDates, setInitialDates] = useState<Record<string, boolean>>({});
   const [checkedDates, setCheckedDates] = useState<Record<string, boolean>>({});
-  const [approvalOpen, setApprovalOpen] = useState(false);
-  const [pendingApprovalRecords, setPendingApprovalRecords] = useState<AttendanceBulkRecord[] | null>(null);
-  const [approvalDates, setApprovalDates] = useState<string[]>([]);
+  const { approvalDialog, pendingApprovalRecords, requestApproval, closeApproval } =
+    useAttendanceApproval<AttendanceBulkRecord>();
 
   const { data: workersList, isLoading: loadingWorkers } = useQuery<WorkerRow[]>({
     queryKey: ["/api/factory/workers?active=true"],
@@ -49,7 +52,7 @@ export function usePerWorkerViewState() {
         `/api/factory/attendance/worker/${workerIdNum}?startDate=${startDate}&endDate=${endDate}`,
         { credentials: "include" }
       );
-      if (!res.ok) throw new Error("Failed to load attendance");
+      if (!res.ok) throw new Error(t("factory-staff.failedToLoadAttendance"));
       return res.json();
     },
     enabled: !!workerIdNum && !!startDate && !!endDate,
@@ -96,14 +99,16 @@ export function usePerWorkerViewState() {
       return apiRequest("POST", "/api/factory/attendance/bulk", { records: payload.records, ...payload.credentials });
     },
     onSuccess: (_, { records }) => {
-      setApprovalOpen(false);
-      setPendingApprovalRecords(null);
+      closeApproval();
       void queryClient.invalidateQueries({
         queryKey: ["/api/factory/attendance/worker", workerIdNum, startDate, endDate],
       });
-      toast({ title: "Attendance saved", description: `${records.length} days saved for this worker.` });
+      toast({
+        title: t("factory-staff.attendanceSaved"),
+        description: t("factory-staff.daysSavedForThis", { count: String(records.length) }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
   });
 
   const handleSave = () => {
@@ -128,9 +133,7 @@ export function usePerWorkerViewState() {
       return { workerId: workerIdNum, attendanceDate: d, status: "Absent" };
     });
     if (approvalRequired) {
-      setApprovalDates(priorDates);
-      setPendingApprovalRecords(records);
-      setApprovalOpen(true);
+      requestApproval(priorDates, records);
     } else {
       saveMutation.mutate({ records });
     }
@@ -142,20 +145,15 @@ export function usePerWorkerViewState() {
 
   const selectedWorker = (workersList ?? []).find((w) => w.id === workerIdNum);
   return {
+    ...approvalDialog,
+    ...range,
     approvalRequired,
     recordChanges,
     setSelectedWorkerId,
     selectedWorkerId,
     workerComboOpen,
     setWorkerComboOpen,
-    startDate,
-    setStartDate,
-    endDate,
-    setEndDate,
     checkedDates,
-    approvalOpen,
-    setApprovalOpen,
-    approvalDates,
     loadingWorkers,
     workersList,
     workerIdNum,

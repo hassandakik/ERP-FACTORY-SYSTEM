@@ -5,10 +5,8 @@ import { cn } from "@/lib/utils";
 import { AccountAutocomplete } from "@/components/AccountAutocomplete";
 import { VoucherSourceCard } from "@/components/vouchers/VoucherSourceCard";
 import { FxWalletSourceCard } from "@/components/vouchers/FxWalletPayment";
-import type { PaymentReceiptTabProps } from "./PaymentReceiptTab";
+import type { PaymentReceiptTabValues } from "./paymentReceiptTabValues";
 import type { PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
-import type { FxWalletSummary } from "@/components/vouchers/FxWalletPayment";
-import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import { activationProps } from "@/lib/keyboardActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
@@ -38,106 +36,26 @@ function PaymentReceiptRunningTotal({ m, total }: { m: PaymentReceiptTabModel; t
 }
 
 export function PaymentReceiptSourceAccountFields({
-  paymentAccountId,
   m,
-  paymentAccountName,
-  accountBalance,
-  total,
-  accountCurrencyBalances,
-  fxWallet,
-  form,
-  onAccountPickerOpen,
-  paymentAccountType,
-  payFromAccounts,
-  allAccounts,
-  onAccountSearchChange,
+  tab,
 }: {
-  paymentAccountId: number;
-  m: {
-    m: PaymentReceiptTabModel;
-    paymentAccountId: PaymentReceiptTabProps["paymentAccountId"];
-    paymentAccountName: PaymentReceiptTabProps["paymentAccountName"];
-    accountBalance: PaymentReceiptTabProps["accountBalance"];
-    total: PaymentReceiptTabProps["total"];
-    accountCurrencyBalances: PaymentReceiptTabProps["accountCurrencyBalances"];
-    fxWallet: PaymentReceiptTabProps["fxWallet"];
-    form: PaymentReceiptTabProps["form"];
-    onAccountPickerOpen: PaymentReceiptTabProps["onAccountPickerOpen"];
-    paymentAccountType: PaymentReceiptTabProps["paymentAccountType"];
-    payFromAccounts: PaymentReceiptTabProps["payFromAccounts"];
-    allAccounts: PaymentReceiptTabProps["allAccounts"];
-    onAccountSearchChange: PaymentReceiptTabProps["onAccountSearchChange"];
-    entries: PaymentReceiptTabProps["entries"];
-    fxPayoutCurrency: Exclude<PaymentReceiptTabProps["fxPayoutCurrency"], undefined>;
-    fxPaymentRate: Exclude<PaymentReceiptTabProps["fxPaymentRate"], undefined>;
-    fxSupplierEurBalance: Exclude<PaymentReceiptTabProps["fxSupplierEurBalance"], undefined>;
-    fxSupplierEurBasis: Exclude<PaymentReceiptTabProps["fxSupplierEurBasis"], undefined>;
-    fxSupplierBalanceLoading: Exclude<PaymentReceiptTabProps["fxSupplierBalanceLoading"], undefined>;
-    onFxPaymentRateChange: PaymentReceiptTabProps["onFxPaymentRateChange"];
-    onFxPayoutCurrencyChange: PaymentReceiptTabProps["onFxPayoutCurrencyChange"];
-    fxWalletsLoading: Exclude<PaymentReceiptTabProps["fxWalletsLoading"], undefined>;
-    fieldArray: PaymentReceiptTabProps["fieldArray"];
-    activeTab: PaymentReceiptTabProps["activeTab"];
-    handleAmountCommit: PaymentReceiptTabProps["handleAmountCommit"];
-    activeRowIndex: PaymentReceiptTabProps["activeRowIndex"];
-    filteredSidebarAccounts: PaymentReceiptTabProps["filteredSidebarAccounts"];
-    sidebarHighlightedIndex: PaymentReceiptTabProps["sidebarHighlightedIndex"];
-    setSidebarHighlightedIndex: PaymentReceiptTabProps["setSidebarHighlightedIndex"];
-    setSidebarSearchValue: PaymentReceiptTabProps["setSidebarSearchValue"];
-    sidebarAccounts: PaymentReceiptTabProps["sidebarAccounts"];
-    setActiveRowIndex: PaymentReceiptTabProps["setActiveRowIndex"];
-    isFactoryCompany: Exclude<PaymentReceiptTabProps["isFactoryCompany"], undefined>;
-    onAutoCreateAccount: PaymentReceiptTabProps["onAutoCreateAccount"];
-    isAutoCreating: Exclude<PaymentReceiptTabProps["isAutoCreating"], undefined>;
-  }["m"];
-  paymentAccountName: string;
-  accountBalance: number;
-  total: number;
-  accountCurrencyBalances: { currency: string; balance: number }[] | null | undefined;
-  fxWallet: FxWalletSummary | undefined;
-  form: {
-    m: PaymentReceiptTabModel;
-    paymentAccountId: PaymentReceiptTabProps["paymentAccountId"];
-    paymentAccountName: PaymentReceiptTabProps["paymentAccountName"];
-    accountBalance: PaymentReceiptTabProps["accountBalance"];
-    total: PaymentReceiptTabProps["total"];
-    accountCurrencyBalances: PaymentReceiptTabProps["accountCurrencyBalances"];
-    fxWallet: PaymentReceiptTabProps["fxWallet"];
-    form: PaymentReceiptTabProps["form"];
-    onAccountPickerOpen: PaymentReceiptTabProps["onAccountPickerOpen"];
-    paymentAccountType: PaymentReceiptTabProps["paymentAccountType"];
-    payFromAccounts: PaymentReceiptTabProps["payFromAccounts"];
-    allAccounts: PaymentReceiptTabProps["allAccounts"];
-    onAccountSearchChange: PaymentReceiptTabProps["onAccountSearchChange"];
-    entries: PaymentReceiptTabProps["entries"];
-    fxPayoutCurrency: Exclude<PaymentReceiptTabProps["fxPayoutCurrency"], undefined>;
-    fxPaymentRate: Exclude<PaymentReceiptTabProps["fxPaymentRate"], undefined>;
-    fxSupplierEurBalance: Exclude<PaymentReceiptTabProps["fxSupplierEurBalance"], undefined>;
-    fxSupplierEurBasis: Exclude<PaymentReceiptTabProps["fxSupplierEurBasis"], undefined>;
-    fxSupplierBalanceLoading: Exclude<PaymentReceiptTabProps["fxSupplierBalanceLoading"], undefined>;
-    onFxPaymentRateChange: PaymentReceiptTabProps["onFxPaymentRateChange"];
-    onFxPayoutCurrencyChange: PaymentReceiptTabProps["onFxPayoutCurrencyChange"];
-    fxWalletsLoading: Exclude<PaymentReceiptTabProps["fxWalletsLoading"], undefined>;
-    fieldArray: PaymentReceiptTabProps["fieldArray"];
-    activeTab: PaymentReceiptTabProps["activeTab"];
-    handleAmountCommit: PaymentReceiptTabProps["handleAmountCommit"];
-    activeRowIndex: PaymentReceiptTabProps["activeRowIndex"];
-    filteredSidebarAccounts: PaymentReceiptTabProps["filteredSidebarAccounts"];
-    sidebarHighlightedIndex: PaymentReceiptTabProps["sidebarHighlightedIndex"];
-    setSidebarHighlightedIndex: PaymentReceiptTabProps["setSidebarHighlightedIndex"];
-    setSidebarSearchValue: PaymentReceiptTabProps["setSidebarSearchValue"];
-    sidebarAccounts: PaymentReceiptTabProps["sidebarAccounts"];
-    setActiveRowIndex: PaymentReceiptTabProps["setActiveRowIndex"];
-    isFactoryCompany: Exclude<PaymentReceiptTabProps["isFactoryCompany"], undefined>;
-    onAutoCreateAccount: PaymentReceiptTabProps["onAutoCreateAccount"];
-    isAutoCreating: Exclude<PaymentReceiptTabProps["isAutoCreating"], undefined>;
-  }["form"];
-  onAccountPickerOpen: (() => void) | undefined;
-  paymentAccountType: string;
-  payFromAccounts: CombinedAccount[] | undefined;
-  allAccounts: CombinedAccount[];
-  onAccountSearchChange: ((term: string) => void) | undefined;
+  m: PaymentReceiptTabModel;
+  tab: PaymentReceiptTabValues;
 }) {
+  const {
+    paymentAccountId,
+    paymentAccountName,
+    accountBalance,
+    total,
+    accountCurrencyBalances,
+    fxWallet,
+    form,
+    onAccountPickerOpen,
+    paymentAccountType,
+    payFromAccounts,
+    allAccounts,
+    onAccountSearchChange,
+  } = tab;
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_minmax(170px,210px)]">
       {/* Selected-account summary card — the picker collapses into this */}
@@ -179,7 +97,6 @@ export function PaymentReceiptSourceAccountFields({
                 <div
                   className="sm:hidden w-full rounded-md border bg-card px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover-elevate active-elevate-2 min-h-9"
                   {...activationProps(() => {
-                    m.setPayFromSearch("");
                     m.setPayFromSheetOpen(true);
                   })}
                   data-testid={`${m.accountTestId}-mobile-card`}

@@ -2,6 +2,7 @@
 import type { DragEvent, ReactNode } from "react";
 import type { CustomerOrder } from "./types";
 import { formatNumber } from "@/lib/format/numbers";
+import { FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 
 export type EditableShippingField = "containerNumber" | "bookingInfo" | "agentName" | "destination" | "containerNotes";
 
@@ -25,7 +26,11 @@ export type InvoiceColumnKey =
 export function fmtKg(val: string | number | null | undefined) {
   const n = parseFloat(String(val ?? "0"));
   if (!n) return <span className="text-muted-foreground/40">—</span>;
-  return <>{formatNumber(n, { maximumFractionDigits: 1 })} kg</>;
+  return (
+    <>
+      <FactorySalesMessage k="factory-sales.kg5" params={{ n: formatNumber(n, { maximumFractionDigits: 1 }) }} />
+    </>
+  );
 }
 
 /** Page-level callbacks shared by every order row (and the group rows). */

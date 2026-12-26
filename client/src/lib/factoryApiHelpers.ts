@@ -1,4 +1,5 @@
 import { formatNumber } from "@/lib/format/numbers";
+import { panelsText } from "@/i18n/catalog/panels";
 // Extracted from ./factoryApi.ts
 
 export type AppMode = "erp" | "factory" | "properties";
@@ -50,21 +51,34 @@ export function buildPostOffloadImpactConfirmation(preview: PostOffloadImpactPre
   const remainingPercent = Math.max(0, Math.min(100, Number(preview.remainingFraction || 0) * 100));
   const lines = [
     `Container: ${preview.containerNumber}`,
-    `Container cost/kg: $${money(preview.currentContainerCostPerKgUsd)} → $${money(preview.projectedContainerCostPerKgUsd)}`,
-    `Full container value change: $${money(preview.fullContainerValueDeltaUsd)}`,
-    `Remaining inventory: ${money(preview.containerRemainingKg)} kg (${remainingPercent.toFixed(2)}%)`,
-    `Current inventory value change: $${money(preview.supplierInventoryValueDeltaUsd)}`,
+    panelsText("panels.containerCostKg", {
+      money: money(preview.currentContainerCostPerKgUsd),
+      money2: money(preview.projectedContainerCostPerKgUsd),
+    }),
+    panelsText("panels.fullContainerValueChange", { money: money(preview.fullContainerValueDeltaUsd) }),
+    panelsText("panels.remainingInventoryKg", {
+      money: money(preview.containerRemainingKg),
+      remainingPercent: remainingPercent.toFixed(2),
+    }),
+    panelsText("panels.currentInventoryValueChange", { money: money(preview.supplierInventoryValueDeltaUsd) }),
   ];
 
   if (preview.supplierLockedRateBefore || preview.supplierLockedRateProjected) {
     lines.push(
-      `Supplier locked rate: $${money(preview.supplierLockedRateBefore)} → $${money(preview.supplierLockedRateProjected)}`
+      panelsText("panels.supplierLockedRate", {
+        money: money(preview.supplierLockedRateBefore),
+        money2: money(preview.supplierLockedRateProjected),
+      })
     );
   }
 
   lines.push(
     "",
-    `Historical scope: ${preview.scope.supplierOwnedSources} supplier source(s), ${preview.scope.affectedBatches} batch(es), ${preview.scope.availableBales} available bale(s).`
+    panelsText("panels.historicalScopeSupplierSource", {
+      supplierOwnedSources: preview.scope.supplierOwnedSources,
+      affectedBatches: preview.scope.affectedBatches,
+      availableBales: preview.scope.availableBales,
+    })
   );
 
   if (preview.scope.completedBatches > 0) {
@@ -72,17 +86,15 @@ export function buildPostOffloadImpactConfirmation(preview: PostOffloadImpactPre
   }
   if (preview.scope.finalizedBalesExcluded > 0) {
     lines.push(
-      `WARNING: ${preview.scope.finalizedBalesExcluded} sold/finalized bale(s) are excluded from automatic replay and will still require the protected admin repair flow.`
+      panelsText("panels.warningSoldFinalizedBale", { finalizedBalesExcluded: preview.scope.finalizedBalesExcluded })
     );
   }
   if (!preview.historicalReplaySafe) {
     const reasons = preview.historicalReplayBlockedReasons.join(", ") || "historical replay safety checks failed";
-    lines.push(
-      `WARNING: Historical replay is currently blocked (${reasons}). The charge can be recorded, but historical production costs may require admin repair.`
-    );
+    lines.push(panelsText("panels.warningHistoricalReplayIs", { reasons }));
   }
 
-  lines.push("", "Continue and save these charges?");
+  lines.push("", panelsText("panels.continueAndSaveThese"));
   return lines.join("\n");
 }
 

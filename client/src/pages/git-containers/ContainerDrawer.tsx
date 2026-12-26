@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { EnrichedContainerRow, DrawerForm, seedForm, canEditTrackedContainer } from "./gitContainerTypes";
 import { ContainerDrawerForm } from "./ContainerDrawerForm";
 import { gitTrackingPatchUrl } from "./gitTrackingPatchUrl";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog, gitContainersText } from "@/i18n/catalog/git-containers";
 
 function computeMaxOffload(form: DrawerForm | null): string | null {
   if (!form?.borderDate) return null;
@@ -57,6 +59,19 @@ function drawerFormPayload(form: DrawerForm): Record<string, unknown> {
   };
 }
 
+/** Why the container was not saved. */
+const saveFailedMessage = (err: ClientErrorLike) => ({
+  title: gitContainersText("git-containers.saveFailed"),
+  description: err?.message ?? gitContainersText("git-containers.unknownError"),
+  variant: "destructive" as const,
+});
+
+/** Which container was saved. */
+const savedMessage = (container: EnrichedContainerRow | null) => ({
+  title: gitContainersText("git-containers.saved"),
+  description: gitContainersText("git-containers.updated", { containerNumber: String(container?.containerNumber) }),
+});
+
 export function ContainerDrawer({
   container,
   open,
@@ -70,6 +85,7 @@ export function ContainerDrawer({
   sessionCompanyId: number | null;
   readOnly?: boolean;
 }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(gitContainersCatalog);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<DrawerForm | null>(null);
@@ -94,15 +110,11 @@ export function ContainerDrawer({
       apiRequest("PATCH", gitTrackingPatchUrl(defined(container, "tracked container").id), data),
     onSuccess: () => {
       void invalidateApiFamily(queryClient, "/api/git/containers");
-      toast({ title: "Saved", description: `${container?.containerNumber} updated.` });
+      toast(savedMessage(container));
       onClose();
     },
     onError: (err: ClientErrorLike) => {
-      toast({
-        title: "Save failed",
-        description: err?.message ?? "Unknown error",
-        variant: "destructive",
-      });
+      toast(saveFailedMessage(err));
     },
   });
 
@@ -123,7 +135,9 @@ export function ContainerDrawer({
       <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
         <SheetHeader className="pb-2">
           <SheetTitle className="text-base font-mono">{container.containerNumber}</SheetTitle>
-          <SheetDescription className="text-xs">{container.companyName} — Container Logistics</SheetDescription>
+          <SheetDescription className="text-xs">
+            {mtNode("git-containers.containerLogistics", { companyName: container.companyName })}
+          </SheetDescription>
         </SheetHeader>
 
         <ContainerDrawerForm
@@ -143,7 +157,7 @@ export function ContainerDrawer({
             data-testid="button-save-drawer"
           >
             {mutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-            {readOnly ? "View Only" : "Save"}
+            {readOnly ? mt("git-containers.viewOnly") : mt("git-containers.save")}
           </Button>
         </div>
       </SheetContent>

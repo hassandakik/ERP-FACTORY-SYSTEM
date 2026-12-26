@@ -1,5 +1,7 @@
 import { LockKeyhole } from "lucide-react";
 import type { FactoryStaffTrackingTranslationKey } from "@/i18n/factoryStaffTrackingTranslations";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 /** The Production Targets status notices: missing period targets and a finalized (locked) day. */
 export function ProductionTargetNotices({
@@ -13,6 +15,7 @@ export function ProductionTargetNotices({
   missingTargetDays: number;
   finalized: boolean;
 }) {
+  const { tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <>
       {showMissingTargets && (
@@ -20,8 +23,7 @@ export function ProductionTargetNotices({
           className="rounded-lg border border-warning-soft-border bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground"
           role="status"
         >
-          {missingTargetDays} worker-day targets are not configured in this range. The target and expected totals
-          include only recorded daily targets; differences are withheld until the missing targets are set.
+          {tNode("factory-production.workerDayTargetsAre", { missingTargetDays })}
         </div>
       )}
 

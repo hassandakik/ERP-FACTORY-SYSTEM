@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,10 +21,14 @@ import {
   filterAndSortLoads,
   groupLoadsByCustomer,
 } from "./loadMatchesSearch";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const useView = scopedHistoryViewState("factory-pending-loadings");
 
 export function useFactoryPendingLoadingsData() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { formatDisplayDate } = useDateFormat();
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
@@ -88,7 +91,7 @@ export function useFactoryPendingLoadingsData() {
       const res = await fetch(`/api/factory/customer-proformas?customerId=${linkTarget.customerId}&profile=summary`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to fetch proformas");
+      if (!res.ok) throw new Error(t("factory-loading.failedToFetchProformas"));
       return res.json();
     },
     enabled: !!linkTarget,
@@ -102,7 +105,7 @@ export function useFactoryPendingLoadingsData() {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.deleteFailed") }),
   });
 
   const restoreMutation = useMutation({
@@ -113,7 +116,7 @@ export function useFactoryPendingLoadingsData() {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
     },
-    onError: saveErrorToast(toast, { title: "Restore failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.restoreFailed") }),
   });
 
   const handleDelete = (load: PendingLoad) => {
@@ -154,10 +157,10 @@ export function useFactoryPendingLoadingsData() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
-      toast({ title: "Proforma updated", description: "The loading's proforma has been saved successfully." });
+      toast({ title: t("factory-loading.proformaUpdated"), description: t("factory-loading.theLoadingSProforma") });
       closeLinkDialog();
     },
-    onError: saveErrorToast(toast, { title: "Link failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.linkFailed") }),
   });
 
   const closeLinkDialog = () => {
@@ -182,19 +185,14 @@ export function useFactoryPendingLoadingsData() {
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("factory-loading.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-loading.pleaseTryAgain"),
         variant: "destructive",
       });
     }
   };
 
-  const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return "—";
-    const date = formatDisplayDate(dateStr.split("T")[0]);
-    const time = new Date(dateStr).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    return `${date} ${time}`;
-  };
+  const formatDate = createFormatDate({ formatDisplayDate });
 
   // All dashboard totals come from the existing loading summary response; no financial
   // calculations, stock operations, or server requests are changed by these controls.
@@ -210,7 +208,8 @@ export function useFactoryPendingLoadingsData() {
     ready ? baseLoads : [],
     pendingLoadingColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, customerFilter, deferredSearchTerm, sortOrder, ready]),
-    ...COLUMN_FILTER_STORE
+    COLUMN_FILTER_STORE[0],
+    factoryLoadingText(COLUMN_FILTER_STORE[1])
   );
   const visibleLoads = ready ? columnRules.filteredRows : baseLoads;
   const groups = useMemo(() => groupLoadsByCustomer(visibleLoads), [visibleLoads]);
@@ -273,6 +272,7 @@ function useSaveNoteMutation(
   setEditingNoteId: React.Dispatch<React.SetStateAction<number | null>>,
   toast: ReturnType<typeof useToast>["toast"]
 ) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return useMutation({
     mutationFn: async ({ id, note }: { id: number; note: string }) => {
       const res = await apiRequest("PATCH", `/api/factory/customer-orders/${id}/loading-note`, { note });
@@ -281,8 +281,21 @@ function useSaveNoteMutation(
     onSuccess: () => {
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setEditingNoteId(null);
-      toast({ title: "Note saved" });
+      toast({ title: t("factory-loading.noteSaved") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to save note" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.failedToSaveNote") }),
   });
+}
+
+function createFormatDate({
+  formatDisplayDate,
+}: {
+  formatDisplayDate: ReturnType<typeof useDateFormat>["formatDisplayDate"];
+}) {
+  return (dateStr: string | null) => {
+    if (!dateStr) return "—";
+    const date = formatDisplayDate(dateStr.split("T")[0]);
+    const time = new Date(dateStr).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return `${date} ${time}`;
+  };
 }

@@ -6,20 +6,82 @@ import { Building2, Check } from "lucide-react";
 import { formatCount, formatNumber } from "@/lib/format";
 import { companyColor } from "../utils";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transactionJournalCatalog, transactionJournalText } from "@/i18n/catalog/transaction-journal";
 
 const TYPE_CHIPS = [
-  { label: "All", value: "all" },
-  { label: "Offload", value: "Offload" },
-  { label: "Import PO", value: "Import PO" },
-  { label: "Payment", value: "Payment" },
-  { label: "Receipt", value: "Receipt" },
-  { label: "Sales", value: "Sales" },
-  { label: "Purchase", value: "Purchase" },
-  { label: "Stock Transfer", value: "Stock Transfer" },
-  { label: "Journal", value: "Journal" },
-  { label: "Mixed", value: "Mixed" },
-  { label: "Production", value: "Production" },
-  { label: "Consumption", value: "Consumption" },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.all");
+    },
+    value: "all",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.offload");
+    },
+    value: "Offload",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.importPo");
+    },
+    value: "Import PO",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.payment");
+    },
+    value: "Payment",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.receipt");
+    },
+    value: "Receipt",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.sales");
+    },
+    value: "Sales",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.purchase");
+    },
+    value: "Purchase",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.stockTransfer");
+    },
+    value: "Stock Transfer",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.journal");
+    },
+    value: "Journal",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.mixed");
+    },
+    value: "Mixed",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.production");
+    },
+    value: "Production",
+  },
+  {
+    get label() {
+      return transactionJournalText("transaction-journal.consumption");
+    },
+    value: "Consumption",
+  },
 ];
 
 const COMPANY_STYLES = [
@@ -29,11 +91,12 @@ const COMPANY_STYLES = [
 ] as const;
 
 export function JournalTypeChips({ model }: { model: TransactionJournalModel }) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   return (
     <div
       className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]"
       data-testid="type-chips"
-      aria-label="Filter by transaction type"
+      aria-label={t("transaction-journal.filterByTransactionType")}
     >
       {TYPE_CHIPS.map((chip) => {
         const active = model.voucherType === chip.value;
@@ -60,9 +123,13 @@ export function JournalTypeChips({ model }: { model: TransactionJournalModel }) 
 }
 
 export function JournalSummaryCards({ model }: { model: TransactionJournalModel }) {
+  const { t, tNode } = useModuleTranslation(transactionJournalCatalog);
   if (model.isLoading || Object.keys(model.summaryByCompany).length === 0) return null;
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Company transaction summaries">
+    <div
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+      aria-label={t("transaction-journal.companyTransactionSummaries")}
+    >
       {Object.entries(model.summaryByCompany).map(([id, row], index) => {
         const selected = model.selectedCos.includes(Number(id));
         return (
@@ -71,7 +138,7 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
             type="button"
             onClick={() => model.toggleCompanySelection(Number(id))}
             aria-pressed={selected}
-            aria-label={`Filter transactions for ${row.name}`}
+            aria-label={t("transaction-journal.filterTransactionsFor", { name: row.name })}
             data-testid={`card-company-summary-${id}`}
             className={`relative flex min-h-[106px] w-full items-center gap-3 overflow-hidden rounded-2xl border p-4 text-start shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 ${COMPANY_STYLES[index % COMPANY_STYLES.length]} ${selected ? "ring-2 ring-violet-500 ring-offset-2 dark:ring-offset-slate-950" : ""}`}
           >
@@ -94,26 +161,34 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
                 {row.usdDr > 0 && (
                   <span>
-                    USD Dr:{" "}
-                    <strong className="font-semibold tabular-nums">
-                      {formatNumber(row.usdDr, { maximumFractionDigits: 0 })}
-                    </strong>
+                    {tNode("transaction-journal.usdDr", {
+                      usdDr: (
+                        <strong className="font-semibold tabular-nums">
+                          {formatNumber(row.usdDr, { maximumFractionDigits: 0 })}
+                        </strong>
+                      ),
+                    })}
                   </span>
                 )}
                 {row.cfaDr > 0 && (
                   <span>
-                    CFA Dr:{" "}
-                    <strong className="font-semibold tabular-nums">
-                      {formatNumber(row.cfaDr, { maximumFractionDigits: 0 })}
-                    </strong>
+                    {tNode("transaction-journal.cfaDr", {
+                      cfaDr: (
+                        <strong className="font-semibold tabular-nums">
+                          {formatNumber(row.cfaDr, { maximumFractionDigits: 0 })}
+                        </strong>
+                      ),
+                    })}
                   </span>
                 )}
-                {row.usdDr <= 0 && row.cfaDr <= 0 && <span>Company activity</span>}
+                {row.usdDr <= 0 && row.cfaDr <= 0 && <span>{t("transaction-journal.companyActivity")}</span>}
               </div>
             </div>
             <div className="relative shrink-0 border-s border-current/20 ps-3 text-center">
               <div className="text-xl font-extrabold leading-none tabular-nums">{formatCount(row.count)}</div>
-              <div className="mt-1 text-[10px] font-medium text-muted-foreground">Transactions</div>
+              <div className="mt-1 text-[10px] font-medium text-muted-foreground">
+                {t("transaction-journal.transactions")}
+              </div>
             </div>
           </button>
         );

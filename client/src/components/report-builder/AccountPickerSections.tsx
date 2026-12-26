@@ -121,8 +121,8 @@ export function SelectedAccountList({ catalog, members, onChange }: SelectedProp
       {members.map((m) => (
         <div className="flex items-center justify-between gap-2 text-sm" key={accountIdentityKey(m)}>
           <span>
-            {catalog.companies.find((c) => c.companyId === m.companyId)?.name ?? "Unavailable company"} ·{" "}
-            {m.accountKind} #{m.accountId}
+            {catalog.companies.find((c) => c.companyId === m.companyId)?.name ?? t("report-builder.unavailableCompany")}{" "}
+            · {m.accountKind} #{m.accountId}
           </span>
           <Button
             type="button"

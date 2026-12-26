@@ -12,6 +12,8 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { parseDispatchClosureTarget, type DispatchClosureTarget } from "./dispatchCloseManifestWorkbook";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 interface ClosingSummary {
   expectedBales: number | null;
@@ -107,14 +109,14 @@ export function fmt(n: number | null | undefined, precision = 0) {
 }
 
 export function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Unexpected server error";
+  return error instanceof Error ? error.message : factoryLoadingText("factory-loading.unexpectedServerError");
 }
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { credentials: "include", cache: "no-store" });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.message || "Could not load dispatch review");
+    throw new Error(data?.message || factoryLoadingText("factory-loading.couldNotLoadDispatch"));
   }
   return res.json() as Promise<T>;
 }
@@ -127,6 +129,7 @@ export function useFactoryLoadingDispatchLifecycleState({
   role,
   onChanged,
 }: Props) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const { data: access } = useQuery<FactoryMyAccess>({
@@ -173,27 +176,12 @@ export function useFactoryLoadingDispatchLifecycleState({
     enabled: Boolean(companyId) && Boolean(frozenClosureId),
   });
 
-  const invalidate = () => {
-    const listUrl = "/api/factory/customer-orders/" + orderId + "/loading-dispatches";
-    for (const url of [
-      listUrl,
-      base,
-      base + "/scans",
-      base + "/allocations",
-      previewUrl,
-      lifecycleUrl,
-      base + "/comparison",
-      listUrl + "/comparison",
-    ]) {
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(url, companyId) });
-    }
-    onChanged();
-  };
+  const invalidate = createInvalidate({ orderId, base, previewUrl, lifecycleUrl, companyId, onChanged });
 
   const endMutation = useMutation({
     mutationFn: async () => {
       if (!closeOpen || !canConfirmEnd || !preview.data || preview.isFetching)
-        throw new Error("Review current verification before ending this trip");
+        throw new Error(t("factory-loading.reviewCurrentVerificationBefor"));
       const scope = { companyId, orderId, dispatchId };
       const response = await apiRequest("POST", base + "/close", {
         confirm: true,
@@ -209,19 +197,19 @@ export function useFactoryLoadingDispatchLifecycleState({
       setDownloadTarget(target);
       invalidate();
       toast({
-        title: "Dispatch ended and locked",
-        description: "Closure #" + data.revision + " saved. The verification scans and plan are now read-only.",
+        title: t("factory-loading.dispatchEndedAndLocked"),
+        description: t("factory-loading.closureSavedTheVerificationScans", { revision: data.revision }),
       });
     },
     onError: (error) => {
       void preview.refetch();
-      toast({ title: "Dispatch not ended", description: errorMessage(error), variant: "destructive" });
+      toast({ title: t("factory-loading.dispatchNotEnded"), description: errorMessage(error), variant: "destructive" });
     },
   });
 
   const reopenMutation = useMutation({
     mutationFn: async () => {
-      if (!reopenOpen || !supervisory) throw new Error("Supervisor confirmation required");
+      if (!reopenOpen || !supervisory) throw new Error(t("factory-loading.supervisorConfirmationRequired"));
       const response = await apiRequest("POST", base + "/reopen", {
         reason: "Dispatch reopening confirmed by the supervisor",
       });
@@ -230,10 +218,17 @@ export function useFactoryLoadingDispatchLifecycleState({
     onSuccess: () => {
       setReopenOpen(false);
       invalidate();
-      toast({ title: "Dispatch reopened", description: "The previous closure remains preserved in audit history." });
+      toast({
+        title: t("factory-loading.dispatchReopened"),
+        description: t("factory-loading.thePreviousClosureRemains"),
+      });
     },
     onError: (error) => {
-      toast({ title: "Dispatch not reopened", description: errorMessage(error), variant: "destructive" });
+      toast({
+        title: t("factory-loading.dispatchNotReopened"),
+        description: errorMessage(error),
+        variant: "destructive",
+      });
     },
   });
   const s = preview.data?.summary;
@@ -290,4 +285,37 @@ function readClosureHistory(history: UseQueryResult<Lifecycle, Error>) {
   const closures = Array.isArray(history.data?.closures) ? history.data.closures : [];
   const latest = closures[0] ?? null;
   return { closures, latest };
+}
+
+function createInvalidate({
+  orderId,
+  base,
+  previewUrl,
+  lifecycleUrl,
+  companyId,
+  onChanged,
+}: {
+  orderId: Props["orderId"];
+  base: string;
+  previewUrl: string;
+  lifecycleUrl: string;
+  companyId: Props["companyId"];
+  onChanged: Props["onChanged"];
+}) {
+  return () => {
+    const listUrl = "/api/factory/customer-orders/" + orderId + "/loading-dispatches";
+    for (const url of [
+      listUrl,
+      base,
+      base + "/scans",
+      base + "/allocations",
+      previewUrl,
+      lifecycleUrl,
+      base + "/comparison",
+      listUrl + "/comparison",
+    ]) {
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(url, companyId) });
+    }
+    onChanged();
+  };
 }

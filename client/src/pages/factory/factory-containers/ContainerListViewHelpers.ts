@@ -34,6 +34,5 @@ export interface ContainerListViewProps {
   onDelete: (id: number) => void;
   onPostOffload: (c: ContainerWithSupplier) => void;
   onReverseOffload: (c: ContainerWithSupplier) => void;
-  onNavigateOffload: () => void;
   columnControls: ReactNode;
 }

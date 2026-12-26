@@ -3,6 +3,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { Workpaper } from "@/pages/historical/useHistoricalAccountingStateTypes";
 import type { useHistoricalAccountingState } from "./useHistoricalAccountingState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { historicalCatalog, historicalText } from "@/i18n/catalog/historical";
 
 export const prettify = (s: string) => s.replaceAll("_", " ").replace(/\b\w/g, (k) => k.toUpperCase());
 
@@ -21,26 +23,27 @@ export function HistoricalAccountingHeader({
   accounts: ReturnType<typeof useHistoricalAccountingState>["accounts"];
   vouchers: ReturnType<typeof useHistoricalAccountingState>["vouchers"];
 }) {
+  const { t } = useModuleTranslation(historicalCatalog);
   return (
     <PageHeader
-      title="Historical Accounting & As-of Dates"
-      subtitle="Retrospective company ledger at the selected business date. Distinguishes posted ledger evidence from changes recorded afterward and source data whose former state cannot be reconstructed."
+      title={t("historical.historicalAccountingAsOf")}
+      subtitle={t("historical.retrospectiveCompanyLedgerAt")}
     >
       {selected && section === "trial" && (
         <RowsExportMenu
-          title="Historical Trial Balance"
+          title={t("historical.historicalTrialBalance")}
           period={{ from, to: asOf }}
           rows={accounts}
           columns={[
-            { header: "Account", value: (r) => `${r.code ?? r.kind}: ${r.name}` },
-            { header: "Kind", value: (r) => r.kind },
-            { header: "Type", value: (r) => r.accountType },
-            { header: "Opening Dr", value: (r) => r.openingDebit, type: "number" },
-            { header: "Opening Cr", value: (r) => r.openingCredit, type: "number" },
-            { header: "Activity Dr", value: (r) => r.periodDebit, type: "number" },
-            { header: "Activity Cr", value: (r) => r.periodCredit, type: "number" },
-            { header: "Closing Dr", value: (r) => r.closingDebit, type: "number" },
-            { header: "Closing Cr", value: (r) => r.closingCredit, type: "number" },
+            { header: t("historical.account"), value: (r) => `${r.code ?? r.kind}: ${r.name}` },
+            { header: t("historical.kind"), value: (r) => r.kind },
+            { header: t("historical.type"), value: (r) => r.accountType },
+            { header: t("historical.openingDr"), value: (r) => r.openingDebit, type: "number" },
+            { header: t("historical.openingCr"), value: (r) => r.openingCredit, type: "number" },
+            { header: t("historical.activityDr"), value: (r) => r.periodDebit, type: "number" },
+            { header: t("historical.activityCr"), value: (r) => r.periodCredit, type: "number" },
+            { header: t("historical.closingDr"), value: (r) => r.closingDebit, type: "number" },
+            { header: t("historical.closingCr"), value: (r) => r.closingCredit, type: "number" },
           ]}
           resource="erp.accounts"
           data-testid="button-export-historical-accounting"
@@ -48,44 +51,25 @@ export function HistoricalAccountingHeader({
       )}
       {selected && section === "timeline" && (
         <RowsExportMenu
-          title="Historical Posting Chronology"
+          title={t("historical.historicalPostingChronology")}
           period={{ from, to: asOf }}
           rows={vouchers}
-          columns={[
-            { header: "Voucher", value: (v) => v.voucher_number },
-            { header: "Type", value: (v) => `${v.voucher_type} · ${v.source_module ?? "legacy"} · ${v.currency}` },
-            { header: "Effective", value: (v) => v.booked_on },
-            { header: "Recorded", value: (v) => v.created_on },
-            { header: "Retired", value: (v) => v.deleted_on },
-            { header: "Booked Dr USD", value: (v) => v.debit_base, type: "number" },
-            { header: "Booked Cr USD", value: (v) => v.credit_base, type: "number" },
-            {
-              header: "Evidence",
-              value: (v) =>
-                [
-                  v.late_created ? "Entered later; effective earlier" : "",
-                  v.later_retired ? "Retired after as-of" : "",
-                  !v.posted_now ? "Not in current live ledger" : "",
-                ]
-                  .filter(Boolean)
-                  .join("; "),
-            },
-          ]}
+          columns={chronologyColumns()}
           resource="erp.accounts"
           data-testid="button-export-historical-accounting"
         />
       )}
       {selected && section === "matching" && (
         <RowsExportMenu
-          title="Historical Reconciliation Evidence"
+          title={t("historical.historicalReconciliationEviden")}
           period={{ from, to: asOf }}
           rows={selected.reconciliationEvidence.items}
           columns={[
-            { header: "Source", value: (r) => prettify(r.source) },
-            { header: "Count", value: (r) => r.total, type: "number" },
-            { header: "Recorded afterward", value: (r) => r.recordedAfterAsOf, type: "number" },
-            { header: "Currently voided", value: (r) => r.voidedCurrently, type: "number" },
-            { header: "Voided afterward", value: (r) => r.voidedAfterAsOf, type: "number" },
+            { header: t("historical.source"), value: (r) => prettify(r.source) },
+            { header: t("historical.count"), value: (r) => r.total, type: "number" },
+            { header: t("historical.recordedAfterward"), value: (r) => r.recordedAfterAsOf, type: "number" },
+            { header: t("historical.currentlyVoided"), value: (r) => r.voidedCurrently, type: "number" },
+            { header: t("historical.voidedAfterward"), value: (r) => r.voidedAfterAsOf, type: "number" },
           ]}
           resource="erp.accounts"
           data-testid="button-export-historical-accounting"
@@ -93,4 +77,44 @@ export function HistoricalAccountingHeader({
       )}
     </PageHeader>
   );
+}
+
+function chronologyColumns(): readonly import("@/components/export/RowsExportMenu").RowsExportColumn<{
+  id: number;
+  voucher_number: string;
+  voucher_type: string;
+  booked_on: string;
+  created_on: string;
+  deleted_on: string | null;
+  currency: string;
+  source_module: string | null;
+  debit_base: string;
+  credit_base: string;
+  posted_now: boolean;
+  late_created: boolean;
+  later_retired: boolean;
+}>[] {
+  return [
+    { header: historicalText("historical.voucher"), value: (v) => v.voucher_number },
+    {
+      header: historicalText("historical.type"),
+      value: (v) => `${v.voucher_type} · ${v.source_module ?? "legacy"} · ${v.currency}`,
+    },
+    { header: historicalText("historical.effective"), value: (v) => v.booked_on },
+    { header: historicalText("historical.recorded"), value: (v) => v.created_on },
+    { header: historicalText("historical.retired"), value: (v) => v.deleted_on },
+    { header: historicalText("historical.bookedDrUsd"), value: (v) => v.debit_base, type: "number" },
+    { header: historicalText("historical.bookedCrUsd"), value: (v) => v.credit_base, type: "number" },
+    {
+      header: historicalText("historical.evidence"),
+      value: (v) =>
+        [
+          v.late_created ? historicalText("historical.enteredLaterEffectiveEarlier") : "",
+          v.later_retired ? historicalText("historical.retiredAfterAsOf") : "",
+          !v.posted_now ? historicalText("historical.notInCurrentLive") : "",
+        ]
+          .filter(Boolean)
+          .join("; "),
+    },
+  ];
 }

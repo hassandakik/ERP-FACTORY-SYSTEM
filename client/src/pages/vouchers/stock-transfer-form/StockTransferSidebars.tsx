@@ -2,6 +2,8 @@ import { searchAny } from "@shared/searchNormalization";
 import { Card } from "@/components/ui/card";
 import { SearchField } from "@/components/ui/search-field";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 /**
  * Focusing a sidebar's own search box blurs the row field, whose delayed close would hide the
@@ -10,16 +12,18 @@ import type { StockTransferFormModel } from "./useStockTransferFormModel";
  */
 function keepSidebarOpen(model: StockTransferFormModel) {
   return () => {
-    model.transferFocusIdRef.current += 1;
-    model.setActiveFieldType(null);
+    model.lookup.transferFocusIdRef.current += 1;
+    model.lookup.setActiveFieldType(null);
   };
 }
 
 /** A sidebar's ✕. A plain button inside the form would submit it, so it is explicitly type="button". */
 function SidebarCloseButton({ onClose, testId }: { onClose: () => void; testId: string }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <button
       type="button"
+      aria-label={t("vouchers.closeSidebar")}
       onClick={onClose}
       className="text-xs text-muted-foreground hover:text-foreground"
       data-testid={testId}
@@ -30,11 +34,13 @@ function SidebarCloseButton({ onClose, testId }: { onClose: () => void; testId: 
 }
 
 export function StockTransferSidebars({ model }: { model: StockTransferFormModel }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  const { locations, stockItems, toast, isPOS } = model;
+  const { stockTransferForm } = model.lines;
   const {
     showItemSidebar,
     setShowItemSidebar,
     transferInventorySource,
-    locations,
     transferSearchTerm,
     setTransferSearchTerm,
     setTransferHighlightedIndex,
@@ -42,11 +48,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
     filteredTransferInventory,
     transferHighlightedIndex,
     activeTransferRow,
-    stockItems,
-    toast,
-    stockTransferForm,
     showSourceSidebar,
-    isPOS,
     setShowSourceSidebar,
     transferSourceSearchTerm,
     setTransferSourceSearchTerm,
@@ -56,7 +58,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
     setTransferInventorySource,
     setActiveTransferRow,
     setActiveFieldType,
-  } = model;
+  } = model.lookup;
 
   return (
     <>
@@ -70,7 +72,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
         >
           <div className="p-4 border-b">
             <div className="flex items-center justify-between gap-2 mb-2">
-              <h3 className="text-sm font-semibold">Search Items</h3>
+              <h3 className="text-sm font-semibold">{t("vouchers.searchItems2")}</h3>
               <SidebarCloseButton onClose={() => setShowItemSidebar(false)} testId="button-close-item-sidebar" />
             </div>
             {transferInventorySource && (
@@ -79,7 +81,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
               </p>
             )}
             <SearchField
-              placeholder="Search by name or code..."
+              placeholder={t("vouchers.searchByNameOr")}
               value={transferSearchTerm}
               onValueChange={(value) => {
                 setTransferSearchTerm(value);
@@ -93,10 +95,10 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
             <div className="space-y-1">
               {!transferInventorySource ? (
                 <div className="text-center py-8 text-sm text-muted-foreground">
-                  Select a source location to see available items
+                  {t("vouchers.selectASourceLocation3")}
                 </div>
               ) : filteredTransferInventory.length === 0 ? (
-                <div className="text-center py-8 text-sm text-muted-foreground">No items found</div>
+                <div className="text-center py-8 text-sm text-muted-foreground">{t("vouchers.noItemsFound")}</div>
               ) : (
                 filteredTransferInventory.map((item, index: number) => {
                   const stock = parseFloat(item.quantity || "0");
@@ -115,9 +117,8 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
                         const sourceId = Number(transferInventorySource);
                         if (!(sourceId > 0)) {
                           toast({
-                            title: "Select a source location first",
-                            description:
-                              "Please select a source location from the inventory sidebar before adding items.",
+                            title: t("vouchers.selectASourceLocation2"),
+                            description: t("vouchers.pleaseSelectASource"),
                             variant: "destructive",
                           });
                           return;
@@ -157,11 +158,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
                           <div className="text-sm font-medium mb-1 truncate">{item.stockItemName}</div>
                         </div>
                         <div className="flex items-center">
-                          <div
-                            className={`text-xs font-medium px-2 py-0.5 rounded-sm ${stock === 0 ? "bg-destructive/10 text-destructive" : stock < 10 ? "bg-chart-3/10 text-chart-3" : "bg-chart-2/10 text-chart-2"}`}
-                          >
-                            {stock === 0 ? "Out" : `${stock.toFixed(0)}`}
-                          </div>
+                          <StockLeftBadge stock={stock} />
                         </div>
                       </div>
                     </button>
@@ -177,11 +174,11 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
         <Card className="hidden sm:flex flex-col w-full xl:w-80 xl:sticky xl:top-4 max-h-[60vh] xl:max-h-[calc(100dvh-12rem)] self-start">
           <div className="p-4 border-b">
             <div className="flex items-center justify-between gap-2 mb-2">
-              <h3 className="text-sm font-semibold">Select Source</h3>
+              <h3 className="text-sm font-semibold">{t("vouchers.selectSource2")}</h3>
               <SidebarCloseButton onClose={() => setShowSourceSidebar(false)} testId="button-close-source-sidebar" />
             </div>
             <SearchField
-              placeholder="Search locations..."
+              placeholder={t("vouchers.searchLocations")}
               value={transferSourceSearchTerm}
               onValueChange={(value) => {
                 setTransferSourceSearchTerm(value);
@@ -201,7 +198,11 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
                   })
                   .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
                 if (filteredLocations.length === 0)
-                  return <div className="text-center py-8 text-sm text-muted-foreground">No locations found</div>;
+                  return (
+                    <div className="text-center py-8 text-sm text-muted-foreground">
+                      {t("vouchers.noLocationsFound")}
+                    </div>
+                  );
                 return filteredLocations.map((location, index) => {
                   const isHighlighted = index === transferSourceHighlightedIndex && activeTransferRow !== null;
                   return (
@@ -245,5 +246,16 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
         </Card>
       )}
     </>
+  );
+}
+
+function StockLeftBadge({ stock }: { stock: number }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <div
+      className={`text-xs font-medium px-2 py-0.5 rounded-sm ${stock === 0 ? "bg-destructive/10 text-destructive" : stock < 10 ? "bg-chart-3/10 text-chart-3" : "bg-chart-2/10 text-chart-2"}`}
+    >
+      {stock === 0 ? t("vouchers.out") : `${stock.toFixed(0)}`}
+    </div>
   );
 }

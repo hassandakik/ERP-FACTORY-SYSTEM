@@ -12,6 +12,8 @@ import type { RouteComponentProps } from "wouter";
 import { useProductionComparisonModel } from "./useProductionComparisonModel";
 import { BaleComparisonTable } from "./components/BaleComparisonTable";
 import { SupplierMixSection } from "./components/SupplierMixSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 /** Routed standalone (receives route props) or embedded as a hub tab panel. */
 type EmbeddablePageProps = { embedded?: boolean } & Partial<RouteComponentProps>;
@@ -23,6 +25,7 @@ function PeriodRangeInputs(props: {
   range: [string, string];
   onChange: (range: [string, string]) => void;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { title, range, onChange } = props;
   return (
     <div className="space-y-2" role="group" aria-label={title}>
@@ -34,21 +37,21 @@ function PeriodRangeInputs(props: {
           onChange={(from, to) => onChange([from, to])}
           scopeKey={`production-comparison:${title}`}
           primary={title === "Period A"}
-          navigationLabel={`${title} navigation`}
+          navigationLabel={t("factory-production.navigation", { title: String(title) })}
           showKeyboardDefault
         >
           <div className="flex min-w-0 flex-wrap items-end gap-2">
             <input
               type="date"
-              aria-label="Start date"
+              aria-label={t("factory-production.startDate")}
               className="rounded-lg border bg-background px-3 py-2 text-sm"
               value={range[0]}
               onChange={(e) => onChange([e.target.value, range[1]])}
             />
-            <span className="text-sm text-muted-foreground">to</span>
+            <span className="text-sm text-muted-foreground">{t("factory-production.to2")}</span>
             <input
               type="date"
-              aria-label="End date"
+              aria-label={t("factory-production.endDate")}
               className="rounded-lg border bg-background px-3 py-2 text-sm"
               value={range[1]}
               onChange={(e) => onChange([range[0], e.target.value])}
@@ -68,6 +71,7 @@ function signTone(value: number | null | undefined): StatValueTone {
 
 /** `embedded`: rendered as the Others hub "Comparison" tab, whose PageHeader already titles the page. */
 export default function ProductionComparison({ embedded = false }: EmbeddablePageProps) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useSignedDisplayUsdFormatter();
   const m = useProductionComparisonModel();
 
@@ -77,7 +81,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
       <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
         <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
         <div>
-          <p className="font-medium">Failed to load production data</p>
+          <p className="font-medium">{t("factory-production.failedToLoadProduction2")}</p>
           <p className="text-xs mt-0.5 opacity-80">{(m.fetchError as Error).message}</p>
         </div>
       </div>
@@ -91,7 +95,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
     (m.profitA != null || m.profitB != null) && (
       <>
         <StatCard
-          title={m.labelA + " — Production Profit"}
+          title={t("factory-production.productionProfit", { labelA: String(m.labelA) })}
           value={m.profitA != null ? fmtMoney(m.profitA) : "—"}
           hint={fmtDateRange(m.rangeA[0], m.rangeA[1])}
           tone="warning"
@@ -99,7 +103,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
           icon={<Coins className="h-5 w-5" />}
         />
         <StatCard
-          title={m.labelB + " — Production Profit"}
+          title={t("factory-production.productionProfit2", { labelB: String(m.labelB) })}
           value={m.profitB != null ? fmtMoney(m.profitB) : "—"}
           hint={fmtDateRange(m.rangeB[0], m.rangeB[1])}
           tone="chart-3"
@@ -107,9 +111,13 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
           icon={<Coins className="h-5 w-5" />}
         />
         <StatCard
-          title="Profit Difference"
+          title={t("factory-production.profitDifference")}
           value={m.profitDiff != null ? fmtMoney(m.profitDiff) : "—"}
-          hint={m.labelA + " vs " + m.labelB + compareProfits()}
+          hint={t("factory-production.vs", {
+            labelA: String(m.labelA),
+            labelB: String(m.labelB),
+            compareProfits: String(compareProfits()),
+          })}
           tone="info"
           valueTone={signTone(m.profitDiff)}
           icon={<TrendingUp className="h-5 w-5" />}
@@ -126,8 +134,8 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
         </div>
       ) : (
         <PageHeader
-          title="Production Comparison"
-          subtitle="Compare output, weight, cost and profit across selected periods"
+          title={t("factory-production.productionComparison")}
+          subtitle={t("factory-production.compareOutputWeightCost")}
           icon={<BarChart3 className="h-5 w-5" />}
         >
           <ComparisonPresetPicker preset={m.preset} onChange={m.setPreset} />
@@ -137,8 +145,8 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
       {/* Custom date pickers */}
       {m.preset === "custom" && (
         <div className="grid grid-cols-1 gap-4 rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:grid-cols-2">
-          <PeriodRangeInputs title="Period A" range={m.customA} onChange={m.setCustomA} />
-          <PeriodRangeInputs title="Period B" range={m.customB} onChange={m.setCustomB} />
+          <PeriodRangeInputs title={t("factory-production.periodA")} range={m.customA} onChange={m.setCustomA} />
+          <PeriodRangeInputs title={t("factory-production.periodB")} range={m.customB} onChange={m.setCustomB} />
         </div>
       )}
 
@@ -192,28 +200,15 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
             />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+            <BaleDifferenceSection m={m} />
             <StatCard
-              title="Bale Difference"
-              value={(m.baleDiff > 0 ? "+" : "") + fmtNum(m.baleDiff)}
-              hint={
-                m.labelA +
-                " vs " +
-                m.labelB +
-                (m.totalBBales > 0 ? " · " + ((m.baleDiff / m.totalBBales) * 100).toFixed(1) + "%" : "")
-              }
-              tone="success"
-              icon={<Package className="h-5 w-5" />}
-              valueTone={signTone(m.baleDiff)}
-            />
-            <StatCard
-              title="Kilogram Difference"
+              title={t("factory-production.kilogramDifference")}
               value={(m.kgDiff > 0 ? "+" : "") + fmtKg(m.kgDiff) + " kg"}
-              hint={
-                m.labelA +
-                " vs " +
-                m.labelB +
-                (m.totalBKg > 0 ? " · " + ((m.kgDiff / m.totalBKg) * 100).toFixed(1) + "%" : "")
-              }
+              hint={t("factory-production.vs2", {
+                labelA: String(m.labelA),
+                labelB: String(m.labelB),
+                value: String(m.totalBKg > 0 ? " · " + ((m.kgDiff / m.totalBKg) * 100).toFixed(1) + "%" : ""),
+              })}
               tone="primary"
               icon={<Scale className="h-5 w-5" />}
               valueTone={signTone(m.kgDiff)}
@@ -223,17 +218,23 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
           {/* Existing batch metrics remain available and keep the same filters. */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border/60 bg-muted/25 px-4 py-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-2 font-semibold text-foreground">
-              <Layers3 className="h-4 w-4 text-blue-500" /> Mix batches
+              <Layers3 className="h-4 w-4 text-blue-500" /> {t("factory-production.mixBatches2")}
             </span>
             <span>
-              <strong className="text-foreground">{m.labelA}:</strong> {fmtNum(m.totalABatches)} batches /{" "}
-              {fmtKg(m.totalABatchAmount)} kg
+              {tNode("factory-production.batchesKg", {
+                labelA: <strong className="text-foreground">{m.labelA}:</strong>,
+                fmtNum: fmtNum(m.totalABatches),
+                fmtKg: fmtKg(m.totalABatchAmount),
+              })}
             </span>
             <span>
-              <strong className="text-foreground">{m.labelB}:</strong> {fmtNum(m.totalBBatches)} batches /{" "}
-              {fmtKg(m.totalBBatchAmount)} kg
+              {tNode("factory-production.batchesKg2", {
+                labelB: <strong className="text-foreground">{m.labelB}:</strong>,
+                fmtNum: fmtNum(m.totalBBatches),
+                fmtKg: fmtKg(m.totalBBatchAmount),
+              })}
             </span>
-            <span className="sm:ms-auto">Responds to production filters</span>
+            <span className="sm:ms-auto">{t("factory-production.respondsToProductionFilters")}</span>
           </div>
 
           {/* ── Mix by Supplier ── */}
@@ -261,5 +262,23 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
         </>
       )}
     </div>
+  );
+}
+
+function BaleDifferenceSection({ m }: { m: ReturnType<typeof useProductionComparisonModel> }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <StatCard
+      title={t("factory-production.baleDifference")}
+      value={(m.baleDiff > 0 ? "+" : "") + fmtNum(m.baleDiff)}
+      hint={t("factory-production.vs2", {
+        labelA: String(m.labelA),
+        labelB: String(m.labelB),
+        value: String(m.totalBBales > 0 ? " · " + ((m.baleDiff / m.totalBBales) * 100).toFixed(1) + "%" : ""),
+      })}
+      tone="success"
+      icon={<Package className="h-5 w-5" />}
+      valueTone={signTone(m.baleDiff)}
+    />
   );
 }

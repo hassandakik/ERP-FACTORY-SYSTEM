@@ -3,6 +3,8 @@ import { type ReactNode } from "react";
 import { Package } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function BaleResults({
   isLoading,
@@ -15,9 +17,10 @@ export function BaleResults({
   searchTerm: string;
   children: ReactNode;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   if (isLoading) {
     return (
-      <div role="status" aria-label="Loading bales">
+      <div role="status" aria-label={t("factory-stock.loadingBales")}>
         <Skeleton className="h-96 w-full" />
       </div>
     );
@@ -26,8 +29,8 @@ export function BaleResults({
     return (
       <EmptyState
         icon={Package}
-        title="No bales found"
-        description={searchTerm ? "Try a different search term" : undefined}
+        title={t("factory-stock.noBalesFound")}
+        description={searchTerm ? t("factory-stock.tryADifferentSearch") : undefined}
       />
     );
   }

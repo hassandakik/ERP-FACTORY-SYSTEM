@@ -1,3 +1,4 @@
+import { ticketsText } from "@/i18n/catalog/tickets";
 // Extracted from ./TicketConversation.tsx to keep that module under the source-size cap.
 type Ticket = {
   id: number;
@@ -30,12 +31,14 @@ export async function readJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { credentials: "include", cache: "no-store" });
   if (!res.ok)
     throw new Error(
-      res.status === 403 || res.status === 404 ? "You cannot access this ticket." : "Could not load ticket."
+      res.status === 403 || res.status === 404
+        ? ticketsText("tickets.youCannotAccessThis")
+        : ticketsText("tickets.couldNotLoadTicket")
     );
   return res.json() as Promise<T>;
 }
 export async function uploadFile(ticketId: number, file: File) {
-  if (file.size > 5 * 1024 * 1024 || file.size === 0) throw new Error("File must be between 1 byte and 5 MB.");
+  if (file.size > 5 * 1024 * 1024 || file.size === 0) throw new Error(ticketsText("tickets.fileMustBeBetween"));
   const data = new FormData();
   data.append("file", file, file.name);
   // The application's global API fetch wrapper supplies X-CSRF-Token for multipart writes.
@@ -45,7 +48,7 @@ export async function uploadFile(ticketId: number, file: File) {
     credentials: "include",
   });
   if (!response.ok) {
-    const info = await response.json().catch(() => ({ message: "Upload failed" }));
-    throw new Error(info.message || "Upload failed");
+    const info = await response.json().catch(() => ({ message: ticketsText("tickets.uploadFailed") }));
+    throw new Error(info.message || ticketsText("tickets.uploadFailed"));
   }
 }

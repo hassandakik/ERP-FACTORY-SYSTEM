@@ -88,12 +88,13 @@ function ComparisonPairList({ checks, onRemove }: { checks: BaselineCheck[]; onR
   );
 }
 function useOriginalComparison(run: ReportGenerationResult, compare: Adapter, disabled: boolean) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [file, setFile] = useState<File | null>(null),
     [checks, setChecks] = useState<BaselineCheck[]>([]);
   const [draft, setDraft] = useState<CheckDraft>(INITIAL_CHECK_DRAFT);
   const [confirmed, setConfirmed] = useState(false),
     [result, setResult] = useState<BaselineComparisonResult | null>(null);
-  const work = usePanelWork(disabled, "Comparison unavailable. Check the workbook, permissions, period and mapping.");
+  const work = usePanelWork(disabled, t("report-builder.comparisonUnavailableCheckThe"));
   function clearResult() {
     setConfirmed(false);
     setResult(null);
@@ -113,10 +114,10 @@ function useOriginalComparison(run: ReportGenerationResult, compare: Adapter, di
   const add = () =>
     replaceChecks(
       () => parseChecks([...checks, checkFromDraft(nextCheckKey(checks), draft)]),
-      "Invalid cell pair, duplicate mapping or tolerance."
+      t("report-builder.invalidCellPairDuplicate")
     );
   const replaceFromJson = (json: string) =>
-    replaceChecks(() => parseChecks(JSON.parse(json)), "Invalid comparison pair JSON.");
+    replaceChecks(() => parseChecks(JSON.parse(json)), t("report-builder.invalidComparisonPairJson"));
   const remove = (key: string) => {
     setChecks(checks.filter((v) => v.key !== key));
     clearResult();
@@ -131,7 +132,7 @@ function useOriginalComparison(run: ReportGenerationResult, compare: Adapter, di
       setResult(null);
       const command = baselineComparisonSchema.parse({ ...runScope(run), confirmSameScopeAndBasis: confirmed, checks });
       const response = await compare(command, file);
-      if (comparisonScopeMismatch(response, run, checks)) throw Error("Comparison scope mismatch");
+      if (comparisonScopeMismatch(response, run, checks)) throw Error(t("report-builder.comparisonScopeMismatch"));
       if (work.alive.current) setResult(response);
     });
   }

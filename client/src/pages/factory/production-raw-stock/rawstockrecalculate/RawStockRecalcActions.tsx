@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import type { RecalcRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { RecalcApplyResponse } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function RawStockRecalcActions({
   partialOffloadCandidates,
@@ -23,6 +25,7 @@ export function RawStockRecalcActions({
   selected: Set<number>;
   handleApply: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <div className="flex items-center justify-between gap-2 flex-wrap">
       <div>
@@ -32,11 +35,13 @@ export function RawStockRecalcActions({
             variant="outline"
             disabled={applyMutation.isPending}
             onClick={handleFixPartialOffloads}
-            title="Apply the correct fixed landed cost/kg to all PARTIALLY_RECEIVED containers with a changed cost and resolved FX rate — uses includeHistoricalContainers + includeCompletedBatches."
+            title={t("factory-raw.applyTheCorrectFixed")}
             className="gap-2 text-blue-700 border-blue-400/50 hover:bg-blue-500/10"
           >
             <Layers className="h-3.5 w-3.5" />
-            {applyMutation.isPending ? "Applying..." : `Fix All Partial Offloads (${partialOffloadCandidates.length})`}
+            {applyMutation.isPending
+              ? t("factory-raw.applying")
+              : t("factory-raw.fixAllPartialOffloads", { count: String(partialOffloadCandidates.length) })}
           </Button>
         )}
       </div>
@@ -47,7 +52,9 @@ export function RawStockRecalcActions({
         className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
       >
         <CheckCircle2 className="h-3.5 w-3.5" />
-        {applyMutation.isPending ? "Applying..." : `Apply Selected (${selected.size})`}
+        {applyMutation.isPending
+          ? t("factory-raw.applying")
+          : t("factory-raw.applySelected", { size: String(selected.size) })}
       </Button>
     </div>
   );

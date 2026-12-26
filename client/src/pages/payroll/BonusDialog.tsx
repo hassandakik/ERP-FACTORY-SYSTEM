@@ -13,6 +13,23 @@ import { LabelledInput } from "@/components/ui/labelled-input";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
 
+/** Reason written on the bonus. */
+function BonusNotesField({ bonusNotes, setBonusNotes }: { bonusNotes: string; setBonusNotes: (v: string) => void }) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <div className="space-y-1">
+      <Label>{t("payroll.notesOptional")}</Label>
+      <Textarea
+        placeholder={t("payroll.reasonBonus")}
+        value={bonusNotes}
+        onChange={(e) => setBonusNotes(e.target.value)}
+        aria-label={t("payroll.notesOptional")}
+        data-testid="input-bonus-notes"
+      />
+    </div>
+  );
+}
+
 export function BonusDialog({
   open,
   onOpenChange,
@@ -128,16 +145,7 @@ export function BonusDialog({
             onChange={(e) => setBonusDate(e.target.value)}
             data-testid="input-bonus-date"
           />
-          <div className="space-y-1">
-            <Label>{t("payroll.notesOptional")}</Label>
-            <Textarea
-              placeholder={t("payroll.reasonBonus")}
-              value={bonusNotes}
-              onChange={(e) => setBonusNotes(e.target.value)}
-              aria-label={t("payroll.notesOptional")}
-              data-testid="input-bonus-notes"
-            />
-          </div>
+          <BonusNotesField bonusNotes={bonusNotes} setBonusNotes={setBonusNotes} />
         </div>
 
         <div className="flex justify-end gap-2 flex-wrap">
@@ -169,10 +177,19 @@ export function BonusDialog({
             data-testid="button-submit-bonus"
           >
             {bonusTab === "sales" && bonusSalesPreview
-              ? `Give Now ${formatAmount((parseFloat(bonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100)}`
+              ? t("payroll.giveNowAmount", {
+                  amount: formatAmount(
+                    (parseFloat(bonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) /
+                      100
+                  ),
+                })
               : bonusTab === "bales"
-                ? `Give Now ${formatAmount(balesRows.reduce((s, r) => s + parseFloat(r.qty || "0") * parseFloat(r.rate || "0"), 0))}`
-                : "Give Now"}
+                ? t("payroll.giveNowAmount", {
+                    amount: formatAmount(
+                      balesRows.reduce((s, r) => s + parseFloat(r.qty || "0") * parseFloat(r.rate || "0"), 0)
+                    ),
+                  })
+                : t("payroll.giveNow")}
           </Button>
         </div>
       </DialogContent>

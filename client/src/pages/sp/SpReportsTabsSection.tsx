@@ -11,6 +11,8 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useSpReportsState, type ReportTab } from "./useSpReportsState";
 import { SpReportsTabsSectionTabsContent } from "./SpReportsTabsSectionTabsContent";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { spCatalog } from "@/i18n/catalog/sp";
 
 export function SpReportsTabsSection({
   accounts,
@@ -80,14 +82,15 @@ export function SpReportsTabsSection({
   | "startDate"
   | "tab"
 >) {
+  const { t } = useModuleTranslation(spCatalog);
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as ReportTab)}>
-      <TabsList data-testid="tabs-sp-reports" aria-label="Supplier Partner reports">
+      <TabsList data-testid="tabs-sp-reports" aria-label={t("sp.supplierPartnerReports")}>
         <TabsTrigger value="profit" data-testid="tab-sp-profit">
-          <BarChart3 className="h-3.5 w-3.5 me-1.5" /> Profit & Loss
+          <BarChart3 className="h-3.5 w-3.5 me-1.5" /> {t("sp.profitLoss")}
         </TabsTrigger>
         <TabsTrigger value="sales-form" data-testid="tab-sp-salesform">
-          <FileSpreadsheet className="h-3.5 w-3.5 me-1.5" /> Sales Form
+          <FileSpreadsheet className="h-3.5 w-3.5 me-1.5" /> {t("sp.salesForm")}
         </TabsTrigger>
       </TabsList>
 
@@ -113,11 +116,8 @@ export function SpReportsTabsSection({
       <TabsContent value="sales-form" className="mt-4">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Export Sales Form Excel</CardTitle>
-            <CardDescription className="text-xs">
-              Downloads the same workbook format as the supplier sales form — Costing, Sales, ENTRY, Summary, and
-              Summary-Itemwise sheets filled with current data.
-            </CardDescription>
+            <CardTitle className="text-sm">{t("sp.exportSalesFormExcel")}</CardTitle>
+            <CardDescription className="text-xs">{t("sp.downloadsTheSameWorkbook")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-end gap-3 flex-wrap">
@@ -137,7 +137,7 @@ export function SpReportsTabsSection({
               </BrowseRangeNavigation>
               <div className="min-w-40">
                 <label htmlFor="sp-export-location" className="text-xs text-muted-foreground">
-                  Location (optional)
+                  {t("sp.locationOptional")}
                 </label>
                 <Select
                   value={exportLocationId}
@@ -149,10 +149,10 @@ export function SpReportsTabsSection({
                     className="mt-1"
                     data-testid="select-sp-export-location-trigger"
                   >
-                    <SelectValue placeholder="All locations" />
+                    <SelectValue placeholder={t("sp.allLocations")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All locations</SelectItem>
+                    <SelectItem value="all">{t("sp.allLocations")}</SelectItem>
                     {locations.map((l) => (
                       <SelectItem key={l.id} value={String(l.id)} data-testid={`option-location-${l.id}`}>
                         {l.name}
@@ -162,15 +162,15 @@ export function SpReportsTabsSection({
                 </Select>
               </div>
               <div className="min-w-48">
-                <label className="text-xs text-muted-foreground">Opening Cash Account</label>
+                <label className="text-xs text-muted-foreground">{t("sp.openingCashAccount")}</label>
                 <UnifiedAccountPicker
                   options={[
-                    { value: "none", name: "No account (manual entry)" },
+                    { value: "none", name: t("sp.noAccountManualEntry") },
                     ...accounts.map((a) => ({ value: String(a.id), name: a.name })),
                   ]}
                   value={exportCashAccountId}
                   onChange={setExportCashAccountId}
-                  placeholder={"GC Sales Cash"}
+                  placeholder={t("sp.gcSalesCash")}
                   testId={"select-sp-export-cash-account"}
                 />
               </div>
@@ -179,7 +179,7 @@ export function SpReportsTabsSection({
             <div className="flex flex-wrap gap-3 pt-1">
               <ExportButton
                 kind="excel"
-                label="Export Excel (Template Form)"
+                label={t("sp.exportExcelTemplateForm")}
                 busy={exporting}
                 onClick={voidAsync(handleExportSalesForm)}
                 disabled={exporting || exportingV2 || !exportFrom || !exportTo}
@@ -188,7 +188,7 @@ export function SpReportsTabsSection({
               />
               <ExportButton
                 kind="excel"
-                label="Export Excel (System Sales Form)"
+                label={t("sp.exportExcelSystemSales")}
                 busy={exportingV2}
                 onClick={voidAsync(handleExportSalesFormV2)}
                 disabled={exporting || exportingV2 || !exportFrom || !exportTo}
@@ -199,15 +199,12 @@ export function SpReportsTabsSection({
 
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">Export Excel (Template Form)</span> — fills the original
-                supplier template with your data (18-day max, formula-based).
+                <span className="font-medium text-foreground">{t("sp.exportExcelTemplateForm")}</span>{" "}
+                {t("sp.fillsTheOriginalSupplier")}
               </p>
               <p className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">Export Excel (System Sales Form)</span> — clean
-                from-scratch workbook built from your live system data. Opening &amp; closing stock match the Location
-                Inventory page. Supports any date range. Three sheets: ENTRY (visible) plus Costing and Sales (hidden).
-                Items with no opening, closing, or sales activity are omitted. Opening cash defaults to GC Sales Cash
-                when that account exists for the selected company.
+                <span className="font-medium text-foreground">{t("sp.exportExcelSystemSales")}</span>{" "}
+                {t("sp.cleanFromScratchWorkbook")}
               </p>
             </div>
           </CardContent>

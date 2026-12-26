@@ -17,6 +17,7 @@ import {
   isCreateOnlyVerifiedCreateName,
   type CreateOnlyVerifiedCreateName,
 } from "@shared/createOnlyRolePolicy";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export type LegacyPermissionRow = { featureKey: string; enabled: boolean };
 export type CanReason =
@@ -175,21 +176,21 @@ export function useCan(
 export function canDenialMessage(reason: CanReason): string {
   switch (reason) {
     case "loading":
-      return "Checking your access permissions.";
+      return panelsText("panels.checkingYourAccessPermissions");
     case "permission_unavailable":
-      return "Permissions could not be verified. Refresh or contact an administrator.";
+      return panelsText("panels.permissionsCouldNotBe");
     case "view_only":
-      return "View Only users cannot change business records.";
+      return panelsText("panels.viewOnlyUsersCannot");
     case "create_only_unverified":
-      return "Create Only users can add approved new records, but cannot change, delete, approve or import records.";
+      return panelsText("panels.createOnlyUsersCan");
     case "tester_settings":
-      return "ERP Tester cannot manage settings.";
+      return panelsText("panels.erpTesterCannotManage");
     case "legacy_restricted":
-      return "Your company role does not allow this action.";
+      return panelsText("panels.yourCompanyRoleDoes");
     case "missing_company":
-      return "Select an authorized company to continue.";
+      return panelsText("panels.selectAnAuthorizedCompany");
     case "caller_restricted":
-      return "This operation is restricted for your current account.";
+      return panelsText("panels.thisOperationIsRestricted");
     default:
       return "";
   }

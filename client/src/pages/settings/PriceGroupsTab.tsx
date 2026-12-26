@@ -1,14 +1,15 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { ErrorState } from "@/components/ui/page-state";
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin, Layers, Plus, Trash2, Save } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
 
 interface Location {
   id: number;
@@ -25,8 +26,23 @@ interface PriceGroup {
 // array every render and the sync effect would call setGroups on each one.
 const NO_SAVED_GROUPS: PriceGroup[] = [];
 
+/** Says which location sets the prices. */
+function PricingFollowsText({ group, masterLoc }: { group: PriceGroup; masterLoc: Location | undefined }) {
+  const { tNode, t } = useModuleTranslation(settingsPreferencesCatalog);
+  return (
+    <p className="text-xs text-muted-foreground">
+      {tNode("settings-preferences.pricingFollows", {
+        locations: (
+          <strong>{t("settings-preferences.locationCount", { count: group.followerLocationIds.length })}</strong>
+        ),
+        master: <strong>{masterLoc?.name}</strong>,
+      })}
+    </p>
+  );
+}
+
 export function PriceGroupsTab() {
-  const { toast } = useToast();
+  const { t, tNode } = useModuleTranslation(settingsPreferencesCatalog);
   const [groups, setGroups] = useState<PriceGroup[]>([]);
   const [dirty, setDirty] = useState(false);
 
@@ -50,17 +66,17 @@ export function PriceGroupsTab() {
     }
   }, [savedGroups, groupsLoading]);
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async (g: PriceGroup[]) => {
       const res = await apiRequest("PUT", "/api/location-price-groups", { groups: g });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/location-price-groups"] });
+    invalidate: [["/api/location-price-groups"]],
+    success: t("settings-preferences.priceGroupsSaved"),
+    onSaved: () => {
       setDirty(false);
-      toast({ title: "Price groups saved" });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("settings-preferences.saveFailed"),
   });
 
   const addGroup = () => {
@@ -104,19 +120,16 @@ export function PriceGroupsTab() {
 
   // Saving replaces every group, so never offer the editor over groups that failed to load.
   if (groupsFailed && savedGroups === NO_SAVED_GROUPS)
-    return <ErrorState onAction={() => void refetchGroups()} actionLabel="Try again" />;
+    return <ErrorState onAction={() => void refetchGroups()} actionLabel={t("settings-preferences.tryAgain")} />;
 
   return (
     <div className="space-y-6 p-4 max-w-2xl">
-      <p className="text-sm text-muted-foreground">
-        Configure master locations whose prices automatically cascade to their follower locations. The Price List will
-        show one column per master location.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("settings-preferences.configureMasterLocationsWhose")}</p>
 
       <div className="space-y-4">
         {groups.length === 0 && (
           <p className="text-sm text-muted-foreground py-4 text-center border rounded-md">
-            No price groups configured. Add one below.
+            {t("settings-preferences.noPriceGroupsConfigured")}
           </p>
         )}
 
@@ -130,7 +143,7 @@ export function PriceGroupsTab() {
               <div className="flex items-center gap-2 justify-between flex-wrap">
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <Layers className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <span className="text-sm font-medium">Master Location</span>
+                  <span className="text-sm font-medium">{t("settings-preferences.masterLocation")}</span>
                   <Select
                     value={group.masterLocationId ? String(group.masterLocationId) : ""}
                     onValueChange={(v) => setMaster(idx, parseInt(v))}
@@ -146,7 +159,7 @@ export function PriceGroupsTab() {
                   </Select>
                 </div>
                 <Button
-                  aria-label="Remove"
+                  aria-label={t("settings-preferences.remove")}
                   size="icon"
                   variant="ghost"
                   data-testid={`button-remove-group-${idx}`}
@@ -159,11 +172,15 @@ export function PriceGroupsTab() {
               {group.masterLocationId > 0 && (
                 <div className="space-y-2">
                   <p className="text-xs text-muted-foreground">
-                    Select locations that will inherit prices from <strong>{masterLoc?.name}</strong>:
+                    {tNode("settings-preferences.selectLocationsThatWill", {
+                      name: <strong>{masterLoc?.name}</strong>,
+                    })}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {availableFollowers.length === 0 && (
-                      <span className="text-xs text-muted-foreground italic">No other locations available</span>
+                      <span className="text-xs text-muted-foreground italic">
+                        {t("settings-preferences.noOtherLocationsAvailable")}
+                      </span>
                     )}
                     {availableFollowers.map((l) => {
                       const selected = group.followerLocationIds.includes(l.id);
@@ -185,15 +202,7 @@ export function PriceGroupsTab() {
                       );
                     })}
                   </div>
-                  {group.followerLocationIds.length > 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      Pricing for{" "}
-                      <strong>
-                        {group.followerLocationIds.length} location{group.followerLocationIds.length > 1 ? "s" : ""}
-                      </strong>{" "}
-                      will follow <strong>{masterLoc?.name}</strong>.
-                    </p>
-                  )}
+                  {group.followerLocationIds.length > 0 && <PricingFollowsText group={group} masterLoc={masterLoc} />}
                 </div>
               )}
             </div>
@@ -212,7 +221,7 @@ export function PriceGroupsTab() {
             disabled={saveMutation.isPending}
           >
             <Save className="w-3.5 h-3.5 me-1.5" />
-            {saveMutation.isPending ? "Saving…" : "Save Changes"}
+            {saveMutation.isPending ? t("settings-preferences.saving2") : t("settings-preferences.saveChanges2")}
           </Button>
         )}
       </div>
@@ -231,6 +240,7 @@ function PriceGroupsLoading() {
 }
 
 function AddGroupButton({ addGroup, locations }: { addGroup: () => void; locations: Location[] }) {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   return (
     <Button
       variant="outline"
@@ -240,15 +250,20 @@ function AddGroupButton({ addGroup, locations }: { addGroup: () => void; locatio
       disabled={locations.length === 0}
     >
       <Plus className="w-3.5 h-3.5 me-1.5" />
-      Add Group
+      {t("settings-preferences.addGroup")}
     </Button>
   );
 }
 
 function MasterLocationTrigger({ idx }: { idx: number }) {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   return (
-    <SelectTrigger aria-label="Master Location" data-testid={`select-master-location-${idx}`} className="w-48">
-      <SelectValue placeholder="Select master…" />
+    <SelectTrigger
+      aria-label={t("settings-preferences.masterLocation")}
+      data-testid={`select-master-location-${idx}`}
+      className="w-48"
+    >
+      <SelectValue placeholder={t("settings-preferences.selectMaster")} />
     </SelectTrigger>
   );
 }

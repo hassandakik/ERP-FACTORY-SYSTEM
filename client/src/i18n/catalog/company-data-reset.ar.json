@@ -5,6 +5,7 @@
   "company-data-reset.clear": "مسح",
   "company-data-reset.clearOpeningBalances": "تصفير الأرصدة الافتتاحية للحسابات المحددة ({count})",
   "company-data-reset.clearStockItem": "تصفير الأرصدة الافتتاحية لأصناف المخزون",
+  "company-data-reset.clearVouchersAndOpening": "مسح السندات والأرصدة الافتتاحية للحسابات المحددة. تُحفظ أرصدة الموردين.",
   "company-data-reset.companyDataReset": "إعادة ضبط بيانات الشركة",
   "company-data-reset.deleteAllVouchers": "حذف جميع السندات بما فيها سندات الحاويات المفرّغة لهذه الشركة",
   "company-data-reset.deleteAllVouchersIncluding": "سيحذف هذا جميع السندات (بما فيها الحاويات المفرّغة) ويصفّر الأرصدة الافتتاحية للحسابات المحددة.{value} كما تُحفظ أرصدة الموردين.",
@@ -33,5 +34,7 @@
   "company-data-reset.undoFailed": "فشل التراجع",
   "company-data-reset.undoLastReset": "التراجع عن آخر إعادة ضبط",
   "company-data-reset.useUndoLastReset": "يمكنك استخدام \"التراجع عن آخر إعادة ضبط\" لاستعادة السندات المحذوفة (دون الأرصدة الافتتاحية).",
-  "company-data-reset.warningDestructive": "تحذير: إجراء مدمّر"
+  "company-data-reset.warningDestructive": "تحذير: إجراء مدمّر",
+  "company-data-reset.yesResetData": "نعم، إعادة تعيين البيانات",
+  "company-data-reset.yesRestoreVouchers": "نعم، استعادة السندات"
 }

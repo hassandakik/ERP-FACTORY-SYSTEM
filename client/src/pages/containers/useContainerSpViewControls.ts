@@ -12,7 +12,7 @@ import type { Container, Supplier } from "@shared/schema";
 import type { SpContainerWithLines } from "./types";
 import { buildSpContainerCancelBody } from "./spContainerCancelRequest";
 import { API } from "@/lib/api/endpoints";
-import { containersText as t } from "@/i18n/catalog/containers";
+import { containersText as t, containersText } from "@/i18n/catalog/containers";
 
 /**
  * Common display shape the SP list and the ERP (PO Import) containers are
@@ -69,15 +69,7 @@ export function useContainerSpViewControls({
   const canCancel = hasRolePermission(role, "system.admin") && recordChanges.allowed;
 
   const cancelContainer = useMutation({
-    mutationFn: async () => {
-      if (!selectedContainer) throw new Error("No container selected");
-      const response = await apiRequest(
-        "POST",
-        `/api/sp/containers/${selectedContainer.id}/cancel`,
-        buildSpContainerCancelBody("Cancel open Supplier Partner container from Container Tracking")
-      );
-      return response.json();
-    },
+    mutationFn: async () => sendCancelContainer(selectedContainer),
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
       void queryClient.invalidateQueries({ queryKey: [`/api/sp/containers/${selectedContainer?.id}`] });
@@ -86,7 +78,7 @@ export function useContainerSpViewControls({
       toast({
         title: t("containers.containerCancelled"),
         description: data.cancellationVoucherId
-          ? t("containers.goodsOtwReversed", { cancellationVoucherId: String(data.cancellationVoucherId) })
+          ? t("containers.goodsOtwReversed", { cancellationVoucherId: data.cancellationVoucherId })
           : t("containers.openContainer"),
       });
       setSelectedContainer(null);
@@ -106,11 +98,15 @@ export function useContainerSpViewControls({
       subName: c.containerNumber && c.invoiceNumber ? c.invoiceNumber : null,
       supplierName: c.supplierName ?? "",
       status: c.status,
-      statusLabel: statusCancelled ? "Cancelled" : statusOffloaded ? "Offloaded" : "Open / OTW",
+      statusLabel: statusCancelled
+        ? containersText("containers.cancelled")
+        : statusOffloaded
+          ? containersText("containers.offloaded")
+          : containersText("containers.openOtw"),
       statusOffloaded,
       statusCancelled,
       date: c.invoiceDate,
-      dateLabel: "Invoice Date",
+      dateLabel: containersText("containers.invoiceDate"),
       totalUsd: parseFloat(c.invoiceTotalUsd ?? "0"),
     };
   });
@@ -129,11 +125,15 @@ export function useContainerSpViewControls({
       subName: null,
       supplierName: sup?.legalName ?? (typeof legacySupplierName === "string" ? legacySupplierName : undefined) ?? "",
       status: c.status,
-      statusLabel: isOffloaded ? "Offloaded" : c.status === "OTW" ? "On The Way" : c.status,
+      statusLabel: isOffloaded
+        ? containersText("containers.offloaded")
+        : c.status === "OTW"
+          ? containersText("containers.onTheWay")
+          : c.status,
       statusOffloaded: isOffloaded,
       statusCancelled: false,
       date: c.importDate,
-      dateLabel: "Import Date",
+      dateLabel: containersText("containers.importDate"),
       totalUsd: parseFloat(c.grandTotal ?? "0"),
     };
   });
@@ -182,4 +182,14 @@ export function useContainerSpViewControls({
     supplierNames,
     filtered,
   };
+}
+
+async function sendCancelContainer(selectedContainer: SpContainerRowView | null) {
+  if (!selectedContainer) throw new Error(containersText("containers.noContainerSelected"));
+  const response = await apiRequest(
+    "POST",
+    `/api/sp/containers/${selectedContainer.id}/cancel`,
+    buildSpContainerCancelBody("Cancel open Supplier Partner container from Container Tracking")
+  );
+  return response.json();
 }

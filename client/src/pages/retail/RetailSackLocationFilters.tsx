@@ -3,9 +3,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { LocationInventoryView, Status } from "./useRetailSackLocationInventory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailText, retailCatalog } from "@/i18n/catalog/retail";
 import { ErpNativeSelect } from "@/erp-core/ErpNativeSelect";
 import { retailFilterField, retailFilterSelect } from "./RetailReportPresentation";
+import { type Location } from "@/pages/retail/retailInventoryTypes";
+
 export function StockFilters({ view }: { view: LocationInventoryView }) {
   const { t } = useModuleTranslation(retailCatalog);
 
@@ -13,22 +15,7 @@ export function StockFilters({ view }: { view: LocationInventoryView }) {
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <label className={retailFilterField}>
-        {t("retail.retailSackLocationFilters.currentLocation")}
-        <ErpNativeSelect
-          className={retailFilterSelect}
-          value={draft.locationId}
-          onChange={(e) => set({ locationId: e.target.value })}
-        >
-          <option value="">{t("retail.retailSackLocationFilters.allLocations")}</option>
-          {locations.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-              {l.active === false ? " (inactive)" : ""}
-            </option>
-          ))}
-        </ErpNativeSelect>
-      </label>
+      <CurrentLocationSection draft={draft} set={set} locations={locations} />
       <StatusFilter view={view} />
       <label className={retailFilterField}>
         {t("retail.retailSackLocationFilters.supplier")}
@@ -69,7 +56,8 @@ export function StockFilters({ view }: { view: LocationInventoryView }) {
               onChange={(e) => set({ [field]: e.target.value })}
             >
               <option value="">
-                {t("retail.retailSackLocationFilters.all")} {field === "category" ? "categories" : field + "s"}
+                {t("retail.retailSackLocationFilters.all")}{" "}
+                {field === "category" ? t("retail.categories") : field + "s"}
               </option>
               {values.map((v) => (
                 <option key={v} value={v}>
@@ -81,6 +69,48 @@ export function StockFilters({ view }: { view: LocationInventoryView }) {
         );
       })}
     </div>
+  );
+}
+
+function CurrentLocationSection({
+  draft,
+  set,
+  locations,
+}: {
+  draft: {
+    sackId: string;
+    sackIds: string;
+    sackReference: string;
+    locationId: string;
+    supplierId: string;
+    search: string;
+    status: Status;
+    category: string;
+    brand: string;
+    size: string;
+    color: string;
+  };
+  set: LocationInventoryView["set"];
+  locations: Location[];
+}) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <label className={retailFilterField}>
+      {t("retail.retailSackLocationFilters.currentLocation")}
+      <ErpNativeSelect
+        className={retailFilterSelect}
+        value={draft.locationId}
+        onChange={(e) => set({ locationId: e.target.value })}
+      >
+        <option value="">{t("retail.retailSackLocationFilters.allLocations")}</option>
+        {locations.map((l) => (
+          <option key={l.id} value={l.id}>
+            {l.name}
+            {l.active === false ? ` ${t("retail.inactive")}` : ""}
+          </option>
+        ))}
+      </ErpNativeSelect>
+    </label>
   );
 }
 
@@ -186,13 +216,15 @@ function SelectedSackFilters({ view }: { view: LocationInventoryView }) {
       >
         {draftIds.map((id) => {
           const label =
-            sackLabels[id] ?? options.data?.rows.find((s) => String(s.id) === id)?.reference ?? "Sack #" + id;
+            sackLabels[id] ??
+            options.data?.rows.find((s) => String(s.id) === id)?.reference ??
+            retailText("retail.sackId", { id });
           return (
             <Button
               key={id}
               size="sm"
               variant="outline"
-              aria-label={"Remove " + label + " from filter"}
+              aria-label={retailText("retail.removeLabelFromFilter", { label })}
               onClick={() => set({ sackId: "", sackIds: draftIds.filter((value) => value !== id).join(",") })}
             >
               {label} ×

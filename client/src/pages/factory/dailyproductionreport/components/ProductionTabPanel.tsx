@@ -1,3 +1,4 @@
+import type { ReportData } from "@/pages/factory/dailyproductionreport/types";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
 import "./production-overview-premium-skin.css";
@@ -6,7 +7,7 @@ import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent } from "@/components/ui/tabs";
 import { Tag } from "lucide-react";
-import { GRADE_COLORS,GRADE_ORDER,classifyByGrade } from "../utils";
+import { GRADE_COLORS, GRADE_ORDER, classifyByGrade } from "../utils";
 import { ExpandableCard } from "./ExpandableCard";
 import { CategoryProductBreakdown } from "./CategoryProductBreakdown";
 import { CategoryPieChart } from "./CategoryPieChart";
@@ -14,12 +15,14 @@ import { MiniPieChart } from "./MiniPieChart";
 import { ProductionGradeCumulativeValue } from "./ProductionGradeCumulativeValue";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 import { SalaryOverviewSection } from "./SalaryOverviewSection";
-import { ProductionTabPanelSection,useProductionTabPanelState } from "./ProductionTabPanelSection";
+import { ProductionTabPanelSection, useProductionTabPanelState } from "./ProductionTabPanelSection";
 import {
-ProductionTabPanelCardSummaryBar,
-ProductionTabPanelExpandableCardSection,
+  ProductionTabPanelCardSummaryBar,
+  ProductionTabPanelExpandableCardSection,
 } from "./ProductionTabPanelCardSummaryBar";
 import { ProductionControls } from "./ProductionControls";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 // Same grade grouping, but Wipers & Garbage is dropped so the remaining grades
 // add up to 100% of saleable production.
@@ -29,6 +32,7 @@ const classifyByGradeExclWipers = (name: string): string => {
 };
 
 export function ProductionTabPanel(props: { report: DailyProductionReportState }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const panelState = useProductionTabPanelState(props);
   const {
     costsHidden,
@@ -80,22 +84,12 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
                   byCategory={data.production.byCategory}
                   wipersGarbageKg={data.wipersGarbage.totalWeightKg}
                 />
-                <MiniPieChart
-                  title="Production by Grade"
-                  allRows={gradeRows}
-                  classifyFn={classifyByGrade}
-                  order={GRADE_ORDER}
-                  colors={GRADE_COLORS}
-                  testId="card-grade-pie"
-                />
-                <MiniPieChart
-                  title="Production by Grade (excl. Wipers & Garbage)"
-                  allRows={gradeRows}
-                  classifyFn={classifyByGradeExclWipers}
-                  order={GRADE_ORDER}
-                  colors={GRADE_COLORS}
-                  testId="card-grade-pie-no-wipers"
-                  belowPie={!costsHidden && !isOwner ? <ProductionGradeCumulativeValue data={data} /> : undefined}
+                <ProductionByGradeSection gradeRows={gradeRows} />
+                <ProductionByGradeExclSection
+                  gradeRows={gradeRows}
+                  costsHidden={costsHidden}
+                  isOwner={isOwner}
+                  data={data}
                 />
               </div>
             );
@@ -117,7 +111,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
         {/* Four matching KPI cards. The fourth contains both table balances. */}
         <Collapsible defaultOpen className="space-y-2">
           <CollapsibleTrigger className="flex w-full items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground [&[data-state=closed]>svg]:-rotate-90">
-            <ChevronDown size={16} /> Production KPIs
+            <ChevronDown size={16} /> {t("factory-production.productionKpis")}
           </CollapsibleTrigger>
           <CollapsibleContent>
             <ProductionTabPanelSection
@@ -159,9 +153,14 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
           const mergedTotalValue = (data?.production.totalValue ?? 0) + wgCats.reduce((s, c) => s + c.totalValue, 0);
           return (
             <ExpandableCard
-              title="Production by Category"
+              title={t("factory-production.productionByCategory")}
               badge={
-                isLoading ? undefined : `${mergedCategories.length} categories · ${mergedProducts.length} products`
+                isLoading
+                  ? undefined
+                  : t("factory-production.categoriesProducts", {
+                      count: String(mergedCategories.length),
+                      count2: String(mergedProducts.length),
+                    })
               }
               icon={Tag}
               testId="card-category-breakdown"
@@ -173,7 +172,9 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
                   ))}
                 </div>
               ) : !data || mergedCategories.length === 0 ? (
-                <p className="text-center text-muted-foreground py-6 text-sm">No bales produced in this period</p>
+                <p className="text-center text-muted-foreground py-6 text-sm">
+                  {t("factory-production.noBalesProducedIn")}
+                </p>
               ) : (
                 <CategoryProductBreakdown
                   categories={mergedCategories}
@@ -206,8 +207,47 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
         }}
         readOnly
         hideCosts={costsHidden || isOwner}
-        errorMessage={selectedMixBatchError ? "Unable to load this mix batch's details. Please try again." : null}
+        errorMessage={selectedMixBatchError ? t("factory-production.unableToLoadThis") : null}
       />
     </>
+  );
+}
+
+function ProductionByGradeExclSection({
+  gradeRows,
+  costsHidden,
+  isOwner,
+  data,
+}: {
+  gradeRows: { categoryName: string; totalWeightKg: number }[];
+  costsHidden: boolean;
+  isOwner: boolean;
+  data: ReportData;
+}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <MiniPieChart
+      title={t("factory-production.productionByGradeExcl")}
+      allRows={gradeRows}
+      classifyFn={classifyByGradeExclWipers}
+      order={GRADE_ORDER}
+      colors={GRADE_COLORS}
+      testId="card-grade-pie-no-wipers"
+      belowPie={!costsHidden && !isOwner ? <ProductionGradeCumulativeValue data={data} /> : undefined}
+    />
+  );
+}
+
+function ProductionByGradeSection({ gradeRows }: { gradeRows: { categoryName: string; totalWeightKg: number }[] }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <MiniPieChart
+      title={t("factory-production.productionByGrade")}
+      allRows={gradeRows}
+      classifyFn={classifyByGrade}
+      order={GRADE_ORDER}
+      colors={GRADE_COLORS}
+      testId="card-grade-pie"
+    />
   );
 }

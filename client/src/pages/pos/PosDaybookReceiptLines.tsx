@@ -24,7 +24,7 @@ export function PosDaybookReceiptLines({
     {
       id: "item",
       header: t("pos.pOSDaybookDialogSection.item"),
-      cell: (item) => item.stockItemName || `Item ${item.stockItemId}`,
+      cell: (item) => item.stockItemName || t("pos.item3", { stockItemId: item.stockItemId }),
     },
     {
       id: "qty",

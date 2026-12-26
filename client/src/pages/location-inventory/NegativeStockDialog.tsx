@@ -10,13 +10,28 @@ import type { NegativeInventoryRow } from "./locationInventoryTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog, locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value : null);
 
 /** /api/inventory/negative: every negative company row (non-POS), so rules run on loaded rows after the search. */
 const negativeStockColumns = defineLoadedTableColumns(
   ["item", "code", "quantity", "location"] as const,
-  { item: "Item", code: "Code", quantity: "Qty", location: "Location" },
+  {
+    get item() {
+      return locationInventoryText("location-inventory.item");
+    },
+    get code() {
+      return locationInventoryText("location-inventory.code");
+    },
+    get quantity() {
+      return locationInventoryText("location-inventory.qty");
+    },
+    get location() {
+      return locationInventoryText("location-inventory.location");
+    },
+  },
   { item: "text", code: "text", quantity: "number", location: "text" },
   {
     item: (row: NegativeInventoryRow) => text(row.name),
@@ -38,6 +53,7 @@ export interface NegativeStockDialogProps {
 
 /** Negative stock across all locations; owns its search term (kept for the history visit). */
 export function NegativeStockDialog({ open, onClose, negativeStock }: NegativeStockDialogProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const [searchTerm, setSearchTerm] = useLocationInventoryView("negativeSearchTerm", "");
   const { selectedCompany } = useCompany();
   const searched = negativeStock.rows.filter(
@@ -59,18 +75,21 @@ export function NegativeStockDialog({ open, onClose, negativeStock }: NegativeSt
       <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-5 w-5" /> Negative Stock — All Locations
+            <AlertCircle className="h-5 w-5" /> {t("location-inventory.negativeStockAllLocations")}
           </DialogTitle>
         </DialogHeader>
         <SearchField
-          placeholder="Search by item or location..."
+          placeholder={t("location-inventory.searchByItemOr")}
           wrapperClassName="shrink-0"
           value={searchTerm}
           onValueChange={setSearchTerm}
           data-testid="input-negative-stock-search"
         />
         {negativeStock.rows.length > 0 && (
-          <ColumnFilterToolbar testId="negative-stock-filters" label="Negative stock column filters">
+          <ColumnFilterToolbar
+            testId="negative-stock-filters"
+            label={t("location-inventory.negativeStockColumnFilters")}
+          >
             {negativeStockColumns.fields.map((field) => (
               <span key={field}>{rules.render(field, "desktop")}</span>
             ))}
@@ -88,37 +107,39 @@ export function NegativeStockDialog({ open, onClose, negativeStock }: NegativeSt
           {negativeStock.loading ? (
             <LoadingState className="rounded-none border-0 p-4" />
           ) : negativeStock.rows.length === 0 ? (
-            <EmptyState title="No negative stock found." className="rounded-none border-0 p-4" />
+            <EmptyState title={t("location-inventory.noNegativeStockFound")} className="rounded-none border-0 p-4" />
           ) : (
-            <MobileCardsTable className="w-full text-sm">
-              <thead className="sticky top-0 bg-background border-b">
-                <tr>
-                  <th className="text-start py-2 px-3 font-semibold">Item</th>
-                  <th className="text-end py-2 px-3 font-semibold">Qty</th>
-                  <th className="text-start py-2 px-3 font-semibold">Location</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rules.filteredRows.map((item) => (
-                  <tr
-                    key={`${item.stockItemId}-${item.locationId}`}
-                    className="border-b border-muted/30 hover:bg-muted/20"
-                  >
-                    <td className="py-2 px-3 font-medium">
-                      <div>{item.name}</div>
-                      <div className="text-[11px] text-muted-foreground font-mono">{item.code}</div>
-                    </td>
-                    <td className="py-2 px-3 text-end font-bold text-destructive">
-                      {parseFloat(item.quantity).toFixed(2)}
-                    </td>
-                    <td className="py-2 px-3 text-muted-foreground">{item.locationName}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </MobileCardsTable>
+            <NegativeStockTable rules={rules} />
           )}
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function NegativeStockTable({ rules }: { rules: { filteredRows: NegativeStockDialogProps["negativeStock"]["rows"] } }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <MobileCardsTable className="w-full text-sm">
+      <thead className="sticky top-0 bg-background border-b">
+        <tr>
+          <th className="text-start py-2 px-3 font-semibold">{t("location-inventory.item")}</th>
+          <th className="text-end py-2 px-3 font-semibold">{t("location-inventory.qty")}</th>
+          <th className="text-start py-2 px-3 font-semibold">{t("location-inventory.location")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rules.filteredRows.map((item) => (
+          <tr key={`${item.stockItemId}-${item.locationId}`} className="border-b border-muted/30 hover:bg-muted/20">
+            <td className="py-2 px-3 font-medium">
+              <div>{item.name}</div>
+              <div className="text-[11px] text-muted-foreground font-mono">{item.code}</div>
+            </td>
+            <td className="py-2 px-3 text-end font-bold text-destructive">{parseFloat(item.quantity).toFixed(2)}</td>
+            <td className="py-2 px-3 text-muted-foreground">{item.locationName}</td>
+          </tr>
+        ))}
+      </tbody>
+    </MobileCardsTable>
   );
 }

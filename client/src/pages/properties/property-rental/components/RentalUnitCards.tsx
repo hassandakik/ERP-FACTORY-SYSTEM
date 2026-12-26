@@ -9,6 +9,8 @@ import type { Unit } from "../types";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { NoteCell } from "./NoteCell";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
 
 interface RentalUnitCardsProps {
   landlordView?: boolean;
@@ -36,6 +38,7 @@ export function RentalUnitCards({
   onRenameGroup,
   canRenameGroup,
 }: RentalUnitCardsProps) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <div className="space-y-4" data-testid="rental-unit-cards">
       {grouped.map(([group, groupUnits]) => (
@@ -50,7 +53,7 @@ export function RentalUnitCards({
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  aria-label={`Rename location group ${group}`}
+                  aria-label={t("property-rental.renameLocationGroup", { group: String(group) })}
                   onClick={() => onRenameGroup(group, groupUnits)}
                 >
                   <Pencil className="h-3.5 w-3.5" />
@@ -80,6 +83,49 @@ export function RentalUnitCards({
   );
 }
 
+/** Rent paid ahead. */
+const prepaidCreditField = (
+  fmtMoneyCurrency: (amount: string | number | null | undefined, currency?: string | null) => string,
+  credit: number,
+  currency: string | undefined
+) => ({
+  label: propertyRentalText("property-rental.prepaidCredit"),
+  value: fmtMoneyCurrency(Math.max(credit, 0), currency),
+  numeric: true,
+});
+
+/** Says the unit belongs to another module or is shared. */
+const sharingBadge = (unit: Unit) =>
+  unit.isInternalLeaseProjection ? (
+    <Badge className="text-xs">
+      {unit.sourceModule === "ERP"
+        ? propertyRentalText("property-rental.erpReference")
+        : propertyRentalText("property-rental.factoryReference")}
+    </Badge>
+  ) : unit.isShared ? (
+    <Badge className="text-xs">{propertyRentalText("property-rental.shared")}</Badge>
+  ) : null;
+
+/** Guarantee held or paid. */
+const guaranteeField = (
+  landlordView: boolean,
+  contract: NonNullable<Unit["contract"]>,
+  guarantee: string | number | undefined,
+  fmtMoneyCurrency: (amount: string | number | null | undefined, currency?: string | null) => string,
+  currency: string | undefined
+) => ({
+  label: landlordView
+    ? propertyRentalText("property-rental.guaranteeHeld2")
+    : propertyRentalText("property-rental.guarantee"),
+  value:
+    !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
+      ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
+      : guarantee != null
+        ? fmtMoneyCurrency(guarantee, currency)
+        : "—",
+  numeric: true,
+});
+
 function RentalUnitCard({
   unit,
   landlordView,
@@ -95,6 +141,7 @@ function RentalUnitCard({
   onOpen: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   // View Only and Create Only cannot delete existing units.
   const fmtMoneyCurrency = useRentalDisplayMoney();
   const deleteDisabledReason = useExistingRecordChangeAccess().reason;
@@ -108,22 +155,17 @@ function RentalUnitCard({
   const buildContractFields = () =>
     contract
       ? [
-          { label: "Monthly Rent", value: fmtMoneyCurrency(contract.rentalAmount, currency), numeric: true },
           {
-            label: "Next Billing",
-            value: unit.nextBillingDate ? format(new Date(unit.nextBillingDate + "T00:00:00Z"), "dd MMM") : "—",
-          },
-          {
-            label: landlordView ? "Guarantee held" : "Guarantee",
-            value:
-              !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
-                ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
-                : guarantee != null
-                  ? fmtMoneyCurrency(guarantee, currency)
-                  : "—",
+            label: t("property-rental.monthlyRent"),
+            value: fmtMoneyCurrency(contract.rentalAmount, currency),
             numeric: true,
           },
-          { label: "Start", value: format(new Date(contract.startDate), "dd MMM yyyy") },
+          {
+            label: t("property-rental.nextBilling"),
+            value: unit.nextBillingDate ? format(new Date(unit.nextBillingDate + "T00:00:00Z"), "dd MMM") : "—",
+          },
+          guaranteeField(landlordView, contract, guarantee, fmtMoneyCurrency, currency),
+          { label: t("property-rental.start"), value: format(new Date(contract.startDate), "dd MMM yyyy") },
         ]
       : [];
   const renderUnitActions = () =>
@@ -136,7 +178,7 @@ function RentalUnitCard({
               onCheckedChange={() => onToggleSelect(contract.id)}
               data-testid={`checkbox-unit-${unit.id}`}
             />
-            <span>Select for payment</span>
+            <span>{t("property-rental.selectForPayment")}</span>
           </label>
         )}
         {!unit.isShared && (
@@ -150,7 +192,9 @@ function RentalUnitCard({
             }}
             disabled={!!deleteDisabledReason}
             title={deleteDisabledReason ?? undefined}
-            aria-label={deleteDisabledReason ?? `Delete unit ${unit.unitNumber}`}
+            aria-label={
+              deleteDisabledReason ?? t("property-rental.deleteUnit", { unitNumber: String(unit.unitNumber) })
+            }
             data-testid={`button-delete-unit-${unit.id}`}
           >
             <Trash2 className="h-4 w-4" />
@@ -161,22 +205,15 @@ function RentalUnitCard({
   const buildBalanceDetails = () =>
     contract
       ? [
-          ...(!landlordView
-            ? [{ label: "Prepaid Credit", value: fmtMoneyCurrency(Math.max(credit, 0), currency), numeric: true }]
-            : []),
+          ...(!landlordView ? [prepaidCreditField(fmtMoneyCurrency, credit, currency)] : []),
           {
-            label: "Scheduled",
+            label: t("property-rental.scheduled"),
             value: (unit.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(unit.scheduledAmount, currency) : "—",
             numeric: true,
           },
         ]
       : [];
-  const renderSharingBadge = () =>
-    unit.isInternalLeaseProjection ? (
-      <Badge className="text-xs">{unit.sourceModule === "ERP" ? "ERP reference" : "Factory reference"}</Badge>
-    ) : unit.isShared ? (
-      <Badge className="text-xs">Shared</Badge>
-    ) : null;
+  const renderSharingBadge = () => sharingBadge(unit);
   return (
     <ErpMobileRecordCard
       data-testid={`card-unit-${unit.id}`}
@@ -191,10 +228,10 @@ function RentalUnitCard({
         <>
           {!contract && (
             <Badge variant="secondary" className="text-xs">
-              Vacant
+              {t("property-rental.vacant")}
             </Badge>
           )}
-          {contract?.isInternal && <Badge className="text-xs">Internal</Badge>}
+          {contract?.isInternal && <Badge className="text-xs">{t("property-rental.internal")}</Badge>}
           {renderSharingBadge()}
         </>
       }
@@ -211,7 +248,7 @@ function RentalUnitCard({
       fields={buildContractFields()}
       details={buildBalanceDetails()}
       onOpen={onOpen}
-      openLabel={`Open unit ${unit.unitNumber}`}
+      openLabel={propertyRentalText("property-rental.openUnit", { unit: unit.unitNumber })}
       // The contract note stays editable in place, as in the table's Note column.
       children={
         contract ? (
@@ -220,7 +257,7 @@ function RentalUnitCard({
               className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
               data-i18n-ui=""
             >
-              Note
+              {t("property-rental.note")}
             </div>
             {unit.isInternalLeaseProjection ? (
               <p className="text-sm">{contract.notes || "—"}</p>
@@ -248,7 +285,10 @@ function rentalUnitBalance(
   if (outstanding > 0) return outstandingUnitBalance(unit, landlordView, fmtMoneyCurrency, outstanding);
   if (credit > 0 && landlordView) return creditUnitBalance(unit, fmtMoneyCurrency(credit, currency));
   return {
-    label: !landlordView && rentPaid(unit) ? "Paid" : "Outstanding",
+    label:
+      !landlordView && rentPaid(unit)
+        ? propertyRentalText("property-rental.paid2")
+        : propertyRentalText("property-rental.outstanding2"),
     text: fmtMoneyCurrency(0, currency),
     tone: "text-muted-foreground",
   };
@@ -262,7 +302,11 @@ function outstandingUnitBalance(
 ) {
   const currency = unit.contract?.currency;
   return {
-    label: unit.isInternalLeaseProjection ? "Source balance (reference)" : landlordView ? "To collect" : "Outstanding",
+    label: unit.isInternalLeaseProjection
+      ? propertyRentalText("property-rental.sourceBalanceReference")
+      : landlordView
+        ? propertyRentalText("property-rental.toCollect2")
+        : propertyRentalText("property-rental.outstanding2"),
     text: fmtMoneyCurrency(outstanding, currency),
     tone: unit.isInternalLeaseProjection
       ? "text-muted-foreground"
@@ -274,7 +318,9 @@ function outstandingUnitBalance(
 
 function creditUnitBalance(unit: Unit, text: string) {
   return {
-    label: unit.isInternalLeaseProjection ? "Source credit (reference)" : "Owed to tenant",
+    label: unit.isInternalLeaseProjection
+      ? propertyRentalText("property-rental.sourceCreditReference")
+      : propertyRentalText("property-rental.owedToTenant"),
     text,
     tone: unit.isInternalLeaseProjection ? "text-muted-foreground" : "text-destructive-soft-foreground",
   };

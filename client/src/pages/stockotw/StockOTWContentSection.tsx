@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown, X } from "lucide-react";
 import { useStockOTWContentState } from "./useStockOTWContentState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockotwCatalog } from "@/i18n/catalog/stockotw";
 
 export function StockOTWContentSection({
   categoryOptions,
@@ -43,10 +45,11 @@ export function StockOTWContentSection({
   | "setSelectedSupplier"
   | "supplierOptions"
 >) {
+  const { t } = useModuleTranslation(stockotwCatalog);
   return (
     <div className="flex flex-wrap gap-2 items-center">
       <SearchField
-        placeholder="Search by name, container, supplier, grade or category..."
+        placeholder={t("stockotw.searchByNameContainer")}
         value={searchTerm}
         onValueChange={setSearchTerm}
         wrapperClassName="flex-1 min-w-[200px]"
@@ -54,11 +57,11 @@ export function StockOTWContentSection({
       />
       {gradeOptions.length > 0 && (
         <Select value={selectedGrade} onValueChange={setSelectedGrade}>
-          <SelectTrigger className="w-[140px]" aria-label="Grade" data-testid="select-grade-filter">
-            <SelectValue placeholder="All Grades" />
+          <SelectTrigger className="w-[140px]" aria-label={t("stockotw.grade")} data-testid="select-grade-filter">
+            <SelectValue placeholder={t("stockotw.allGrades")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Grades</SelectItem>
+            <SelectItem value="all">{t("stockotw.allGrades")}</SelectItem>
             {gradeOptions.map((g) => (
               <SelectItem key={g} value={g}>
                 {g}
@@ -69,22 +72,7 @@ export function StockOTWContentSection({
       )}
       {categoryOptions.length > 0 && (
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              className="w-full sm:w-[170px] justify-between gap-2"
-              data-testid="select-category-filter"
-            >
-              <span className="truncate">
-                {selectedCategory.length === 0
-                  ? "All Categories"
-                  : selectedCategory.length === 1
-                    ? selectedCategory[0]
-                    : `${selectedCategory.length} Categories`}
-              </span>
-              <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
-            </Button>
-          </DropdownMenuTrigger>
+          <CategoryTrigger selectedCategory={selectedCategory} />
           <DropdownMenuContent align="start" className="w-[220px]">
             {categoryOptions.map((category) => {
               const checked = selectedCategory.includes(category);
@@ -114,7 +102,7 @@ export function StockOTWContentSection({
                     setSelectedCategory([]);
                   }}
                 >
-                  Clear categories
+                  {t("stockotw.clearCategories")}
                 </DropdownMenuItem>
               </>
             )}
@@ -131,10 +119,10 @@ export function StockOTWContentSection({
             >
               <span className="truncate">
                 {selectedSupplier.length === 0
-                  ? "All Suppliers"
+                  ? t("stockotw.allSuppliers")
                   : selectedSupplier.length === 1
                     ? selectedSupplier[0]
-                    : `${selectedSupplier.length} Suppliers`}
+                    : t("stockotw.suppliers", { count: String(selectedSupplier.length) })}
               </span>
               <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
             </Button>
@@ -168,7 +156,7 @@ export function StockOTWContentSection({
                     setSelectedSupplier([]);
                   }}
                 >
-                  Clear suppliers
+                  {t("stockotw.clearSuppliers")}
                 </DropdownMenuItem>
               </>
             )}
@@ -178,9 +166,31 @@ export function StockOTWContentSection({
       {hasActiveFilters && (
         <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="button-clear-filters">
           <X className="h-4 w-4 me-1" />
-          Clear
+          {t("stockotw.clear")}
         </Button>
       )}
     </div>
+  );
+}
+
+function CategoryTrigger({ selectedCategory }: { selectedCategory: string[] }) {
+  const { t } = useModuleTranslation(stockotwCatalog);
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button
+        variant="outline"
+        className="w-full sm:w-[170px] justify-between gap-2"
+        data-testid="select-category-filter"
+      >
+        <span className="truncate">
+          {selectedCategory.length === 0
+            ? t("stockotw.allCategories")
+            : selectedCategory.length === 1
+              ? selectedCategory[0]
+              : t("stockotw.categories", { count: String(selectedCategory.length) })}
+        </span>
+        <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
+      </Button>
+    </DropdownMenuTrigger>
   );
 }

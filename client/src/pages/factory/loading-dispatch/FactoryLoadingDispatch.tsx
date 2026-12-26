@@ -1,4 +1,6 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
+import type { DispatchList, LoadingOrder } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import FactoryLoadingDispatchOverview from "./FactoryLoadingDispatchOverview";
@@ -9,8 +11,11 @@ import {
   FactoryLoadingDispatchDialogSection,
   FactoryLoadingDispatchPageHeaderSection,
 } from "./FactoryLoadingDispatchPageHeaderSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export default function FactoryLoadingDispatch() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const state = useFactoryLoadingDispatchState();
   const {
     backToLoading,
@@ -42,7 +47,7 @@ export default function FactoryLoadingDispatch() {
   } = state;
 
   if (!validOrder || !validDispatch) {
-    return <div className="p-6 text-sm text-destructive">Invalid loading order or dispatch ID.</div>;
+    return <div className="p-6 text-sm text-destructive">{t("factory-loading.invalidLoadingOrderOr")}</div>;
   }
 
   return (
@@ -65,12 +70,7 @@ export default function FactoryLoadingDispatch() {
         />
 
         {(tripsQuery.isError || orderQuery.isError) && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground">
-            <span>{getError(tripsQuery.error ?? orderQuery.error)}</span>
-            <Button size="sm" variant="outline" onClick={() => void refresh()}>
-              Retry
-            </Button>
-          </div>
+          <RetrySection tripsQuery={tripsQuery} orderQuery={orderQuery} refresh={refresh} />
         )}
 
         {dispatchId === null ? (
@@ -79,7 +79,7 @@ export default function FactoryLoadingDispatch() {
           <div className="space-y-4">
             {selectedQuery.isPending && !selectedTrip && (
               <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading trip details…
+                <Loader2 className="h-4 w-4 animate-spin" /> {t("factory-loading.loadingTripDetails")}
               </p>
             )}
             {selectedQuery.isError && (
@@ -108,8 +108,8 @@ export default function FactoryLoadingDispatch() {
         }}
         value={newTrip}
         onChange={setNewTrip}
-        title="New dispatch"
-        submitLabel="Create dispatch"
+        title={t("factory-loading.newDispatch")}
+        submitLabel={t("factory-loading.createDispatch")}
         busy={createMutation.isPending}
         onSubmit={(event) => {
           event.preventDefault();
@@ -123,14 +123,34 @@ export default function FactoryLoadingDispatch() {
         }}
         value={editTrip}
         onChange={setEditTrip}
-        title="Edit dispatch details"
-        submitLabel="Save changes"
+        title={t("factory-loading.editDispatchDetails")}
+        submitLabel={t("factory-loading.saveChanges")}
         busy={editMutation.isPending}
         onSubmit={(event) => {
           event.preventDefault();
           if (canEdit && selectedTrip?.status === "OPEN") editMutation.mutate(editTrip);
         }}
       />
+    </div>
+  );
+}
+
+function RetrySection({
+  tripsQuery,
+  orderQuery,
+  refresh,
+}: {
+  tripsQuery: UseQueryResult<DispatchList, Error>;
+  orderQuery: UseQueryResult<LoadingOrder, Error>;
+  refresh: () => Promise<void>;
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground">
+      <span>{getError(tripsQuery.error ?? orderQuery.error)}</span>
+      <Button size="sm" variant="outline" onClick={() => void refresh()}>
+        {t("factory-loading.retry")}
+      </Button>
     </div>
   );
 }

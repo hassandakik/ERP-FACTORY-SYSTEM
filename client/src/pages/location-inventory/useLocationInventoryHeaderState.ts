@@ -1,6 +1,5 @@
 // Extracted from ./LocationInventoryHeader.tsx
 import { getErrorDetails } from "@shared/errorUtils";
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, MapPin, Link2, RadioTower } from "lucide-react";
@@ -11,6 +10,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AuthMe } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog, locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export interface LocationInventoryHeaderProps {
   posUser?: AuthMe;
@@ -40,6 +41,7 @@ export function useLocationInventoryHeaderState({
   LocationInventoryHeaderProps,
   "posUser" | "locationsCount" | "negativeCount" | "linkedGroupsCount" | "activeReportsCount"
 >) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const { selectedLocation } = useLocation();
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
@@ -48,6 +50,123 @@ export function useLocationInventoryHeaderState({
   const sendLockRef = useRef(false);
   const companyId = selectedCompany?.id;
 
+  const { canManageWhatsapp, canSendWithCost } = useWhatsappReportAccess(posUser, companyId);
+  const whatsappReady = Boolean(selectedLocation?.whatsappGroupChatId && selectedLocation?.whatsappStockReportsEnabled);
+
+  const handleSendStock = async (includeCost: boolean) => {
+    if (!selectedLocation || sendMode || sendLockRef.current) return;
+    if (includeCost && !canSendWithCost) {
+      toast({
+        title: locationInventoryText("location-inventory.costReportRestricted"),
+        description: locationInventoryText("location-inventory.yourRoleDoesNot"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    sendLockRef.current = true;
+    const mode: SendMode = includeCost ? "with_cost" : "no_cost";
+    const idempotencyKey = newIdempotencyToken();
+    setSendMode(mode);
+    try {
+      const response = await apiRequest("POST", `/api/locations/${selectedLocation.id}/send-stock-whatsapp`, {
+        includeCost,
+        idempotencyKey,
+      });
+      const result = await response.json();
+      toast({
+        title: result.duplicate
+          ? locationInventoryText("location-inventory.stockReportAlreadySent")
+          : locationInventoryText("location-inventory.stockSentToWhatsapp"),
+        description: locationInventoryText(
+          result.duplicate ? "location-inventory.alreadySentReport" : "location-inventory.sentReport",
+          {
+            items: locationInventoryText("location-inventory.itemsPhrase", { count: result.itemCount ?? 0 }),
+            pages: result.pageCount
+              ? ` ${locationInventoryText("location-inventory.inPdfPages", { count: Number(result.pageCount), pageCount: result.pageCount })}`
+              : "",
+            cost: locationInventoryText(
+              includeCost ? "location-inventory.withCost3" : "location-inventory.withoutCost2"
+            ),
+          }
+        ),
+      });
+    } catch (error) {
+      toast({
+        title: locationInventoryText("location-inventory.whatsappSendFailed"),
+        description:
+          getErrorDetails(error).optionalMessage || locationInventoryText("location-inventory.couldNotSendThe"),
+        variant: "destructive",
+      });
+    } finally {
+      sendLockRef.current = false;
+      setSendMode(null);
+      await queryClient.invalidateQueries({
+        queryKey: [API.locations.list.path, selectedLocation.id, "whatsapp-deliveries"],
+      });
+    }
+  };
+
+  const whatsappButtonTitle = !selectedLocation
+    ? t("location-inventory.openALocationTo")
+    : !selectedLocation.whatsappGroupChatId
+      ? t("location-inventory.linkAWhatsappGroup")
+      : !selectedLocation.whatsappStockReportsEnabled
+        ? t("location-inventory.enableWhatsappStockReports")
+        : t("location-inventory.sendStockTo", {
+            whatsappGroupName: selectedLocation.whatsappGroupName || t("location-inventory.theLinkedWhatsappGroup"),
+          });
+
+  const overviewStats = [
+    {
+      id: "locations",
+      label: t("location-inventory.locations"),
+      value: locationsCount,
+      icon: MapPin,
+      tone: "border-violet-200/80 bg-violet-50/90 text-violet-700 dark:border-violet-400/35 dark:bg-violet-500/15 dark:text-violet-100",
+      iconTone: "bg-violet-100 text-violet-700 dark:bg-violet-600/40 dark:text-violet-100",
+    },
+    {
+      id: "negative",
+      label: t("location-inventory.negativeStock2"),
+      value: negativeCount,
+      icon: AlertCircle,
+      tone: "border-rose-200/80 bg-rose-50/80 text-destructive-soft-foreground dark:border-rose-400/30 dark:bg-rose-500/10",
+      iconTone: "bg-destructive-soft text-destructive-soft-foreground",
+    },
+    {
+      id: "linked",
+      label: t("location-inventory.whatsappLinked"),
+      value: linkedGroupsCount,
+      icon: Link2,
+      tone: "border-amber-200/80 bg-amber-50/80 text-warning-soft-foreground dark:border-amber-400/30 dark:bg-amber-500/10",
+      iconTone: "bg-warning-soft text-warning-soft-foreground",
+    },
+    {
+      id: "reports",
+      label: t("location-inventory.reportsEnabled"),
+      value: activeReportsCount,
+      icon: RadioTower,
+      tone: "border-sky-200/80 bg-sky-50/80 text-sky-700 dark:border-sky-400/30 dark:bg-sky-500/10 dark:text-sky-100",
+      iconTone: "bg-sky-100 text-sky-700 dark:bg-sky-600/30 dark:text-sky-100",
+    },
+  ];
+  return {
+    selectedLocation,
+    recordChanges,
+    sendMode,
+    companyId,
+    canManageWhatsapp,
+    canSendWithCost,
+    whatsappReady,
+    handleSendStock,
+    whatsappButtonTitle,
+    overviewStats,
+  };
+}
+
+/** Whether this user may manage the WhatsApp stock report, and whether it may show cost. */
+function useWhatsappReportAccess(posUser: LocationInventoryHeaderProps["posUser"], companyId: number | undefined) {
   const { data: whatsappCapability } = useQuery<{ canManage: boolean }>({
     queryKey: companyId ? ["/api/location-inventory/whatsapp/capability", companyId] : [],
     queryFn: async () => {
@@ -76,98 +195,5 @@ export function useLocationInventoryHeaderState({
   });
 
   const canSendWithCost = costCapability?.canSendWithCost === true;
-  const whatsappReady = Boolean(selectedLocation?.whatsappGroupChatId && selectedLocation?.whatsappStockReportsEnabled);
-
-  const handleSendStock = async (includeCost: boolean) => {
-    if (!selectedLocation || sendMode || sendLockRef.current) return;
-    if (includeCost && !canSendWithCost) {
-      toast({
-        title: releaseDebtEnglish("Cost report restricted"),
-        description: releaseDebtEnglish(
-          "Your role does not have permission to send cost price and total inventory value."
-        ),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    sendLockRef.current = true;
-    const mode: SendMode = includeCost ? "with_cost" : "no_cost";
-    const idempotencyKey = newIdempotencyToken();
-    setSendMode(mode);
-    try {
-      const response = await apiRequest("POST", `/api/locations/${selectedLocation.id}/send-stock-whatsapp`, {
-        includeCost,
-        idempotencyKey,
-      });
-      const result = await response.json();
-      toast({
-        title: result.duplicate ? "Stock report already sent" : "Stock sent to WhatsApp",
-        description: `${result.itemCount ?? 0} items${result.duplicate ? " were already processed" : " sent"}${result.pageCount ? ` in ${result.pageCount} PDF page${result.pageCount === 1 ? "" : "s"}` : ""}${includeCost ? " with cost" : " without cost"}.`,
-      });
-    } catch (error) {
-      toast({
-        title: releaseDebtEnglish("WhatsApp send failed"),
-        description: getErrorDetails(error).optionalMessage || "Could not send the stock report.",
-        variant: "destructive",
-      });
-    } finally {
-      sendLockRef.current = false;
-      setSendMode(null);
-      await queryClient.invalidateQueries({
-        queryKey: [API.locations.list.path, selectedLocation.id, "whatsapp-deliveries"],
-      });
-    }
-  };
-
-  const whatsappButtonTitle = !selectedLocation
-    ? "Open a location to send its stock report"
-    : !selectedLocation.whatsappGroupChatId
-      ? "Link a WhatsApp group to this location first"
-      : !selectedLocation.whatsappStockReportsEnabled
-        ? "Enable WhatsApp stock reports for this location first"
-        : `Send stock to ${selectedLocation.whatsappGroupName || "the linked WhatsApp group"}`;
-
-  const overviewStats = [
-    {
-      label: "Locations",
-      value: locationsCount,
-      icon: MapPin,
-      tone: "border-violet-200/80 bg-violet-50/90 text-violet-700 dark:border-violet-400/35 dark:bg-violet-500/15 dark:text-violet-100",
-      iconTone: "bg-violet-100 text-violet-700 dark:bg-violet-600/40 dark:text-violet-100",
-    },
-    {
-      label: "Negative stock",
-      value: negativeCount,
-      icon: AlertCircle,
-      tone: "border-rose-200/80 bg-rose-50/80 text-destructive-soft-foreground dark:border-rose-400/30 dark:bg-rose-500/10",
-      iconTone: "bg-destructive-soft text-destructive-soft-foreground",
-    },
-    {
-      label: "WhatsApp linked",
-      value: linkedGroupsCount,
-      icon: Link2,
-      tone: "border-amber-200/80 bg-amber-50/80 text-warning-soft-foreground dark:border-amber-400/30 dark:bg-amber-500/10",
-      iconTone: "bg-warning-soft text-warning-soft-foreground",
-    },
-    {
-      label: "Reports enabled",
-      value: activeReportsCount,
-      icon: RadioTower,
-      tone: "border-sky-200/80 bg-sky-50/80 text-sky-700 dark:border-sky-400/30 dark:bg-sky-500/10 dark:text-sky-100",
-      iconTone: "bg-sky-100 text-sky-700 dark:bg-sky-600/30 dark:text-sky-100",
-    },
-  ];
-  return {
-    selectedLocation,
-    recordChanges,
-    sendMode,
-    companyId,
-    canManageWhatsapp,
-    canSendWithCost,
-    whatsappReady,
-    handleSendStock,
-    whatsappButtonTitle,
-    overviewStats,
-  };
+  return { canManageWhatsapp, canSendWithCost };
 }

@@ -12,7 +12,7 @@ import "@/styles/palette/christmas.css";
 import "@/styles/christmas-visual-extras.css";
 import "@/styles/christmas-ambient-scene.css";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { panelsCatalog } from "@/i18n/catalog/panels";
+import { panelsCatalog, panelsText } from "@/i18n/catalog/panels";
 
 /** Local-calendar countdown; UTC day numbers avoid daylight-saving errors. */
 export function daysUntilChristmas(now: Date): number {
@@ -40,7 +40,8 @@ function ChristmasCountdown() {
     };
   }, []);
 
-  const message = days === 0 ? "Merry Christmas!" : `${days} day${days === 1 ? "" : "s"} to Christmas`;
+  const message =
+    days === 0 ? panelsText("panels.merryChristmas") : panelsText("panels.daysToChristmas", { count: days });
   return (
     <span className="christmas-countdown-chip" aria-label={message} data-testid="christmas-countdown">
       <CalendarDays aria-hidden="true" />

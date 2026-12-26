@@ -11,7 +11,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { z } from "zod";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
+import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
 
 export interface StockItemCreateDialogProps {
   open: boolean;
@@ -37,7 +37,11 @@ interface StockCategory {
 // Extend the schema to make companyId optional for the form
 // (companyId is added during submission); stockGroupId is required
 const formSchema = insertStockItemSchema.extend({
-  stockGroupId: z.number({ error: "Stock Group is required" }),
+  stockGroupId: z.number({
+    get error() {
+      return stockItemsText("stock-items.stockGroupIsRequired");
+    },
+  }),
   companyId: z.number().optional(),
   gradeId: z.number().nullable().optional(),
   categoryId: z.number().nullable().optional(),

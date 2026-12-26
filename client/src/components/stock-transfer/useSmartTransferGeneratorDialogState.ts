@@ -109,7 +109,7 @@ export function useSmartTransferGeneratorDialogState({
           sourceReserveQty: 0,
           sourceAverageRate: inventory.rate,
           suggestedQuantity: Math.min(line.suggestedQuantity, inventory.available),
-          reason: `${line.reason} Source changed manually to ${sourceLocationName}.`,
+          reason: t("stock-transfer.sourceChangedManuallyTo", { reason: line.reason, sourceLocationName }),
         };
       })
     );
@@ -128,7 +128,7 @@ export function useSmartTransferGeneratorDialogState({
     if (quantity <= 0 || quantity > inventory.available) {
       toast({
         title: t("stock-transfer.invalidQuantity"),
-        description: t("stock-transfer.availableAfter", { available: String(inventory.available) }),
+        description: t("stock-transfer.availableAfter", { available: inventory.available }),
         variant: "destructive",
       });
       return;
@@ -177,7 +177,7 @@ export function useSmartTransferGeneratorDialogState({
         latestSalesPerDay: 0,
         estimatedDaysOfStockRemaining: null,
         classification: "normal_seller",
-        classificationLabel: "Manual item",
+        classificationLabel: t("stock-transfer.manualItem"),
         suggestedQuantity: quantity,
         itemSuggestedTotal: quantity,
         calculatedNeed: quantity,

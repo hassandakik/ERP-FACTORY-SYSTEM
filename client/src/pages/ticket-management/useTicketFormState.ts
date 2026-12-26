@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { uploadInitialTicketEvidence } from "@/pages/tickets/TicketConversation";
+import { ticketsText, type TicketsMessageKey } from "@/i18n/catalog/tickets";
 
 export type Ticket = {
   id: number;
@@ -27,7 +28,9 @@ type Voucher = { id: number; reference: string; type: string };
 export async function fetchJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { credentials: "include", cache: "no-store" });
   if (!response.ok)
-    throw new Error(response.status === 403 ? "You do not have ticket access." : "Unable to load ticket information.");
+    throw new Error(
+      response.status === 403 ? ticketsText("tickets.youDoNotHave") : ticketsText("tickets.unableToLoadTicket")
+    );
   return response.json() as Promise<T>;
 }
 
@@ -44,7 +47,25 @@ export const categories = [
   "Other",
 ];
 
+/** The stored category stays English; only what is shown follows the language. */
+const CATEGORY_KEYS: Record<string, TicketsMessageKey> = {
+  "Voucher Error": "tickets.category.voucherError",
+  "Stock Discrepancy": "tickets.category.stockDiscrepancy",
+  "Production Error": "tickets.category.productionError",
+  "Attendance Issue": "tickets.category.attendanceIssue",
+  "Invoice / Loading Error": "tickets.category.invoiceLoadingError",
+  Other: "tickets.category.other",
+};
+export const categoryLabel = (category: string) =>
+  CATEGORY_KEYS[category] ? ticketsText(CATEGORY_KEYS[category]) : category;
+
 export const inputStyle = "w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm";
+
+/** The ticket is saved but its photo is not. */
+const photoUploadWarning = (err: unknown) =>
+  ticketsText("tickets.photoUploadFailed", {
+    error: err instanceof Error ? err.message : ticketsText("tickets.unknownError"),
+  });
 
 export function useTicketFormState({
   onCreated,
@@ -98,7 +119,7 @@ export function useTicketFormState({
         try {
           await uploadInitialTicketEvidence(ticket.id, initialEvidence);
         } catch (err) {
-          warning = "Ticket saved, but photo upload failed: " + (err instanceof Error ? err.message : "Unknown error");
+          warning = photoUploadWarning(err);
         }
       }
       await client.invalidateQueries({ queryKey: ticketKey(selectedCompany?.id) });
@@ -109,7 +130,7 @@ export function useTicketFormState({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setError("");
-    if (!assignedTo) return setError("Select an employee.");
+    if (!assignedTo) return setError(ticketsText("tickets.selectAnEmployee"));
     create.mutate();
   };
   return {

@@ -9,6 +9,8 @@ import { MapPin, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { FactoryInvoiceCreateSectionCard } from "./FactoryInvoiceCreateSectionCard";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 const labelFor = (htmlFor: string) => ({ htmlFor, className: "text-sm font-medium mb-1 block" });
 const DATE_INPUT = { id: "invoice-create-date", type: "date" } as const;
@@ -100,43 +102,46 @@ export function FactoryInvoiceCreateSection({
   | "setShowFinalizeDialog"
   | "subtotal"
 >) {
-  const renderMobileBarcodeScanner = () => <div>
-    <label htmlFor="invoice-create-scan" className="text-sm font-medium mb-1 block">
-      <ScanLine className="inline h-3 w-3 me-1" />
-      Scan Bale
-    </label>
-    <Input
-      ref={scannerRef}
-      value={scanCode}
-      onChange={(e) => setScanCode(e.target.value)}
-      onKeyDown={handleScan}
-      placeholder="Scan or type bale code..."
-      disabled={!orderId || !selectedLocationId}
-      className={scanInputClass}
-      {...SCAN_INPUT}
-    />
-    <MobileBarcodeScanner
-      onScan={(code) => {
-        if (orderId && selectedLocationId && !addBaleMutation.isPending) {
-          addBaleMutation.mutate({ scanCode: code, locationId: parseInt(selectedLocationId) });
-        }
-      }}
-      disabled={!orderId || !selectedLocationId || addBaleMutation.isPending}
-    />
-    {(!orderId || !selectedLocationId) && (
-      <p className="text-xs text-muted-foreground mt-1">
-        {!orderId ? "Select a customer with an active proforma first" : "Select a location to start scanning"}
-      </p>
-    )}
-  </div>;
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
+  const renderMobileBarcodeScanner = () => (
+    <div>
+      <label htmlFor="invoice-create-scan" className="text-sm font-medium mb-1 block">
+        <ScanLine className="inline h-3 w-3 me-1" />
+        {t("factory-sales.scanBale")}
+      </label>
+      <Input
+        ref={scannerRef}
+        value={scanCode}
+        onChange={(e) => setScanCode(e.target.value)}
+        onKeyDown={handleScan}
+        placeholder={t("factory-sales.scanOrTypeBale")}
+        disabled={!orderId || !selectedLocationId}
+        className={scanInputClass}
+        {...SCAN_INPUT}
+      />
+      <MobileBarcodeScanner
+        onScan={(code) => {
+          if (orderId && selectedLocationId && !addBaleMutation.isPending) {
+            addBaleMutation.mutate({ scanCode: code, locationId: parseInt(selectedLocationId) });
+          }
+        }}
+        disabled={!orderId || !selectedLocationId || addBaleMutation.isPending}
+      />
+      {(!orderId || !selectedLocationId) && (
+        <p className="text-xs text-muted-foreground mt-1">
+          {!orderId ? t("factory-sales.selectACustomerWith") : t("factory-sales.selectALocationTo")}
+        </p>
+      )}
+    </div>
+  );
   return (
     <div className="lg:w-[40%] flex flex-col gap-4">
       <Card className="p-4 space-y-4">
         <div>
-          <label {...labelFor("invoice-create-customer")}>Customer</label>
+          <label {...labelFor("invoice-create-customer")}>{t("factory-sales.customer")}</label>
           <Select value={selectedCustomerId} onValueChange={handleCustomerChange} disabled={!!orderId}>
             <SelectTrigger id="invoice-create-customer" data-testid="select-customer">
-              <SelectValue placeholder="Select customer..." />
+              <SelectValue placeholder={t("factory-sales.selectCustomer")} />
             </SelectTrigger>
             <SelectContent>
               {customers.map((c) => (
@@ -149,7 +154,7 @@ export function FactoryInvoiceCreateSection({
         </div>
 
         <div>
-          <label {...labelFor("invoice-create-date")}>Date</label>
+          <label {...labelFor("invoice-create-date")}>{t("factory-sales.date")}</label>
           <Input
             {...DATE_INPUT}
             value={orderDate}
@@ -167,24 +172,26 @@ export function FactoryInvoiceCreateSection({
             >
               {activeProforma.name}
             </Badge>
-            <span className="text-sm text-muted-foreground">{activeProforma.lines.length} price lines</span>
+            <span className="text-sm text-muted-foreground">
+              {tNode("factory-sales.priceLines", { count: activeProforma.lines.length })}
+            </span>
           </div>
         )}
 
         {customerId && !activeProforma && proformaSummaries.length === 0 && (
           <p className="text-sm text-destructive" data-testid="text-no-proforma">
-            No active proforma found for this customer
+            {t("factory-sales.noActiveProformaFound")}
           </p>
         )}
 
         <div>
           <label htmlFor="invoice-create-location" className="text-sm font-medium mb-1 block">
             <MapPin className="inline h-3 w-3 me-1" />
-            Picking Location
+            {t("factory-sales.pickingLocation")}
           </label>
           <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
             <SelectTrigger id="invoice-create-location" data-testid="select-location">
-              <SelectValue placeholder="Select location..." />
+              <SelectValue placeholder={t("factory-sales.selectLocation")} />
             </SelectTrigger>
             <SelectContent>
               {locations.map((loc) => (
@@ -218,32 +225,27 @@ export function FactoryInvoiceCreateSection({
       />
 
       <Card className="p-4 space-y-2">
+        <SubtotalSection subtotal={subtotal} />
         <div className="flex items-center justify-between gap-2 text-sm">
-          <span>Subtotal</span>
-          <span className="font-mono" data-testid="text-summary-subtotal">
-            {formatNumber(subtotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span>Freight</span>
+          <span>{t("factory-sales.freight")}</span>
           <span className="font-mono" data-testid="text-summary-freight">
             {formatNumber(freightCharges, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm">
-          <span>Other Charges</span>
+          <span>{t("factory-sales.otherCharges")}</span>
           <span className="font-mono" data-testid="text-summary-other">
             {formatNumber(otherCharges, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </span>
         </div>
         <div className="border-t pt-2 flex items-center justify-between gap-2">
-          <span className="font-semibold">Grand Total</span>
+          <span className="font-semibold">{t("factory-sales.grandTotal")}</span>
           <span className="font-mono font-bold text-lg" data-testid="text-grand-total">
             {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-          <span>Total Bales</span>
+          <span>{t("factory-sales.totalBales")}</span>
           <span data-testid="text-total-bales">{bales.length}</span>
         </div>
       </Card>
@@ -257,7 +259,7 @@ export function FactoryInvoiceCreateSection({
           data-testid="button-apply-prices"
         >
           <RefreshCw className={`me-2 h-4 w-4 ${repriceMutation.isPending ? "animate-spin" : ""}`} />
-          Apply Current Prices
+          {t("factory-sales.applyCurrentPrices")}
         </Button>
       )}
 
@@ -269,8 +271,20 @@ export function FactoryInvoiceCreateSection({
         data-testid="button-finalize"
       >
         <PackageCheck className="me-2 h-5 w-5" />
-        Finalize Invoice
+        {t("factory-sales.finalizeInvoice2")}
       </Button>
+    </div>
+  );
+}
+
+function SubtotalSection({ subtotal }: { subtotal: number }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2 text-sm">
+      <span>{t("factory-sales.subtotal")}</span>
+      <span className="font-mono" data-testid="text-summary-subtotal">
+        {formatNumber(subtotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+      </span>
     </div>
   );
 }

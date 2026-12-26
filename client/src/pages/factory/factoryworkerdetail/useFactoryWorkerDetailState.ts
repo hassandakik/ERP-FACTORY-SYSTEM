@@ -10,7 +10,10 @@ import { useFactoryWorkerDetailRecords } from "./useFactoryWorkerDetailRecords";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 export function useFactoryWorkerDetailState() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const factoryWorkerDetailContext = useFactoryWorkerDetailContext();
   const {
     selectedCompany,
@@ -108,11 +111,7 @@ export function useFactoryWorkerDetailState() {
     error: workerError,
   } = useQuery<WorkerWithStats>({
     queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/workers/${workerId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch worker");
-      return res.json();
-    },
+    queryFn: createQueryFn({ workerId, t }),
     enabled: !!workerId && Boolean(selectedCompany?.id),
   });
 
@@ -120,7 +119,7 @@ export function useFactoryWorkerDetailState() {
     queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "stats"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}/stats`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch stats");
+      if (!res.ok) throw new Error(t("factory-staff.failedToFetchStats"));
       return res.json();
     },
     enabled: !!workerId && Boolean(selectedCompany?.id),
@@ -130,7 +129,7 @@ export function useFactoryWorkerDetailState() {
     queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "payrolls"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}/payrolls`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch payrolls");
+      if (!res.ok) throw new Error(t("factory-staff.failedToFetchPayrolls"));
       return res.json();
     },
     enabled: !!workerId && Boolean(selectedCompany?.id),
@@ -154,7 +153,7 @@ export function useFactoryWorkerDetailState() {
     queryKey: companyQueryKey("/api/factory/payrolls", selectedCompany?.id, detailPayrollId, "detail"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/payrolls/${detailPayrollId}/detail`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch detail");
+      if (!res.ok) throw new Error(t("factory-staff.failedToFetchDetail"));
       return res.json();
     },
     enabled: detailPayrollId !== null && Boolean(selectedCompany?.id),
@@ -284,5 +283,13 @@ export function useFactoryWorkerDetailState() {
     workerId,
     workerLoading,
     wrapAdminAction,
+  };
+}
+
+function createQueryFn({ workerId, t }: { workerId: number | null; t: typeof factoryStaffText }) {
+  return async () => {
+    const res = await fetch(`/api/factory/workers/${workerId}`, { credentials: "include" });
+    if (!res.ok) throw new Error(t("factory-staff.failedToFetchWorker"));
+    return res.json();
   };
 }

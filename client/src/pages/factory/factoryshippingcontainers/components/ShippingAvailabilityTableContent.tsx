@@ -1,3 +1,5 @@
+import type { EditingAvail, AvailRow } from "@/pages/factory/factoryshippingcontainers/types";
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./ShippingAvailabilityTable.tsx
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
@@ -7,6 +9,8 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Archive, Check, Trash2, X } from "lucide-react";
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 /** Accessible name and test id of an availability input or button. */
 const named = (label: string, testId: string) => ({ "aria-label": label, "data-testid": testId });
@@ -47,6 +51,7 @@ export function ShippingAvailabilityTableContent({
   | "setNewRow"
   | "startEdit"
 >) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <>
       {activeRows.map((row) =>
@@ -59,7 +64,7 @@ export function ShippingAvailabilityTableContent({
                 onChange={(e) => setEditing({ ...editing, date: e.target.value })}
                 onKeyDown={handleEditKey}
                 className="h-7 text-xs"
-                {...named("Date", `input-avail-date-${row.id}`)}
+                {...named(t("factory-loading.date"), `input-avail-date-${row.id}`)}
               />
             </TableCell>
             <TableCell>
@@ -68,8 +73,8 @@ export function ShippingAvailabilityTableContent({
                 onChange={(e) => setEditing({ ...editing, shippingCompany: e.target.value })}
                 onKeyDown={handleEditKey}
                 className="h-7 text-xs"
-                placeholder="e.g. Maersk"
-                {...named("Shipping Company", `input-avail-company-${row.id}`)}
+                placeholder={t("factory-loading.eGMaersk")}
+                {...named(t("factory-loading.shippingCompany"), `input-avail-company-${row.id}`)}
               />
             </TableCell>
             <TableCell>
@@ -79,7 +84,7 @@ export function ShippingAvailabilityTableContent({
                 onChange={(e) => setEditing({ ...editing, availableContainers: e.target.value })}
                 onKeyDown={handleEditKey}
                 className="h-7 text-xs"
-                {...named("Available Containers", `input-avail-count-${row.id}`)}
+                {...named(t("factory-loading.availableContainers"), `input-avail-count-${row.id}`)}
               />
             </TableCell>
             <TableCell>
@@ -88,8 +93,8 @@ export function ShippingAvailabilityTableContent({
                 onChange={(e) => setEditing({ ...editing, note: e.target.value })}
                 onKeyDown={handleEditKey}
                 className="h-7 text-xs"
-                placeholder="Optional note"
-                {...named("Note", `input-avail-note-${row.id}`)}
+                placeholder={t("factory-loading.optionalNote")}
+                {...named(t("factory-loading.note"), `input-avail-note-${row.id}`)}
               />
             </TableCell>
             <TableCell>
@@ -98,8 +103,8 @@ export function ShippingAvailabilityTableContent({
                 onChange={(e) => setEditing({ ...editing, details: e.target.value })}
                 onKeyDown={handleEditKey}
                 className="h-7 text-xs"
-                placeholder="Type anything"
-                {...named("Details", `input-avail-details-${row.id}`)}
+                placeholder={t("factory-loading.typeAnything")}
+                {...named(t("factory-loading.details"), `input-avail-details-${row.id}`)}
               />
             </TableCell>
             <TableCell>
@@ -109,18 +114,11 @@ export function ShippingAvailabilityTableContent({
                   variant="ghost"
                   onClick={() => saveMutation.mutate(editing)}
                   disabled={saveMutation.isPending}
-                  {...named("Save", `button-avail-save-${row.id}`)}
+                  {...named(t("factory-loading.save"), `button-avail-save-${row.id}`)}
                 >
                   <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
                 </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setEditing(null)}
-                  {...named("Cancel", `button-avail-cancel-${row.id}`)}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </Button>
+                <CancelButton setEditing={setEditing} row={row} />
               </div>
             </TableCell>
           </TableRow>
@@ -147,20 +145,20 @@ export function ShippingAvailabilityTableContent({
                       archiveMutation.mutate({ id: row.id, archived: true });
                     }}
                     disabled={archiveMutation.isPending}
-                    title="Archive this availability row"
+                    title={t("factory-loading.archiveThisAvailabilityRow")}
                     data-testid={`button-avail-archive-${row.id}`}
                   >
-                    <Archive className="h-3.5 w-3.5 me-1" /> Archive
+                    <Archive className="h-3.5 w-3.5 me-1" /> {t("factory-loading.archive")}
                   </Button>
                   <Button
                     size="icon"
                     variant="ghost"
                     onClick={voidAsync(async (e) => {
                       e.stopPropagation();
-                      if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
+                      if (await confirmDestructive(t("factory-loading.delete"))) deleteMutation.mutate(row.id);
                     })}
                     disabled={deleteMutation.isPending}
-                    {...named("Delete", `button-avail-delete-${row.id}`)}
+                    {...named(t("factory-loading.delete"), `button-avail-delete-${row.id}`)}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
                   </Button>
@@ -180,7 +178,7 @@ export function ShippingAvailabilityTableContent({
               onKeyDown={handleAddKey}
               className="h-7 text-xs"
               autoFocus
-              {...named("Date", "input-new-avail-date")}
+              {...named(t("factory-loading.date"), "input-new-avail-date")}
             />
           </TableCell>
           <TableCell>
@@ -189,8 +187,8 @@ export function ShippingAvailabilityTableContent({
               onChange={(e) => setNewRow({ ...newRow, shippingCompany: e.target.value })}
               onKeyDown={handleAddKey}
               className="h-7 text-xs"
-              placeholder="e.g. Maersk"
-              {...named("Shipping Company", "input-new-avail-company")}
+              placeholder={t("factory-loading.eGMaersk")}
+              {...named(t("factory-loading.shippingCompany"), "input-new-avail-company")}
             />
           </TableCell>
           <TableCell>
@@ -201,7 +199,7 @@ export function ShippingAvailabilityTableContent({
               onKeyDown={handleAddKey}
               className="h-7 text-xs"
               placeholder="0"
-              {...named("Available Containers", "input-new-avail-count")}
+              {...named(t("factory-loading.availableContainers"), "input-new-avail-count")}
             />
           </TableCell>
           <TableCell>
@@ -210,8 +208,8 @@ export function ShippingAvailabilityTableContent({
               onChange={(e) => setNewRow({ ...newRow, note: e.target.value })}
               onKeyDown={handleAddKey}
               className="h-7 text-xs"
-              placeholder="Optional note"
-              {...named("Note", "input-new-avail-note")}
+              placeholder={t("factory-loading.optionalNote")}
+              {...named(t("factory-loading.note"), "input-new-avail-note")}
             />
           </TableCell>
           <TableCell>
@@ -220,8 +218,8 @@ export function ShippingAvailabilityTableContent({
               onChange={(e) => setNewRow({ ...newRow, details: e.target.value })}
               onKeyDown={handleAddKey}
               className="h-7 text-xs"
-              placeholder="Type anything"
-              {...named("Details", "input-new-avail-details")}
+              placeholder={t("factory-loading.typeAnything")}
+              {...named(t("factory-loading.details"), "input-new-avail-details")}
             />
           </TableCell>
           <TableCell>
@@ -231,7 +229,7 @@ export function ShippingAvailabilityTableContent({
                 variant="ghost"
                 onClick={() => addMutation.mutate()}
                 disabled={addMutation.isPending || !newRow.date || !newRow.shippingCompany.trim()}
-                {...named("Save", "button-new-avail-save")}
+                {...named(t("factory-loading.save"), "button-new-avail-save")}
               >
                 <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
               </Button>
@@ -248,7 +246,7 @@ export function ShippingAvailabilityTableContent({
                     details: "",
                   });
                 }}
-                {...named("Cancel", "button-new-avail-cancel")}
+                {...named(t("factory-loading.cancel"), "button-new-avail-cancel")}
               >
                 <X className="h-3.5 w-3.5" />
               </Button>
@@ -257,5 +255,25 @@ export function ShippingAvailabilityTableContent({
         </TableRow>
       )}
     </>
+  );
+}
+
+function CancelButton({
+  setEditing,
+  row,
+}: {
+  setEditing: Dispatch<SetStateAction<EditingAvail | null>>;
+  row: AvailRow;
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      onClick={() => setEditing(null)}
+      {...named(t("factory-loading.cancel"), `button-avail-cancel-${row.id}`)}
+    >
+      <X className="h-3.5 w-3.5" />
+    </Button>
   );
 }

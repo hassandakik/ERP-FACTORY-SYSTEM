@@ -113,7 +113,7 @@ export function PrintInvoiceDialog({
                   data-testid="button-send-whatsapp-invoice"
                 >
                   <Send className="h-4 w-4" />
-                  {invoiceWaStatus === "failed" ? "Retry Invoice" : "Resend Invoice"}
+                  {invoiceWaStatus === "failed" ? t("pos.retryInvoice") : t("pos.resendInvoice")}
                 </Button>
               );
             })()}
@@ -160,14 +160,10 @@ export function PrintInvoiceDialog({
                   disabled={sendingWhatsApp || !hasWa}
                   className="gap-2"
                   data-testid="button-send-whatsapp-stock"
-                  title={
-                    hasWa
-                      ? "Send current stock levels to WhatsApp group"
-                      : "WhatsApp group not configured for this location"
-                  }
+                  title={hasWa ? t("pos.sendCurrentStockLevels") : t("pos.whatsappGroupNotConfigured")}
                 >
                   <Send className="h-4 w-4" />
-                  {stockWaStatus === "failed" ? "Retry Stock" : "Send Stock"}
+                  {stockWaStatus === "failed" ? t("pos.retryStock") : t("pos.sendStock")}
                 </Button>
               );
             })()}

@@ -9,6 +9,7 @@ import { trackingHubTabImports } from "@/pages/hub/trackingHubTabImports";
 import { stockHubTabImports } from "@/pages/stock-hub/stockHubTabImports";
 import { salesToolsHubTabImports } from "@/pages/sales-tools-hub/salesToolsHubTabImports";
 import { partiesHubTabImports } from "@/pages/parties-hub/partiesHubTabImports";
+import { settingsSectionImports } from "@/pages/settings/settingsSectionImports";
 import { payrollHubSectionImports } from "@/pages/factory/payroll-hub/payrollHubSectionImports";
 
 // ── Core ERP pages ────────────────────────────────────────────────────────────
@@ -67,7 +68,13 @@ export const AiValidationPage = lazy(() => import("@/pages/ai-validation-page/Ai
 export const AICommandCenter = lazy(() => import("@/pages/ai-command-center/AICommandCenter"));
 export const ContainerDetailPage = lazy(() => import("@/pages/container-detail-page/ContainerDetailPage"));
 export const LocationInventory = lazy(() => import("@/pages/LocationInventory"));
-export const Settings = lazy(() => import("@/pages/settings/Settings"));
+export const Settings = lazy(
+  importWithOpenTab(() => import("@/pages/settings/Settings"), {
+    keys: ["section"],
+    imports: settingsSectionImports,
+    defaultTab: "users-permissions",
+  })
+);
 // Old /vouchers/:id/edit (and Factory/Properties) links redirect to the Daybook voucher editor. It only
 // navigates away, so it ships with the routes instead of costing a download before the redirect can start.
 export { default as LegacyVoucherEditRedirect } from "@/pages/daybook/LegacyVoucherEditRedirect";

@@ -1,3 +1,4 @@
+import { dashboardText } from "@/i18n/catalog/dashboard";
 /**
  * Pure helpers and lookup tables for the Dashboard page.
  *
@@ -6,7 +7,7 @@
 
 export function getGreeting(now = new Date()) {
   const h = now.getHours();
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  return "Good evening";
+  if (h < 12) return dashboardText("dashboard.goodMorning");
+  if (h < 17) return dashboardText("dashboard.goodAfternoon");
+  return dashboardText("dashboard.goodEvening");
 }

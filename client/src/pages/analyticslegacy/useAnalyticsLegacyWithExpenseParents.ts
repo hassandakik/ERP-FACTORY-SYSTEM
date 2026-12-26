@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 // Extracted from ./useAnalyticsLegacy.tsx to keep that module under the source-size cap.
 import type { Account, NetProfitAccount } from "./types";
+import { analyticsText } from "@/i18n/catalog/analytics";
 
 export function isInventoryOnlyExpenseAccount(account: { code?: string | null; name?: string | null }): boolean {
   const code = (account.code || "").trim().toUpperCase();
@@ -124,7 +125,7 @@ function selectManagementAdjustments(period: ExpensePeriodResponse, direct: bool
         period.indirect.pendingSupplierSettlementExpense !== 0
           ? [
               {
-                name: "Supplier Settlement Difference (pending posting)",
+                name: analyticsText("analytics.supplierSettlementDifferencePe"),
                 amount: period.indirect.pendingSupplierSettlementExpense,
               },
             ]

@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
-import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { type ExistingRecordChangeAccess, useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest } from "@/lib/queryClient";
 import {
   Dialog,
@@ -30,7 +30,7 @@ import type { EurStatement } from "./fxEurStatementUrlTypes";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { accountsText, accountsCatalog } from "@/i18n/catalog/accounts";
 
 export const eur = (amount: string) =>
   formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -77,7 +77,7 @@ export function useFxAgentEurStatementState({
       });
       if (!response.ok) {
         const issue = await response.json().catch(() => null);
-        throw new Error(issue?.message || "Could not load EUR movements");
+        throw new Error(issue?.message || t("accounts.couldNotLoadEur"));
       }
       return response.json();
     },
@@ -115,22 +115,12 @@ export function useFxAgentEurStatementState({
   const deleteMutation = useMutation({
     // FX EUR payment vouchers must be deleted individually: the generic bulk
     // endpoint deliberately rejects wallet-linked vouchers.
-    mutationFn: async (voucherIds: number[]) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      let deleted = 0;
-      for (const id of voucherIds) {
-        try {
-          await apiRequest("DELETE", "/api/vouchers/" + id);
-          deleted++;
-        } catch (error) {
-          const message = error instanceof Error ? error.message : "Unknown error";
-          throw new Error(deleted + " of " + voucherIds.length + " payment(s) deleted. " + message, { cause: error });
-        }
-      }
-      return deleted;
-    },
+    mutationFn: async (voucherIds: number[]) => deleteFxVouchers(recordChanges, voucherIds),
     onSuccess: (count) =>
-      toast({ title: count + " EUR payment(s) deleted", description: t("accounts.eurRestoredLinkedUsd") }),
+      toast({
+        title: accountsText("accounts.countEurPaymentSDeleted", { count }),
+        description: t("accounts.eurRestoredLinkedUsd"),
+      }),
     onError: saveErrorToast(toast, { title: t("accounts.eurPaymentDeletion") }),
     onSettled: () => {
       invalidateFx();
@@ -178,6 +168,23 @@ export function useFxAgentEurStatementState({
   };
 }
 
+async function deleteFxVouchers(recordChanges: ExistingRecordChangeAccess, voucherIds: number[]) {
+  if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+  let deleted = 0;
+  for (const id of voucherIds) {
+    try {
+      await apiRequest("DELETE", "/api/vouchers/" + id);
+      deleted++;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : accountsText("accounts.unknownError");
+      throw new Error(accountsText("accounts.deletedOfCountPaymentS", { deleted, count: voucherIds.length, message }), {
+        cause: error,
+      });
+    }
+  }
+  return deleted;
+}
+
 export function FxAgentEurStatementDialogSection({
   reverseId,
   reverseMutation,
@@ -206,7 +213,10 @@ export function FxAgentEurStatementDialogSection({
             disabled={reverseMutation.isPending || reverseId == null}
             onClick={() => {
               if (reverseId != null)
-                reverseMutation.mutate({ conversionId: reverseId, reason: `Reverse EUR conversion #${reverseId}` });
+                reverseMutation.mutate({
+                  conversionId: reverseId,
+                  reason: `Reverse EUR conversion #${reverseId}`,
+                });
             }}
             data-testid="fx-agent-eur-confirm-reverse"
           >

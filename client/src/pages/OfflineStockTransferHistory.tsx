@@ -6,6 +6,7 @@ import { API } from "@/lib/api/endpoints";
 import { formatDateTime } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Row = {
   voucherNumber: string;
@@ -41,6 +42,7 @@ function parse(read: SavedStockQueryRead, now: number) {
 }
 
 export function OfflineStockTransferHistory({ reads, now }: { reads: readonly SavedStockQueryRead[]; now: number }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { t, tNode } = useModuleTranslation(savedReportCatalog);
 
   const saved = reads
@@ -65,7 +67,7 @@ export function OfflineStockTransferHistory({ reads, now }: { reads: readonly Sa
           </p>
           <ErpListTable
             pageKey="offline-stock-transfer-history"
-            scrollLabel="Stock transfer history"
+            scrollLabel={mt("offline-workspace.stockTransferHistory")}
             mobileLayout="cards"
           >
             <TableHeader>
@@ -86,7 +88,9 @@ export function OfflineStockTransferHistory({ reads, now }: { reads: readonly Sa
                   <TableCell>{row.sourceLocationName}</TableCell>
                   <TableCell>{row.destinationLocationName}</TableCell>
                   <TableCell>{row.stockItemNames?.join(", ") || row.itemCount}</TableCell>
-                  <TableCell>{row.inventoryApplied ? "Applied" : "Pending"}</TableCell>
+                  <TableCell>
+                    {row.inventoryApplied ? mt("offline-workspace.applied") : mt("offline-workspace.pending")}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

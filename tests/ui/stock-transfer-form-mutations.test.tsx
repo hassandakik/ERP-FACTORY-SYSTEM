@@ -17,9 +17,9 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StockTransferFormData } from "@/pages/vouchers/stocktransferform/types";
-import type { useStockTransferFormMutations as UseMutationsHook } from "@/pages/vouchers/stock-transfer-form/useStockTransferFormMutations";
+import { loadTransferWriteHooks, type TransferWriteInputs } from "./stockTransferWriteHooks";
 
-type HookArgs = Parameters<typeof UseMutationsHook>[0];
+type HookArgs = TransferWriteInputs;
 type Request = HookArgs["modeApiRequest"];
 
 const company = { id: 4, code: "GC", name: "GC Lshi", active: true, companyType: "erp" as const };
@@ -63,8 +63,7 @@ async function setup(options: { offlineBuild?: boolean; offline?: boolean; args?
   const { queryClient } = await import("@/lib/queryClient");
   // Imported after the reset so the provider and the hook share one React Query instance.
   const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
-  const { useStockTransferFormMutations } =
-    await import("@/pages/vouchers/stock-transfer-form/useStockTransferFormMutations");
+  const useTransferWrites = await loadTransferWriteHooks();
   const invalidate = vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue(undefined);
   const request = vi.fn<Request>(async (method, url) =>
     method === "POST" && url === "/api/vouchers" ? json({ id: 55 }) : json({ ok: true })
@@ -93,7 +92,7 @@ async function setup(options: { offlineBuild?: boolean; offline?: boolean; args?
   const { result } = renderHook(
     () => {
       const form = useForm<StockTransferFormData>({ defaultValues: transfer({ notes: "typed" }) });
-      const mutations = useStockTransferFormMutations({
+      const mutations = useTransferWrites({
         ...refs,
         ...fns,
         locations: [

@@ -7,8 +7,11 @@ import { queryClient } from "@/lib/queryClient";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { useFactoryPriceListData } from "./useFactoryPriceListData";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export function useFactoryPriceListState() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const {
     mhd,
     toast,
@@ -39,7 +42,11 @@ export function useFactoryPriceListState() {
     if (!editingCell || updatePriceMutation.isPending) return;
     const val = Number(editingCell.value.trim());
     if (!Number.isFinite(val) || val < 0) {
-      toast({ title: "Update failed", description: "Please enter a valid price.", variant: "destructive" });
+      toast({
+        title: t("factory-sales.updateFailed"),
+        description: t("factory-sales.pleaseEnterAValid2"),
+        variant: "destructive",
+      });
       return;
     }
 
@@ -71,54 +78,7 @@ export function useFactoryPriceListState() {
     }
   };
 
-  const downloadTemplate = async () => {
-    const { ExcelJS } = await import("@/lib/excelHelper");
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("Price List");
-
-    ws.columns = [
-      { header: "ID (do not edit)", key: "id", width: 18 },
-      { header: "Article Code", key: "articleCode", width: 18 },
-      { header: "Bale Name", key: "name", width: 36 },
-      { header: "Selling Price ($/bale)", key: "sellingPrice", width: 24 },
-    ];
-
-    const headerRow = ws.getRow(1);
-    headerRow.font = { bold: true, color: { argb: "FF1F4E79" } };
-    headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFBDD7EE" } };
-    headerRow.alignment = { vertical: "middle" };
-    headerRow.height = 18;
-
-    const activeProducts = products.filter((p) => p.active);
-    for (const p of activeProducts) {
-      const sp = parseFloat(p.sellingPrice || "0");
-      const row = ws.addRow({
-        id: p.id,
-        articleCode: p.articleCode || p.code || "",
-        name: p.name,
-        sellingPrice: sp > 0 ? sp : "",
-      });
-      // Gray out read-only columns (ID, Article Code, Bale Name)
-      for (let c = 1; c <= 3; c++) {
-        row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F2F2" } };
-        row.getCell(c).font = { color: { argb: "FF666666" } };
-      }
-      // Highlight editable price columns
-      for (let c = 4; c <= 4; c++) {
-        row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF9E6" } };
-      }
-    }
-
-    ws.views = [{ state: "frozen", ySplit: 1 }];
-    // Import contract stays unchanged: headers remain at row 1 and editable
-    // price cells retain their visual cues.
-    styleFactoryOperationalWorkbook(wb, [{ name: "Price List", headerRow: 1 }]);
-    const buffer = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buffer as ArrayBuffer], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    });
-    downloadBlob(blob, exportFileName("factory price list", "xlsx"));
-  };
+  const downloadTemplate = createDownloadTemplate({ t, products });
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const { readFile } = await import("@/lib/excelHelper");
@@ -130,7 +90,7 @@ export function useFactoryPriceListState() {
     try {
       const wb = await readFile(file);
       const ws = wb.worksheets[0];
-      if (!ws) throw new Error("No worksheet found in the file");
+      if (!ws) throw new Error(t("factory-sales.noWorksheetFoundIn"));
 
       const prices: { id: number; sellingPrice?: string }[] = [];
 
@@ -148,17 +108,24 @@ export function useFactoryPriceListState() {
         });
       });
 
-      if (prices.length === 0) throw new Error("No valid rows found — make sure the file matches the template format");
+      if (prices.length === 0) throw new Error(t("factory-sales.noValidRowsFound2"));
 
       const res = await modeApiRequest("POST", "/api/factory/bale-products/bulk-update-prices", { prices });
       const result = await res.json();
       void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({
-        title: "Prices Updated",
-        description: `${result.updated} product(s) updated${result.skipped > 0 ? `, ${result.skipped} skipped` : ""}.`,
+        title: t("factory-sales.pricesUpdated2"),
+        description: t("factory-sales.productSUpdated", {
+          updated: String(result.updated),
+          value: String(result.skipped > 0 ? t("factory-sales.skipped", { skipped: String(result.skipped) }) : ""),
+        }),
       });
     } catch (err) {
-      toast({ title: "Upload Failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("factory-sales.uploadFailed"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setIsUploading(false);
     }
@@ -211,5 +178,62 @@ export function useFactoryPriceListState() {
     totalActive,
     updatePriceMutation,
     updatedCount,
+  };
+}
+
+function createDownloadTemplate({
+  t,
+  products,
+}: {
+  t: typeof factorySalesText;
+  products: ReturnType<typeof useFactoryPriceListData>["products"];
+}) {
+  return async () => {
+    const { ExcelJS } = await import("@/lib/excelHelper");
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Price List");
+
+    ws.columns = [
+      { header: t("factory-sales.idDoNotEdit"), key: "id", width: 18 },
+      { header: t("factory-sales.articleCode"), key: "articleCode", width: 18 },
+      { header: t("factory-sales.baleName"), key: "name", width: 36 },
+      { header: t("factory-sales.sellingPriceBale"), key: "sellingPrice", width: 24 },
+    ];
+
+    const headerRow = ws.getRow(1);
+    headerRow.font = { bold: true, color: { argb: "FF1F4E79" } };
+    headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFBDD7EE" } };
+    headerRow.alignment = { vertical: "middle" };
+    headerRow.height = 18;
+
+    const activeProducts = products.filter((p) => p.active);
+    for (const p of activeProducts) {
+      const sp = parseFloat(p.sellingPrice || "0");
+      const row = ws.addRow({
+        id: p.id,
+        articleCode: p.articleCode || p.code || "",
+        name: p.name,
+        sellingPrice: sp > 0 ? sp : "",
+      });
+      // Gray out read-only columns (ID, Article Code, Bale Name)
+      for (let c = 1; c <= 3; c++) {
+        row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F2F2" } };
+        row.getCell(c).font = { color: { argb: "FF666666" } };
+      }
+      // Highlight editable price columns
+      for (let c = 4; c <= 4; c++) {
+        row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF9E6" } };
+      }
+    }
+
+    ws.views = [{ state: "frozen", ySplit: 1 }];
+    // Import contract stays unchanged: headers remain at row 1 and editable
+    // price cells retain their visual cues.
+    styleFactoryOperationalWorkbook(wb, [{ name: "Price List", headerRow: 1 }]);
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer as ArrayBuffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    downloadBlob(blob, exportFileName("factory price list", "xlsx"));
   };
 }

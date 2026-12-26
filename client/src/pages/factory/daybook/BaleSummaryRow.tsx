@@ -12,6 +12,8 @@ import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { mergeBaleEntries } from "./daybookUtils";
 import type { CondensedRow, FactoryDaybookModel } from "./useFactoryDaybookModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 function groupMoney(row: CondensedRow): DaybookMoney[] {
   return row.entries?.length
@@ -32,6 +34,7 @@ export function ViewingEquivalent({
   rows: readonly CondensedRow[];
   projection?: UsdReportProjection;
 }) {
+  const { tNode } = useModuleTranslation(factoryBooksCatalog);
   if (
     !projection ||
     rows.every((row) => normalizeAccountingCurrencyAlias(row.currencyCode) === projection.currencyCode)
@@ -43,16 +46,17 @@ export function ViewingEquivalent({
       className="block text-xs text-muted-foreground whitespace-nowrap tabular-nums"
       data-testid="daybook-view-equivalent"
     >
-      View: {formatDaybookViewAmount(value, projection)}
+      {tNode("factory-books.view", { value: formatDaybookViewAmount(value, projection) })}
     </span>
   );
 }
 
 export function BaleSummaryRow({ row, model }: { row: CondensedRow; model: FactoryDaybookModel }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   return (
     <TableRow className="bg-muted/20">
       <TableCell className="sticky start-0 z-10 bg-inherit ps-16 text-sm">
-        {row.count} bale{row.count !== 1 ? "s" : ""}
+        {tNode("factory-books.bales", { count: Number(row.count) })}
       </TableCell>
       <TableCell />
       <TableCell className="text-end">
@@ -68,8 +72,8 @@ export function BaleSummaryRow({ row, model }: { row: CondensedRow; model: Facto
               size="icon"
               variant="ghost"
               className="h-6 w-6"
-              title="View details"
-              aria-label="View details"
+              title={t("factory-books.viewDetails")}
+              aria-label={t("factory-books.viewDetails")}
               onClick={(e) => {
                 e.stopPropagation();
                 model.setViewEntry(mergeBaleEntries(row.entries));

@@ -70,14 +70,11 @@ export function PurchaseOrderEditCharges({
     <p className="text-xs text-muted-foreground">
       {linkedFreightContext?.payer === "parent"
         ? linkedFreightContext.freightEditable
-          ? "Properties freight — " +
-            (linkedFreightContext.accountName ?? "Properties creditor") +
-            " (#" +
-            linkedFreightContext.successorAccountId +
-            ")"
-          : "Parent freight — original account #" +
-            linkedFreightContext.originalAccountId +
-            ". Complete Account Migration before editing freight."
+          ? t("purchaseorderedit.propertiesFreight", {
+              account: linkedFreightContext.accountName ?? t("purchaseorderedit.propertiesCreditor"),
+              id: String(linkedFreightContext.successorAccountId),
+            })
+          : t("purchaseorderedit.parentFreight", { id: String(linkedFreightContext.originalAccountId) })
         : linkedFreightContext?.payer === "supplier"
           ? t("purchaseorderedit.supplierEffective")
           : t("purchaseorderedit.linkedFreightPayer")}

@@ -60,7 +60,7 @@ export default function Analytics() {
       </nav>
 
       <div className="flex-1 overflow-y-auto space-y-4 pt-3 md:space-y-6 md:p-6">
-        <PageHeader title={t("analytics.analytics")} subtitle="Comprehensive financial analysis and reporting">
+        <PageHeader title={t("analytics.analytics")} subtitle={t("analytics.comprehensiveFinancialAnalysis")}>
           {activeSection !== "containers" && activeSection !== "suppliers" && (
             <ReportPeriodFilter
               jumpMode="day"

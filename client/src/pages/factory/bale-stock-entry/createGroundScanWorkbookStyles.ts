@@ -1,8 +1,63 @@
 // Extracted from ./groundScanExport.ts
-import type { Cell, Row } from "exceljs";
+import type { Cell, Row, Worksheet } from "exceljs";
 import type { useGroundScanState } from "./useGroundScanState";
 import type { fetchGroundScanComparison } from "./fetchGroundScanComparison";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
+
+function addReportHeading(
+  sheet: Worksheet,
+  locationLabel: string,
+  { dateStr, timeStr }: { dateStr: string; timeStr: string },
+  { NAVY, GRAY }: { NAVY: string; GRAY: string }
+) {
+  const titleRow = sheet.addRow([
+    factoryProductionText("factory-production.groundStockVerificationReport", { locationLabel: String(locationLabel) }),
+  ]);
+  titleRow.height = 30;
+  titleRow.getCell(1).font = { bold: true, size: 16, name: "Calibri", color: { argb: NAVY } };
+  titleRow.getCell(1).alignment = { vertical: "middle" };
+  sheet.mergeCells("A1:H1");
+
+  const subRow = sheet.addRow([
+    factoryProductionText("factory-production.dateTimeLocation", {
+      dateStr: String(dateStr),
+      timeStr: String(timeStr),
+      locationLabel: String(locationLabel),
+    }),
+  ]);
+  subRow.height = 16;
+  subRow.getCell(1).font = { size: 10, name: "Calibri", color: { argb: GRAY } };
+  subRow.getCell(1).alignment = { vertical: "middle" };
+  sheet.mergeCells("A2:H2");
+}
+
+type StatColor = "BLUE" | "GREEN" | "RED" | "AMBER" | "GRAY";
+
+/** The four coloured counters at the top of the summary sheet; a zero problem count is shown in grey. */
+function groundScanStats(
+  counts: Record<"system" | "scanned" | "missing" | "extra", number>,
+  { BLUE, GREEN, RED, AMBER, GRAY }: Record<StatColor, string>
+) {
+  return [
+    { label: factoryProductionText("factory-production.availableSystemStock"), value: counts.system, color: BLUE },
+    {
+      label: factoryProductionText("factory-production.recordedGroundScans"),
+      value: counts.scanned,
+      color: GREEN,
+    },
+    {
+      label: factoryProductionText("factory-production.missingBales"),
+      value: counts.missing,
+      color: counts.missing > 0 ? RED : GRAY,
+    },
+    {
+      label: factoryProductionText("factory-production.extraBales"),
+      value: counts.extra,
+      color: counts.extra > 0 ? AMBER : GRAY,
+    },
+  ];
+}
 
 export async function createGroundScanWorkbookStyles(
   {
@@ -108,29 +163,23 @@ export async function createGroundScanWorkbookStyles(
 
   const locationLabel =
     selectedLocationId !== "all"
-      ? (stockLocations?.find((l) => String(l.id) === selectedLocationId)?.name ?? `Location ${selectedLocationId}`)
-      : "All Locations";
+      ? (stockLocations?.find((l) => String(l.id) === selectedLocationId)?.name ??
+        factoryProductionText("factory-production.location2", { selectedLocationId }))
+      : factoryProductionText("factory-production.allLocations2");
 
-  const titleRow = ws1.addRow([`Ground Stock Verification Report — ${locationLabel}`]);
-  titleRow.height = 30;
-  titleRow.getCell(1).font = { bold: true, size: 16, name: "Calibri", color: { argb: NAVY } };
-  titleRow.getCell(1).alignment = { vertical: "middle" };
-  ws1.mergeCells("A1:H1");
-
-  const subRow = ws1.addRow([`Date: ${dateStr}   Time: ${timeStr}   |   Location: ${locationLabel}`]);
-  subRow.height = 16;
-  subRow.getCell(1).font = { size: 10, name: "Calibri", color: { argb: GRAY } };
-  subRow.getCell(1).alignment = { vertical: "middle" };
-  ws1.mergeCells("A2:H2");
+  addReportHeading(ws1, locationLabel, { dateStr, timeStr }, { NAVY, GRAY });
 
   ws1.addRow([]);
 
-  const stats = [
-    { label: "Available System Stock", value: systemBales.length, color: BLUE },
-    { label: "Recorded Ground Scans", value: scannedBales.length, color: GREEN },
-    { label: "Missing Bales", value: missingBales.length, color: missingBales.length > 0 ? RED : GRAY },
-    { label: "Extra Bales", value: extraBales.length, color: extraBales.length > 0 ? AMBER : GRAY },
-  ];
+  const stats = groundScanStats(
+    {
+      system: systemBales.length,
+      scanned: scannedBales.length,
+      missing: missingBales.length,
+      extra: extraBales.length,
+    },
+    { BLUE, GREEN, RED, AMBER, GRAY }
+  );
   const statLabelRow = ws1.addRow([]);
   statLabelRow.height = 18;
   stats.forEach((s, i) => {
@@ -159,14 +208,14 @@ export async function createGroundScanWorkbookStyles(
   ws1.addRow([]);
 
   const artHdrRow = ws1.addRow([
-    "Article Code",
-    "Product Name",
-    "System Qty",
-    "System Wt (kg)",
-    "Scanned Qty",
-    "Scanned Wt (kg)",
-    "Missing Qty",
-    "Missing Wt (kg)",
+    factoryProductionText("factory-production.articleCode"),
+    factoryProductionText("factory-production.productName"),
+    factoryProductionText("factory-production.systemQty"),
+    factoryProductionText("factory-production.systemWtKg"),
+    factoryProductionText("factory-production.scannedQty"),
+    factoryProductionText("factory-production.scannedWtKg"),
+    factoryProductionText("factory-production.missingQty"),
+    factoryProductionText("factory-production.missingWtKg"),
   ]);
   styleHeader(artHdrRow, NAVY);
   artHdrRow.eachCell((cell, col) => {

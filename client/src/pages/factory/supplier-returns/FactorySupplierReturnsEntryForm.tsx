@@ -6,63 +6,39 @@ import { useFactorySupplierReturnsState } from "./useFactorySupplierReturnsState
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 
 export function FactorySupplierReturnsEntryForm({
-  addManual,
-  busy,
-  copy,
-  manualCode,
-  manualQty,
-  mapRows,
-  rawRows,
-  reason,
-  receipt,
-  returnDate,
-  setAllocations,
-  setConfirm,
-  setManualCode,
-  setManualQty,
-  setPreview,
-  setPreviewSupplierId,
-  setRawRows,
-  setReason,
-  setReceipt,
-  setRequestKey,
-  setReturnDate,
-  setSourceFile,
-  setSupplierId,
-  sourceFile,
-  supplierId,
-  suppliers,
-  upload,
-}: Pick<
-  ReturnType<typeof useFactorySupplierReturnsState>,
-  | "addManual"
-  | "busy"
-  | "copy"
-  | "manualCode"
-  | "manualQty"
-  | "mapRows"
-  | "rawRows"
-  | "reason"
-  | "receipt"
-  | "returnDate"
-  | "setAllocations"
-  | "setConfirm"
-  | "setManualCode"
-  | "setManualQty"
-  | "setPreview"
-  | "setPreviewSupplierId"
-  | "setRawRows"
-  | "setReason"
-  | "setReceipt"
-  | "setRequestKey"
-  | "setReturnDate"
-  | "setSourceFile"
-  | "setSupplierId"
-  | "sourceFile"
-  | "supplierId"
-  | "suppliers"
-  | "upload"
->) {
+  state,
+}: {
+  state: ReturnType<typeof useFactorySupplierReturnsState>;
+}) {
+  const {
+    addManual,
+    busy,
+    copy,
+    manualCode,
+    manualQty,
+    mapRows,
+    rawRows,
+    reason,
+    receipt,
+    returnDate,
+    setAllocations,
+    setConfirm,
+    setManualCode,
+    setManualQty,
+    setPreview,
+    setPreviewSupplierId,
+    setRawRows,
+    setReason,
+    setReceipt,
+    setRequestKey,
+    setReturnDate,
+    setSourceFile,
+    setSupplierId,
+    sourceFile,
+    supplierId,
+    suppliers,
+    upload,
+  } = state;
   return (
     <div className="rounded-lg border p-4 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">

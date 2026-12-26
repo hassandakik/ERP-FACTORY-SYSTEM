@@ -12,7 +12,14 @@ import { accountsText } from "@/i18n/catalog/accounts";
 
 const accountDirectoryColumns = defineLoadedTableColumns(
   ["name", "accountId"] as const,
-  { name: "Account Name", accountId: "Account ID" },
+  {
+    get name() {
+      return accountsText("accounts.accountName");
+    },
+    get accountId() {
+      return accountsText("accounts.accountId");
+    },
+  },
   { name: "text", accountId: "number" },
   {
     name: (account: Account) => account.name || null,
@@ -122,7 +129,7 @@ function renderMoveButtons(
         size="icon"
         variant="ghost"
         className="h-7 w-7"
-        aria-label={accountsText("accounts.moveUpText", { name: String(account.name) })}
+        aria-label={accountsText("accounts.moveUpText", { name: account.name })}
         disabled={!previousKey || isSavingOrder}
         onClick={() => previousKey && onSwap?.(key, previousKey)}
       >
@@ -132,7 +139,7 @@ function renderMoveButtons(
         size="icon"
         variant="ghost"
         className="h-7 w-7"
-        aria-label={accountsText("accounts.moveDownText", { name: String(account.name) })}
+        aria-label={accountsText("accounts.moveDownText", { name: account.name })}
         disabled={!nextKey || isSavingOrder}
         onClick={() => nextKey && onSwap?.(key, nextKey)}
       >

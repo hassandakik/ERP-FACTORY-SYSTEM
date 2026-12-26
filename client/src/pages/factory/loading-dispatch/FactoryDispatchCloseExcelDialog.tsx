@@ -17,6 +17,9 @@ import { exportFileName } from "@/lib/exportFile";
 import { loadExcelExportModule } from "@/lib/loadExcelExportModule";
 import { buildDispatchCloseManifestSpec, type DispatchClosureTarget } from "./dispatchCloseManifestWorkbook";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -35,6 +38,8 @@ export function FactoryDispatchCloseExcelDialog({
 }
 
 function DispatchManifestDownload({ target, dismiss }: { target: DispatchClosureTarget; dismiss: () => void }) {
+  const { t: mt } = useModuleTranslation(factorySetupCatalog);
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const request = useRef<AbortController | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState("");
@@ -52,7 +57,7 @@ function DispatchManifestDownload({ target, dismiss }: { target: DispatchClosure
         `?closureId=${encodeURIComponent(target.closureId)}`;
       const report = await fetchContinuousJson<Report>(url, {
         signal: controller.signal,
-        fallbackError: "Could not load the saved dispatch manifest",
+        fallbackError: mt("factory-setup.couldNotLoadThe"),
       });
       const spec = buildDispatchCloseManifestSpec(report, target);
       const { buildUniversalExcelWorkbook } = await loadExcelExportModule(
@@ -66,7 +71,7 @@ function DispatchManifestDownload({ target, dismiss }: { target: DispatchClosure
       dismiss();
     } catch (failure) {
       if (!controller.signal.aborted) {
-        setError(failure instanceof Error ? failure.message : "Could not download the dispatch Excel.");
+        setError(failure instanceof Error ? failure.message : t("factory-loading.couldNotDownloadThe"));
       }
     } finally {
       request.current = null;
@@ -86,11 +91,8 @@ function DispatchManifestDownload({ target, dismiss }: { target: DispatchClosure
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Download dispatch Excel?</DialogTitle>
-          <DialogDescription>
-            The file includes verified barcodes, item names, quantities and weight totals. It contains no prices or
-            costs and isn’t sent to anyone automatically.
-          </DialogDescription>
+          <DialogTitle>{t("factory-loading.downloadDispatchExcel")}</DialogTitle>
+          <DialogDescription>{t("factory-loading.theFileIncludesVerified")}</DialogDescription>
         </DialogHeader>
         {error && (
           <ErrorText role="alert" className="text-sm text-destructive">
@@ -106,10 +108,10 @@ function DispatchManifestDownload({ target, dismiss }: { target: DispatchClosure
               dismiss();
             }}
           >
-            Skip
+            {t("factory-loading.skip")}
           </Button>
           <Button type="button" disabled={downloading} onClick={() => void download()}>
-            {downloading ? "Preparing Excel…" : "Download Excel"}
+            {downloading ? t("factory-loading.preparingExcel") : t("factory-loading.downloadExcel")}
           </Button>
         </DialogFooter>
       </DialogContent>

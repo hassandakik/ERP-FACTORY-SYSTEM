@@ -4,6 +4,8 @@ import { ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { voucherListsCatalog } from "@/i18n/catalog/voucher-lists";
 
 export interface VoucherItem {
   id: number;
@@ -59,6 +61,7 @@ interface ICStatus {
 }
 
 export function IntercompanyStatusPanel({ voucherId }: { voucherId: number }) {
+  const { t, tNode } = useModuleTranslation(voucherListsCatalog);
   const { data: statuses = [] } = useQuery<ICStatus[]>({
     queryKey: [API.vouchers.root.path, voucherId, "intercompany-status"],
     queryFn: async () => {
@@ -76,7 +79,7 @@ export function IntercompanyStatusPanel({ voucherId }: { voucherId: number }) {
       <CardHeader className="pb-2">
         <CardTitle className="text-sm flex items-center gap-2">
           <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
-          Intercompany Notifications
+          {t("voucher-lists.intercompanyNotifications")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -86,7 +89,7 @@ export function IntercompanyStatusPanel({ voucherId }: { voucherId: number }) {
             <span className="text-muted-foreground">{s.destCompanyName}</span>
             {s.status === "approved" && (
               <Badge variant="success" className="text-xs">
-                Approved
+                {t("voucher-lists.approved")}
               </Badge>
             )}
             {s.status === "dismissed" && (
@@ -94,17 +97,23 @@ export function IntercompanyStatusPanel({ voucherId }: { voucherId: number }) {
                 variant="destructive"
                 className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-xs"
               >
-                Dismissed
+                {t("voucher-lists.dismissed")}
               </Badge>
             )}
             {s.status === "pending" && (
               <Badge variant="warning" className="text-xs">
-                Pending approval
+                {t("voucher-lists.pendingApproval")}
               </Badge>
             )}
-            {s.approvedByUsername && <span className="text-muted-foreground text-xs">by {s.approvedByUsername}</span>}
+            {s.approvedByUsername && (
+              <span className="text-muted-foreground text-xs">
+                {tNode("voucher-lists.by", { approvedByUsername: s.approvedByUsername })}
+              </span>
+            )}
             {s.destVoucherId && (
-              <span className="text-xs text-muted-foreground">· Mirror voucher #{s.destVoucherId}</span>
+              <span className="text-xs text-muted-foreground">
+                {tNode("voucher-lists.mirrorVoucher", { destVoucherId: s.destVoucherId })}
+              </span>
             )}
           </div>
         ))}

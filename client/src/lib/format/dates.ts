@@ -7,6 +7,7 @@ import {
   type DateFormatPreference,
   type FormatSettingsOverride,
 } from "./formatSettings";
+import { shellText } from "@/i18n/catalog/shell";
 
 type DateInput = Date | string | number | null | undefined;
 
@@ -55,6 +56,17 @@ export function formatDatePattern(value: DateInput, pattern: string, options: Da
   return formatWithPattern(date, pattern, { locale: dateFnsLocale(language) });
 }
 
+/** Short month name in the user's language for a month number 1-12: "Sep"; blank otherwise. */
+export function monthShortName(month: number): string {
+  return month >= 1 && month <= 12 ? formatDatePattern(new Date(2000, month - 1, 1), "MMM") : "";
+}
+
+/** Weekday name in the user's language, 0 = Sunday. */
+export function weekdayName(day: number, style: "long" | "short" = "long"): string {
+  // 2 January 2000 was a Sunday.
+  return formatDatePattern(new Date(2000, 0, 2 + day), style === "long" ? "EEEE" : "EEE");
+}
+
 /** The user's chosen date format: 12/09/2026 (MM/DD/YYYY) or 09/12/2026 (DD/MM/YYYY). */
 export function formatDate(value: DateInput, options: DateFormatOptions = {}): string {
   return formatDatePattern(value, FULL_PATTERNS[resolveFormatSettings(options).dateFormat], options);
@@ -95,7 +107,7 @@ export function formatTrackingDay(value: string | null | undefined, placeholder 
  * "Invalid Date" for an invalid date.
  */
 export function toIsoLocalDate(date: Date): string {
-  if (Number.isNaN(date.getTime())) return "Invalid Date";
+  if (Number.isNaN(date.getTime())) return shellText("shell.invalidDate");
   const year = String(date.getFullYear()).padStart(4, "0");
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");

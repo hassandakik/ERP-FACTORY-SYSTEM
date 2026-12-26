@@ -15,6 +15,7 @@ import {
   numericSheetLink,
 } from "./monthlyProductionWorkbookDrilldown";
 import { PALETTE, type MonthlyProductionExcelOptions } from "./monthlyProductionExcelExportModel";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 export type { MonthlyProductionExcelRow, MonthlyProductionExcelOptions } from "./monthlyProductionExcelExportModel";
 
 /** Convert a 1-based worksheet column index to its Excel A1-style letters. */
@@ -50,16 +51,35 @@ export function productionMonthTone(values: number[], index: number): "highest" 
 }
 
 /** `excel` is the ExcelJS module, passed in so ExcelJS is loaded only when exporting. */
+function setUpPrinting(worksheet: ExcelJS.Worksheet, printArea: string, titleRows: string) {
+  worksheet.pageSetup.orientation = "landscape";
+  worksheet.pageSetup.paperSize = 9; // A4
+  worksheet.pageSetup.fitToPage = true;
+  worksheet.pageSetup.fitToWidth = 1;
+  worksheet.pageSetup.fitToHeight = 0; // allow additional pages vertically
+  worksheet.pageSetup.horizontalCentered = true;
+  worksheet.pageSetup.printArea = printArea;
+  worksheet.pageSetup.printTitlesRow = titleRows;
+  worksheet.pageSetup.margins = {
+    left: 0.25,
+    right: 0.25,
+    top: 0.4,
+    bottom: 0.45,
+    header: 0.2,
+    footer: 0.2,
+  };
+}
+
 export function buildMonthlyProductionExcelWorkbook(
   options: MonthlyProductionExcelOptions,
   excel: typeof ExcelJS
 ): ExcelJS.Workbook {
   const { rows, months, monthLabels, category, search, bales } = options;
   if (months.length === 0 || months.length !== monthLabels.length) {
-    throw new Error("Select at least one valid month before exporting.");
+    throw new Error(factoryProductionText("factory-production.selectAtLeastOne"));
   }
   if (rows.some((row) => row.values.length !== months.length)) {
-    throw new Error("Production matrix export contains mismatched month columns.");
+    throw new Error(factoryProductionText("factory-production.productionMatrixExportContains"));
   }
   // The exported file must be self-contained: no external ERP links or network requests after download.
   validateExportProducts(rows, months, bales);
@@ -82,7 +102,7 @@ export function buildMonthlyProductionExcelWorkbook(
 
   worksheet.mergeCells("A1:" + lastColumn + "1");
   const titleCell = worksheet.getCell("A1");
-  titleCell.value = "MONTHLY PRODUCTION MATRIX";
+  titleCell.value = factoryProductionText("factory-production.monthlyProductionMatrix");
   titleCell.font = { name: "Aptos Display", size: 19, bold: true, color: { argb: PALETTE.white } };
   titleCell.fill = background(PALETTE.navy);
   titleCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
@@ -90,14 +110,15 @@ export function buildMonthlyProductionExcelWorkbook(
 
   worksheet.mergeCells("A2:" + lastColumn + "2");
   const subtitleCell = worksheet.getCell("A2");
-  subtitleCell.value =
-    "Produced bales by item and month  |  " +
-    rows.length.toLocaleString() +
-    " items  |  " +
-    months.length +
-    " months" +
-    (category ? "  |  Category: " + category : "") +
-    (search.trim() ? "  |  Search: " + search.trim() : "");
+  subtitleCell.value = [
+    factoryProductionText("factory-production.producedBalesByItemAnd"),
+    factoryProductionText("factory-production.items2", { count: rows.length.toLocaleString() }),
+    factoryProductionText("factory-production.months", { count: months.length }),
+    category && factoryProductionText("factory-production.category2", { category }),
+    search.trim() && factoryProductionText("factory-production.search3", { search: search.trim() }),
+  ]
+    .filter(Boolean)
+    .join("  |  ");
   subtitleCell.font = { name: "Aptos", size: 10, color: { argb: PALETTE.subdued } };
   subtitleCell.alignment = { vertical: "middle", indent: 1 };
   worksheet.getRow(2).height = 25;
@@ -113,13 +134,12 @@ export function buildMonthlyProductionExcelWorkbook(
   worksheet.mergeCells("A4:" + lastColumn + "4");
   worksheet.getRow(4).height = 12;
   worksheet.mergeCells("A5:" + lastColumn + "5");
-  worksheet.getCell("A5").value =
-    "Offline interactive workbook: Matrix → Worker Breakdown → Daily Summary → Bale References. No ERP browser or connection needed.";
+  worksheet.getCell("A5").value = factoryProductionText("factory-production.offlineInteractiveWorkbookMatrixWorker");
   worksheet.getCell("A5").font = { name: "Aptos", size: 9, color: { argb: PALETTE.subdued } };
   worksheet.getCell("A5").alignment = { vertical: "middle", indent: 1 };
   worksheet.getRow(5).height = 23;
 
-  const headings = ["Item Name", "Article Code", "Category", ...monthLabels, "Total Bales"];
+  const headings = headingsForBuildMonthlyProductionExcelWorkbook({ monthLabels });
   const tableData = rows.map((row) => [
     row.name,
     row.articleCode,
@@ -180,7 +200,7 @@ export function buildMonthlyProductionExcelWorkbook(
   const totalRow = worksheet.getRow(totalRowNumber);
   totalRow.height = 30;
   worksheet.mergeCells("A" + totalRowNumber + ":C" + totalRowNumber);
-  totalRow.getCell(1).value = "TOTAL PRODUCED (BALES)";
+  totalRow.getCell(1).value = factoryProductionText("factory-production.totalProducedBales2");
   const monthTotals = months.map((_, monthIndex) => rows.reduce((sum, row) => sum + row.values[monthIndex], 0));
   const grandTotal = monthTotals.reduce((sum, count) => sum + count, 0);
   monthTotals.concat(grandTotal).forEach((sum, index) => {
@@ -205,22 +225,7 @@ export function buildMonthlyProductionExcelWorkbook(
     worksheet.getColumn(col).width = col === totalColumn ? 17 : 15;
   }
   worksheet.views = [{ state: "frozen", xSplit: 3, ySplit: headerRowNumber }];
-  worksheet.pageSetup.orientation = "landscape";
-  worksheet.pageSetup.paperSize = 9; // A4
-  worksheet.pageSetup.fitToPage = true;
-  worksheet.pageSetup.fitToWidth = 1;
-  worksheet.pageSetup.fitToHeight = 0; // allow additional pages vertically
-  worksheet.pageSetup.horizontalCentered = true;
-  worksheet.pageSetup.printArea = "A1:" + lastColumn + totalRowNumber;
-  worksheet.pageSetup.printTitlesRow = "1:" + headerRowNumber;
-  worksheet.pageSetup.margins = {
-    left: 0.25,
-    right: 0.25,
-    top: 0.4,
-    bottom: 0.45,
-    header: 0.2,
-    footer: 0.2,
-  };
+  setUpPrinting(worksheet, "A1:" + lastColumn + totalRowNumber, "1:" + headerRowNumber);
   worksheet.headerFooter.oddFooter = "&LBusiness OS Factory&CPage &P of &N&RPrinted &D";
   // Build the other three worksheets first to resolve exact internal anchor rows.
   const anchors = buildProductionDrilldownSheets(workbook, rows, months, monthLabels, bales);
@@ -231,7 +236,7 @@ export function buildMonthlyProductionExcelWorkbook(
         const count = product.values[monthIndex];
         if (count <= 0) continue;
         const anchor = anchors.get(matrixPeriodKey(product.productId, month));
-        if (anchor == null) throw new Error("Monthly worker breakdown is missing.");
+        if (anchor == null) throw new Error(factoryProductionText("factory-production.monthlyWorkerBreakdownIs"));
         const cell = matrixRow.getCell(monthStartColumn + monthIndex);
         cell.value = numericSheetLink("Worker Breakdown", anchor, count);
         cell.font = { ...cell.font, underline: true };
@@ -239,7 +244,7 @@ export function buildMonthlyProductionExcelWorkbook(
       const itemTotal = product.values.reduce((sum, count) => sum + count, 0);
       if (itemTotal > 0) {
         const anchor = anchors.get(matrixPeriodKey(product.productId, "ALL"));
-        if (anchor == null) throw new Error("Item worker breakdown is missing.");
+        if (anchor == null) throw new Error(factoryProductionText("factory-production.itemWorkerBreakdownIs"));
         const cell = matrixRow.getCell(totalColumn);
         cell.value = numericSheetLink("Worker Breakdown", anchor, itemTotal);
         cell.font = { ...cell.font, underline: true };
@@ -280,10 +285,10 @@ function validateExportProducts(
   const seenBales = new Set<string>();
   for (const bale of bales) {
     if (!validProducts.has(bale.productId) || !validMonths.has(bale.month)) {
-      throw new Error("Production details fall outside the selected matrix filters.");
+      throw new Error(factoryProductionText("factory-production.productionDetailsFallOutside"));
     }
     const baleKey = bale.productId + "|" + bale.baleId;
-    if (seenBales.has(baleKey)) throw new Error("Duplicate bale found in production export.");
+    if (seenBales.has(baleKey)) throw new Error(factoryProductionText("factory-production.duplicateBaleFoundIn"));
     seenBales.add(baleKey);
     const key = matrixPeriodKey(bale.productId, bale.month);
     actualCounts.set(key, (actualCounts.get(key) ?? 0) + 1);
@@ -291,8 +296,18 @@ function validateExportProducts(
   for (const row of rows) {
     for (let i = 0; i < months.length; i += 1) {
       if (row.values[i] !== (actualCounts.get(matrixPeriodKey(row.productId, months[i])) ?? 0)) {
-        throw new Error("Production counts changed during export. Please export again.");
+        throw new Error(factoryProductionText("factory-production.productionCountsChangedDuring"));
       }
     }
   }
+}
+
+function headingsForBuildMonthlyProductionExcelWorkbook({ monthLabels }: { monthLabels: string[] }) {
+  return [
+    factoryProductionText("factory-production.itemName"),
+    factoryProductionText("factory-production.articleCode"),
+    factoryProductionText("factory-production.category"),
+    ...monthLabels,
+    factoryProductionText("factory-production.totalBales2"),
+  ];
 }

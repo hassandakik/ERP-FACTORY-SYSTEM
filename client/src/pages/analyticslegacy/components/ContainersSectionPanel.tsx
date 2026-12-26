@@ -36,14 +36,7 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
 
       {activeSection === "containers" && appMode !== "factory" && (
         <Card className="p-6">
-          <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
-            <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
-                <ContainerIcon className="h-4 w-4" />
-              </div>
-              <h3 className="font-semibold text-base">{t("analytics.containerReportLabel")}</h3>
-            </div>
-          </div>
+          <ContainerReportHeading />
 
           <ContainerReportFilters
             containerPeriodFilter={containerPeriodFilter}
@@ -76,10 +69,28 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
               formatAmount={formatAmount}
             />
           ) : (
-            <ErrorState onAction={() => void refetchContainers()} actionLabel="Try again" className="border-0" />
+            <ErrorState
+              onAction={() => void refetchContainers()}
+              actionLabel={t("analytics.tryAgain")}
+              className="border-0"
+            />
           )}
         </Card>
       )}
     </>
+  );
+}
+
+function ContainerReportHeading() {
+  const { t } = useModuleTranslation(analyticsCatalog);
+  return (
+    <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
+      <div className="flex items-center gap-3">
+        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <ContainerIcon className="h-4 w-4" />
+        </div>
+        <h3 className="font-semibold text-base">{t("analytics.containerReportLabel")}</h3>
+      </div>
+    </div>
   );
 }

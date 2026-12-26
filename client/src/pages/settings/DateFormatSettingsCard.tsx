@@ -6,6 +6,8 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useSectionSave } from "@/hooks/use-section-save";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { CalendarDays } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
 
 type DateFormatType = "MM/DD/YYYY" | "DD/MM/YYYY";
 
@@ -14,12 +16,13 @@ type DateFormatType = "MM/DD/YYYY" | "DD/MM/YYYY";
  * has one control and one Save. It writes the same `/api/user-preferences` field as before.
  */
 export function DateFormatSettingsCard() {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const { dateFormat, isLoading } = useDateFormat();
   const { savePrefs } = useUserPreferences();
   const section = useSectionSave<{ dateFormat: DateFormatType }>({
     saved: { dateFormat },
     save: (draft) => savePrefs({ dateFormat: draft.dateFormat }),
-    successTitle: "Date format saved",
+    successTitle: t("settings-preferences.dateFormatSaved"),
   });
 
   return (
@@ -27,12 +30,12 @@ export function DateFormatSettingsCard() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <CalendarDays className="h-4 w-4" />
-          Date Format
+          {t("settings-preferences.dateFormat")}
         </CardTitle>
-        <CardDescription>Choose how dates are displayed across your account.</CardDescription>
+        <CardDescription>{t("settings-preferences.chooseHowDatesAre")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <Label htmlFor="select-date-format">Display format</Label>
+        <Label htmlFor="select-date-format">{t("settings-preferences.displayFormat")}</Label>
         <Select
           value={section.draft.dateFormat}
           onValueChange={(value) => section.update({ dateFormat: value as DateFormatType })}

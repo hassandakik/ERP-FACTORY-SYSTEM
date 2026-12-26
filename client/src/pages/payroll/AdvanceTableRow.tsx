@@ -1,4 +1,5 @@
 // Extracted from ./AdvancesTab.tsx
+import type { ClientErrorLike } from "@/lib/clientError";
 import { confirmAction } from "@/components/ConfirmHost";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +36,7 @@ export function AdvanceTableRow({
   setSelectedAdvance: Dispatch<SetStateAction<SalaryAdvance | null>>;
   deductionForm: ReturnType<typeof useAdvancesTabState>["deductionForm"];
   setDeductionDialogOpen: Dispatch<SetStateAction<boolean>>;
-  deleteAdvanceMutation: UseMutationResult<Response, Error, number, unknown>;
+  deleteAdvanceMutation: UseMutationResult<Response, ClientErrorLike, number, unknown>;
 }) {
   const { t } = useModuleTranslation(payrollCatalog);
   return (
@@ -88,9 +89,7 @@ export function AdvanceTableRow({
               variant="ghost"
               className="text-destructive"
               onClick={voidAsync(async () => {
-                if (
-                  await confirmAction({ title: "Are you sure you want to delete this advance?", tone: "destructive" })
-                ) {
+                if (await confirmAction({ title: t("payroll.areYouSureYou2"), tone: "destructive" })) {
                   deleteAdvanceMutation.mutate(advance.id);
                 }
               })}

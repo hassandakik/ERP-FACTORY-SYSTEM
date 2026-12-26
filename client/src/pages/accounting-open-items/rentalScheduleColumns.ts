@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { RentalView } from "./accountingOpenItemsTypes";
+import { accountingOpenItemsText } from "@/i18n/catalog/accounting-open-items";
 
 type RentalRow = RentalView["items"][number];
 
@@ -15,7 +16,17 @@ export function rentalDueMonth(row: RentalRow): string {
  */
 export const rentalScheduleColumns = defineLoadedTableColumns(
   ["dueMonth", "dueDate", "status"] as const,
-  { dueMonth: "Due month", dueDate: "Due date", status: "Status" },
+  {
+    get dueMonth() {
+      return accountingOpenItemsText("accounting-open-items.dueMonth");
+    },
+    get dueDate() {
+      return accountingOpenItemsText("accounting-open-items.dueDate");
+    },
+    get status() {
+      return accountingOpenItemsText("accounting-open-items.status");
+    },
+  },
   { dueMonth: "text", dueDate: "date", status: "text" },
   {
     dueMonth: (r: RentalRow) => rentalDueMonth(r),

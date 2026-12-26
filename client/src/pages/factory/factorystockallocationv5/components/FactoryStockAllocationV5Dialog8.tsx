@@ -11,9 +11,12 @@ import {
 } from "@/components/ui/dialog";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
 export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const {
     exportDialogOpen,
     setExportDialogOpen,
@@ -32,16 +35,13 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileDown className="h-4 w-4 text-muted-foreground" />
-            Export Stock Allocation
+            {t("factory-sales.exportStockAllocation")}
           </DialogTitle>
-          <DialogDescription>Choose which rows to include in the Excel export.</DialogDescription>
+          <DialogDescription>{t("factory-sales.chooseWhichRowsTo")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4 py-1">
-          <p className="text-xs text-muted-foreground">
-            The export includes Article Code, Product Name, Stock Available, Expected to Load, Total Loaded, and
-            Available Balance — with colour-coded balance cells.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("factory-sales.theExportIncludesArticle")}</p>
 
           <div className="rounded-md border divide-y">
             <label
@@ -49,12 +49,9 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
               data-testid="checkbox-export-positive"
             >
               <Checkbox checked={exportIncludePositive} onCheckedChange={(v) => setExportIncludePositive(!!v)} />
-              <div className="flex flex-col gap-0.5">
-                <span className="text-sm font-medium text-success-soft-foreground">Positive balance</span>
-                <span className="text-xs text-muted-foreground">More stock than required</span>
-              </div>
+              <PositiveBalanceSection />
               <span className="ms-auto text-xs font-mono text-success-soft-foreground">
-                {rows.filter((r) => r.freeToPromise > 0).length} rows
+                {rows.filter((r) => r.freeToPromise > 0).length} {t("factory-sales.rows")}
               </span>
             </label>
 
@@ -64,11 +61,13 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
             >
               <Checkbox checked={exportIncludeNegative} onCheckedChange={(v) => setExportIncludeNegative(!!v)} />
               <div className="flex flex-col gap-0.5">
-                <span className="text-sm font-medium text-destructive">Negative balance (shortages)</span>
-                <span className="text-xs text-muted-foreground">Stock is below what is needed</span>
+                <span className="text-sm font-medium text-destructive">
+                  {t("factory-sales.negativeBalanceShortages")}
+                </span>
+                <span className="text-xs text-muted-foreground">{t("factory-sales.stockIsBelowWhat")}</span>
               </div>
               <span className="ms-auto text-xs font-mono text-destructive">
-                {rows.filter((r) => r.freeToPromise < 0).length} rows
+                {rows.filter((r) => r.freeToPromise < 0).length} {t("factory-sales.rows")}
               </span>
             </label>
 
@@ -78,11 +77,11 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
             >
               <Checkbox checked={exportIncludeZero} onCheckedChange={(v) => setExportIncludeZero(!!v)} />
               <div className="flex flex-col gap-0.5">
-                <span className="text-sm font-medium text-muted-foreground">Zero balance</span>
-                <span className="text-xs text-muted-foreground">Exactly meets requirements</span>
+                <span className="text-sm font-medium text-muted-foreground">{t("factory-sales.zeroBalance")}</span>
+                <span className="text-xs text-muted-foreground">{t("factory-sales.exactlyMeetsRequirements")}</span>
               </div>
               <span className="ms-auto text-xs font-mono text-muted-foreground">
-                {rows.filter((r) => r.freeToPromise === 0).length} rows
+                {rows.filter((r) => r.freeToPromise === 0).length} {t("factory-sales.rows")}
               </span>
             </label>
           </div>
@@ -98,10 +97,12 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
               ).length;
               return count > 0 ? (
                 <span>
-                  <span className="font-semibold text-foreground">{count}</span> rows will be exported
+                  {tNode("factory-sales.rowsWillBeExported", {
+                    count: <span className="font-semibold text-foreground">{count}</span>,
+                  })}
                 </span>
               ) : (
-                <span className="text-destructive font-medium">Select at least one filter above</span>
+                <span className="text-destructive font-medium">{t("factory-sales.selectAtLeastOne")}</span>
               );
             })()}
           </div>
@@ -109,7 +110,7 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => setExportDialogOpen(false)} data-testid="button-export-cancel">
-            Cancel
+            {t("factory-sales.cancel")}
           </Button>
           <Button
             onClick={voidAsync(handleExportExcel)}
@@ -117,10 +118,20 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
             data-testid="button-export-confirm"
           >
             <FileDown className="h-4 w-4 me-2" />
-            Download Excel
+            {t("factory-sales.downloadExcel")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PositiveBalanceSection() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-sm font-medium text-success-soft-foreground">{t("factory-sales.positiveBalance")}</span>
+      <span className="text-xs text-muted-foreground">{t("factory-sales.moreStockThanRequired")}</span>
+    </div>
   );
 }

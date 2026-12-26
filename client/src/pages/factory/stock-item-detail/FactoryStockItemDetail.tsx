@@ -5,7 +5,8 @@ import { EmptyState } from "@/components/ui/page-state";
 import { useRoute, useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { ArrowLeft, Printer } from "lucide-react";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +22,8 @@ import {
 } from "./FactoryStockItemCurrentStockCard";
 import { FactoryStockItemSalesCard } from "./FactoryStockItemSalesCard";
 import { FactoryStockItemLoadingCard } from "./FactoryStockItemLoadingCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 /** The Pressed, Sales and Loaded tables as worksheets, with their total rows. */
 function detailExportSheets(
@@ -32,12 +35,15 @@ function detailExportSheets(
     name: "Pressed",
     rows: data.pressed,
     columns: [
-      { header: "Date", value: (row) => formatDisplayDate(new Date(row.date + "T00:00:00")) },
-      { header: "Qty", value: (row) => row.qty, type: "number" },
-      { header: "Weight (kg)", value: (row) => fmt(row.totalWeight), type: "number" },
+      {
+        header: factoryStockText("factory-stock.date"),
+        value: (row) => formatDisplayDate(new Date(row.date + "T00:00:00")),
+      },
+      { header: factoryStockText("factory-stock.qty"), value: (row) => row.qty, type: "number" },
+      { header: factoryStockText("factory-stock.weightKg"), value: (row) => fmt(row.totalWeight), type: "number" },
     ],
     footer: [
-      "Total",
+      factoryStockText("factory-stock.total2"),
       data.pressed.reduce((sum, row) => sum + row.qty, 0),
       fmt(data.pressed.reduce((sum, row) => sum + row.totalWeight, 0)),
     ],
@@ -46,15 +52,22 @@ function detailExportSheets(
     name: "Sales",
     rows: data.sales,
     columns: [
-      { header: "Date", value: (row) => formatDisplayDate(new Date(row.orderDate + "T00:00:00")) },
-      { header: "Customer", value: (row) => row.customerName },
-      { header: "Invoice", value: (row) => row.invoiceNumber },
-      { header: "Qty", value: (row) => row.qty, type: "number" },
-      { header: "Price/Bale", value: (row) => fmt(parseFloat(row.pricePerBale)), type: "number" },
-      { header: "Total", value: (row) => fmt(parseFloat(row.total)), type: "number" },
+      {
+        header: factoryStockText("factory-stock.date"),
+        value: (row) => formatDisplayDate(new Date(row.orderDate + "T00:00:00")),
+      },
+      { header: factoryStockText("factory-stock.customer"), value: (row) => row.customerName },
+      { header: factoryStockText("factory-stock.invoice"), value: (row) => row.invoiceNumber },
+      { header: factoryStockText("factory-stock.qty"), value: (row) => row.qty, type: "number" },
+      {
+        header: factoryStockText("factory-stock.priceBale2"),
+        value: (row) => fmt(parseFloat(row.pricePerBale)),
+        type: "number",
+      },
+      { header: factoryStockText("factory-stock.total2"), value: (row) => fmt(parseFloat(row.total)), type: "number" },
     ],
     footer: [
-      "Total",
+      factoryStockText("factory-stock.total2"),
       null,
       null,
       data.sales.reduce((sum, row) => sum + row.qty, 0),
@@ -66,14 +79,14 @@ function detailExportSheets(
     name: "Loaded (On The Way)",
     rows: data.loaded,
     columns: [
-      { header: "Invoice", value: (row) => row.invoiceNumber },
-      { header: "Customer", value: (row) => row.customerName },
-      { header: "Container", value: (row) => row.containerNumber || "—" },
-      { header: "Qty", value: (row) => row.qty, type: "number" },
-      { header: "Total", value: (row) => fmt(parseFloat(row.total)), type: "number" },
+      { header: factoryStockText("factory-stock.invoice"), value: (row) => row.invoiceNumber },
+      { header: factoryStockText("factory-stock.customer"), value: (row) => row.customerName },
+      { header: factoryStockText("factory-stock.container"), value: (row) => row.containerNumber || "—" },
+      { header: factoryStockText("factory-stock.qty"), value: (row) => row.qty, type: "number" },
+      { header: factoryStockText("factory-stock.total2"), value: (row) => fmt(parseFloat(row.total)), type: "number" },
     ],
     footer: [
-      "Total",
+      factoryStockText("factory-stock.total2"),
       null,
       null,
       data.loaded.reduce((sum, row) => sum + row.qty, 0),
@@ -84,6 +97,7 @@ function detailExportSheets(
 }
 
 export default function FactoryStockItemDetail() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { formatDisplayDate } = useDateFormat();
   const [, factoryParams] = useRoute("/factory/stock-query/:id");
   const [, navigate] = useLocation();
@@ -97,7 +111,7 @@ export default function FactoryStockItemDetail() {
     queryKey: ["/api/factory/bale-product-detail", productId],
     queryFn: async () => {
       const res = await fetch(`/api/factory/bale-product-detail/${productId}`, { credentials: "include" });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to fetch product detail");
+      if (!res.ok) throw new Error((await res.json()).message || t("factory-stock.failedToFetchProduct"));
       return res.json();
     },
     enabled: !!productId,
@@ -107,10 +121,12 @@ export default function FactoryStockItemDetail() {
     return (
       <div className="p-4 sm:p-6 space-y-4">
         <Button variant="ghost" onClick={handleBack} className="gap-2">
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> Back
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> {t("factory-stock.back")}
         </Button>
         <Card>
-          <CardContent className="p-6 text-center text-muted-foreground">Product not found</CardContent>
+          <CardContent className="p-6 text-center text-muted-foreground">
+            {t("factory-stock.productNotFound")}
+          </CardContent>
         </Card>
       </div>
     );
@@ -121,8 +137,8 @@ export default function FactoryStockItemDetail() {
       <div className="flex items-center gap-4">
         <Button variant="ghost" onClick={handleBack} data-testid="button-back" className="gap-2">
           <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-          <span className="hidden sm:inline">Back to Stock Query</span>
-          <span className="sm:hidden">Back</span>
+          <span className="hidden sm:inline">{t("factory-stock.backToStockQuery")}</span>
+          <span className="sm:hidden">{t("factory-stock.back")}</span>
         </Button>
       </div>
 
@@ -133,19 +149,23 @@ export default function FactoryStockItemDetail() {
         </div>
       ) : (
         <div>
-          <PageHeader title={data?.product.name ?? "Loading..."}>
+          <PageHeader title={data?.product.name ?? t("factory-stock.loading")}>
             <RowsExportMenu
-              title={`${data?.product.name ?? "Product"} Stock Detail`}
-              sheetName="Current Stock"
+              title={t("factory-stock.stockDetail", { name: String(data?.product.name ?? t("factory-stock.product")) })}
+              sheetName={t("factory-stock.currentStock")}
               rows={data?.currentStock?.locations ?? []}
               columns={[
-                { header: "Location", value: (loc) => loc.locationName },
-                { header: "Bales", value: (loc) => loc.qty, type: "number" },
-                { header: "Weight (kg)", value: (loc) => fmt(loc.totalWeight), type: "number" },
+                { header: t("factory-stock.location"), value: (loc) => loc.locationName },
+                { header: t("factory-stock.bales2"), value: (loc) => loc.qty, type: "number" },
+                { header: t("factory-stock.weightKg"), value: (loc) => fmt(loc.totalWeight), type: "number" },
               ]}
               footer={
                 data?.currentStock
-                  ? ["Total", data.currentStock.totalQty, fmt(data.currentStock.totalWeight)]
+                  ? [
+                      factoryStockText("factory-stock.total2"),
+                      data.currentStock.totalQty,
+                      fmt(data.currentStock.totalWeight),
+                    ]
                   : undefined
               }
               extraSheets={detailExportSheets(data, formatDisplayDate)}
@@ -164,22 +184,12 @@ export default function FactoryStockItemDetail() {
         </div>
       ) : error ? (
         <Card>
-          <CardContent className="p-6 text-center text-muted-foreground">Failed to load product details.</CardContent>
+          <CardContent className="p-6 text-center text-muted-foreground">
+            {t("factory-stock.failedToLoadProduct")}
+          </CardContent>
         </Card>
       ) : !data ? null : (
-        <div className="space-y-4 sm:space-y-6">
-          {/* Box 0: Current Stock */}
-          <FactoryStockItemCurrentStockCard data={data} />
-
-          {/* Box 1: Pressed / Printed */}
-          <FactoryStockItemPressedCard data={data} formatDisplayDate={formatDisplayDate} />
-
-          {/* Box 2: Sales */}
-          <FactoryStockItemSalesCard data={data} formatDisplayDate={formatDisplayDate} />
-
-          {/* Box 3: Loaded in Containers / OTW */}
-          <FactoryStockItemLoadingCard data={data} />
-        </div>
+        <FactoryStockItemCurrentStockCardSection data={data} formatDisplayDate={formatDisplayDate} />
       )}
     </div>
   );
@@ -193,61 +203,87 @@ function FactoryStockItemPressedCard({
   data: BaleProductDetail;
   formatDisplayDate: (date: Date) => string;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const pressed = useFactoryDetailRules(data.pressed, factoryPressedColumns, data.product.id, "pressed");
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <Printer className="h-4 w-4" />
-          Pressed / Printed
+          {t("factory-stock.pressedPrinted")}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {data.pressed.length === 0 ? (
-          <EmptyState title="No stock entries yet" className="min-h-0 py-6 sm:py-6" />
+          <EmptyState title={t("factory-stock.noStockEntriesYet")} className="min-h-0 py-6 sm:py-6" />
         ) : (
           <div className="table-responsive">
             {pressed.controls}
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-end">Qty</TableHead>
-                  <TableHead className="text-end">Weight (kg)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pressed.noMatches && (
-                  <TableRow>
-                    <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">
-                      No rows match the column filters
-                    </TableCell>
-                  </TableRow>
-                )}
-                {pressed.filteredRows.map((row) => {
-                  const i = data.pressed.indexOf(row);
-                  return (
-                    <TableRow key={i} data-testid={`row-pressed-${i}`}>
-                      <TableCell className="text-sm">{formatDisplayDate(new Date(row.date + "T00:00:00"))}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">{fmt(row.totalWeight)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-              <TableFooter className="sticky bottom-0 z-20 bg-background">
-                <TableRow className="font-semibold text-sm">
-                  <TableCell>Total</TableCell>
-                  <TableCell className="text-end font-mono">{data.pressed.reduce((s, r) => s + r.qty, 0)}</TableCell>
-                  <TableCell className="text-end font-mono">
-                    {fmt(data.pressed.reduce((s, r) => s + r.totalWeight, 0))}
-                  </TableCell>
-                </TableRow>
-              </TableFooter>
-            </Table>
+            <DataTable
+              stickyFooter
+              footerWhenEmpty
+              columns={[
+                {
+                  id: "date",
+                  header: t("factory-stock.date"),
+                  className: "text-sm",
+                  cell: ({ row }) => formatDisplayDate(new Date(row.date + "T00:00:00")),
+                  footer: factoryStockText("factory-stock.total2"),
+                },
+                {
+                  id: "qty",
+                  header: t("factory-stock.qty"),
+                  numeric: true,
+                  className: "font-mono text-sm",
+                  cell: ({ row }) => row.qty,
+                  footer: data.pressed.reduce((s, r) => s + r.qty, 0),
+                  footerClassName: "font-mono",
+                },
+                {
+                  id: "weightKg",
+                  header: t("factory-stock.weightKg"),
+                  numeric: true,
+                  className: "font-mono text-sm",
+                  cell: ({ row }) => fmt(row.totalWeight),
+                  footer: fmt(data.pressed.reduce((s, r) => s + r.totalWeight, 0)),
+                  footerClassName: "font-mono",
+                },
+              ]}
+              rows={pressed.filteredRows.map((row) => {
+                const i = data.pressed.indexOf(row);
+                return { row, i };
+              })}
+              rowKey={({ i }) => i}
+              emptyMessage={pressed.noMatches ? t("factory-stock.noRowsMatchThe") : undefined}
+              rowProps={({ i }) => ({ "data-testid": `row-pressed-${i}` })}
+            />
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function FactoryStockItemCurrentStockCardSection({
+  data,
+  formatDisplayDate,
+}: {
+  data: BaleProductDetail;
+  formatDisplayDate: ReturnType<typeof useDateFormat>["formatDisplayDate"];
+}) {
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      {/* Box 0: Current Stock */}
+      <FactoryStockItemCurrentStockCard data={data} />
+
+      {/* Box 1: Pressed / Printed */}
+      <FactoryStockItemPressedCard data={data} formatDisplayDate={formatDisplayDate} />
+
+      {/* Box 2: Sales */}
+      <FactoryStockItemSalesCard data={data} formatDisplayDate={formatDisplayDate} />
+
+      {/* Box 3: Loaded in Containers / OTW */}
+      <FactoryStockItemLoadingCard data={data} />
+    </div>
   );
 }

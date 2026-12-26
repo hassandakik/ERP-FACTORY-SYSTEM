@@ -7,6 +7,7 @@ import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Row = {
   itemName: string;
@@ -124,37 +125,45 @@ export function OfflineOffloadItemSearch({
             onChange={(event) => setFilter(event.target.value)}
             placeholder={t("saved.offload.filter")}
           />
-          <ErpListTable
-            companyId={companyId}
-            pageKey="offline-offload-search"
-            scrollLabel="Saved offload search results"
-          >
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("saved.offload.item")}</TableHead>
-                <TableHead>{t("saved.offload.container")}</TableHead>
-                <TableHead>{t("saved.offload.offloadDate")}</TableHead>
-                <TableHead>{t("saved.offload.quantity")}</TableHead>
-                <TableHead>{t("saved.offload.priceBl")}</TableHead>
-                <TableHead>{t("saved.offload.total")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row, index) => (
-                <TableRow key={`${row.containerNumber}:${row.itemName}:${index}`}>
-                  <TableCell>{row.itemName}</TableCell>
-                  <TableCell>{row.containerNumber}</TableCell>
-                  <TableCell>{row.offloadDate ?? "—"}</TableCell>
-                  <TableCell>{amount(Number(row.quantity))}</TableCell>
-                  <TableCell>{amount(Number(row.rate))}</TableCell>
-                  <TableCell>{amount(Number(row.lineTotal))}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </ErpListTable>
+          <SavedOffloadItemsTable companyId={companyId} rows={rows} />
         </>
       )}
     </section>
+  );
+}
+
+function SavedOffloadItemsTable({ companyId, rows }: { companyId: number; rows: Row[] }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
+  const { t } = useModuleTranslation(savedReportCatalog);
+  return (
+    <ErpListTable
+      companyId={companyId}
+      pageKey="offline-offload-search"
+      scrollLabel={mt("offline-workspace.savedOffloadSearchResults")}
+    >
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("saved.offload.item")}</TableHead>
+          <TableHead>{t("saved.offload.container")}</TableHead>
+          <TableHead>{t("saved.offload.offloadDate")}</TableHead>
+          <TableHead>{t("saved.offload.quantity")}</TableHead>
+          <TableHead>{t("saved.offload.priceBl")}</TableHead>
+          <TableHead>{t("saved.offload.total")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row, index) => (
+          <TableRow key={`${row.containerNumber}:${row.itemName}:${index}`}>
+            <TableCell>{row.itemName}</TableCell>
+            <TableCell>{row.containerNumber}</TableCell>
+            <TableCell>{row.offloadDate ?? "—"}</TableCell>
+            <TableCell>{amount(Number(row.quantity))}</TableCell>
+            <TableCell>{amount(Number(row.rate))}</TableCell>
+            <TableCell>{amount(Number(row.lineTotal))}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </ErpListTable>
   );
 }
 

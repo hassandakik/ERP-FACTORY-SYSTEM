@@ -8,6 +8,8 @@ import {
 import type { MappingCatalog } from "./mappingModel";
 import { confirmAction } from "@/components/ConfirmHost";
 import { usePanelWork, type PanelWork } from "./reportPanelWork";
+import { reportBuilderText, reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
 export type PilotApi = ReturnType<typeof createReportBuilderApi>;
 export type PilotCatalog = MappingCatalog & { validatedOutputEnabled?: boolean };
@@ -30,8 +32,12 @@ function useTemplateList(api: PilotApi, work: PanelWork) {
   function archiveRow(row: TemplateSummary) {
     void confirmAction(
       row.archived
-        ? { title: "Restore this template?" }
-        : { title: "Archive this template?", description: "Its schedules are disabled.", tone: "destructive" }
+        ? { title: reportBuilderText("report-builder.restoreThisTemplate") }
+        : {
+            title: reportBuilderText("report-builder.archiveThisTemplate"),
+            description: reportBuilderText("report-builder.itsSchedulesAreDisabled"),
+            tone: "destructive",
+          }
     ).then((ok) => {
       if (ok)
         void work.run(async () => {
@@ -54,9 +60,10 @@ function useOpenedTemplate(api: PilotApi, work: PanelWork) {
   async function open(templateId: string, versionId?: string) {
     const page = await api.versions(templateId);
     const chosen = versionId ?? page.items[0]?.id;
-    if (!chosen) throw Error("Version unavailable");
+    if (!chosen) throw Error(reportBuilderText("report-builder.versionUnavailable"));
     const value = await api.read(templateId, chosen);
-    if (value.template.id !== templateId || value.version.id !== chosen) throw Error("Version mismatch");
+    if (value.template.id !== templateId || value.version.id !== chosen)
+      throw Error(reportBuilderText("report-builder.versionMismatch"));
     if (work.alive.current) {
       generation.current += 1;
       setVersions(page.items);
@@ -79,7 +86,10 @@ function useOpenedTemplate(api: PilotApi, work: PanelWork) {
     return saved;
   }
   function changeVersion(templateId: string, id: string) {
-    void confirmAction({ title: "Change version?", description: "Uncommitted edits are discarded." }).then((ok) => {
+    void confirmAction({
+      title: reportBuilderText("report-builder.changeVersion"),
+      description: reportBuilderText("report-builder.uncommittedEditsAreDiscarded"),
+    }).then((ok) => {
       if (ok) void work.run(() => open(templateId, id));
     });
   }
@@ -92,14 +102,12 @@ function useOpenedTemplate(api: PilotApi, work: PanelWork) {
 }
 
 export function usePilotWorkspace(companyId: number) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [api] = useState(() => createReportBuilderApi(companyId));
   const [catalog, setCatalog] = useState<PilotCatalog | null>(null);
   const [name, setName] = useState(""),
     [file, setFile] = useState<File | null>(null);
-  const work = usePanelWork(
-    false,
-    "Report Builder request failed or pilot access is unavailable. Check current company and permissions."
-  );
+  const work = usePanelWork(false, t("report-builder.reportBuilderRequestFailed"));
   const list = useTemplateList(api, work);
   const editor = useOpenedTemplate(api, work);
   const openWorkspace = () =>
@@ -131,14 +139,15 @@ export function usePilotWorkspace(companyId: number) {
   function leaveEditor() {
     // The editor has local uncommitted changes. Require explicit confirmation
     // before discarding even if no changes were made.
-    void confirmAction({ title: "Close this editor?", description: "Unsaved changes will be discarded." }).then(
-      (ok) => {
-        if (ok) {
-          editor.close();
-          void work.run(() => list.refresh());
-        }
+    void confirmAction({
+      title: reportBuilderText("report-builder.closeThisEditor"),
+      description: reportBuilderText("report-builder.unsavedChangesWillBe"),
+    }).then((ok) => {
+      if (ok) {
+        editor.close();
+        void work.run(() => list.refresh());
       }
-    );
+    });
   }
   return {
     api,

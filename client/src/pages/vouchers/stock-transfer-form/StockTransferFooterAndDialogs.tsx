@@ -7,35 +7,34 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { ChevronDown, FileDown, GitBranch } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { StockTransferRevisionHistory } from "../StockTransferRevisionHistory";
 import { ApproveRevisionDialog } from "./dialogs/ApproveRevisionDialog";
-import { ImportTransferExcelDialog } from "./dialogs/ImportTransferExcelDialog";
+import { TransferExcelImport } from "./dialogs/TransferExcelImport";
 import { SaveAsRevisionDialog } from "./dialogs/SaveAsRevisionDialog";
 import { VoucherActionBar, VoucherOptionalSwitch } from "../VoucherActionBar";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 import { PosStockTransferImportDialog } from "./PosStockTransferImportDialog";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function StockTransferFooterAndDialogs({ model }: { model: StockTransferFormModel }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const {
-    stockTransferForm,
-    transferEntries,
     handleExportStockTransfer,
     stockTransferMutation,
     voucherIdToEdit,
     stockTransferToEdit,
+    importDialogOpen,
+    setImportDialogOpen,
+    locations,
+    isPOS,
+    formatAmount,
+  } = model;
+  const { stockTransferForm, transferEntries, transferTotal } = model.lines;
+  const {
     isTransferSavingRevision,
     handleTransferSaveAsRevision,
     approveRevisionMutation,
@@ -52,40 +51,10 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
     setTransferRevisionNote,
     computeTransferRevisionItems,
     confirmTransferSaveAsRevision,
-    importDialogOpen,
-    setImportDialogOpen,
-    downloadImportTemplate,
-    handleImportFileChange,
-    handleImportParse,
-    handleImportSubmit,
-    handleImportValidate,
-    importDate,
-    setImportDate,
-    importDestLocation,
-    setImportDestLocation,
-    importFile,
-    importHasErrors,
-    importIsValidated,
-    importMutation,
-    importNotes,
-    setImportNotes,
-    importParseMutation,
-    importPreview,
-    importValidItemsCount,
-    importValidateMutation,
-    importValidationResult,
-    locations,
-    importConfirmDialogOpen,
-    setImportConfirmDialogOpen,
-    importTotalItemsCount,
-    handleConfirmedImport,
-    isPOS,
-    formatAmount,
-    transferTotal,
-  } = model;
+  } = model.revisions;
   const filledEntries = transferEntries.filter((entry) => entry.stockItemId > 0).length;
   const totalQuantity = Math.floor(transferEntries.reduce((sum, entry) => sum + parseFloat(entry.quantity || "0"), 0));
-  const transferSummary = `${filledEntries} items · ${totalQuantity} qty${isPOS ? "" : ` · ${formatAmount(transferTotal)}`}`;
+  const transferSummary = `${t("vouchers.transferSummary", { count: filledEntries, qty: String(totalQuantity) })}${isPOS ? "" : ` · ${formatAmount(transferTotal)}`}`;
 
   return (
     <>
@@ -104,8 +73,8 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
               <FormControl>
                 <Textarea
                   {...field}
-                  placeholder={isPOS ? "Add a note for this transfer..." : "Notes (optional)"}
-                  aria-label="Notes (optional)"
+                  placeholder={isPOS ? t("vouchers.addANoteFor") : t("vouchers.notesOptional")}
+                  aria-label={t("vouchers.notesOptional")}
                   className={isPOS ? "resize-none h-16 max-sm:h-20" : "resize-none h-9 max-sm:h-20"}
                   data-testid="input-transfer-notes"
                 />
@@ -143,35 +112,11 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
         }
         secondary={
           <>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={filledEntries === 0}
-                  data-testid="button-export-stock-transfer"
-                  className={isPOS ? "pos-transfer-export" : undefined}
-                >
-                  <FileDown className="h-4 w-4 me-2" />
-                  Export
-                  <ChevronDown className="h-4 w-4 ms-1" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onClick={voidAsync(() => handleExportStockTransfer(false))}
-                  data-testid="export-transfer-summary"
-                >
-                  Summary Export
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={voidAsync(() => handleExportStockTransfer(true))}
-                  data-testid="export-transfer-detailed"
-                >
-                  Detailed Export
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <ExportTransferMenu
+              filledEntries={filledEntries}
+              handleExportStockTransfer={handleExportStockTransfer}
+              isPOS={isPOS}
+            />
             {voucherIdToEdit && stockTransferToEdit?.id && (
               <Button
                 type="button"
@@ -181,7 +126,7 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
                 data-testid="button-save-transfer-revision"
               >
                 <GitBranch className="h-4 w-4 me-1" />
-                Save as Revision
+                {t("vouchers.saveAsRevision")}
               </Button>
             )}
           </>
@@ -219,59 +164,56 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
       {isPOS ? (
         <PosStockTransferImportDialog model={model} />
       ) : (
-        <ImportTransferExcelDialog
-          downloadImportTemplate={downloadImportTemplate}
-          handleImportFileChange={handleImportFileChange}
-          handleImportParse={handleImportParse}
-          handleImportSubmit={handleImportSubmit}
-          handleImportValidate={handleImportValidate}
-          importDate={importDate}
-          importDestLocation={importDestLocation}
-          importDialogOpen={importDialogOpen}
-          importFile={importFile}
-          importHasErrors={importHasErrors}
-          importIsValidated={importIsValidated}
-          importMutation={importMutation}
-          importNotes={importNotes}
-          importParseMutation={importParseMutation}
-          importPreview={importPreview}
-          importValidItemsCount={importValidItemsCount}
-          importValidateMutation={importValidateMutation}
-          importValidationResult={importValidationResult}
+        <TransferExcelImport
+          services={model}
           locations={locations}
-          setImportDate={setImportDate}
-          setImportDestLocation={setImportDestLocation}
-          setImportDialogOpen={setImportDialogOpen}
-          setImportNotes={setImportNotes}
+          open={importDialogOpen}
+          setOpen={setImportDialogOpen}
         />
       )}
-
-      <AlertDialog open={importConfirmDialogOpen} onOpenChange={setImportConfirmDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Import with Validation Errors?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {importValidItemsCount === 0 ? (
-                <>All {importTotalItemsCount} items have validation errors. Nothing will be imported.</>
-              ) : (
-                <>
-                  {importTotalItemsCount - importValidItemsCount} of {importTotalItemsCount} items have validation
-                  errors and will be skipped.
-                  <br />
-                  <br />
-                  <strong>{importValidItemsCount} valid item(s)</strong> will be transferred.
-                </>
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-import-cancel">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmedImport} data-testid="button-import-confirm">
-              {importValidItemsCount === 0 ? "OK" : `Import ${importValidItemsCount} Item(s)`}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
+  );
+}
+
+function ExportTransferMenu({
+  filledEntries,
+  handleExportStockTransfer,
+  isPOS,
+}: {
+  filledEntries: number;
+  handleExportStockTransfer: StockTransferFormModel["handleExportStockTransfer"];
+  isPOS: boolean;
+}) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={filledEntries === 0}
+          data-testid="button-export-stock-transfer"
+          className={isPOS ? "pos-transfer-export" : undefined}
+        >
+          <FileDown className="h-4 w-4 me-2" />
+          {t("vouchers.export")}
+          <ChevronDown className="h-4 w-4 ms-1" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
+          onClick={voidAsync(() => handleExportStockTransfer(false))}
+          data-testid="export-transfer-summary"
+        >
+          {t("vouchers.summaryExport")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={voidAsync(() => handleExportStockTransfer(true))}
+          data-testid="export-transfer-detailed"
+        >
+          {t("vouchers.detailedExport")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

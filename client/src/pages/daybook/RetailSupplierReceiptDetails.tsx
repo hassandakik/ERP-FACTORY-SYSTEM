@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import type { Voucher } from "./types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { daybookCatalog } from "@/i18n/catalog/daybook";
+import { daybookText, daybookCatalog } from "@/i18n/catalog/daybook";
 
 export function retailPurchaseIdFromVoucher(voucher: Pick<Voucher, "voucherType" | "voucherNumber">): number | null {
   if (voucher.voucherType !== "Journal") return null;
@@ -35,7 +35,7 @@ export function RetailSupplierReceiptDetails({
     queryKey: companyDataKey(url, companyId, "daybook-retail-purchase", voucherId ?? 0),
     queryFn: async () => {
       const response = await fetch(url, { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error("Could not load supplier receipt");
+      if (!response.ok) throw new Error(t("daybook.couldNotLoadSupplier"));
       const receipt: RetailSupplierPurchaseDetail = await response.json();
       if (
         receipt.operationId !== receiptId ||
@@ -43,7 +43,7 @@ export function RetailSupplierReceiptDetails({
           ? receipt.voucherId !== voucherId
           : Number(receipt.purchaseTotal) !== 0 || Number(receipt.baseTotal) !== 0)
       ) {
-        throw new Error("Receipt posting has changed; refresh Daybook");
+        throw new Error(t("daybook.receiptPostingHasChanged"));
       }
       return receipt;
     },
@@ -143,7 +143,8 @@ function ReceiptLineTable({ receipt }: { receipt: RetailSupplierPurchaseDetail }
               </td>
               <td className="p-2">
                 <strong>
-                  {item.brand} {item.name || item.category || "Variant #" + item.variantId}
+                  {item.brand}{" "}
+                  {item.name || item.category || daybookText("daybook.variantVariantid", { variantId: item.variantId })}
                 </strong>
                 <div className="text-xs text-muted-foreground">
                   {[item.category, item.color, item.size, item.barcode].filter(Boolean).join(" · ")}

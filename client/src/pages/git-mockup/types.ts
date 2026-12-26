@@ -1,4 +1,5 @@
 import { AlertTriangle, AlertCircle, CheckCircle2 } from "lucide-react";
+import { gitMockupText } from "@/i18n/catalog/git-mockup";
 
 export type Status = "OTW" | "Sea" | "At Port" | "Left Dar" | "At Border" | "In Transit" | "Arrived" | "Offloaded";
 
@@ -162,34 +163,37 @@ export const WARNING_META: Record<
 > = {
   fuzzy_match: {
     icon: AlertTriangle,
-    className:
-      "bg-warning-soft border-warning-soft-border text-warning-soft-foreground",
-    message:
-      "Account linked by fuzzy name match — verify the ledger account is correct. Add an exact mapping in Agent Mappings to suppress this warning.",
+    className: "bg-warning-soft border-warning-soft-border text-warning-soft-foreground",
+    get message() {
+      return gitMockupText("git-mockup.accountLinkedByFuzzy");
+    },
   },
   no_account_linked: {
     icon: AlertCircle,
     className: "bg-muted/50 border-border text-muted-foreground",
-    message:
-      "No ledger account linked to this agent. Balance shown as unavailable. Add a mapping in Agent Mappings to enable balance tracking.",
+    get message() {
+      return gitMockupText("git-mockup.noLedgerAccountLinked");
+    },
   },
   ledger_exceeds_containers: {
     icon: AlertTriangle,
-    className:
-      "bg-warning-soft border-warning-soft-border text-warning-soft-foreground",
-    message:
-      "Ledger balance exceeds total offloaded duty — there may be payments not matched to any container in this list.",
+    className: "bg-warning-soft border-warning-soft-border text-warning-soft-foreground",
+    get message() {
+      return gitMockupText("git-mockup.ledgerBalanceExceedsTotal");
+    },
   },
   allocation_gap: {
     icon: AlertTriangle,
     className: "bg-destructive-soft border-destructive-soft-border text-destructive-soft-foreground",
-    message:
-      "Allocation gap detected — the sum of open remaining amounts does not match the account balance. Check for missing or duplicate container rows.",
+    get message() {
+      return gitMockupText("git-mockup.allocationGapDetectedThe");
+    },
   },
   no_open_balance: {
     icon: CheckCircle2,
-    className:
-      "bg-success-soft border-success-soft-border text-success-soft-foreground",
-    message: "Account balance is zero — all offloaded containers are fully cleared by payments.",
+    className: "bg-success-soft border-success-soft-border text-success-soft-foreground",
+    get message() {
+      return gitMockupText("git-mockup.accountBalanceIsZero");
+    },
   },
 };

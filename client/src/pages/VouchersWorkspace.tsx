@@ -10,6 +10,8 @@ import type { VoucherWorkspaceShell } from "@/pages/vouchers/useVoucherWorkspace
 import type { PaymentReceiptEditor } from "@/pages/vouchers/usePaymentReceiptEditor";
 import type { AuthMe } from "@shared/apiTypes";
 import type { VoucherTab } from "./vouchersPageSupport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function VouchersWorkspace({
   shell,
@@ -20,6 +22,7 @@ export function VouchersWorkspace({
   editor: PaymentReceiptEditor;
   posUser: Pick<AuthMe, "assignedLocationId"> | null | undefined;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <div className="flex gap-5">
       {!shell.isPOS && (
@@ -32,9 +35,7 @@ export function VouchersWorkspace({
 
       <div className="flex-1 min-w-0">
         {!shell.isPOS && shell.isFactoryMode && shell.visibleVoucherTabs.length === 0 && (
-          <div className="rounded-md border p-6 text-sm text-muted-foreground">
-            No Voucher tabs are available for this user.
-          </div>
+          <div className="rounded-md border p-6 text-sm text-muted-foreground">{t("vouchers.noVoucherTabsAre")}</div>
         )}
         {renderVoucherShell(shell, editor)}
 

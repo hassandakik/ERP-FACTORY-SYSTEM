@@ -4,6 +4,8 @@ import { CalendarDays } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { fmtDate } from "../utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 /** Inline ETA editing is intentionally preserved by the OTW redesign. */
 export function EtaCell({
@@ -20,6 +22,7 @@ export function EtaCell({
   /** Shows the ETA without the inline editor (read-only company roles). */
   readOnly?: boolean;
 }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
 
@@ -69,11 +72,13 @@ export function EtaCell({
       onClick={startEdit}
       disabled={readOnly}
       data-testid={"text-eta-" + containerId}
-      title={readOnly ? undefined : "Click to edit ETA"}
-      aria-label={readOnly ? undefined : "Edit ETA for container " + containerId}
+      title={readOnly ? undefined : t("factory-containers.clickToEditEta")}
+      aria-label={
+        readOnly ? undefined : t("factory-containers.editEtaForContainer", { containerId: String(containerId) })
+      }
     >
       <CalendarDays className="h-3.5 w-3.5 shrink-0" />
-      {arrivalDate ? fmtDate(arrivalDate) : "Set ETA..."}
+      {arrivalDate ? fmtDate(arrivalDate) : t("factory-containers.setEta")}
     </button>
   );
 }

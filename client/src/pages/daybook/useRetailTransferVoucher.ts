@@ -120,9 +120,9 @@ export function useRetailTransferVoucher({
   );
   const save = useRecordChangeMutation({
     mutationFn: async () => {
-      if (!canEdit || revision === null) throw new Error("This transfer is read-only");
+      if (!canEdit || revision === null) throw new Error(t("daybook.thisTransferIsRead"));
       if (!lines.length || lines.some((line) => !Number.isFinite(line.quantity) || line.quantity <= 0)) {
-        throw new Error("Enter valid quantities and retain at least one item");
+        throw new Error(t("daybook.enterValidQuantitiesAnd"));
       }
       return (
         await apiRequest("PATCH", url, {

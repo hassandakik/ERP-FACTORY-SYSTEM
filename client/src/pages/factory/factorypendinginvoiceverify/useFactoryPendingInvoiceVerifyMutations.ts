@@ -1,17 +1,40 @@
 // Extracted from ./useFactoryPendingInvoiceVerifyModel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryPendingInvoiceVerifyData } from "./useFactoryPendingInvoiceVerifyData";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function repricedBalesDescription(data: { updated?: number; repriced?: number; skippedPosted?: number } | undefined) {
   const updated = data?.updated ?? data?.repriced ?? 0;
   return (
-    `${updated} bale(s) updated` +
-    (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : "")
+    factorySalesText("factory-sales.baleSUpdated", { count: updated }) +
+    (data?.skippedPosted
+      ? `; ${factorySalesText("factory-sales.protectedDispatchBaleSSkipped", { count: data.skippedPosted })}`
+      : "")
   );
+}
+
+/** The message after bales were linked back: how many, and the first few that were not found. */
+function recoveredBalesMessage(data: { message: string; linked: number; notFound: string[] }) {
+  return {
+    title: factorySalesText("factory-sales.baleSRecovered", { linked: String(data.linked) }),
+    description:
+      data.notFound.length > 0
+        ? factorySalesText("factory-sales.notFound", {
+            notFound: String(data.notFound.slice(0, 5).join(", ")),
+            value: String(
+              data.notFound.length > 5
+                ? ` ${factorySalesText("factory-sales.more", { value: String(data.notFound.length - 5) })}`
+                : ""
+            ),
+          })
+        : data.message,
+  };
 }
 
 export function useFactoryPendingInvoiceVerifyMutations({
@@ -60,83 +83,71 @@ export function useFactoryPendingInvoiceVerifyMutations({
   | "toast"
   | "verification"
 >) {
-  const removeChargeMutation = useMutation({
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  const removeChargeMutation = useSaveAction({
     mutationFn: async (chargeId: number) => {
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
-      toast({ title: "Charge removed" });
-    },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    invalidate: [[API.factory.customerOrders.path, orderId]],
+    success: factorySalesText("factory-sales.chargeRemoved"),
+    errorTitle: t("factory-sales.deleteFailed"),
   });
 
-  const finalizeMutation = useMutation({
+  const finalizeMutation = useSaveAction({
     mutationFn: async (txDate?: string) => {
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/finalize`, { txDate });
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      toast({ title: "Invoice finalized", description: "Invoice has been created successfully" });
-      navigate(`/factory/sales/invoices/${orderId}`);
-    },
-    onError: saveErrorToast(toast, { title: "Finalize failed" }),
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }, [API.factory.customers.path]],
+    success: { title: t("factory-sales.invoiceFinalized"), description: t("factory-sales.invoiceHasBeenCreated") },
+    onSaved: () => navigate(`/factory/sales/invoices/${orderId}`),
+    errorTitle: t("factory-sales.finalizeFailed"),
   });
 
-  const forceSyncMutation = useMutation({
+  const forceSyncMutation = useSaveAction({
     mutationFn: async () => {
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/force-sync-bale-status`);
     },
-    onSuccess: () => {
-      toast({ title: "Bales fixed", description: "Bale statuses have been set to SOLD" });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId, "verification"] });
-      setShowFixBalesDialog(false);
-    },
-    onError: saveErrorToast(toast, { title: "Fix failed" }),
+    invalidate: [
+      [API.factory.customerOrders.path, orderId],
+      [API.factory.customerOrders.path, orderId, "verification"],
+    ],
+    success: { title: t("factory-sales.balesFixed"), description: t("factory-sales.baleStatusesHaveBeen") },
+    onSaved: () => setShowFixBalesDialog(false),
+    errorTitle: t("factory-sales.fixFailed"),
   });
 
-  const recoverBalesMutation = useMutation({
+  const recoverBalesMutation = useSaveAction({
     mutationFn: async (baleReferences: string[]) => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/recover-bales`, {
         baleReferences,
       });
       return res.json();
     },
-    onSuccess: (data: { message: string; linked: number; notFound: string[] }) => {
-      toast({
-        title: `${data.linked} bale(s) recovered`,
-        description:
-          data.notFound.length > 0
-            ? `Not found: ${data.notFound.slice(0, 5).join(", ")}${data.notFound.length > 5 ? ` (+${data.notFound.length - 5} more)` : ""}`
-            : data.message,
-      });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: recoveredBalesMessage,
+    onSaved: () => {
       setShowRecoverDialog(false);
       setRecoverInput("");
     },
-    onError: saveErrorToast(toast, { title: "Recovery failed" }),
+    errorTitle: t("factory-sales.recoveryFailed"),
   });
 
-  const autoRecoverMutation = useMutation({
+  const autoRecoverMutation = useSaveAction({
     mutationFn: async () => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/auto-recover-bales`, {});
       return res.json();
     },
-    onSuccess: (data: {
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: (data: {
       message: string;
       linked: number;
       summary: { articleCode: string; linked: number; needed: number }[];
-    }) => {
-      toast({
-        title: `${data.linked} bale(s) auto-linked`,
-        description: data.summary.map((s) => `${s.articleCode}: ${s.linked}/${s.needed}`).join(", "),
-      });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      setShowRecoverDialog(false);
-    },
-    onError: saveErrorToast(toast, { title: "Auto-recover failed" }),
+    }) => ({
+      title: t("factory-sales.baleSAutoLinked", { linked: String(data.linked) }),
+      description: data.summary.map((s) => `${s.articleCode}: ${s.linked}/${s.needed}`).join(", "),
+    }),
+    onSaved: () => setShowRecoverDialog(false),
+    errorTitle: t("factory-sales.autoRecoverFailed"),
   });
 
   const applyProformaMutation = useMutation({
@@ -149,37 +160,44 @@ export function useFactoryPendingInvoiceVerifyMutations({
       const repriced = data?.repriced ?? 0;
       const saved = source === "saved-agreed";
       toast({
-        title: saved ? "Saved agreed prices applied" : "Proforma prices applied",
+        title: saved ? t("factory-sales.savedAgreedPricesApplied2") : t("factory-sales.proformaPricesApplied"),
         description:
-          `${repriced} bale${repriced !== 1 ? "s" : ""} updated` +
-          (saved && data?.retainedPerKg ? `; ${data.retainedPerKg} per-kg bale(s) retained their proforma rate` : "") +
-          (saved && data?.unmatched ? `; ${data.unmatched} bale(s) without a saved price left unchanged` : "") +
-          (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
+          factorySalesText("factory-sales.balesRepriced", { count: repriced }) +
+          (saved && data?.retainedPerKg
+            ? `; ${factorySalesText("factory-sales.perKgBaleSRetained", { count: data.retainedPerKg })}`
+            : "") +
+          (saved && data?.unmatched
+            ? `; ${factorySalesText("factory-sales.baleSWithoutASaved", { count: data.unmatched })}`
+            : "") +
+          (data?.skippedPosted
+            ? `; ${factorySalesText("factory-sales.protectedDispatchBaleSSkipped", { count: data.skippedPosted })}`
+            : ""),
       });
       void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setShowProformaDialog(false);
       setSelectedProformaId("");
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
   });
 
-  const applySellingPricesMutation = useMutation({
+  const applySellingPricesMutation = useSaveAction({
     mutationFn: async () => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/reprice`, {});
       return res.json();
     },
-    onSuccess: (data) => {
-      toast({ title: "Selling Prices Applied", description: repricedBalesDescription(data) });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: (data) => ({
+      title: t("factory-sales.sellingPricesApplied"),
+      description: repricedBalesDescription(data),
+    }),
+    errorTitle: t("factory-sales.updateFailed"),
   });
 
   const fetchFinalizePreview = async () => {
     setPreviewLoading(true);
     try {
       const res = await fetch(`/api/factory/customer-orders/${orderId}/finalize-preview`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch preview");
+      if (!res.ok) throw new Error(t("factory-sales.failedToFetchPreview"));
       const data = await res.json();
 
       // Check for items with no price set — use totalPrice as the source of truth
@@ -202,7 +220,11 @@ export function useFactoryPendingInvoiceVerifyMutations({
         setShowFinalizePreview(true);
       }
     } catch (error) {
-      toast({ title: "Preview failed", description: getErrorDetails(error).message, variant: "destructive" });
+      toast({
+        title: t("factory-sales.previewFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      });
     } finally {
       setPreviewLoading(false);
     }

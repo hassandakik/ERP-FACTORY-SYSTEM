@@ -1,4 +1,5 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
+import type { ImportContainer } from "./PropertiesIntercompanyPOImportTypes";
 import { Download, PackageCheck, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -9,8 +10,45 @@ import { usePropertiesIntercompanyPOImportState } from "./usePropertiesIntercomp
 import { PropertiesIntercompanyPOImportCardSection } from "./PropertiesIntercompanyPOImportCardSection";
 import { ExistingPoReviewPanel } from "./ExistingPoReviewPanel";
 import { currency, renderDataTable, ImportOutcomeCard } from "./ImportOutcomeCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
+
+/** Totals of one container. */
+function ContainerImportTotals({
+  container,
+  chargeRows,
+}: {
+  container: ImportContainer;
+  chargeRows: [string, number, (boolean | undefined)?][];
+}) {
+  const { t } = useModuleTranslation(poimportCatalog);
+  return (
+    <div className="grid grid-cols-2 gap-4 rounded-md bg-muted p-4 md:grid-cols-3">
+      <div>
+        <p className="text-sm text-muted-foreground">{t("poimport.itemsTotal")}</p>
+        <p className="text-lg font-semibold">{currency(container.itemsTotal)}</p>
+      </div>
+      {chargeRows
+        .filter(([, amount]) => amount > 0)
+        .map(([label, amount, negative]) => (
+          <div key={label}>
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className={`text-lg font-semibold ${negative ? "text-destructive-soft-foreground" : ""}`}>
+              {negative ? "-" : ""}
+              {currency(amount)}
+            </p>
+          </div>
+        ))}
+      <div className="col-span-full border-t pt-2">
+        <p className="text-sm text-muted-foreground">{t("poimport.grandTotal")}</p>
+        <p className="text-xl font-bold">{currency(container.grandTotal)}</p>
+      </div>
+    </div>
+  );
+}
 
 export default function PropertiesIntercompanyPOImport() {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const {
     canConfigureTrading,
     changeDefault,
@@ -45,11 +83,11 @@ export default function PropertiesIntercompanyPOImport() {
 
   return (
     <div className="space-y-4 pb-10" data-testid="properties-po-import">
-      <PageHeader title="PO Import (Excel)">
+      <PageHeader title={t("poimport.poImportExcel")}>
         <Button variant="outline" asChild data-testid="button-download-template">
           <a href="/api/po-import/template" download="po-import-template.xlsx">
             <Download className="me-2 h-4 w-4" />
-            Download Template
+            {t("poimport.downloadTemplate")}
           </a>
         </Button>
       </PageHeader>
@@ -82,9 +120,9 @@ export default function PropertiesIntercompanyPOImport() {
       {preview && previewCompanyId === companyId && (
         <Card data-testid="intercompany-po-preview">
           <CardHeader>
-            <CardTitle>Preview &amp; Validation</CardTitle>
+            <CardTitle>{t("poimport.previewValidation")}</CardTitle>
             <CardDescription>
-              Review the data and destination before importing. {preview.containers.length} container(s) found
+              {tNode("poimport.reviewTheDataAnd2", { count: preview.containers.length })}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -95,13 +133,13 @@ export default function PropertiesIntercompanyPOImport() {
               const charges = container.charges;
               const chargeRows: Array<[string, number, boolean?]> = charges
                 ? [
-                    ["Freight", Number(charges.freight)],
-                    ["Surcharge", Number(charges.surcharge)],
-                    ["Fumigation", Number(charges.fumigation)],
-                    ["Discount", Number(charges.discount), true],
-                    ["Document Charges", Number(charges.documentCharges)],
+                    [t("poimport.freight"), Number(charges.freight)],
+                    [t("poimport.surcharge"), Number(charges.surcharge)],
+                    [t("poimport.fumigation"), Number(charges.fumigation)],
+                    [t("poimport.discount"), Number(charges.discount), true],
+                    [t("poimport.documentCharges"), Number(charges.documentCharges)],
                   ]
-                : [["Charges", Number(container.chargesTotal)]];
+                : [[t("poimport.charges"), Number(container.chargesTotal)]];
               return (
                 <div
                   key={container.containerNumber}
@@ -109,12 +147,18 @@ export default function PropertiesIntercompanyPOImport() {
                   data-testid={`po-container-${container.containerNumber}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-lg font-semibold">Container: {container.containerNumber}</h3>
+                    <h3 className="text-lg font-semibold">
+                      {tNode("poimport.container", { containerNumber: container.containerNumber })}
+                    </h3>
                     <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:w-auto">
-                      <span className="text-muted-foreground">{container.itemsCount} items</span>
-                      <span className="text-muted-foreground">{container.posCount} PO(s)</span>
+                      <span className="text-muted-foreground">
+                        {tNode("poimport.items", { itemsCount: container.itemsCount })}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {tNode("poimport.poS", { posCount: container.posCount })}
+                      </span>
                       <select
-                        aria-label={`Destination: ${container.containerNumber}`}
+                        aria-label={t("poimport.destination", { containerNumber: String(container.containerNumber) })}
                         className="flex h-11 w-full rounded-md sm:h-9 sm:w-auto sm:min-w-[200px] border border-input bg-background px-3 text-sm"
                         value={selected?.overridden ? selected.destinationCompanyId : "__default"}
                         disabled={importMutation.isPending}
@@ -130,7 +174,7 @@ export default function PropertiesIntercompanyPOImport() {
                           )
                         }
                       >
-                        <option value="__default">{defaultName || "Select destination"}</option>
+                        <option value="__default">{defaultName || t("poimport.selectDestination")}</option>
                         {(setup?.destinations ?? []).map((company) => (
                           <option key={company.id} value={company.id}>
                             {company.name}
@@ -140,27 +184,7 @@ export default function PropertiesIntercompanyPOImport() {
                     </div>
                   </div>
                   {container.items && container.items.length > 0 && renderDataTable(container)}
-                  <div className="grid grid-cols-2 gap-4 rounded-md bg-muted p-4 md:grid-cols-3">
-                    <div>
-                      <p className="text-sm text-muted-foreground">Items Total</p>
-                      <p className="text-lg font-semibold">{currency(container.itemsTotal)}</p>
-                    </div>
-                    {chargeRows
-                      .filter(([, amount]) => amount > 0)
-                      .map(([label, amount, negative]) => (
-                        <div key={label}>
-                          <p className="text-sm text-muted-foreground">{label}</p>
-                          <p className={`text-lg font-semibold ${negative ? "text-destructive-soft-foreground" : ""}`}>
-                            {negative ? "-" : ""}
-                            {currency(amount)}
-                          </p>
-                        </div>
-                      ))}
-                    <div className="col-span-full border-t pt-2">
-                      <p className="text-sm text-muted-foreground">Grand Total</p>
-                      <p className="text-xl font-bold">{currency(container.grandTotal)}</p>
-                    </div>
-                  </div>
+                  <ContainerImportTotals container={container} chargeRows={chargeRows} />
                 </div>
               );
             })}

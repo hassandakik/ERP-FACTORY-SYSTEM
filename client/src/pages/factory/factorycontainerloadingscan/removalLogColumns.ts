@@ -1,5 +1,7 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { BaleRemoval } from "./types";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 /** Calendar day of the removal in the viewer's time zone, matching the displayed time. */
 function localDay(value: string): string | null {
@@ -16,7 +18,15 @@ function localDay(value: string): string | null {
  */
 export const removalLogColumns = defineLoadedTableColumns(
   ["reference", "article", "weight", "removedAt"] as const,
-  { reference: "Reference", article: "Article", weight: "Weight", removedAt: "Removed on" },
+  labelSet(
+    {
+      reference: "factory-loading.reference",
+      article: "factory-loading.article",
+      weight: "factory-loading.weight",
+      removedAt: "factory-loading.removedOn",
+    },
+    factoryLoadingText
+  ),
   { reference: "text", article: "text", weight: "number", removedAt: "date" },
   {
     reference: (r: BaleRemoval) => r.referenceNumber || null,
