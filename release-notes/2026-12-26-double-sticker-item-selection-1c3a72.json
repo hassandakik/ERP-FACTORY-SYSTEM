@@ -2,6 +2,6 @@
   "bump": "minor",
   "created": "2026-12-26T07:54:26.341Z",
   "changes": [
-    "Factory Settings: select individual bale items or label colors for double sticker printing inside Manage Non-Bale Priority Items. New stock entries identify which bales qualify, including future items assigned to selected colors. Actual printing stays unchanged until automatic printing is implemented."
+    "Factory Settings: select individual bale items or label colors for double sticker printing inside Manage Non-Bale Priority Items. Qualifying new stock entries automatically print two identical stickers in the same QZ Tray sticker job, while paper labels and other stock entry behavior stay unchanged."
   ]
 }

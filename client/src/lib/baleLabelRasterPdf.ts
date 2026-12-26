@@ -136,12 +136,22 @@ export function buildLabelPdfPages(pages: LabelPdfPage[], widthMm: number, heigh
     pixelHeight = Math.round((heightMm * 300) / 25.4);
   const prepared: (PreparedPage & { pageId: number; imageIds: number[] })[] = [];
   let nextId = 3;
+  const imageIdsByPng = new Map<Uint8Array, number>();
   for (const page of pages) {
     const rasters = verifiedRasters(page, pixelWidth, pixelHeight);
     if (!rasters) return null;
     const pageId = nextId;
     nextId += 2;
-    prepared.push({ page, rasters, pageId, imageIds: rasters.map(() => nextId++) });
+    const imageIds = page.images.map(({ png }) => {
+      // Repeated sticker pages reuse the exact same verified PNG bytes. Share
+      // the image stream across physical pages to keep the QZ payload small.
+      const existing = imageIdsByPng.get(png);
+      if (existing !== undefined) return existing;
+      const id = nextId++;
+      imageIdsByPng.set(png, id);
+      return id;
+    });
+    prepared.push({ page, rasters, pageId, imageIds });
   }
   const widthPt = (widthMm * 72) / 25.4,
     heightPt = (heightMm * 72) / 25.4;
@@ -172,6 +182,7 @@ export function buildLabelPdfPages(pages: LabelPdfPage[], widthMm: number, heigh
     "<< /Type /Pages /Count " + pageIds.length + " /Kids [" + pageIds.map((id) => id + " 0 R").join(" ") + "] >>\n"
   );
   end();
+  const writtenImages = new Set<number>();
   for (const { page, rasters, pageId, imageIds } of prepared) {
     const contentId = pageId + 1;
     start(pageId);
@@ -192,7 +203,10 @@ export function buildLabelPdfPages(pages: LabelPdfPage[], widthMm: number, heigh
     append("<< /Length " + commands.length + " >>\nstream\n" + commands + "endstream\n");
     end();
     for (const [i, raster] of rasters.entries()) {
-      start(imageIds[i]);
+      const id = imageIds[i];
+      if (writtenImages.has(id)) continue;
+      writtenImages.add(id);
+      start(id);
       append(imageHeader(raster));
       for (const part of raster.idat) append(part);
       append("\nendstream\n");

@@ -152,7 +152,7 @@
   "factory-setup.doubleStickerItemsSaved": "حُفظت أصناف الملصقين بشكل دائم",
   "factory-setup.doubleStickerNoColor": "بلا لون ملصق معيّن",
   "factory-setup.doubleStickerPrinting": "طباعة ملصقين",
-  "factory-setup.doubleStickerSelectionDescription": "حدّد الأصناف المخصّصة لطباعة ملصقين. يُحفظ التحديد لهذه الشركة، ولن تتغيّر الطباعة حتى تفعيل الطباعة المزدوجة التلقائية.",
+  "factory-setup.doubleStickerSelectionDescription": "حدّد الأصناف الفردية أو ألوان الملصقات لهذه الشركة. تُطبع ملصقتان متطابقتان للبالات الجديدة المؤهّلة، وتبقى الورقة كما هي.",
   "factory-setup.doubleStickerTwoCopies": "ملصقان",
   "factory-setup.downloadTemplate": "تنزيل القالب",
   "factory-setup.dragDropImagesHere": "اسحب الصور وأفلتها هنا، أو",

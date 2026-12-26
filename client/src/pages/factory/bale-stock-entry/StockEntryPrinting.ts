@@ -17,7 +17,7 @@ interface PrintBale {
   articleCode?: string | null;
   productName?: string | null;
   weightKg: string;
-  /** Server-determined print intent; actual duplicate printing is implemented in the next phase. */
+  /** Server-determined physical sticker quantity for this newly created bale. */
   stickerCopies?: 1 | 2;
 }
 
@@ -97,6 +97,7 @@ export const printLabels = async (
         pieces: 1,
         approxWeightKg: bale.weightKg || "0",
         productName: bale.productName || "",
+        ...(bale.stickerCopies === 2 ? { stickerCopies: 2 as const } : {}),
         ...(defaultLogo ? { defaultLogo } : {}),
         ...(logoId ? { customerLogoUrl: erpEndpoints.customerLogoImage(logoId) } : {}),
         ...(assignment

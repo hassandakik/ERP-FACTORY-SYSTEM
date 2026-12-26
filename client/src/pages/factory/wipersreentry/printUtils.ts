@@ -22,6 +22,7 @@ export function buildLabelData(bales: CreatedBale[]): LabelData[] {
     pieces: 1,
     approxWeightKg: bale.weightKg || "0",
     productName: bale.productName || "",
+    ...(bale.stickerCopies === 2 ? { stickerCopies: 2 as const } : {}),
     designColor: bale.labelDesignColor || undefined,
   }));
 }

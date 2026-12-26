@@ -152,7 +152,7 @@
   "factory-setup.doubleStickerItemsSaved": "Articles à deux étiquettes enregistrés définitivement",
   "factory-setup.doubleStickerNoColor": "Aucune couleur d’étiquette attribuée",
   "factory-setup.doubleStickerPrinting": "Impression de deux étiquettes",
-  "factory-setup.doubleStickerSelectionDescription": "Sélectionnez les articles destinés à deux étiquettes. La sélection est enregistrée pour cette société ; l’impression reste inchangée jusqu’à l’activation de la double impression automatique.",
+  "factory-setup.doubleStickerSelectionDescription": "Sélectionnez les articles individuels ou les couleurs d’étiquette pour cette société. Les nouvelles balles admissibles impriment deux étiquettes identiques ; la feuille papier reste inchangée.",
   "factory-setup.doubleStickerTwoCopies": "2 étiquettes",
   "factory-setup.downloadTemplate": "Télécharger le modèle",
   "factory-setup.dragDropImagesHere": "Glissez-déposez des images ici, ou",

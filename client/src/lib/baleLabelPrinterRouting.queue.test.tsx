@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routeBaleLabelJobs, type LabelPrintJob } from "./baleLabelPrinterRouting";
+import { printLabelSheets } from "./labelPrintWindows";
+import type { LabelData } from "./labelHtml";
 import { setLabelBannerCompanyScope } from "./labelBannerCompanyState";
 import * as baleLabelPdf from "./baleLabelPdf";
 import * as printWindow from "./baleLabelPrintWindow";
@@ -70,6 +72,37 @@ function originalSubmit() {
 }
 
 describe("continuous QZ Tray routing and manual fallback", () => {
+  it("submits one paper job and one mixed-quantity sticker job without a popup", async () => {
+    const labels: LabelData[] = [
+      {
+        referenceNumber: "REF-100",
+        articleCode: "A1",
+        pieces: 1,
+        approxWeightKg: "25",
+        productName: "Bale A",
+        stickerCopies: 2,
+      },
+      { referenceNumber: "REF-101", articleCode: "B1", pieces: 1, approxWeightKg: "30", productName: "Bale B" },
+    ];
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    printLabelSheets(labels, undefined, { toast });
+    await vi.waitFor(() => expect(mocks.submit).toHaveBeenCalledTimes(1));
+    const requests = mocks.submit.mock.calls[0][0];
+    expect(requests.map(({ printer, format }) => [printer, format])).toEqual([
+      ["HP", "A4"],
+      ["Zebra", "sticker"],
+    ]);
+    const refs = (request: (typeof requests)[number]) => {
+      if (!("pdf" in request)) throw new Error("expected PDF");
+      const doc = new DOMParser().parseFromString(request.pdf, "text/html");
+      return Array.from(doc.querySelectorAll(".reference-number"), (node) => node.textContent);
+    };
+    expect(refs(requests[0])).toEqual(["REF-100", "REF-101"]);
+    expect(refs(requests[1])).toEqual(["REF-100", "REF-100", "REF-101"]);
+    await vi.waitFor(() => expect(toast.mock.calls.at(-1)?.[0].title).toBe("Labels sent to assigned printers"));
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it("prepares the next batch while the first is accepting, without opening popups or sending out of order", async () => {
     const accepting = gate();
     const submit = originalSubmit();

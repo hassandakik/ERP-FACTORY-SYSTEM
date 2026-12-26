@@ -152,7 +152,7 @@
   "factory-setup.doubleStickerItemsSaved": "Double sticker items saved permanently",
   "factory-setup.doubleStickerNoColor": "No assigned label color",
   "factory-setup.doubleStickerPrinting": "Double Sticker Printing",
-  "factory-setup.doubleStickerSelectionDescription": "Select items for two sticker labels. This saves the selection for this company; printing is unchanged until automatic double printing is enabled.",
+  "factory-setup.doubleStickerSelectionDescription": "Select individual items or label colors for this company. Qualifying new bales print two identical stickers; the paper label is unchanged.",
   "factory-setup.doubleStickerTwoCopies": "2 stickers",
   "factory-setup.downloadTemplate": "Download Template",
   "factory-setup.dragDropImagesHere": "Drag & drop images here, or",
