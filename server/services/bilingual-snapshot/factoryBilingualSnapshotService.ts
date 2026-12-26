@@ -106,6 +106,13 @@ async function targetExists(
 /** A developer-written fragment from the frozen target configuration (see FACTORY_BILINGUAL_SNAPSHOT_TARGETS). */
 const configFragment = (expression: string): SQL => sql.raw(expression);
 
+/** Finished documents, unless they are included; rows the database has locked are never written. */
+function writableGuard(item: FactoryBilingualSnapshotTarget, includeFinalized: boolean | undefined): SQL {
+  const locked = configFragment(item.lockedExpression ?? "false");
+  if (includeFinalized) return sql`NOT (${locked})`;
+  return sql`NOT (${configFragment(item.finalizedExpression ?? "false")}) AND NOT (${locked})`;
+}
+
 function resolverSql(item: FactoryBilingualSnapshotTarget): string {
   const productId = item.productIdExpression;
   const articleCode = item.articleCodeExpression;
@@ -226,16 +233,14 @@ async function applyTargets(
 
     const table = assertIdentifier(item.table);
     const ar = assertIdentifier(item.arabicColumn);
-    const finalized = configFragment(item.finalizedExpression ?? "false");
     const nameValue = scalarResolver(item, "name_ar");
     const categoryValue = scalarResolver(item, "category_name_ar");
     const resolvedId = scalarResolver(item, "id");
     const setCategory = table === "factory_bales" ? sql`, category_ar=${categoryValue}` : sql``;
     const missingGuard = options.overwrite ? sql`true` : sql`NULLIF(BTRIM(t.${sql.identifier(ar)}), '') IS NULL`;
-    const finalizedGuard = options.includeFinalized ? sql`true` : sql`NOT (${finalized})`;
     const rule = sql`(${configFragment(item.companyExpression)})=${requirePositiveId(companyId, "companyId")}
         AND ${missingGuard}
-        AND ${finalizedGuard}
+        AND ${writableGuard(item, options.includeFinalized)}
         AND ${scopeGuard ?? sql`true`}
         AND NULLIF(BTRIM(${nameValue}), '') IS NOT NULL`;
     // A propagated product rewrites only its own snapshots, and only those that differ.
