@@ -3,9 +3,12 @@
  * message that carries the file can open it, and a message can only carry a
  * file its sender uploaded, so nobody can gain access by sending an address.
  */
+import type { Response } from "express";
 import { and, eq, inArray, lt, or, sql } from "drizzle-orm";
 import { chatAttachments, directMessages } from "@shared/schema";
 import { db, type DbTransaction } from "../db";
+import { contentDisposition } from "../lib/contentDisposition";
+import { applyUploadedFileResponseSafety } from "../security/uploadedFileResponse";
 import { notClearedBy } from "./directMessageVisibility";
 
 const ADDRESS = "/api/chat/attachments/";
@@ -59,8 +62,23 @@ export async function ownAttachmentForMessage(userId: string, fileUrl: string) {
   return file ? { fileUrl, ...file } : null;
 }
 
-/** The file, when this person may open it. */
-export async function readChatAttachment(userId: string, id: string) {
+/**
+ * Sends the file when this person may open it, else 404. Only pictures and PDF
+ * keep their type; anything else is a plain download, so no file a colleague
+ * sends can run as a page or script.
+ */
+export async function sendChatAttachment(res: Response, userId: string, id: string) {
+  const file = await readChatAttachment(userId, id);
+  if (!file) return res.status(404).json({ message: "File not found" });
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Content-Type", file.mimeType);
+  res.setHeader("Content-Disposition", contentDisposition(file.fileName, "inline"));
+  applyUploadedFileResponseSafety(res);
+  res.setHeader("Content-Length", file.content.length);
+  return res.end(file.content);
+}
+
+async function readChatAttachment(userId: string, id: string) {
   if (!UUID.test(id)) return undefined;
   const [file] = await db
     .select({

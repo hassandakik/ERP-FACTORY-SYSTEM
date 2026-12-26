@@ -72,6 +72,16 @@ describe("files in staff conversations", () => {
       expect(sent.body).toMatchObject({ fileName: "bill.pdf", fileType: "application/pdf", fileSize: PDF.length });
     }));
 
+  it("downloads a file whose stored type could run as a page, instead of showing it", () =>
+    withFactoryWorld(async (w) => {
+      const file = await upload(w.agent);
+      await w.q(`UPDATE chat_attachments SET mime_type = 'text/html' WHERE uploaded_by = $1`, [w.userId]);
+      const opened = await w.agent.get(file.fileUrl);
+      expect(opened.headers["content-type"]).toBe("application/octet-stream");
+      expect(opened.headers["content-disposition"]).toMatch(/^attachment/);
+      expect(opened.headers["x-content-type-options"]).toBe("nosniff");
+    }));
+
   it("deletes the file once both people have cleared the conversation", () =>
     withFactoryWorld(async (w) => {
       const friend = await w.agentFor("Manager");
