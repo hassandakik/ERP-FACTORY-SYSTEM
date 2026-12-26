@@ -19,7 +19,6 @@ export function ProductionWorkerLinkControl({
     tr,
     selectingPartners,
     setSelectingPartners,
-    setSelectedPartnerIds,
     openUnlinkDialog,
     selectedPartners,
     unlinkMutation,
@@ -68,27 +67,57 @@ export function ProductionWorkerLinkControl({
   }
   return (
     <div className="space-y-1.5">
-      {selectedPartners.length > 0 && (
-        <div className="flex flex-wrap gap-1" data-testid={`selected-link-partners-${row.personId}`}>
-          {selectedPartners.map((partner) => (
-            <Badge key={partner.personId} variant="secondary" className="gap-1 pe-1 text-[11px] font-normal">
-              <span dir="auto">{partner.name}</span>
-              <button
-                type="button"
-                className="rounded-xs p-0.5 hover:bg-muted"
-                disabled={disabled || busy}
-                onClick={() =>
-                  setSelectedPartnerIds((current) => current.filter((workerId) => workerId !== partner.personId))
-                }
-                aria-label={`${tr("unlink")} ${partner.name}`}
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </Badge>
-          ))}
-        </div>
-      )}
+      {selectedPartners.length > 0 && <SelectedPartners row={row} disabled={disabled} state={state} />}
       <PartnerPicker row={row} disabled={disabled} state={state} />
+    </div>
+  );
+}
+
+type PickerState = Pick<
+  ReturnType<typeof useProductionWorkerLinkControlState>,
+  | "tr"
+  | "setSelectedPartnerIds"
+  | "selectedPartnerIds"
+  | "partnerSelectValue"
+  | "setPartnerSelectValue"
+  | "remainingSlots"
+  | "partnerOptions"
+  | "resetSelection"
+  | "linkMutation"
+  | "busy"
+>;
+
+function SelectedPartners({
+  row,
+  disabled,
+  state,
+}: {
+  row: ProductionWorkerLinkControlProps["row"];
+  disabled: boolean;
+  state: Pick<
+    ReturnType<typeof useProductionWorkerLinkControlState>,
+    "tr" | "selectedPartners" | "setSelectedPartnerIds" | "busy"
+  >;
+}) {
+  const { tr, selectedPartners, setSelectedPartnerIds, busy } = state;
+  return (
+    <div className="flex flex-wrap gap-1" data-testid={`selected-link-partners-${row.personId}`}>
+      {selectedPartners.map((partner) => (
+        <Badge key={partner.personId} variant="secondary" className="gap-1 pe-1 text-[11px] font-normal">
+          <span dir="auto">{partner.name}</span>
+          <button
+            type="button"
+            className="rounded-xs p-0.5 hover:bg-muted"
+            disabled={disabled || busy}
+            onClick={() =>
+              setSelectedPartnerIds((current) => current.filter((workerId) => workerId !== partner.personId))
+            }
+            aria-label={`${tr("unlink")} ${partner.name}`}
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </Badge>
+      ))}
     </div>
   );
 }
@@ -100,19 +129,7 @@ function PartnerPicker({
 }: {
   row: ProductionWorkerLinkControlProps["row"];
   disabled: boolean;
-  state: Pick<
-    ReturnType<typeof useProductionWorkerLinkControlState>,
-    | "tr"
-    | "setSelectedPartnerIds"
-    | "selectedPartnerIds"
-    | "partnerSelectValue"
-    | "setPartnerSelectValue"
-    | "remainingSlots"
-    | "partnerOptions"
-    | "resetSelection"
-    | "linkMutation"
-    | "busy"
-  >;
+  state: PickerState;
 }) {
   const {
     tr,

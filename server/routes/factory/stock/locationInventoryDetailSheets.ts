@@ -11,6 +11,9 @@ const cell = (value: unknown) => toMoney(value as string).toNumber();
 const usdRateFmt = excelNumberFormat("unit-price", { currencyCode: "USD", maximumFractionDigits: 8 });
 const usdMoneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
+type Worksheet = ReturnType<
+  Awaited<ReturnType<typeof buildLocationInventoryExportWorkbook>>["workbook"]["addWorksheet"]
+>;
 type LoadedBales = Extract<Awaited<ReturnType<typeof loadLocationInventoryExportBales>>, { done: false }>;
 type DetailSheetInput = Pick<LoadedBales, "bales" | "includeCost"> & {
   showStatus: boolean;
@@ -90,7 +93,6 @@ export function addGarbageDetailSheet({ bales, includeCost, showStatus, layout }
   // Sheet 4: Garbage & Wiper Bale Details (individual ref numbers)
   const HEADER_ORANGE_ALL = "FF7B3F00";
   const ROW_WG_DETAIL_ALT_ALL = "FFFFF8F0";
-  const TOTAL_BG_ALL = "FFE8F0FE";
 
   const garbageBalesAll = bales.filter((b) => {
     const pid = b.productId ?? 0;
@@ -148,28 +150,7 @@ export function addGarbageDetailSheet({ bales, includeCost, showStatus, layout }
   });
 
   if (garbageBalesAll.length > 0) {
-    garbageDetailSheetAll.addRow({});
-    const gtd: Record<string, string | number> = {
-      locationName: "GRAND TOTAL",
-      referenceNumber: "",
-      baleCode: "",
-      articleCode: "",
-      productName: `${garbageBalesAll.length} garbage/wiper bales`,
-      category: "",
-      grade: "",
-      weightKg: cents(gbTotalKgAll),
-    };
-    if (includeCost) {
-      gtd.costPerKg = "";
-      gtd.totalCost = cents(sumMoney(garbageBalesAll.map((b) => b.totalCost)));
-    }
-    const gtr = garbageDetailSheetAll.addRow(gtd);
-    gtr.font = { bold: true };
-    gtr.eachCell({ includeEmpty: false }, (cell) => {
-      cell.fill = solidFill(TOTAL_BG_ALL);
-    });
-    gtr.getCell("weightKg").numFmt = NUM_FMT;
-    if (includeCost) gtr.getCell("totalCost").numFmt = usdMoneyFmt;
+    addGarbageTotalRow(garbageDetailSheetAll, garbageBalesAll, gbTotalKgAll, includeCost, NUM_FMT);
   }
 
   garbageDetailSheetAll.autoFilter = {
@@ -177,4 +158,36 @@ export function addGarbageDetailSheet({ bales, includeCost, showStatus, layout }
     to: { row: 1, column: garbageBaleColsAll.length },
   };
   garbageDetailSheetAll.views = [{ state: "frozen", ySplit: 1 }];
+}
+
+function addGarbageTotalRow(
+  garbageDetailSheetAll: Worksheet,
+  garbageBalesAll: LoadedBales["bales"],
+  gbTotalKgAll: InstanceType<typeof MoneyDecimal>,
+  includeCost: boolean,
+  NUM_FMT: string
+) {
+  const TOTAL_BG_ALL = "FFE8F0FE";
+  garbageDetailSheetAll.addRow({});
+  const gtd: Record<string, string | number> = {
+    locationName: "GRAND TOTAL",
+    referenceNumber: "",
+    baleCode: "",
+    articleCode: "",
+    productName: `${garbageBalesAll.length} garbage/wiper bales`,
+    category: "",
+    grade: "",
+    weightKg: cents(gbTotalKgAll),
+  };
+  if (includeCost) {
+    gtd.costPerKg = "";
+    gtd.totalCost = cents(sumMoney(garbageBalesAll.map((b) => b.totalCost)));
+  }
+  const gtr = garbageDetailSheetAll.addRow(gtd);
+  gtr.font = { bold: true };
+  gtr.eachCell({ includeEmpty: false }, (cell) => {
+    cell.fill = solidFill(TOTAL_BG_ALL);
+  });
+  gtr.getCell("weightKg").numFmt = NUM_FMT;
+  if (includeCost) gtr.getCell("totalCost").numFmt = usdMoneyFmt;
 }

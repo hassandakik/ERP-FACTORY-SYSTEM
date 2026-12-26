@@ -117,9 +117,7 @@ export async function lockChangeableBale(tx: DbTransaction, companyId: number, n
 export async function relinkLabels(
   tx: DbTransaction,
   companyId: number,
-  baleId: number,
-  productId: number,
-  newArticleCode: string,
+  { baleId, productId, newArticleCode }: { baleId: number; productId: number; newArticleCode: string },
   labels: Array<{ id: number }>
 ) {
   if (!labels.length) return;

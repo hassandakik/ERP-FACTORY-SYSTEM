@@ -116,7 +116,7 @@ async function changeBaleProduct(req: Request, res: Response) {
           productName: factoryBales.productName,
         });
       verifyBaleUpdate(updated, newProduct.id, newArticleCode, newProductName);
-      await relinkLabels(tx, companyId, bale.id, newProduct.id, newArticleCode, labels);
+      await relinkLabels(tx, companyId, { baleId: bale.id, productId: newProduct.id, newArticleCode }, labels);
       const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
         userId: String(req.session.userId ?? "unknown"),
         username: req.session.username || "unknown",

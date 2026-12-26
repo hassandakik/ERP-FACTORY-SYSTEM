@@ -99,8 +99,7 @@ export async function createRentalUnitDocument(
 export async function replaceRentalUnitDocument(
   actor: RentalDocumentActor,
   module: RentalModule,
-  id: number,
-  docId: number,
+  { id, docId }: { id: number; docId: number },
   file: RentalDocumentFile,
   displayName?: string
 ) {

@@ -154,7 +154,13 @@ export function registerRentalUnitDocumentRoutes(app: Express, module: RentalMod
       if (!(await ownedUnit(context.companyId, module, id))) return res.status(404).json({ message: "Unit not found" });
       const file = uploadedFile(req);
       if (!file) return res.status(400).json({ message: "Unsupported, empty, invalid, or oversized file." });
-      const saved = await replaceRentalUnitDocument(actorOf(req, context), module, id, docId, file, body.displayName);
+      const saved = await replaceRentalUnitDocument(
+        actorOf(req, context),
+        module,
+        { id, docId },
+        file,
+        body.displayName
+      );
       if (!saved) return res.status(404).json({ message: "Document not found" });
       return res.json(saved);
     } catch (error) {
