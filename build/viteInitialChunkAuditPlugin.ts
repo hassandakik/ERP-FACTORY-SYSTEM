@@ -47,6 +47,9 @@ const HEAVY_STARTUP_MODULE_MARKERS = [
   "/client/src/i18n/data/wave8ReleaseTranslations.json",
   "/client/src/i18n/applicationTranslations.ar.ts",
   "/client/src/i18n/applicationTranslations.fr.ts",
+  // Startup imports startupEndpoints.ts; the full offline list also brings in label printing.
+  "/client/src/lib/api/offlineEndpoints.ts",
+  "/client/src/lib/brandedBaleLabelHtml.ts",
 ] as const;
 
 const AUTHENTICATED_SHELL_MARKERS = [

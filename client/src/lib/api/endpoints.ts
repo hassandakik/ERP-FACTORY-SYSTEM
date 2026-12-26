@@ -42,6 +42,9 @@ const list = endpoint<ApiListRow[]>();
 /** Paths used as a key prefix or a write target; their GET shape varies by query. */
 const resource = endpoint<unknown>();
 
+/** The prefix every API URL starts with; used to reject non-API inputs. */
+export const API_PATH_PREFIX = "/api/";
+
 export const API = {
   auth: {
     me: endpoint<AuthMe>()("/api/auth/me"),

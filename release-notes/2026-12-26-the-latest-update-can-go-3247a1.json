@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T06:45:33.609Z",
+  "changes": [
+    "The latest update can go live again: the app now starts with less code, which had kept the new error help from being released."
+  ]
+}
