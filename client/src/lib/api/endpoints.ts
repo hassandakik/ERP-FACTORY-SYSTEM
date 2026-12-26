@@ -270,6 +270,7 @@ export const API = {
   },
   suppliers: {
     list: list("/api/suppliers"),
+    stats: list("/api/suppliers/stats"),
     /** Suppliers of the company, falling back to the parent company's for PO import. */
     withParentFallback: list("/api/suppliers?allowParentFallback=true"),
     returnHistory: resource("/api/erp/supplier-returns/history"),

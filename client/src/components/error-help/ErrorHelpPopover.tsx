@@ -21,7 +21,7 @@ export default function ErrorHelpPopover({ help, button, onClose }: ErrorHelpPop
     <Popover open onOpenChange={onClose}>
       <PopoverAnchor virtualRef={button as RefObject<HTMLButtonElement>} />
       <PopoverContent
-        className="max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto"
+        className="max-h-[70vh] w-[calc(100vw-2rem)] overflow-y-auto sm:w-80"
         align="start"
         onCloseAutoFocus={(event) => {
           event.preventDefault();

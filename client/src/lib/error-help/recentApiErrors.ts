@@ -6,6 +6,7 @@
  * so it covers every screen. Nothing is stored or sent anywhere.
  */
 import { API } from "@/lib/api/endpoints";
+import { API_PATH_PREFIX } from "@/lib/api/offlineEndpoints";
 import { readErrorFacts, type ErrorFact, type ErrorFactKey } from "@shared/errorFacts";
 import { localizeApiErrorMessage } from "@shared/i18n/serverMessages";
 import { isRecord } from "@shared/typeGuards";
@@ -129,7 +130,7 @@ export function rememberRefusedResponse(
   init: RequestInit | undefined
 ): void {
   // The sign-in check answers 401 to every visitor who is not signed in.
-  if (response.ok || !path?.startsWith("/api/") || path === API.auth.me.path) return;
+  if (response.ok || !path?.startsWith(API_PATH_PREFIX) || path === API.auth.me.path) return;
   const method = init?.method ?? (input instanceof Request ? input.method : "GET");
   void rememberApiError(response.clone(), { method, path, body: init?.body });
 }

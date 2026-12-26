@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { API } from "@/lib/api/endpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 import type { SupplierWithStats } from "@/pages/suppliers/supplierDisplay";
 import type { SupplierWithBalance } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
 import type { AnalyticsLegacyState } from "./useAnalyticsLegacy";
@@ -14,7 +16,7 @@ import {
 export function useSupplierBalances({ appMode, selectedCompany, modeApiRequest }: AnalyticsLegacyState) {
   const [showZero, setShowZero] = useState(false);
   const factory = appMode === "factory";
-  const path = factory ? "/api/factory/suppliers/with-balances" : "/api/suppliers/stats";
+  const path = factory ? OFFLINE_API.factory.suppliersWithBalances : API.suppliers.stats.path;
   const {
     data: suppliers = [],
     isLoading,

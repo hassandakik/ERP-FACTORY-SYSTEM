@@ -41592,13 +41592,13 @@
     },
     {
       "en": "Bale ${reference} is already scanned in dispatch batch ${batch}.",
-      "ar": "تم مسح البالة {{0}} بالفعل في دفعة الإرسال {{1}}.",
+      "ar": "تم مسح البالة {{0}} في دفعة الإرسال {{1}}.",
       "fr": "La balle {{0}} est déjà scannée dans le lot d’expédition {{1}}."
     },
     {
       "en": "Bale ${reference} is not available: its status is ${status}.",
       "ar": "البالة {{0}} غير متاحة: حالتها {{1}}.",
-      "fr": "La balle {{0}} n’est pas disponible : son statut est {{1}}."
+      "fr": "La balle {{0}} n’est pas disponible (statut : {{1}})."
     },
     {
       "en": "Bale ${reference} is in stock at ${location}. Check that you are scanning at ${location}.",
@@ -41608,7 +41608,7 @@
     {
       "en": "Bale ${reference} is in stock but has no location. Set its location first.",
       "ar": "البالة {{0}} في المخزون ولكن بدون موقع. حدد موقعها أولًا.",
-      "fr": "La balle {{0}} est en stock mais sans emplacement. Définissez d’abord son emplacement."
+      "fr": "La balle {{0}} est en stock sans emplacement. Définissez-le d’abord."
     },
     {
       "en": "Bale ${reference} was not found in this company.",
@@ -48984,7 +48984,7 @@
     },
     {
       "en": "Barcode already exists: ${barcode}",
-      "ar": "الباركود موجود بالفعل: {{0}}",
+      "ar": "الباركود موجود مسبقًا: {{0}}",
       "fr": "Le code-barres existe déjà : {{0}}"
     },
     {
@@ -48999,8 +48999,8 @@
     },
     {
       "en": "This record is still used in ${readable(usedBy)}. Remove it there first.",
-      "ar": "هذا السجل لا يزال مستخدمًا في {{0}}. أزله من هناك أولًا.",
-      "fr": "Cet enregistrement est encore utilisé dans {{0}}. Retirez-le d’abord de là."
+      "ar": "السجل مستخدم في {{0}}. أزله من هناك أولًا.",
+      "fr": "Encore utilisé dans {{0}}. Retirez-le d’abord de là."
     },
     {
       "en": "The selected ${readable(column)} no longer exists.",
@@ -49011,6 +49011,11 @@
       "en": "A required value is missing: ${readable(column)}.",
       "ar": "قيمة مطلوبة ناقصة: {{0}}.",
       "fr": "Une valeur obligatoire manque : {{0}}."
+    },
+    {
+      "en": "The database did not finish. Check if it was saved before retrying.",
+      "ar": "لم تُكمل قاعدة البيانات الطلب. تأكد من الحفظ قبل الإعادة.",
+      "fr": "La base n’a pas terminé. Vérifiez l’enregistrement avant de réessayer."
     }
   ]
 }

@@ -35,7 +35,8 @@ function databaseGuardResponse(error: unknown) {
   return closedPeriodErrorResponse(error) ?? centralizedSupplierErrorResponse(error);
 }
 
-const DATABASE_FAILURE_MESSAGE = "The database could not complete this request. Nothing was saved. Please try again.";
+// The failure can come after an earlier step was stored, so it never claims that nothing was saved.
+const DATABASE_FAILURE_MESSAGE = "The database did not finish. Check if it was saved before retrying.";
 
 /** Drizzle's wrapper, whose message is the SQL text and its parameters. */
 function isFailedQuery(error: unknown): boolean {
