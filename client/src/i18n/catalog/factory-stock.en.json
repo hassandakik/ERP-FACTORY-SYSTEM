@@ -756,7 +756,7 @@
   "factory-stock.removeUploadedBannerImage": "Remove uploaded banner image?",
   "factory-stock.removed": "Removed",
   "factory-stock.removing": "Removing...",
-  "factory-stock.removingInStockBale": "Removing {count} IN STOCK bale(s) requires supervisor credentials. This action will be logged.",
+  "factory-stock.removingInStockBale": "Removing {count} in-stock bale(s) requires supervisor credentials. This action will be logged.",
   "factory-stock.rename": "Rename",
   "factory-stock.renameFailed": "Rename failed",
   "factory-stock.renameLocation": "Rename location",

@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchParentFreightAccounts } from "@/lib/api/parentFreightAccounts";
 
 const answer = (status: number, body: unknown) =>
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
-  );
+  vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
 afterEach(() => vi.restoreAllMocks());
 

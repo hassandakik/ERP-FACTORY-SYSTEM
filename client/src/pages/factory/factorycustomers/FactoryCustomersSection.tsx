@@ -264,12 +264,7 @@ export function FactoryCustomersSection2({
           </DropdownMenuCheckboxItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <ExportButton
-        kind="csv"
-        size="default"
-        onClick={exportVisibleCustomers}
-        data-testid="button-export-customers"
-      />
+      <ExportButton kind="csv" size="default" onClick={exportVisibleCustomers} data-testid="button-export-customers" />
       <Button
         variant="outline"
         size="icon"
