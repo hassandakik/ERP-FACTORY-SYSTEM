@@ -1,4 +1,5 @@
 // Extracted from ./PropertiesIntercompanyPOImport.tsx to keep that module under the source-size cap.
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -83,6 +84,7 @@ export function PropertiesIntercompanyPOImportCardSection({
           {setup && setup.destinations.length === 0 && (
             <p role="alert" className="text-sm text-destructive">
               {copy.noDestinations}
+              <ErrorHelpButton />
             </p>
           )}
         </div>

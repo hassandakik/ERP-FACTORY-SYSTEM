@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useSackContents } from "./useSackContents";
 import { fields, empty, type ContentsProps } from "./retailSackContentsForm";
 export type { SackContentsRecord, SackItem } from "./retailSackContentsForm";
@@ -45,6 +46,7 @@ export function RetailSackContents(props: ContentsProps) {
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       {notice && (

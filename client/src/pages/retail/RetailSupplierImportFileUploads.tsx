@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,6 +66,7 @@ export function RetailSupplierImportFileUploads({
       {fileError && (
         <p role="alert" className="text-sm text-destructive">
           {fileError}
+          <ErrorHelpButton />
         </p>
       )}
     </div>

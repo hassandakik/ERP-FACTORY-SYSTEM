@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -77,6 +78,7 @@ export function NotificationPushPreferencesControl() {
         {isError && (
           <p role="alert" className="text-xs text-destructive">
             {t("panels.couldNotLoadPush")}
+            <ErrorHelpButton />
           </p>
         )}
         {data &&
@@ -100,6 +102,7 @@ export function NotificationPushPreferencesControl() {
         {save.isError && (
           <p role="alert" className="text-xs text-destructive">
             {t("panels.couldNotSave")}
+            <ErrorHelpButton />
           </p>
         )}
       </div>

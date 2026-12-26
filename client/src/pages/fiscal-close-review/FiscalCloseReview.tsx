@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
@@ -100,6 +101,7 @@ export default function FiscalCloseReview() {
       {readiness.isError && (
         <p className="text-sm text-destructive" role="alert">
           {(readiness.error as Error).message}
+          <ErrorHelpButton />
         </p>
       )}
       {data && tab === "readiness" && (
@@ -190,6 +192,7 @@ export default function FiscalCloseReview() {
             {audit.isError && (
               <p role="alert" className="text-sm text-destructive">
                 {(audit.error as Error).message}
+                <ErrorHelpButton />
               </p>
             )}
             <div className="max-h-[540px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">

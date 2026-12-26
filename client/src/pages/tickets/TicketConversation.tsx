@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -114,6 +115,7 @@ export default function TicketConversation({
       {detail.isError && (
         <p role="alert" className="text-destructive">
           {(detail.error as Error).message}
+          <ErrorHelpButton />
         </p>
       )}
       {current && (
@@ -291,6 +293,7 @@ export default function TicketConversation({
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
     </section>

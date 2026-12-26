@@ -1,4 +1,5 @@
 // Extracted from ./LinkedTradesEditorContentCardSection.tsx
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd } from "@/lib/usdReportProjection";
@@ -61,6 +62,7 @@ export function RedistributeInvoiceCard(props: RedistributionProps) {
         {invoice.isError && (
           <p role="alert" className="text-destructive">
             Invoice not found or you do not have Shared Charge Editor access.
+            <ErrorHelpButton />
           </p>
         )}
         {invoice.data && <RedistributionDetails {...props} invoiceData={invoice.data} />}

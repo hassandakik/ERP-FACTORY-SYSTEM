@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type {
@@ -202,6 +203,7 @@ export function ReportPreviewPanel(props: ReportPreviewPanelProps) {
       {error && (
         <p role="alert" className="text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
     </section>

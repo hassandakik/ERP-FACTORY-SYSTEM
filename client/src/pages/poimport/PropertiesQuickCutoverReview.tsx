@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { getAppDate } from "@/lib/queryClient";
@@ -151,6 +152,7 @@ export function PropertiesQuickCutoverReview(props: Props) {
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       {data && baseline && (

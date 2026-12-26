@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FormSubmitButton } from "@/components/FormSubmitButton";
 import { Button } from "@/components/ui/button";
@@ -166,6 +167,7 @@ export default function FactoryContacts() {
           {saveMutation.isError && (
             <p role="alert" className="text-sm text-destructive">
               Contact could not be saved. Please review the fields and try again.
+              <ErrorHelpButton />
             </p>
           )}
 

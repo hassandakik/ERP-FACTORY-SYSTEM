@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -75,6 +76,7 @@ export function FormattingJsonEditor({ sheet, apply }: FormattingJsonProps) {
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       <Button type="button" variant="outline" onClick={submit}>

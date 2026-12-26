@@ -8,7 +8,7 @@ import Decimal from "decimal.js";
  */
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -129,7 +129,7 @@ export function registerAdvanceCashRoutes(app: Express) {
       res.json({ accountId, name: acct.name, balance: balance.toFixed(2) });
     } catch (error: unknown) {
       logger.error("Error fetching account balance:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -161,7 +161,11 @@ export function registerAdvanceCashRoutes(app: Express) {
         const requestSourceId = erpRequestSourceId(req);
         await db.transaction(async (tx) => {
           // Resolve or auto-create the contra "Factory Advance Adjustments" account
-          let adjAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Advance Adjustments");
+          let adjAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
+            tx,
+            companyId,
+            "Factory Advance Adjustments"
+          );
           if (!adjAccount) {
             const maxCodeResult = await tx
               .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
@@ -204,7 +208,7 @@ export function registerAdvanceCashRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error posting cash adjustment:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

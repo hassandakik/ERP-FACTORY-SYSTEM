@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { errorFacts } from "@shared/errorFacts";
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
@@ -62,6 +63,7 @@ export function registerStockGroupRoutes(app: Express) {
         if (existing) {
           return res.status(400).json({
             message: "Stock group code already exists in this company",
+            facts: errorFacts({ code: parsed.code, usedBy: existing.name }),
           });
         }
 

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { errorFacts } from "@shared/errorFacts";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -53,7 +54,11 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
               sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${parsed.articleCode.trim().toLowerCase()}`
             )
           );
-        if (existingLine) return res.status(400).json({ message: "Article code already exists in this proforma" });
+        if (existingLine)
+          return res.status(400).json({
+            message: "Article code already exists in this proforma",
+            facts: errorFacts({ article: parsed.articleCode, usedBy: existingLine.productName }),
+          });
 
         // factory_v2: warn if requested quantity exceeds free-to-promise (non-blocking)
         let stockWarning: string | undefined;

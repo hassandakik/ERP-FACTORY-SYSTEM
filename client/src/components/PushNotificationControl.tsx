@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BellRing, BellOff, Loader2 } from "lucide-react";
@@ -242,6 +243,7 @@ export function PushNotificationControl() {
       {error && (
         <p role="alert" className="text-xs text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
     </div>

@@ -1,7 +1,11 @@
 import type { Request } from "express";
 import { centralizedSupplierErrorResponse } from "./centralizedSupplierError";
 import { closedPeriodErrorResponse } from "./closedPeriodError";
+import type { ErrorFact } from "@shared/errorFacts";
+import { duplicateRefusal, linkRefusal, requiredColumnRefusal, type DatabaseRefusal } from "./databaseRefusal";
+import { isExplainedError, markExplained } from "./explainedError";
 import { HttpError } from "./httpError";
+import { logger } from "./logger";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
 
 // Intersect with the globally-augmented `Request["user"]` shape (see the
@@ -31,11 +35,23 @@ function databaseGuardResponse(error: unknown) {
   return closedPeriodErrorResponse(error) ?? centralizedSupplierErrorResponse(error);
 }
 
+const DATABASE_FAILURE_MESSAGE = "The database could not complete this request. Nothing was saved. Please try again.";
+
+/** Drizzle's wrapper, whose message is the SQL text and its parameters. */
+function isFailedQuery(error: unknown): boolean {
+  return error instanceof Error && error.message.startsWith("Failed query:");
+}
+
 export function getErrorMessage(error: unknown): string {
   // A database guard's reason sits under Drizzle's "Failed query" wrapper;
   // surface the reason instead of the SQL text.
   const refusal = databaseGuardResponse(error);
   if (refusal) return refusal.body.message;
+  if (isFailedQuery(error)) {
+    // The query text belongs in the log, not on the screen.
+    logger.error("Database refused a request", { module: "db", action: "failedQuery", error });
+    return translateDatabaseError(error)?.message ?? DATABASE_FAILURE_MESSAGE;
+  }
   return error instanceof Error ? error.message : "Unexpected server error";
 }
 
@@ -66,19 +82,23 @@ export function errorBody(error: unknown): {
   message: string;
   code?: string;
   params?: Record<string, string | number>;
+  facts?: readonly ErrorFact[];
 } {
   const refusal = databaseGuardResponse(error);
   if (refusal) return refusal.body;
   if (error instanceof HttpError) return httpErrorBody(error);
-  return { message: getErrorMessage(error) };
+  const body = { message: getErrorMessage(error) };
+  return isExplainedError(error) ? markExplained(body) : body;
 }
 
-/** `{ code, params, message }` for an HttpError that carries a message code; `{ message }` otherwise. */
-function httpErrorBody(error: HttpError): { message: string; code?: string; params?: Record<string, string | number> } {
-  if (!error.code) return { message: error.message };
-  return error.params
-    ? { code: error.code, params: error.params, message: error.message }
-    : { code: error.code, message: error.message };
+/** The message of an HttpError with its code, params and facts, leaving out the ones it does not have. */
+function httpErrorBody(error: HttpError): ReturnType<typeof errorBody> {
+  return {
+    ...(error.code ? { code: error.code } : {}),
+    ...(error.code && error.params ? { params: error.params } : {}),
+    ...(error.facts?.length ? { facts: error.facts } : {}),
+    message: error.message,
+  };
 }
 
 export function getErrorStack(error: unknown): string | undefined {
@@ -89,6 +109,7 @@ type DatabaseErrorLike = {
   code?: unknown;
   constraint?: unknown;
   detail?: unknown;
+  column?: unknown;
   cause?: unknown;
 };
 
@@ -108,9 +129,14 @@ export function isUniqueViolation(error: unknown): boolean {
   return databaseErrorLike(error)?.code === "23505";
 }
 
+function refusedWrite(status: number, refusal: DatabaseRefusal | null, fallback: string): HttpError {
+  return HttpError.about(status, refusal?.message ?? fallback, refusal?.facts ?? []);
+}
+
 /**
  * Translate database/domain conflicts into stable client-facing HTTP failures.
- * This intentionally avoids forwarding PostgreSQL details/constraint names.
+ * Names the duplicate value or missing field when it is one a user recognises
+ * (databaseRefusal.ts); SQL text and constraint names are never forwarded.
  */
 export function translateDatabaseError(error: unknown): HttpError | null {
   const candidate = databaseErrorLike(error);
@@ -119,14 +145,27 @@ export function translateDatabaseError(error: unknown): HttpError | null {
 
   switch (code) {
     case "23502": // not_null_violation
+      return refusedWrite(
+        400,
+        requiredColumnRefusal(candidate?.column),
+        "The request contains invalid database values."
+      );
     case "23514": // check_violation
     case "22P02": // invalid_text_representation
     case "22003": // numeric_value_out_of_range
       return new HttpError(400, "The request contains invalid database values.");
     case "23503": // foreign_key_violation
-      return new HttpError(409, "The request conflicts with an existing or missing related record.");
+      return refusedWrite(
+        409,
+        linkRefusal(candidate?.detail),
+        "The request conflicts with an existing or missing related record."
+      );
     case "23505": // unique_violation
-      return new HttpError(409, "A record with the same unique value already exists.");
+      return refusedWrite(
+        409,
+        duplicateRefusal(candidate?.detail),
+        "A record with the same unique value already exists."
+      );
     case "40001": // serialization_failure
     case "40P01": // deadlock_detected
     case "55P03": // lock_not_available
@@ -167,7 +206,7 @@ export function sendHttpError(response: HttpErrorResponse, error: unknown): void
   const translated = known ? null : translateDatabaseError(error);
   if (translated) {
     const status = isTemporaryDatabaseError(error) ? 503 : translated.statusCode;
-    response.status(status).json({ message: translated.message });
+    response.status(status).json(httpErrorBody(translated));
     return;
   }
 

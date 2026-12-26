@@ -1,4 +1,5 @@
 // Extracted from ./PosWhatsAppSection.tsx
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -109,6 +110,7 @@ export function PosWhatsAppGroupDialog({
                 <p className="text-center text-destructive text-sm py-3 px-3">
                   Could not load WhatsApp groups:{" "}
                   {chatsErrorDetail instanceof Error ? chatsErrorDetail.message : "Connection failed"}. Please refresh.
+                  <ErrorHelpButton />
                 </p>
               )}
               {!chatsError && filteredChats.length === 0 && (

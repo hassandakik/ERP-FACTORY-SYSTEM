@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { FileClock, Loader2, RotateCcw, UnlockKeyhole } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -158,7 +159,11 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
             </DialogDescription>
           </DialogHeader>
           {frozen.isPending && <LoadingState title="Loading saved comparison…" />}
-          {frozen.isError && <p className="text-sm text-destructive-soft-foreground">{errorMessage(frozen.error)}</p>}
+          {frozen.isError && (
+            <p className="text-sm text-destructive-soft-foreground">
+              {errorMessage(frozen.error)} <ErrorHelpButton />
+            </p>
+          )}
           {frozenClosureId && frozen.data && (
             <div className="space-y-3">
               <p className="text-sm font-semibold">

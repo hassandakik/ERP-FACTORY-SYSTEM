@@ -1,4 +1,5 @@
 // Extracted from ./baleProductRoutes.ts
+import { errorFacts } from "@shared/errorFacts";
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -182,7 +183,10 @@ export function registerBaleProductCatalogRoutes(app: Express) {
         if (articleCode) {
           const existingByArticle = await storage.getBaleProductByArticleCode(articleCode, companyId);
           if (existingByArticle) {
-            return res.status(409).json({ message: "Article code already exists" });
+            return res.status(409).json({
+              message: `Article code already exists: ${articleCode}`,
+              facts: errorFacts({ article: articleCode, usedBy: existingByArticle.name }),
+            });
           }
         }
 

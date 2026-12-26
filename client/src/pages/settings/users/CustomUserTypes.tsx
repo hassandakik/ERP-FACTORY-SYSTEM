@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -118,6 +119,7 @@ function TypePanel({ companyId }: { companyId: number }) {
             {save.error && (
               <p role="alert" className="text-destructive">
                 {save.error.message}
+                <ErrorHelpButton />
               </p>
             )}
             <div className="flex flex-wrap gap-2">

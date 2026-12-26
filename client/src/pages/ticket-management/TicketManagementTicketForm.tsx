@@ -1,4 +1,5 @@
 // Extracted from ./TicketManagement.tsx to keep that module under the source-size cap.
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -134,6 +135,7 @@ export function TicketForm(props: {
           {users.isError && (
             <p role="alert" className="text-sm text-destructive">
               Unable to load employees.
+              <ErrorHelpButton />
             </p>
           )}
           <div className="space-y-2">
@@ -246,6 +248,7 @@ export function TicketForm(props: {
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
+              <ErrorHelpButton />
             </p>
           )}
           <div className="flex flex-wrap justify-end gap-2">

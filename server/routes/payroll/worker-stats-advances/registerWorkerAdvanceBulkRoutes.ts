@@ -1,6 +1,6 @@
 // Extracted from ./advanceAdminRoutes.ts
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
@@ -73,7 +73,11 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
           // Resolve or create the "Factory Worker Advances" ledger account once
           let advancesAccountId: number | null = null;
           if (cashAccountId) {
-            let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
+            let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
+              tx,
+              companyId,
+              "Factory Worker Advances"
+            );
             if (!advancesAccount) {
               const maxCodeResult = await tx
                 .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
@@ -116,10 +120,7 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
               notes: notes || null,
               repaymentType,
             });
-            const [advance] = await tx
-              .insert(factoryWorkerAdvances)
-              .values(buildValuesInput())
-              .returning();
+            const [advance] = await tx.insert(factoryWorkerAdvances).values(buildValuesInput()).returning();
 
             if (cashAccountId && advancesAccountId) {
               const narration = `Advance to ${worker.fullName}: $${amount.toFixed(2)}`;
@@ -160,7 +161,7 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
         res.json({ created: results.length, advances: results });
       } catch (error: unknown) {
         logger.error("Error creating bulk advances:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

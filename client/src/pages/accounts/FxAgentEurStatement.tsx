@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -80,6 +81,7 @@ export function FxAgentEurStatement(props: {
     return (
       <div role="alert" className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">
         {error.message}
+        <ErrorHelpButton />
       </div>
     );
   if (!data) return null;

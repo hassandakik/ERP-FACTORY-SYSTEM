@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { PropertiesProductionCutoverPanel } from "./PropertiesProductionCutoverPanel";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -172,6 +173,7 @@ export function PropertiesTestCutoverPanel(props: PanelProps) {
               {commit.error && (
                 <p role="alert" className="text-destructive text-sm">
                   {commit.error.message} Check status before attempting again.
+                  <ErrorHelpButton />
                 </p>
               )}
             </>

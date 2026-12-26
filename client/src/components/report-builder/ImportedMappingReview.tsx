@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -168,6 +169,7 @@ export function ImportedMappingReview({ definition, sheet, sectionKey, disabled,
       {error && (
         <p role="alert" className="text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       <CompleteReviewControl definition={definition} apply={apply} />

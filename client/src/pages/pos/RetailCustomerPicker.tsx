@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { defined } from "@shared/defined";
 import { useEffect, useId, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -144,7 +145,8 @@ export function RetailCustomerPicker({
       </div>
     );
   }
-  const renderUserPlus = () => !canCreateCustomer ? null : creating ? (
+  const renderUserPlus = () =>
+    !canCreateCustomer ? null : creating ? (
       <div className="space-y-2 rounded-sm border bg-muted/20 p-2">
         <div>
           <Label htmlFor="retail-new-customer-name">{t("pos.retailCustomerPicker.customerName")}</Label>
@@ -189,39 +191,42 @@ export function RetailCustomerPicker({
         <UserPlus className="me-1 h-3.5 w-3.5" /> {t("pos.retailCustomerPicker.newCustomer")}
       </Button>
     );
-  const renderButton = () => <div
-    className="max-h-40 space-y-1 overflow-y-auto"
-    role="group"
-    aria-label={t("pos.retailCustomerPicker.customerSearchResults")}
-    aria-busy={customersQuery.isLoading}
-  >
-    {renderCustomerOptions(customersQuery, onSelect, setOpen, setTerm)}
-    {customersQuery.isLoading && (
-      <div role="status" className="p-2 text-xs text-muted-foreground">
-        {t("pos.retailCustomerPicker.searching")}
-      </div>
-    )}
-    {customersQuery.isError && (
-      <div role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
-        {t("pos.retailCustomerPicker.customerSearchFailed")}
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            void customersQuery.refetch();
-          }}
-        >
-          {t("pos.retailCustomerPicker.retry")}
-        </Button>
-      </div>
-    )}
-    {!customersQuery.isLoading && !customersQuery.isError && !(customersQuery.data ?? []).length && (
-      <div role="status" className="p-2 text-xs text-muted-foreground">
-        {t("pos.retailCustomerPicker.noCustomerMatches")}
-      </div>
-    )}
-  </div>;
+  const renderButton = () => (
+    <div
+      className="max-h-40 space-y-1 overflow-y-auto"
+      role="group"
+      aria-label={t("pos.retailCustomerPicker.customerSearchResults")}
+      aria-busy={customersQuery.isLoading}
+    >
+      {renderCustomerOptions(customersQuery, onSelect, setOpen, setTerm)}
+      {customersQuery.isLoading && (
+        <div role="status" className="p-2 text-xs text-muted-foreground">
+          {t("pos.retailCustomerPicker.searching")}
+        </div>
+      )}
+      {customersQuery.isError && (
+        <div role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
+          {t("pos.retailCustomerPicker.customerSearchFailed")}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void customersQuery.refetch();
+            }}
+          >
+            {t("pos.retailCustomerPicker.retry")}
+          </Button>
+          <ErrorHelpButton />
+        </div>
+      )}
+      {!customersQuery.isLoading && !customersQuery.isError && !(customersQuery.data ?? []).length && (
+        <div role="status" className="p-2 text-xs text-muted-foreground">
+          {t("pos.retailCustomerPicker.noCustomerMatches")}
+        </div>
+      )}
+    </div>
+  );
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">

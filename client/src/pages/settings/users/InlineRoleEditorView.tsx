@@ -1,4 +1,5 @@
 // Extracted from ./InlineRoleEditor.tsx to keep that module under the source-size cap.
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -268,6 +269,7 @@ function RoleEditorNotices({
         >
           Switch to this company before assigning its role. Only Developer accounts can manage another company from the
           current workspace.
+          <ErrorHelpButton />
         </p>
       )}
       {isTester && (

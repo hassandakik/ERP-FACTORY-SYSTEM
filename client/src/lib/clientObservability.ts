@@ -1,3 +1,4 @@
+import { rememberApiError } from "@/lib/error-help/recentApiErrors";
 import { API } from "@/lib/api/endpoints";
 const ENDPOINT = "/api/auth/observability/client-error";
 const RATE_WINDOW_MS = 60_000;
@@ -138,6 +139,10 @@ export function installClientObservability(): void {
     const response = await previousFetch(input, init);
     const responseRequestId = response.headers.get("X-Request-Id");
     if (responseRequestId) lastRequestId = responseRequestId.slice(0, 128);
+    if (!response.ok && pathname?.startsWith("/api/") && pathname !== API.auth.me.path) {
+      const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+      void rememberApiError(response.clone(), { method, path: pathname, body: init?.body });
+    }
     return response;
   };
 

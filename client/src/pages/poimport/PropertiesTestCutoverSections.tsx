@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { PropertiesCreditHandoverPanel } from "./PropertiesCreditHandoverPanel";
 import {
@@ -20,6 +21,7 @@ export function TestCutoverStatusNotes(props: {
       {props.error && (
         <p role="alert" className="text-destructive text-sm">
           {props.error.message}
+          <ErrorHelpButton />
         </p>
       )}
       {data?.enabled === false && (

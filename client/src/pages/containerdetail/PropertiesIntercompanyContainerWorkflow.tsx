@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Suspense, useEffect, useState } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useQuery } from "@tanstack/react-query";
@@ -118,6 +119,7 @@ export default function PropertiesIntercompanyContainerWorkflow({ containerId }:
         {canRead && query.isError && (
           <p role="alert" className="text-sm text-destructive">
             {copy.failed}
+            <ErrorHelpButton />
           </p>
         )}
         {resolveCanReadQueryLoading()}

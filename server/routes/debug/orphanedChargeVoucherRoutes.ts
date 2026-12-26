@@ -1,11 +1,14 @@
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { containerOffloads, containers, voucherEntries, vouchers } from "@shared/schema";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
-import { retireVouchersTx, sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { plusMoney } from "../../lib/money";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -112,7 +115,7 @@ export function registerOrphanedChargeVoucherRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Orphaned charge vouchers diagnostics error:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -166,7 +169,7 @@ export function registerOrphanedChargeVoucherRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Fix orphaned charge vouchers error:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

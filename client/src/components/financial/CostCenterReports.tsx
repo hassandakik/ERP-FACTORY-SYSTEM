@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { formatFixed } from "@/lib/format";
 import { type CostCenter } from "@/api/costCentersApi";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -118,6 +119,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
         {isError && (
           <p role="alert" className="text-sm text-destructive">
             {tNode("financial.cannotLoadReport", { message: message(error) })}
+            <ErrorHelpButton />
           </p>
         )}
         {isLoading && <p className="text-sm text-muted-foreground">{t("financial.loadingAnalytical")}</p>}

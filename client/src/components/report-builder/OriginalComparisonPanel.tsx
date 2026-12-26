@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -191,6 +192,7 @@ export function OriginalComparisonPanel({
       {error && (
         <p role="alert" className="text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       {c.result && <ComparisonResultView result={c.result} />}

@@ -211,5 +211,7 @@
   "panels.welcomeBackWishing": "Welcome back — wishing you a wonderful season",
   "panels.wishingWonderful": "Wishing you a wonderful Christmas season!",
   "panels.yourPassword": "Your password",
-  "panels.youreOffline": "You're offline"
+  "panels.youreOffline": "You're offline",
+  "panels.errorHelp": "How to fix this error",
+  "panels.errorReason": "Reason: {reason}"
 }

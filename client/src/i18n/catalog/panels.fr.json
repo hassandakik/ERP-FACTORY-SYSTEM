@@ -211,5 +211,7 @@
   "panels.welcomeBackWishing": "Bon retour — nous vous souhaitons une merveilleuse saison",
   "panels.wishingWonderful": "Nous vous souhaitons de merveilleuses fêtes !",
   "panels.yourPassword": "Votre mot de passe",
-  "panels.youreOffline": "Vous êtes hors ligne"
+  "panels.youreOffline": "Vous êtes hors ligne",
+  "panels.errorHelp": "Comment corriger cette erreur",
+  "panels.errorReason": "Raison : {reason}"
 }

@@ -7,7 +7,7 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireAuth } from "../../../auth";
@@ -192,7 +192,16 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
 
       const dateStr = getClientDate(req);
       // Build buffer BEFORE setting headers so ExcelJS errors can still return a clean JSON 500.
-      const independentSheets = req.query.view === "book" ? [] : await appendIndependentInventoryExport(workbook, req, companyId, undefined, req.query.includeSellPrice !== "0");
+      const independentSheets =
+        req.query.view === "book"
+          ? []
+          : await appendIndependentInventoryExport(
+              workbook,
+              req,
+              companyId,
+              undefined,
+              req.query.includeSellPrice !== "0"
+            );
       styleFactoryOperationalWorkbook(workbook, [
         ...independentSheets,
         { name: "Stock Summary", headerRow: 1 },
@@ -207,7 +216,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
       res.end(xlsBuffer);
     } catch (error: unknown) {
       logger.error("Error exporting all-locations inventory Excel:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
     }
   });
 }

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmAction, promptText } from "@/components/ConfirmHost";
@@ -39,6 +40,7 @@ export function RetailSackPayments(props: PaymentProps) {
       {post.isError && (
         <p role="alert" className="text-sm text-destructive">
           {post.error.message}
+          <ErrorHelpButton />
         </p>
       )}
     </section>

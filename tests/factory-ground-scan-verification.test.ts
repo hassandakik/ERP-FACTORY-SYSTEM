@@ -74,7 +74,7 @@ describe("Ground Scan physical verification", () => {
       referenceNumber: " REF308630 ",
     });
     expect(res.status).toBe(409);
-    expect(res.body.message).toBe("This bale has already been scanned.");
+    expect(res.body.message).toContain("This bale has already been scanned: ");
     expect(query).toHaveBeenCalledTimes(3);
   });
 

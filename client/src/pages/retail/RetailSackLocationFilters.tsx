@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { LocationInventoryView, Status } from "./useRetailSackLocationInventory";
@@ -143,6 +144,7 @@ export function SackSelectionFilter({ view }: { view: LocationInventoryView }) {
       {options.isError && (
         <p role="alert" className="text-sm text-destructive">
           {t("retail.retailSackLocationFilters.sackOptionsUnavailableEnterTheExact")}
+          <ErrorHelpButton />
         </p>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { setScheduleEnabledSchema } from "@shared/reportBuilder/scheduleCommands";
@@ -224,6 +225,7 @@ export function ReportSchedulePanel(props: Props) {
       {panel.error && (
         <p role="alert" className="text-destructive">
           {panel.error}
+          <ErrorHelpButton />
         </p>
       )}
     </section>

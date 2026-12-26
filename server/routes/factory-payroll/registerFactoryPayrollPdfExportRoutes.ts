@@ -4,7 +4,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
 import { factoryPayrollExportInput } from "./factoryPayrollWriteSchemas";
 import { logAudit } from "../helpers/auditHelpers";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, gte, lte } from "drizzle-orm";
 import PDFDocument from "pdfkit";
@@ -162,7 +162,8 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
             y = 30;
           }
           const daysLabel = getDaysLabel(totalDays, present);
-          const resolveAbsentLabel = () => totalDays > 0 ? (absent % 1 === 0 ? absent.toFixed(0) : String(absent)) : "—";
+          const resolveAbsentLabel = () =>
+            totalDays > 0 ? (absent % 1 === 0 ? absent.toFixed(0) : String(absent)) : "—";
           const absentLabel = resolveAbsentLabel();
           const resolveValues = () => [
             row.workerCode || "-",
@@ -216,7 +217,7 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
         doc.end();
       } catch (error: unknown) {
         logger.error("Error exporting payroll PDF", { error });
-        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+        if (!res.headersSent) sendHttpError(res, error);
       }
     }
   );

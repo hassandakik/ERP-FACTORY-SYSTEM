@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { formatNumber } from "@/lib/formatNumber";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -102,6 +103,7 @@ export function MixBatchRecordedDetailsDialog({
         ) : errorMessage || sourcesError ? (
           <p role="alert" className="py-4 text-sm text-destructive">
             {errorMessage || t("mixbatches.unableLoadRecorded")}
+            <ErrorHelpButton />
           </p>
         ) : (
           <div className="space-y-5">

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Banknote, CheckCircle2, Loader2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -103,16 +104,19 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
         {hasExisting && (
           <p role="alert" className="text-xs text-destructive">
             A selected worker was already paid a manual bonus for this week; reverse or reconcile before paying again.
+            <ErrorHelpButton />
           </p>
         )}
         {accountError && (
           <p role="alert" className="text-xs text-destructive">
             {(accountError as Error).message}
+            <ErrorHelpButton />
           </p>
         )}
         {historyError && (
           <p role="alert" className="text-xs text-destructive">
             {(historyError as Error).message}
+            <ErrorHelpButton />
           </p>
         )}
         <details className="hidden rounded-lg border" data-testid="manual-production-bonus-history">

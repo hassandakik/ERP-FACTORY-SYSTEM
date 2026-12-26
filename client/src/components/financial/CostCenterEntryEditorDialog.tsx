@@ -1,4 +1,5 @@
 // Extracted from ./VoucherCostCenters.tsx
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import Decimal from "decimal.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -109,6 +110,7 @@ export function CostCenterEntryEditorDialog({
         ) : sourceError ? (
           <p role="alert" className="text-sm text-destructive">
             {apiError(sourceError)}
+            <ErrorHelpButton />
           </p>
         ) : (
           <div className="space-y-4">
@@ -235,16 +237,19 @@ export function CostCenterEntryEditorDialog({
             {duplicated && (
               <p role="alert" className="text-sm text-destructive">
                 {t("financial.selectEachCostCenter")}
+                <ErrorHelpButton />
               </p>
             )}
             {includesArchived && (
               <p role="alert" className="text-sm text-destructive">
                 {t("financial.archivedCenters")}
+                <ErrorHelpButton />
               </p>
             )}
             {remainder.lt(0) && (
               <p role="alert" className="text-sm text-destructive">
                 {t("financial.allocatedAmount")}
+                <ErrorHelpButton />
               </p>
             )}
             {canEdit && (

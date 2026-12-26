@@ -55,7 +55,10 @@ export async function fulfillOnlineOrderTx(
       // removing our hold. Other transactions never see the hold released early.
       for (const allocation of allocations) {
         const stock = await lockInventoryRowExact(tx, companyId, allocation.variant_id, locationId);
-        if (Number(stock.quantity) < allocation.quantity) throw new Error("Insufficient stock for online order");
+        if (Number(stock.quantity) < allocation.quantity)
+          throw new Error(
+            `Insufficient stock for online order: variant #${allocation.variant_id} has ${stock.quantity}, order needs ${allocation.quantity}`
+          );
       }
       await tx.execute(sql`
       INSERT INTO retail_online_fulfillments(company_id,order_id,location_id,sale_id,actor_id,request_hash)

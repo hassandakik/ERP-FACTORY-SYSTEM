@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -200,6 +201,7 @@ export default function AccountingOpenItems() {
       {query.isError && (
         <p className="text-sm text-destructive" role="alert">
           {(query.error as Error).message}
+          <ErrorHelpButton />
         </p>
       )}
       {!ready && (

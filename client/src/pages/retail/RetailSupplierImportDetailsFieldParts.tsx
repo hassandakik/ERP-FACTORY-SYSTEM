@@ -1,4 +1,5 @@
 // Field groups of RetailSupplierImportDetailsFields.
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
@@ -167,6 +168,7 @@ export function SackReferenceField({
       {/^SACK-ID-/i.test(sackReference.trim()) && (
         <p role="alert" className="text-xs text-destructive">
           {t("retail.retailSupplierImportDetailsFields.sackIdIsReservedForAutomatically")}
+          <ErrorHelpButton />
         </p>
       )}
     </div>
@@ -198,6 +200,7 @@ export function InvoiceFileField({
       {invoiceFileError && (
         <p role="alert" className="text-xs text-destructive">
           {invoiceFileError}
+          <ErrorHelpButton />
         </p>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useEffect, useRef, useState } from "react";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -113,6 +114,7 @@ export function RetailPhotoCamera({
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       <div className="flex flex-wrap gap-2">

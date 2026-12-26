@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useQuery } from "@tanstack/react-query";
 import { AnalyticsNetPositionReconciliation } from "./AnalyticsNetPositionReconciliation";
 import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
@@ -47,6 +48,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
         ) : periodExpensesError || !report ? (
           <div className="text-sm text-destructive py-6 text-center" role="alert">
             {t("analytics.couldNotLoadExpenses")}
+            <ErrorHelpButton />
           </div>
         ) : (
           <ExpenseTable report={report} renderNetProfitAccountsList={renderNetProfitAccountsList} />

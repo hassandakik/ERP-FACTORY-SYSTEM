@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import type { SackManagementModel } from "./useSackManagement";
 import type { Intake } from "./useSackIntakeQueries";
 import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
@@ -17,7 +18,8 @@ function SackReceiptSummary({ model, record }: { model: SackManagementModel; rec
   return (
     <>
       <p className="font-medium">
-        {record.baleType ? `${record.baleType} · ` : ""}{record.sackReference} · {record.status}
+        {record.baleType ? `${record.baleType} · ` : ""}
+        {record.sackReference} · {record.status}
       </p>
       <p className="text-sm">
         {supplierName(record.supplierId)} · {locationName(record.locationId)} · {record.currency} {record.totalCost}
@@ -128,6 +130,7 @@ export function SackReceiptDetails({ model }: { model: SackManagementModel }) {
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
+                <ErrorHelpButton />
               </p>
             )}
           </>

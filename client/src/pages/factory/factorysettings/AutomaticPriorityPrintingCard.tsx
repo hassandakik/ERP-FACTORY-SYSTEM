@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -68,6 +69,7 @@ export function AutomaticPriorityPrintingCard() {
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
           Retry
         </Button>
+        <ErrorHelpButton />
       </div>
     ) : isPending || !companyId ? (
       <p className="text-xs text-muted-foreground">Loading company setting…</p>

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ReportLayoutEditor } from "@/components/report-builder/ReportLayoutEditor";
@@ -185,6 +186,7 @@ function PilotWorkspace({ actorId, companyId }: { actorId: string; companyId: nu
       {error && (
         <p role="alert" className="text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
     </main>

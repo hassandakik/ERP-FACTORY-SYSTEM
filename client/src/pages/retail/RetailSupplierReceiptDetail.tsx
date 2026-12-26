@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { receiptDisplayEquivalent } from "./retailReceiptViewingAmounts";
@@ -71,12 +72,14 @@ export function RetailSupplierReceiptDetail({
         <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" />
           {t("retail.retailSupplierImportHistory.stockMovementsDoNotReconcileWith")}
+          <ErrorHelpButton />
         </div>
       )}
       {!receipt.barcodesMatch && (
         <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" />
           {t("retail.retailSupplierImportHistory.oneOrMoreVariantBarcodesHave")}
+          <ErrorHelpButton />
         </div>
       )}
       <RetailReceiptLines receipt={receipt} />

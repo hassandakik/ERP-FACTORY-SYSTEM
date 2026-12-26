@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import type { MappingCatalog, MappingAdapter } from "./mappingModel";
@@ -61,6 +62,7 @@ export function SourceMappingEditor({ templateId, definition, catalog, adapter, 
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
     </fieldset>

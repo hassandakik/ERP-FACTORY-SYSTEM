@@ -1,4 +1,5 @@
 // Extracted from ./RetailSupplierImportDialog.tsx to keep that module under the source-size cap.
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { RetailLabelPrintDialog } from "./retailLabels";
 import { RetailSupplierImportHistory } from "./RetailSupplierImportHistory";
 import { AlertTriangle, FileSpreadsheet, History, Printer, ShieldCheck } from "lucide-react";
@@ -75,33 +76,31 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     validRate,
   } = useRetailSupplierImportDialogState(props);
 
-  const renderPrinter = () => <div className="flex justify-end gap-2">
-    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-      {t("retail.retailSupplierImportDialogView.close")}
-    </Button>
-    {purchaseResult && (
-      <Button type="button" variant="outline" onClick={startNextDelivery}>
-        {t("retail.retailSupplierImportDialogView.newSupplierImport")}
+  const renderPrinter = () => (
+    <div className="flex justify-end gap-2">
+      <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        {t("retail.retailSupplierImportDialogView.close")}
       </Button>
-    )}
-    {purchaseResult && receiptLabelItems.length > 0 && (
-      <Button type="button" variant="outline" onClick={() => setReceiptLabelsOpen(true)}>
-        <Printer className="me-2 h-4 w-4" />
-        {t("retail.retailSupplierImportDialogView.printSackLabels")}
+      {purchaseResult && (
+        <Button type="button" variant="outline" onClick={startNextDelivery}>
+          {t("retail.retailSupplierImportDialogView.newSupplierImport")}
+        </Button>
+      )}
+      {purchaseResult && receiptLabelItems.length > 0 && (
+        <Button type="button" variant="outline" onClick={() => setReceiptLabelsOpen(true)}>
+          <Printer className="me-2 h-4 w-4" />
+          {t("retail.retailSupplierImportDialogView.printSackLabels")}
+        </Button>
+      )}
+      <Button
+        type="button"
+        disabled={!readyForPosting || saveMutation.isPending || Boolean(purchaseResult)}
+        onClick={() => saveMutation.mutate()}
+      >
+        {saveMutation.isPending ? "Processing…" : purchaseResult ? "Purchase recorded" : "Confirm supplier purchase"}
       </Button>
-    )}
-    <Button
-      type="button"
-      disabled={!readyForPosting || saveMutation.isPending || Boolean(purchaseResult)}
-      onClick={() => saveMutation.mutate()}
-    >
-      {saveMutation.isPending
-        ? "Processing…"
-        : purchaseResult
-          ? "Purchase recorded"
-          : "Confirm supplier purchase"}
-    </Button>
-  </div>;
+    </div>
+  );
   return (
     <>
       <Dialog open={open && !receiptLabelsOpen && !historyOpen} onOpenChange={onOpenChange}>
@@ -198,6 +197,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
                   </Button>
                 </>
               )}
+              <ErrorHelpButton />
             </div>
           )}
           {purchaseResult && (

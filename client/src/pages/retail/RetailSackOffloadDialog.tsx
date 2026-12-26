@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -42,6 +43,7 @@ export function RetailSackOffloadDialog(props: OffloadProps) {
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
+                <ErrorHelpButton />
               </p>
             )}
             {result && <OffloadResult result={result} view={view} />}
@@ -65,6 +67,7 @@ function OffloadReview({ view }: { view: OffloadView }) {
         (preview.isError ? (
           <p role="alert" className="text-sm text-destructive">
             {preview.error.message}
+            <ErrorHelpButton />
           </p>
         ) : preview.isLoading ? (
           <p>{t("retail.retailSackOffloadDialog.loadingReceivingPieces")}</p>
@@ -251,6 +254,7 @@ function DestinationField({ view, data }: { view: OffloadView; data: Preview }) 
       {!data.destinations.length && (
         <p role="alert" className="text-sm text-destructive">
           {t("retail.retailSackOffloadDialog.noCommonActiveDestinationSelectSacks")}
+          <ErrorHelpButton />
         </p>
       )}
     </>

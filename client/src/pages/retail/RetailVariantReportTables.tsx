@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { DataTable } from "@/components/ui/data-table";
 import { CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ export function VariantReportRows({
       ) : isError ? (
         <p role="alert" className="text-sm text-destructive">
           {t("retail.variantReport.loadFailed")}
+          <ErrorHelpButton />
         </p>
       ) : !stockRows.length && !salesRows.length && !headerState.query ? (
         <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.noRowsForTheseFilters")}</p>

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Banknote } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProductionBonusCategoryRatesPanel } from "./ProductionBonusCategoryRatesPanel";
@@ -78,7 +79,11 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
   } = useProductionBonusCheckoutPanelState(props);
 
   if (!canUse) return null;
-  const resolveManualModeLoadingGroups = () => !manualMode && !isLoading && groups.length > 0 && payableGroups.length === 0 && (
+  const resolveManualModeLoadingGroups = () =>
+    !manualMode &&
+    !isLoading &&
+    groups.length > 0 &&
+    payableGroups.length === 0 && (
       <div
         role="status"
         className="rounded-lg border border-warning-soft-border bg-amber-500/[0.07] px-4 py-3 text-sm text-foreground"
@@ -118,11 +123,13 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         {!validRange && (
           <p role="alert" className="text-sm text-destructive">
             {t("invalidRange")}
+            <ErrorHelpButton />
           </p>
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {(error as Error).message}
+            <ErrorHelpButton />
           </p>
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -242,6 +249,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         {!manualMode && tooMany && (
           <p role="alert" className="text-sm text-destructive">
             {t("max100")}
+            <ErrorHelpButton />
           </p>
         )}
 
@@ -281,12 +289,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         newRate={newRate}
         saveRate={saveRate}
       />
-      <ProductionBonusReverseDialog
-        reverse={reverse}
-        setReverse={setReverse}
-        t={t}
-        reverseMutation={reverseMutation}
-      />
+      <ProductionBonusReverseDialog reverse={reverse} setReverse={setReverse} t={t} reverseMutation={reverseMutation} />
     </Card>
   );
 }

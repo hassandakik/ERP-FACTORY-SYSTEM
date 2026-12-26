@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -57,6 +58,7 @@ export default function TicketNotificationSettings({ onClose }: { onClose: () =>
       {query.isError && (
         <p role="alert" className="text-destructive">
           {t("tickets.ticketNotificationSettings.couldNotLoadSettings")}
+          <ErrorHelpButton />
         </p>
       )}
       {current && (
@@ -113,6 +115,7 @@ export default function TicketNotificationSettings({ onClose }: { onClose: () =>
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
+              <ErrorHelpButton />
             </p>
           )}
           <Button type="submit" disabled={save.isPending}>

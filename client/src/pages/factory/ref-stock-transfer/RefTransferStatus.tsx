@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import type { FactoryTransferReceipt } from "@shared/factoryRefStockTransfer";
 import type { FactoryLostBatchReceipt } from "@shared/factoryLostBales";
@@ -27,6 +28,7 @@ export function RefTransferStatus({
       {error && (
         <p role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       {posted && (

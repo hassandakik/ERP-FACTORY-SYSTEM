@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -194,6 +195,7 @@ export function FxRevaluationCorrectionDialog({
           {error && (
             <p className="text-sm text-destructive" role="alert">
               {error}
+              <ErrorHelpButton />
             </p>
           )}
           {finished && (

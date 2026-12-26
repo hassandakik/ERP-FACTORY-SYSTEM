@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -171,6 +172,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       {receipt && <CompletedUnitsCard receipt={receipt} />}
@@ -239,11 +241,13 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
           {duplicate && (
             <p role="alert" className="text-sm text-destructive">
               {t("bulk-stock-correction.duplicateOriginal")}
+              <ErrorHelpButton />
             </p>
           )}
           {!valid && (
             <p role="alert" className="text-sm text-destructive">
               {t("bulk-stock-correction.everyNonzeroRemoval")}
+              <ErrorHelpButton />
             </p>
           )}
           <p className="text-sm">{t("bulk-stock-correction.confirmingReduces")}</p>

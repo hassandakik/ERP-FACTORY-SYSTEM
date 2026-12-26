@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { Download, FileSpreadsheet, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -131,6 +132,7 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
                 <p key={index}>{error}</p>
               ))}
               <p>Correct the spreadsheet and upload it again. No rows were changed.</p>
+              <ErrorHelpButton />
             </div>
           )}
         </div>

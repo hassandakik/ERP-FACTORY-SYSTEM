@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useEffect, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -64,11 +65,13 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {(error as Error).message}
+            <ErrorHelpButton />
           </p>
         )}
         {!isBonusCategoryDate(asOf) && (
           <p role="alert" className="text-sm text-destructive">
             Choose a valid date.
+            <ErrorHelpButton />
           </p>
         )}
         <div className="overflow-x-auto rounded-md border">

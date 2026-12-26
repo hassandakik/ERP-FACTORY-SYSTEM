@@ -1,5 +1,6 @@
 // Controls of the Properties quick cutover review: draft toolbar, baseline summary,
 // group/supplier review and the attestation step.
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { voidAsync } from "@/lib/voidAsync";
@@ -197,6 +198,7 @@ export function QuickCutoverGroupReview({
         <p role="alert" className="text-destructive">
           Supplier decisions need detailed review:{" "}
           {unresolvedSupplierProposals.map((s) => s.sourceName + " #" + s.sourceSupplierId).join(", ")}
+          <ErrorHelpButton />
         </p>
       )}
     </div>

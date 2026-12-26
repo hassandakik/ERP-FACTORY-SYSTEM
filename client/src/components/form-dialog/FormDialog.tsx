@@ -23,6 +23,7 @@
  *   the actions pinned above the keyboard.
  * Text is plain English; i18n/formDialogTranslations.ts holds Arabic and French.
  */
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import * as React from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
 
@@ -98,6 +99,7 @@ function FormDialogFeedback({ formError, invalid }: { formError: string | null; 
         data-i18n-ui=""
       >
         {formError}
+        <ErrorHelpButton />
       </p>
     );
   }

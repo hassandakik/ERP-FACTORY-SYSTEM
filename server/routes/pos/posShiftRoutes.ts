@@ -1,3 +1,4 @@
+import { errorFacts } from "@shared/errorFacts";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { type Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -208,6 +209,7 @@ export function registerPosShiftRoutes(app: Express): void {
         return res.status(400).json({
           message: "You already have an open shift at this location. Please close it first.",
           existingShiftId: existingShift.id,
+          facts: errorFacts({ date: existingShift.openedAt?.toISOString().slice(0, 16).replace("T", " ") }),
         });
       }
 

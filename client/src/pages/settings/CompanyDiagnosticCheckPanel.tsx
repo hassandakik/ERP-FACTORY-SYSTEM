@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useQuery } from "@tanstack/react-query";
 import { Download, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -130,6 +131,7 @@ export function CompanyDiagnosticCheckPanel<T>({
       {query.isError && (
         <p role="alert" className="text-sm text-destructive">
           {copy.failed}
+          <ErrorHelpButton />
         </p>
       )}
       {!query.isFetching && !query.isError && query.data && (

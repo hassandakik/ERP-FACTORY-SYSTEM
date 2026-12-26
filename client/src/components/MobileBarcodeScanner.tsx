@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { AlertTriangle, Camera, CheckCircle2, Flashlight, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { translateCameraScanTitle } from "@/i18n/mobileCameraScanTranslations";
@@ -122,6 +123,7 @@ export function MobileBarcodeScanner({
             <div className="space-y-2">
               <p role="alert" className="text-sm text-destructive">
                 {error}
+                <ErrorHelpButton />
               </p>
               <Button
                 type="button"

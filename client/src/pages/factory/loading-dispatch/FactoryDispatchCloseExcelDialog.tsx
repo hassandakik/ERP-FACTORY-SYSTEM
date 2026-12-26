@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -94,6 +95,7 @@ function DispatchManifestDownload({ target, dismiss }: { target: DispatchClosure
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
+            <ErrorHelpButton />
           </p>
         )}
         <DialogFooter>

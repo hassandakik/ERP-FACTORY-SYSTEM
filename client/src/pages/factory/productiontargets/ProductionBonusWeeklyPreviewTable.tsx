@@ -1,4 +1,5 @@
 // Extracted from ./ProductionBonusWeeklyPreviewPanel.tsx
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { ShieldAlert } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -98,6 +99,7 @@ export function ProductionBonusWeeklyPreviewTable({
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           Weekly amounts are blocked: {data.globalIssues.map(formatReason).join(", ")}. Complete or reconcile the source
           evidence before attempting a future review.
+          <ErrorHelpButton />
         </p>
       )}
       <div className="overflow-x-auto rounded-md border">

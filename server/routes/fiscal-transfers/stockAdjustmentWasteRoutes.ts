@@ -6,7 +6,7 @@
  */
 import type { Express } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -74,7 +74,8 @@ export function registerStockAdjustmentWasteRoutes(app: Express) {
         }
         // Validate items
         for (const item of items) {
-          const hasEachMustHaveStock = () => !item.stockItemId || !item.quantity || !(parseMoneyInput(item.quantity)?.gt(0) ?? false);
+          const hasEachMustHaveStock = () =>
+            !item.stockItemId || !item.quantity || !(parseMoneyInput(item.quantity)?.gt(0) ?? false);
           if (hasEachMustHaveStock()) {
             return res.status(400).json({ message: "Each item must have stockItemId and positive quantity" });
           }
@@ -203,7 +204,7 @@ export function registerStockAdjustmentWasteRoutes(app: Express) {
         res.json({ message: "Waste dispatch deleted and inventory reversed" });
       } catch (error: unknown) {
         logger.error("[Waste Dispatch DELETE] Error:", { error: getErrorMessage(error) });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

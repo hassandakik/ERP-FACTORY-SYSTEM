@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { formatTrackingDay } from "@/lib/format/dates";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
       ) : loadError ? (
         <p role="alert" className="p-4 text-sm text-destructive">
           Completed containers could not be loaded.
+          <ErrorHelpButton />
         </p>
       ) : shown.length === 0 ? (
         <EmptyState

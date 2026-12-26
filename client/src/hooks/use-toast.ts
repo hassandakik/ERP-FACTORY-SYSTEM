@@ -7,6 +7,8 @@ const TOAST_REMOVE_DELAY = 1000000;
 
 type ToasterToast = ToastProps & {
   id: string;
+  /** When it was shown; the error help finds the refused request behind it with this. */
+  shownAt?: number;
   title?: React.ReactNode;
   description?: React.ReactNode;
   action?: ToastActionElement;
@@ -147,6 +149,7 @@ function toast({ ...props }: Toast) {
     toast: {
       ...props,
       id,
+      ...(props.variant === "destructive" ? { shownAt: Date.now() } : {}),
       open: true,
       onOpenChange: (open) => {
         if (!open) dismiss();

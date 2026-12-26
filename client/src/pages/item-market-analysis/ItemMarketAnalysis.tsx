@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { MarketSummary, CompanySummaries } from "./marketSummary";
 import { BarChart3, Building2, ChevronDown, Download, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -151,6 +152,7 @@ export default function ItemMarketAnalysis() {
       {m.isError && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
           {m.error?.message || t("item-market-analysis.failedLoadItemMarket")}
+          <ErrorHelpButton />
         </div>
       )}
       <div className="overflow-hidden rounded-xl border bg-card">

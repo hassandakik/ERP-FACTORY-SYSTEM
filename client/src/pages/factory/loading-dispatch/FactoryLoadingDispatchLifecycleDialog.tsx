@@ -1,4 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchLifecycle.tsx
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { AlertTriangle, CheckCircle2, FileSearch, LockKeyhole, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,6 +77,7 @@ export function FactoryLoadingDispatchLifecycleDialog({
             <Button size="sm" variant="outline" className="ms-2" onClick={() => void preview.refetch()}>
               Retry
             </Button>
+            <ErrorHelpButton />
           </div>
         )}
         {preview.data && (

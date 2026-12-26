@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -126,6 +127,7 @@ export default function IntercompanyVoucherHistory({
           {history.isError && (
             <p role="alert" className="text-sm text-destructive">
               {history.error.message}
+              <ErrorHelpButton />
             </p>
           )}
           {history.data?.history.length === 0 && (

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -156,11 +157,13 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
         {!isBonusCategoryDate(asOf) && (
           <p role="alert" className="text-sm text-destructive">
             Choose a valid date.
+            <ErrorHelpButton />
           </p>
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {(error as Error).message}
+            <ErrorHelpButton />
           </p>
         )}
         {isLoading && (

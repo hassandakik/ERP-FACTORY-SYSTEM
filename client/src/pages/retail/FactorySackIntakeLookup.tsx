@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { canUseSackFactory } from "./useSackOperatorAccess";
@@ -23,6 +24,7 @@ export function FactorySackIntakeLookup({ suppliers, locations, ...scope }: Look
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
     </div>
@@ -112,6 +114,7 @@ function Candidates({ view }: { view: BaleSearchView }) {
       {candidates.isError && (
         <p role="alert" className="text-sm text-destructive">
           {candidates.error.message}
+          <ErrorHelpButton />
         </p>
       )}
       {factoryAllowed && search && candidates.isSuccess && !candidates.data.length && (

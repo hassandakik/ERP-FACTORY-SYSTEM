@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -145,6 +146,7 @@ export function BarcodeBaleStockActions(props: Parameters<typeof useStockAction>
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
+                <ErrorHelpButton />
               </p>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useLayoutEffect, useEffect, useId, useRef, useState } from "react";
 import {
   AlertDialog,
@@ -210,6 +211,7 @@ export function ConfirmDialog({
               data-testid="text-confirm-error"
             >
               {confirmError}
+              <ErrorHelpButton />
             </p>
           )}
 

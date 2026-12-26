@@ -1,6 +1,6 @@
 // Extracted from ./baleTransferRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -48,7 +48,8 @@ export function registerBaleTransferCreateRoutes(app: Express) {
 
         const { sourceLocationId, destinationLocationId, transferDate, notes, items } = req.body;
 
-        const hasMissingRequiredFieldsSource = () => !sourceLocationId ||
+        const hasMissingRequiredFieldsSource = () =>
+          !sourceLocationId ||
           !destinationLocationId ||
           !transferDate ||
           !items ||
@@ -208,7 +209,7 @@ export function registerBaleTransferCreateRoutes(app: Express) {
       res.json({ ...transfer, items });
     } catch (error: unknown) {
       logger.error("Error fetching bale transfer:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

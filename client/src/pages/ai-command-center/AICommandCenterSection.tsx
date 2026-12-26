@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { renderEmptyTasks } from "./commandTaskEmptyState";
 
 // Extracted from ./AICommandCenter.tsx to keep that module under the source-size cap.
@@ -175,7 +176,9 @@ export function AICommandCenterSection({
                 <CardContent className="pt-0">
                   <div className="flex items-start gap-2 rounded-md bg-destructive/10 p-3">
                     <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
-                    <p className="text-xs text-destructive">{activeTask.errorMessage}</p>
+                    <p className="text-xs text-destructive">
+                      {activeTask.errorMessage} <ErrorHelpButton />
+                    </p>
                   </div>
                 </CardContent>
               )}

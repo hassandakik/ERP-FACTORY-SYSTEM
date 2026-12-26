@@ -1,4 +1,5 @@
 // Extracted from ./factoryGroundScanRoutes.ts (Ground Scan persistence queries).
+import { EARLIER_SCAN_COLUMNS, type EarlierScan } from "../../../services/factory/scanHistory";
 import type { z } from "zod";
 import { normalizeGroundScanReference } from "@shared/groundScanReference";
 import { pool } from "../../../db";
@@ -19,7 +20,7 @@ export type BulkGroundScanScope = {
 const groundScanFormatMarks = String.raw`U&'\061C\200B\200C\200D\200E\200F\202A\202B\202C\202D\202E\2060\2066\2067\2068\2069\FEFF'`;
 const groundScanTrimCharacters = String.raw`U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000'`;
 
-function groundScanReferenceKeySql(column: "reference_number" | "g.reference_number") {
+function groundScanReferenceKeySql(column: "g.reference_number" | "s.reference_number") {
   return `upper(btrim(translate(${column}, ${groundScanFormatMarks}, ''), ${groundScanTrimCharacters}))`;
 }
 
@@ -110,10 +111,11 @@ export async function listLatestGroundScanItems(companyId: number, locVal: numbe
 }
 
 export async function findGroundScanByReference(companyId: number, locVal: number | null, ref: string) {
-  return pool.query(
-    `SELECT id FROM factory_ground_scan_items
-      WHERE company_id=$1 AND ${groundScanReferenceKeySql("reference_number")}=$2
-        AND ${locVal === null ? "location_id IS NULL" : "location_id=$3"} LIMIT 1`,
+  return pool.query<EarlierScan>(
+    `SELECT s.id, ${EARLIER_SCAN_COLUMNS} FROM factory_ground_scan_items s
+      LEFT JOIN users u ON u.id = s.scanned_by_user_id
+      WHERE s.company_id=$1 AND ${groundScanReferenceKeySql("s.reference_number")}=$2
+        AND ${locVal === null ? "s.location_id IS NULL" : "s.location_id=$3"} LIMIT 1`,
     locVal === null ? [companyId, ref] : [companyId, ref, locVal]
   );
 }

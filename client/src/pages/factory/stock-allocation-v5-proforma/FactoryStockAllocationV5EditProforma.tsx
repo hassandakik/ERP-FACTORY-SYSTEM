@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useMemo } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { AlertTriangle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
@@ -72,6 +73,7 @@ export default function FactoryStockAllocationV5EditProforma() {
         <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" />
           {validId ? query.error?.message : "Invalid proforma ID."}
+          <ErrorHelpButton />
         </p>
         {validId && (
           <Button

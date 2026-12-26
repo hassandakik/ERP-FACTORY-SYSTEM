@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { History, RotateCcw, ShieldCheck, X } from "lucide-react";
@@ -210,6 +211,7 @@ export default function PressingCorrectionReview({
         {(active.isError || voided.isError) && (
           <p role="alert" className="text-xs text-destructive">
             Some pressing scans could not load. Try Refresh or use the Detailed status filter.
+            <ErrorHelpButton />
           </p>
         )}
         <p className="text-xs text-muted-foreground">
@@ -236,6 +238,7 @@ export default function PressingCorrectionReview({
             {corrections.isError && (
               <p role="alert" className="text-sm text-destructive">
                 {explanation(corrections.error)}
+                <ErrorHelpButton />
               </p>
             )}
             {corrections.data?.map((entry) => (

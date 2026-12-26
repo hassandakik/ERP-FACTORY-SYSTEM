@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -112,7 +113,8 @@ export function TabAgentDuty() {
   }, [companyMode, sections]);
 
   const totalAgents = displaySections.reduce((s, c) => s + c.agents.length, 0);
-  const resolveModeSelector = () => <div
+  const resolveModeSelector = () => (
+    <div
       className="flex flex-wrap items-center gap-2 rounded-xl py-1 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:h-auto max-sm:[&>button]:min-w-0 max-sm:[&>button]:whitespace-normal"
       data-testid="agent-duty-mode-selector"
     >
@@ -138,10 +140,9 @@ export function TabAgentDuty() {
           All Accessible Companies
         </Button>
       )}
-    </div>;
-  const modeSelector = (
-    resolveModeSelector()
+    </div>
   );
+  const modeSelector = resolveModeSelector();
 
   if (isLoading)
     return (
@@ -163,6 +164,7 @@ export function TabAgentDuty() {
             <div className="font-semibold">Failed to load Agent / Duty data</div>
             <div className="text-xs mt-0.5 text-destructive-soft-foreground">
               {(error as Error)?.message ?? "Network or server error."}
+              <ErrorHelpButton />
             </div>
           </div>
         </div>

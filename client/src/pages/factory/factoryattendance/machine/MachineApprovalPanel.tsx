@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -45,6 +46,7 @@ export function MachineApprovalPanel({ companyId, role, chosen, selection, disab
       {stale && (
         <p role="alert" className="text-destructive text-sm">
           {t("factory.factoryMachineAttendanceCard.selectedEvidenceOrFiltersChangedClear")}
+          <ErrorHelpButton />
         </p>
       )}
       <label className="flex items-center gap-2 text-sm">

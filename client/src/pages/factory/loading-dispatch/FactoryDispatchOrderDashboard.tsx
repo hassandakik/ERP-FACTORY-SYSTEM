@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { AlertTriangle, Loader2, ShieldCheck } from "lucide-react";
 import { PillTabButton, TabsList } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -101,6 +102,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
           <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-xs text-destructive-soft-foreground">
             <AlertTriangle className="me-1.5 inline h-4 w-4" />
             {info.error instanceof Error ? info.error.message : "Unable to load order report"}
+            <ErrorHelpButton />
           </div>
         )}
         {value && (

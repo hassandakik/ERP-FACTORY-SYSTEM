@@ -1,4 +1,5 @@
 // Extracted from ./FactoryMonthlyProductionDrilldown.tsx to keep that module under the source-size cap.
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Users } from "lucide-react";
 import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -47,7 +48,7 @@ export function FactoryMonthlyProductionWorkers() {
     setSearch,
   } = useFactoryMonthlyProductionWorkersState();
   const columns = useMemo(() => monthlyWorkerColumns(data?.months ?? []), [data?.months]);
-  const resolveLoadingFiltered = () => !error && !isLoading ? filtered : [];
+  const resolveLoadingFiltered = () => (!error && !isLoading ? filtered : []);
   const rules = useToolbarColumnRules(
     resolveLoadingFiltered(),
     columns,
@@ -71,6 +72,7 @@ export function FactoryMonthlyProductionWorkers() {
           <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
             Retry
           </Button>
+          <ErrorHelpButton />
         </div>
       ) : (
         data && (

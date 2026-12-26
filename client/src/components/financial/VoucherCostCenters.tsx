@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { errorToast } from "@/lib/errorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useMemo, useState } from "react";
@@ -192,6 +193,7 @@ export function VoucherCostCenters({ voucherId }: { voucherId: number }) {
     return (
       <p role="alert" className="text-sm text-destructive">
         {tNode("financial.costCenterAllocations", { apiError: apiError(error) })}
+        <ErrorHelpButton />
       </p>
     );
   if (!entries.length) return null;

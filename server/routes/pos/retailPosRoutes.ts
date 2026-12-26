@@ -143,7 +143,9 @@ async function adjustRetailStock(req: Request, res: Response) {
       ]);
       const after = stock.quantity + body.quantityDelta;
       if (after < -0.000001 && !req.user?.canSellNegativeStock) {
-        throw new Error(`Insufficient stock for adjustment. Available: ${stock.quantity}`);
+        throw new Error(
+          `Insufficient stock for adjustment. Available: ${stock.quantity}, change: ${body.quantityDelta}`
+        );
       }
       const tracked = await writeOrdinarySackStockTx(tx, {
         companyId,

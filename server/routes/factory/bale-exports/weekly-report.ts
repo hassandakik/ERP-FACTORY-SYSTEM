@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 import path from "path";
@@ -118,8 +118,8 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
               });
             });
           });
-          const resolveHeadersIncludes = () => headers.some((h) => h.includes("\n")) ? 8 : 0;
-          const hh = rowH + (resolveHeadersIncludes());
+          const resolveHeadersIncludes = () => (headers.some((h) => h.includes("\n")) ? 8 : 0);
+          const hh = rowH + resolveHeadersIncludes();
           const lineY = hy + hh;
           doc
             .moveTo(30, lineY)
@@ -183,7 +183,8 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
             .stroke();
           rowY += 3;
           doc.font("Helvetica-Bold").fontSize(7);
-          const resolveWeekTotalStockRound = () => weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn).toLocaleString() : "-";
+          const resolveWeekTotalStockRound = () =>
+            weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn).toLocaleString() : "-";
           const totVals = [
             "TOTAL",
             Math.round(weekTotalBalance).toLocaleString(),
@@ -208,7 +209,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
       return res.status(400).json({ message: "Invalid format." });
     } catch (error: unknown) {
       logger.error("Error generating weekly report:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

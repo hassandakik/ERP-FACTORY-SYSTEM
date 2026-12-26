@@ -7,7 +7,9 @@ import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/fa
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { errorFacts } from "@shared/errorFacts";
+import { getErrorMessage, HttpError, sendHttpError } from "../../../lib/httpHandlers";
+import { unavailableBaleError } from "../../../services/factory/baleWhereabouts";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
@@ -96,12 +98,12 @@ export function registerDispatchBaleScanRoutes(app: Express) {
             erpLocationId: number | null;
             status: string | null;
           }>(baleRows);
-          if (!bale) throw new Error(`Bale "${barcode}" not found`);
+          if (!bale) throw HttpError.about(400, `Bale "${barcode}" not found`, errorFacts({ bale: barcode }));
 
           // 4. Bale must be IN_STOCK
-          if (!operationalLocationAllowed(locationPolicy, bale.erpLocationId)) throw new Error(BEIRUT_PORT_ONLY_MESSAGE);
-          if (bale.status !== "IN_STOCK")
-            throw new Error(`Bale ${barcode} is not available — current status: ${bale.status}`);
+          if (!operationalLocationAllowed(locationPolicy, bale.erpLocationId))
+            throw new Error(BEIRUT_PORT_ONLY_MESSAGE);
+          if (bale.status !== "IN_STOCK") throw await unavailableBaleError(tx, companyId, bale.referenceNumber);
 
           // 5. Cross-batch duplicate check (partial unique index handles DB level too)
           const dupCheck = await tx.execute(sql`
@@ -112,7 +114,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
           LIMIT 1
         `);
           const dupRow = resultRows(dupCheck)[0];
-          if (dupRow) throw new Error(`Bale ${barcode} is already scanned in dispatch batch ${dupRow.batchNumber}`);
+          if (dupRow) throw await unavailableBaleError(tx, companyId, bale.referenceNumber);
 
           // 6. Cross-order duplicate check (legacy loading system)
           const orderDupCheck = await tx.execute(sql`
@@ -122,8 +124,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
           LIMIT 1
         `);
           const orderDupRow = resultRows(orderDupCheck)[0];
-          if (orderDupRow)
-            throw new Error(`Bale ${barcode} is already loaded on invoice order #${orderDupRow.order_id}`);
+          if (orderDupRow) throw await unavailableBaleError(tx, companyId, bale.referenceNumber);
 
           // 7. Proforma article check — hard block if batch is linked to a proforma
           let priceUsed = "0";
@@ -184,10 +185,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
             scannedBy: getUsername(req),
             scannedAt: new Date(),
           });
-          const [scan] = await tx
-            .insert(customerDispatchBaleScans)
-            .values(buildValuesInput())
-            .returning();
+          const [scan] = await tx.insert(customerDispatchBaleScans).values(buildValuesInput()).returning();
 
           // 11. Set ride to LOADING if it was DRAFT, stamp loadedAt
           if (ride.status === "DRAFT") {
@@ -217,6 +215,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
 
         res.status(201).json(result);
       } catch (err: unknown) {
+        if (err instanceof HttpError) return sendHttpError(res, err);
         // Distinguish validation errors (400) from DB/system errors (500)
         const msg = getErrorMessage(err) || "";
         const is400 =
@@ -227,7 +226,9 @@ export function registerDispatchBaleScanRoutes(app: Express) {
           msg.includes("cancelled") ||
           msg.includes("dispatched") ||
           msg.includes("invoiced");
-        res.status(getErrorMessage(err) === BEIRUT_PORT_ONLY_MESSAGE ? 403 : is400 ? 400 : 500).json({ message: getErrorMessage(err) });
+        res
+          .status(getErrorMessage(err) === BEIRUT_PORT_ONLY_MESSAGE ? 403 : is400 ? 400 : 500)
+          .json({ message: getErrorMessage(err) });
       }
     }
   );

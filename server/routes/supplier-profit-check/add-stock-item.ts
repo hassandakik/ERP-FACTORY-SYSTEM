@@ -7,7 +7,7 @@
  */
 import type { Express, Request, Response, RequestHandler } from "express";
 import { pool } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getProfitCheckSupplierScope } from "./supplier-scope";
 import { z } from "zod";
@@ -57,8 +57,7 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
       const hasCodeNameAreRequired = () => !normalizedCode || !normalizedName;
       if (hasCodeNameAreRequired()) return res.status(400).json({ message: "Code and name are required" });
       const hasSupplierIdRequired = () => !Number.isInteger(supplierId) || supplierId <= 0;
-      if (hasSupplierIdRequired())
-        return res.status(400).json({ message: "supplierId required" });
+      if (hasSupplierIdRequired()) return res.status(400).json({ message: "supplierId required" });
       if (invalidStockGroup(stockGroupId)) {
         return res.status(400).json({ message: "Invalid stockGroupId" });
       }
@@ -103,7 +102,12 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
         const parsedAvg = Number(avgSellPrice);
         const { hasDubai, hasAvg } = parseCostFlags(parsedDubai, parsedAvg);
         if (hasDubai || hasAvg) {
-          const resolveSupplierIdIdHas = () => [supplierId, item.id, hasDubai ? parsedDubai : null, hasAvg ? parsedAvg : null];
+          const resolveSupplierIdIdHas = () => [
+            supplierId,
+            item.id,
+            hasDubai ? parsedDubai : null,
+            hasAvg ? parsedAvg : null,
+          ];
           await client.query(
             `
           INSERT INTO supplier_profit_po_overrides
@@ -123,7 +127,7 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
       } catch (err: unknown) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("[supplier-profit-check/add-stock-item]", { error: getErrorMessage(err) });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       } finally {
         client.release();
       }

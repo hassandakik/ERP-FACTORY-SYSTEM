@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -165,6 +166,7 @@ export function FormulaMappingEditor({
       {error && (
         <p role="alert" className="text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       <Button type="button" disabled={!a || (op !== "reference" && !b)} onClick={insert}>

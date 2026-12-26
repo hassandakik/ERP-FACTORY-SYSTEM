@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { SackProductionCost } from "./SackProductionCost";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -172,6 +173,7 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       {invoiceBatch && (
@@ -185,6 +187,7 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
               {!validSackInvoiceBatch(invoiceBatch) && (
                 <p role="alert" className="text-sm text-destructive">
                   {t("retail.invoiceImport.validNames")}
+                  <ErrorHelpButton />
                 </p>
               )}
               <p className="text-sm text-muted-foreground">{t("retail.invoiceImport.editBarcodes")}</p>

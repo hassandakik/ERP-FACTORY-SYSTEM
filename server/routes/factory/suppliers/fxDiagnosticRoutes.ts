@@ -16,7 +16,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../lib/sessionUser";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth, requireRole } from "../../../auth";
 import { logAudit } from "../../helpers/auditHelpers";
@@ -148,7 +148,8 @@ export function registerFactoryFxDiagnosticRoutes(app: Express) {
 
         // Bind the token to THIS exact request: same company, source, row, requested
         // rate, and requesting user as when it was issued.
-        const hasInvalidToken = () => tokenPayload.companyId !== companyId ||
+        const hasInvalidToken = () =>
+          tokenPayload.companyId !== companyId ||
           tokenPayload.source !== source ||
           tokenPayload.id !== parsedId ||
           Math.abs(tokenPayload.newFxRateToUsd - parsedRate) > 1e-9 ||
@@ -226,7 +227,7 @@ export function registerFactoryFxDiagnosticRoutes(app: Express) {
         const handleReviewErrorResult = handleReviewError(error, res);
         if (handleReviewErrorResult !== undefined) return handleReviewErrorResult;
         logger.error("Error applying FX resolution repair:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

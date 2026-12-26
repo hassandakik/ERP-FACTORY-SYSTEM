@@ -1,4 +1,5 @@
 // Extracted from ./FactoryFxAgentWalletCardView.tsx
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { formatFixed } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -24,6 +25,7 @@ export function FactoryFxAgentConversionHistory({
       {reversalHistoryFailed && (
         <p role="alert" className="text-sm text-destructive-soft-foreground">
           Conversions could not be loaded.
+          <ErrorHelpButton />
         </p>
       )}
       {reversalHistory?.migrationRequired && (

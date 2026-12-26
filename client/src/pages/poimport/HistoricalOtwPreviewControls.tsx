@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import {
   PARENT_PROOF_KEYS,
@@ -204,6 +205,7 @@ export function HistoricalOtwRunControls({ otw }: StateProps) {
           className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive [overflow-wrap:anywhere]"
         >
           {otw.error}
+          <ErrorHelpButton />
         </p>
       )}
     </>

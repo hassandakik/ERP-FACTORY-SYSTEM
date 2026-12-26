@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
@@ -126,6 +127,7 @@ function ChatChoices({
       {chats.error && (
         <p role="alert" className="text-destructive text-center py-4">
           {chats.error.message}
+          <ErrorHelpButton />
         </p>
       )}
       {chats.data && shown.length === 0 && <p className="text-muted-foreground text-center py-4">No chats found</p>}

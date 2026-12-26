@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useEffect, useState } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { apiRequestPrivileged } from "@/lib/queryClient";
@@ -154,6 +155,7 @@ export function useNormalIntercompanyVoucher(options: {
           <Button type="button" size="sm" variant="outline" onClick={() => void previewQuery.refetch()}>
             {copy.linkedCheckRetry}
           </Button>
+          <ErrorHelpButton />
         </div>
       );
     }

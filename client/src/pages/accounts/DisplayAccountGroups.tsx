@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { ArrowDown, ArrowUp, Folder, GripVertical, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -166,6 +167,7 @@ export default function DisplayAccountGroups() {
       {layoutError ? (
         <p role="alert" className="text-sm text-destructive">
           {(layoutError as Error).message}
+          <ErrorHelpButton />
         </p>
       ) : loadingLayout || loadingAccounts ? (
         <LoadingState title={t("accounts.loadingLayout")} />

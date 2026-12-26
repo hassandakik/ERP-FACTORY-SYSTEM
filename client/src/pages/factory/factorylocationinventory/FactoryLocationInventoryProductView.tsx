@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import "./FactoryLocationInventoryRedesign.css";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useState } from "react";
@@ -199,6 +200,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
           <Button variant="outline" size="sm" onClick={() => void inventory.refetchBookInventory()}>
             Retry
           </Button>
+          <ErrorHelpButton />
         </div>
       ) : (
         <FactoryLocationInventoryProductTable

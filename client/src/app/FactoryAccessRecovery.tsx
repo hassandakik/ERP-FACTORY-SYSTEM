@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { RecoveryLabel } from "@/i18n/catalog/factory-access-recovery";
 import { useState, type ComponentProps } from "react";
 import { useLocation } from "wouter";
@@ -96,6 +97,7 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
           {error && (
             <p className="text-sm text-destructive" role="alert">
               {error}
+              <ErrorHelpButton />
             </p>
           )}
         </div>

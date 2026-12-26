@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -140,6 +141,7 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
           {evidenceWarning && (
             <p role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
               {evidenceWarning}
+              <ErrorHelpButton />
             </p>
           )}
           <TicketConversation
@@ -192,6 +194,7 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
           {listing.isError && (
             <p role="alert" className="text-destructive">
               Unable to load tickets. Verify your access and company selection.
+              <ErrorHelpButton />
             </p>
           )}
           <div className="space-y-2">

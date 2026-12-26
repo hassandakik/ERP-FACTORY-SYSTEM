@@ -1,4 +1,5 @@
 // Extracted from ./PropertiesQuickCutoverReview.tsx: presentational review sections.
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -163,6 +164,7 @@ export function QuickCutoverPreviewSummary({ v, clear }: { v: CompactPreview; cl
       {!!v.heldSupplierIds.length && (
         <p role="alert" className="text-destructive">
           Held supplier IDs: {v.heldSupplierIds.join(", ")}
+          <ErrorHelpButton />
         </p>
       )}
       {[...v.groupHolds, ...v.parentHolds].map((h, i) => (

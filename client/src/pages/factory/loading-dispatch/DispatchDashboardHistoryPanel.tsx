@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryDispatchOrderDashboard.tsx
@@ -138,6 +139,7 @@ export function DispatchDashboardHistoryPanel({
       {history.isError && (
         <p className="rounded-lg border border-destructive-soft-border p-3 text-xs text-destructive">
           {history.error instanceof Error ? history.error.message : "Unable to read activity history"}
+          <ErrorHelpButton />
         </p>
       )}
       {rules.controls}

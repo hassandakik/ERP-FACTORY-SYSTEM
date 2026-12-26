@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { RetailOnlineOrderFulfillment } from "./RetailOnlineOrderFulfillment";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -107,6 +108,7 @@ export function RetailOnlineOrderCard({
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
     </article>

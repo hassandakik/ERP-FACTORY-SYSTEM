@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { Pencil, Check, X } from "lucide-react";
@@ -79,6 +80,7 @@ export function DailyProductionNote({ companyId, day, personIds, name, value, lo
       {save.isError && (
         <span className="text-xs text-destructive" role="alert">
           Not saved · try again
+          <ErrorHelpButton />
         </span>
       )}
     </div>

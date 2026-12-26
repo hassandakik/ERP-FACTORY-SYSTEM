@@ -1,4 +1,5 @@
 /** Read-only release-preflight status for privileged ERP and Factory administrators. */
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,6 +53,7 @@ export function CostCenterReleaseReadiness({ baseUrl }: { baseUrl: string }) {
         {error && (
           <p role="alert" className="text-xs text-destructive">
             {mt("financial.readinessCouldNot")}
+            <ErrorHelpButton />
           </p>
         )}
         {data && (

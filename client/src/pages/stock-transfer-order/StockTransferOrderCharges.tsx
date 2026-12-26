@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { savedChargesForEditing } from "./useStockTransferOrderDraftEffects";
 import { matchesSavedDraft } from "./stockTransferChargeGuards";
 import { useStockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
@@ -128,6 +129,7 @@ function ChargeNotices({
           >
             {t("retry")}
           </Button>
+          <ErrorHelpButton />
         </p>
       )}
       {accounts.isFetching && <p className="text-sm text-muted-foreground">{t("accountsLoading")}</p>}

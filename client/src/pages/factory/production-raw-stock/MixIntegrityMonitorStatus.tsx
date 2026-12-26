@@ -1,4 +1,5 @@
 // Extracted from ./MixIntegrityAuditResults.tsx
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { Loader2, ShieldCheck } from "lucide-react";
 import type { MixPhase7MonitorStatus } from "@/pages/factory/production-raw-stock/useMixIntegrityAuditState";
@@ -56,6 +57,7 @@ export function MixIntegrityMonitorStatus({
             <p role="alert" className="text-xs font-semibold text-destructive">
               Last successful scan is over 48 hours old. Monitoring findings may be outdated; review Factory Alerts and
               server logs.
+              <ErrorHelpButton />
             </p>
           )}
           {phase7Monitor.summary && (

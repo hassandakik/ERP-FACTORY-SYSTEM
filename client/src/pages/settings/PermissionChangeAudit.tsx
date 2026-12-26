@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardList, RefreshCw } from "lucide-react";
@@ -74,11 +75,13 @@ export function PermissionChangeAudit() {
         {audit.isError && (
           <p role="alert" className="text-sm text-destructive">
             {audit.error.message}. Check the shadow database migration and your company access.
+            <ErrorHelpButton />
           </p>
         )}
         {audit.data && audit.data.companyId !== companyId && (
           <p role="alert" className="text-sm text-destructive">
             Company context changed. Refresh to view correct records.
+            <ErrorHelpButton />
           </p>
         )}
         {audit.isSuccess && records.length === 0 && (

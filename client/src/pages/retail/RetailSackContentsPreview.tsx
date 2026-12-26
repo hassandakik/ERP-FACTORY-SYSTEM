@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,6 +88,7 @@ function InvalidRows({ rows }: { rows: SackContentsView["invalid"] }) {
           })}
         </p>
       ))}
+      <ErrorHelpButton />
     </div>
   );
 }

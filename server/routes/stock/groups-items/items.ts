@@ -1,3 +1,4 @@
+import { errorFacts } from "@shared/errorFacts";
 import { parseListPagination, wantsListPagination } from "../../../lib/listPagination";
 import { projectStockItem, projectStockItems } from "../../../services/security/customFinancialProjection";
 import { isStockItemHeaderField, parseStockItemHeaders } from "@shared/stockItemHeaderFilters";
@@ -195,7 +196,10 @@ async function createStockItem(req: Request, res: Response) {
     // Check for duplicate code within the same company
     const existing = await storage.getStockItemByCode(parsed.code, companyId);
     if (existing) {
-      return res.status(400).json({ message: "Stock item code already exists in this company" });
+      return res.status(400).json({
+        message: "Stock item code already exists in this company",
+        facts: errorFacts({ code: parsed.code, usedBy: existing.name }),
+      });
     }
 
     // Calculate opening value if qty and rate provided

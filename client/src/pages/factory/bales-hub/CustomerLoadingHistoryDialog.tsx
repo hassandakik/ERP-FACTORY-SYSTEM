@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Link } from "wouter";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -43,7 +44,9 @@ export function CustomerLoadingHistoryDialog({
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
           ) : isError ? (
-            <div className="text-sm text-destructive">{error?.message}</div>
+            <div className="text-sm text-destructive">
+              {error?.message} <ErrorHelpButton />
+            </div>
           ) : data?.history.length ? (
             <MobileCardsTable className="w-full min-w-[760px] text-sm">
               <thead className="bg-muted">

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import type { PosContainerRow } from "./usePOSContainerTrackingStateHelpers";
 // Extracted from ./POSContainerTracking.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
@@ -81,6 +82,7 @@ export function POSContainerTrackingPosContainerMobileList({
       ) : isError ? (
         <div role="alert" className="rounded-xl border p-5 text-sm text-destructive">
           {dt("cannotLoadContainers")} {error instanceof Error ? error.message : dt("pleaseRetry")}
+          <ErrorHelpButton />
         </div>
       ) : visibleContainers.length === 0 ? (
         <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">

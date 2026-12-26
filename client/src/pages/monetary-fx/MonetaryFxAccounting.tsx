@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 /**
  * Phase 5: shared ERP / Factory / Properties currency accounting.
@@ -81,7 +82,11 @@ export default function MonetaryFxAccounting() {
             is recorded; no market or future rates are substituted. Factory costing retains its separate rate
             convention.
           </p>
-          {rates.isError && <p className="text-sm text-destructive">{(rates.error as Error).message}</p>}
+          {rates.isError && (
+            <p className="text-sm text-destructive">
+              {(rates.error as Error).message} <ErrorHelpButton />
+            </p>
+          )}
           <DataTable
             columns={[
               { id: "currency", header: "Currency", className: "font-medium", cell: (row) => row.currency },
@@ -137,8 +142,16 @@ export default function MonetaryFxAccounting() {
               ))}
             </SelectContent>
           </Select>
-          {valuation.isError && <p className="text-sm text-destructive">{(valuation.error as Error).message}</p>}
-          {accounts.isError && <p className="text-sm text-destructive">{(accounts.error as Error).message}</p>}
+          {valuation.isError && (
+            <p className="text-sm text-destructive">
+              {(valuation.error as Error).message} <ErrorHelpButton />
+            </p>
+          )}
+          {accounts.isError && (
+            <p className="text-sm text-destructive">
+              {(accounts.error as Error).message} <ErrorHelpButton />
+            </p>
+          )}
           {valuation.data && (
             <>
               <DataTable

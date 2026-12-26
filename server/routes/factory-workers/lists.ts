@@ -7,7 +7,7 @@ import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
  */
 import type { Express, Request, Response, RequestHandler } from "express";
 import { parseOptionalId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool, type Database } from "../../db";
 import { eq, and, sql, isNotNull } from "drizzle-orm";
@@ -71,14 +71,15 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
       res.json(result);
     } catch (error: unknown) {
       logger.error("Error fetching factory workers with balances:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
   // GET /api/factory/workers - List workers
   app.get("/api/factory/workers", requireAuth, async (req: Request, res: Response) => {
     try {
-      const resolveCompanyId = () => req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
+      const resolveCompanyId = () =>
+        req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
       const companyId = resolveCompanyId();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { active, search, position, department } = req.query;
@@ -168,7 +169,8 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
             .select({ count: sql<number>`count(*)::int` })
             .from(factoryWorkers)
             .where(and(...conditions));
-          const resolveListPaginationHeadersCount = () => setListPaginationHeaders(res, countRows[0]?.count ?? 0, pagination);
+          const resolveListPaginationHeadersCount = () =>
+            setListPaginationHeaders(res, countRows[0]?.count ?? 0, pagination);
           resolveListPaginationHeadersCount();
         }
         res.set("Cache-Control", "private, max-age=120");
@@ -199,7 +201,7 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
       res.json(enriched);
     } catch (error: unknown) {
       logger.error("Error fetching factory workers:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -222,7 +224,7 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
       const list = rows.map((r) => r.nationality as string).filter(Boolean);
       res.json(list);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -243,7 +245,7 @@ export function registerFactoryWorkerListRoutes(app: Express, requireAuth: Reque
       for (const row of rows) result[row.workerId] = row.count;
       res.json(result);
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

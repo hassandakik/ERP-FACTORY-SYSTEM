@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileDown, History, Loader2 } from "lucide-react";
@@ -181,6 +182,7 @@ export function ProductionBonusHistoryPanel() {
       {error && (
         <p className="text-sm text-destructive">
           {error instanceof Error ? error.message : "Unable to load bonus history"}
+          <ErrorHelpButton />
         </p>
       )}
 

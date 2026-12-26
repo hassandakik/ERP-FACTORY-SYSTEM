@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -50,7 +50,7 @@ export function registerFactoryFinancialSnapshotRoutes(app: Express) {
       for (const r of rawStockRows) {
         const remaining = toMoney(r.receivedKg).minus(toMoney(r.usedKg));
         const costUsd = toMoney(r.costPerKgUsd);
-        const resolveCost = () => costUsd.isZero() ? toMoney(r.costPerKg) : costUsd;
+        const resolveCost = () => (costUsd.isZero() ? toMoney(r.costPerKg) : costUsd);
         const cost = resolveCost();
         rawMaterialValue = rawMaterialValue.plus(remaining.times(cost));
       }
@@ -88,7 +88,10 @@ export function registerFactoryFinancialSnapshotRoutes(app: Express) {
         })
         .from(factoryBales)
         .where(
-          and(eq(factoryBales.companyId, companyId), inArray(factoryBales.status, ["IN_STOCK", "RESERVED_FOR_ORDER", "LOST"]))
+          and(
+            eq(factoryBales.companyId, companyId),
+            inArray(factoryBales.status, ["IN_STOCK", "RESERVED_FOR_ORDER", "LOST"])
+          )
         );
       const baleWeightTotal = toMoney(baleAgg[0]?.totalWeight);
       const resolveBaleAggTotalCount = () => baleAgg[0]?.totalCount || "0";
@@ -195,7 +198,7 @@ export function registerFactoryFinancialSnapshotRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Factory financial-snapshot error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

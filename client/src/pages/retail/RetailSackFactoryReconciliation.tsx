@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -93,6 +94,7 @@ export function RetailSackFactoryReconciliation({
           ) : query.isError ? (
             <p role="alert" className="text-sm text-destructive">
               {query.error.message}
+              <ErrorHelpButton />
             </p>
           ) : (
             data && (

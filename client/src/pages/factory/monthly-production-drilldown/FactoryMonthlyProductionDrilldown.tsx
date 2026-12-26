@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Package } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -111,6 +112,7 @@ function MonthlyProductionError({ state }: { state: ReturnType<typeof useFactory
           {uiLabel("clearColumnFilters")}
         </Button>
       )}
+      <ErrorHelpButton />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -91,6 +92,7 @@ export function FactoryEdgeOperatorConfirmDialog({
           {error && (
             <p role="alert" className="text-xs text-destructive" data-testid="text-edge-operator-error">
               {t("edge.operator.actionFailed")}: {error}
+              <ErrorHelpButton />
             </p>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import * as React from "react";
 
 import { Label } from "@/components/ui/label";
@@ -53,11 +54,23 @@ export function ErpField({
     <div className={cn("min-w-0 space-y-1.5", className)} data-erp-field="" {...props}>
       <Label htmlFor={id} className={cn("text-xs font-medium", error && "text-destructive")}>
         {label}
-        {required ? <span aria-hidden="true" className="ms-1 text-destructive">*</span> : null}
+        {required ? (
+          <span aria-hidden="true" className="ms-1 text-destructive">
+            *
+          </span>
+        ) : null}
       </Label>
       {children(controlProps)}
-      {description ? <p id={descriptionId} className="text-xs leading-relaxed text-muted-foreground">{description}</p> : null}
-      {error ? <p id={errorId} role="alert" className="text-xs font-medium text-destructive">{error}</p> : null}
+      {description ? (
+        <p id={descriptionId} className="text-xs leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={errorId} role="alert" className="text-xs font-medium text-destructive">
+          {error} <ErrorHelpButton />
+        </p>
+      ) : null}
     </div>
   );
 }

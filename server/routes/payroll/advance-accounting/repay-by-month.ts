@@ -6,7 +6,7 @@
  */
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -92,7 +92,11 @@ export function registerAdvanceRepayByMonthRoutes(app: Express) {
           const workerMap: Record<number, string> = Object.fromEntries(workerRows.map((w) => [w.id, w.fullName]));
 
           // Resolve/create the Factory Worker Advances ledger account once
-          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
+          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
+            tx,
+            companyId,
+            "Factory Worker Advances"
+          );
           if (!advancesAccount) {
             const maxCodeResult = await tx
               .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
@@ -184,7 +188,7 @@ export function registerAdvanceRepayByMonthRoutes(app: Express) {
         res.json(result);
       } catch (error: unknown) {
         logger.error("Error in repay-by-month:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

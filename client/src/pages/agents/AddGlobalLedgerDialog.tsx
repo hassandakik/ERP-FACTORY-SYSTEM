@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -172,6 +173,7 @@ export function AddGlobalLedgerDialog(props: Props) {
           {(loadError || adder.error) && (
             <p role="alert" className="text-sm text-destructive">
               {adder.error || loadError}
+              <ErrorHelpButton />
             </p>
           )}
           <SearchField

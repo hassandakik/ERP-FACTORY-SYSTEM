@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -254,6 +255,7 @@ export function ReportDeliveryPanel(props: Props) {
       {panel.error && (
         <p role="alert" className="text-destructive">
           {panel.error}
+          <ErrorHelpButton />
         </p>
       )}
     </div>

@@ -1,4 +1,5 @@
 // Extracted from ./OfflineModePanel.tsx
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { browserText } from "@/lib/offline/browserTransactionMessages";
 import { Pause, Play, RefreshCw, WifiOff, Wifi } from "lucide-react";
@@ -40,7 +41,11 @@ function OfflinePanelHeader({ t, isOnline, paused }: Pick<OfflineModePanelViewPr
   return (
     <div className="space-y-1">
       <h3 className="text-sm font-semibold flex items-center gap-2">
-        {isOnline ? <Wifi className="h-4 w-4 text-success-soft-foreground" /> : <WifiOff className="h-4 w-4 text-warning-soft-foreground" />}
+        {isOnline ? (
+          <Wifi className="h-4 w-4 text-success-soft-foreground" />
+        ) : (
+          <WifiOff className="h-4 w-4 text-warning-soft-foreground" />
+        )}
         {t("offlineMode.title")}
         <span className="text-xs font-normal text-muted-foreground" data-testid="offline-mode-connection">
           {isOnline ? t("offlineMode.online") : t("offlineMode.offline")}
@@ -89,10 +94,12 @@ function OfflineSyncControls({
           size="sm"
           variant="outline"
           disabled={busy}
-          onClick={() => void act(async () => {
-            setBrowserSyncPaused(actor, !paused);
-            if (paused && isOnline) await runSync();
-          })}
+          onClick={() =>
+            void act(async () => {
+              setBrowserSyncPaused(actor, !paused);
+              if (paused && isOnline) await runSync();
+            })
+          }
           data-testid="offline-mode-pause"
         >
           {paused ? <Play className="h-4 w-4 me-1" /> : <Pause className="h-4 w-4 me-1" />}
@@ -124,26 +131,27 @@ function OfflineRecordList({
       {records.filter((record) => record.state !== "discarded").length === 0 && (
         <li className="text-sm text-muted-foreground">{t("offlineMode.empty")}</li>
       )}
-      {visible.slice(0, limit)
-        .map((record) => (
-          <OfflineRecordItem
-            key={record.id}
-            record={record}
-            actor={actor}
-            t={t}
-            busy={busy}
-            act={act}
-            explain={explain}
-            kindTitle={kindTitle}
-            reviewer={reviewer}
-            setNotice={setNotice}
-          />
-        ))}
-      {visible.length > limit && <li>
-        <Button variant="outline" size="sm" onClick={() => setLimit((value) => value + 50)}>
-          {browserText("more")}
-        </Button>
-      </li>}
+      {visible.slice(0, limit).map((record) => (
+        <OfflineRecordItem
+          key={record.id}
+          record={record}
+          actor={actor}
+          t={t}
+          busy={busy}
+          act={act}
+          explain={explain}
+          kindTitle={kindTitle}
+          reviewer={reviewer}
+          setNotice={setNotice}
+        />
+      ))}
+      {visible.length > limit && (
+        <li>
+          <Button variant="outline" size="sm" onClick={() => setLimit((value) => value + 50)}>
+            {browserText("more")}
+          </Button>
+        </li>
+      )}
     </ul>
   );
 }
@@ -165,6 +173,7 @@ export function OfflineModePanelView(props: OfflineModePanelViewProps) {
           {notice && (
             <p role="alert" className="text-xs text-destructive-soft-foreground">
               {notice}
+              <ErrorHelpButton />
             </p>
           )}
 

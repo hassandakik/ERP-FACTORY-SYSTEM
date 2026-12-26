@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -91,6 +92,7 @@ export default function CashBankReconciliation() {
       {detail.isError && (
         <p className="text-sm text-destructive" role="alert">
           {(detail.error as Error).message}
+          <ErrorHelpButton />
         </p>
       )}
       {detail.data && (
@@ -301,6 +303,7 @@ function LedgerClosingBalanceNote({
         unverifiedEntries: data.balances.unverifiedEntries,
         otherCurrencyEntries: data.balances.otherCurrencyEntries,
       })}
+      <ErrorHelpButton />
     </p>
   );
 }

@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,6 +106,7 @@ export default function CostCenters() {
       {isError && (
         <p role="alert" className="text-destructive text-sm">
           {tNode("cost-centers.couldNotLoadCost", { errorMessage: errorMessage(error) })}
+          <ErrorHelpButton />
         </p>
       )}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4">

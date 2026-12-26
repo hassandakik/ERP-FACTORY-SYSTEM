@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Link } from "wouter";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
@@ -182,6 +183,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
         {closeMutation.error ? (
           <p className="text-sm text-destructive" role="alert">
             {errorMessage(closeMutation.error)}
+            <ErrorHelpButton />
           </p>
         ) : null}
       </div>

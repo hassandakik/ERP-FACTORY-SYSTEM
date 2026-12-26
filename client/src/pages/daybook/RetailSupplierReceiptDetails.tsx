@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { receiptDisplayEquivalent } from "@/pages/retail/retailReceiptViewingAmounts";
 import { useQuery } from "@tanstack/react-query";
@@ -75,6 +76,7 @@ export function RetailSupplierReceiptDetails({
       {!receipt.movementsMatch && (
         <p role="alert" className="text-sm text-destructive">
           {t("daybook.receiptMovement")}
+          <ErrorHelpButton />
         </p>
       )}
       <ReceiptLineTable receipt={receipt} />

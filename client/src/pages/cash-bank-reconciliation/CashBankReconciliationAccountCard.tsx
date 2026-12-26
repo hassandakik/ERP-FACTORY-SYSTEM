@@ -1,4 +1,5 @@
 // Extracted from ./CashBankReconciliation.tsx
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -51,7 +52,11 @@ export function CashBankReconciliationAccountCard({
           className="h-10 w-full"
           allowClear
         />
-        {accounts.isError && <p className="text-sm text-destructive">{(accounts.error as Error).message}</p>}
+        {accounts.isError && (
+          <p className="text-sm text-destructive">
+            {(accounts.error as Error).message} <ErrorHelpButton />
+          </p>
+        )}
       </CardContent>
     </Card>
   );

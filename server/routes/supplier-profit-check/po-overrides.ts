@@ -10,7 +10,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "../../db";
 import { requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
 import {
   bulkOverridesInput,
@@ -129,7 +129,7 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth
       );
       res.json(result.rows);
     } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -143,7 +143,8 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth
       try {
         const supplierId = Number(req.body?.supplierId);
         const overrides = req.body?.overrides;
-        const hasSupplierIdOverridesRequired = () => !Number.isInteger(supplierId) || supplierId <= 0 || !Array.isArray(overrides);
+        const hasSupplierIdOverridesRequired = () =>
+          !Number.isInteger(supplierId) || supplierId <= 0 || !Array.isArray(overrides);
         if (hasSupplierIdOverridesRequired()) {
           return res.status(400).json({ message: "supplierId and overrides required" });
         }
@@ -211,7 +212,7 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth
         res.json({ ok: true });
       } catch (err: unknown) {
         const message = getErrorMessage(err);
-        const resolveStatus = () => message.includes("Price must") ? 400 : 500;
+        const resolveStatus = () => (message.includes("Price must") ? 400 : 500);
         const status = resolveStatus();
         res.status(status).json({ message });
       }

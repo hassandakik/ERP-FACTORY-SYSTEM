@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { subDays } from "date-fns";
 import { CalendarDays, FileDown, Loader2 } from "lucide-react";
@@ -19,11 +20,7 @@ import {
   type FactoryStaffTrackingTranslationKey,
 } from "@/i18n/factoryStaffTrackingTranslations";
 import { localDateStr, parseLocalDate, periodFor } from "../factoryProductionTargetsModel";
-import {
-  factoryProductionToday,
-  getProductionRangeDates,
-  ProductionDateRangeError,
-} from "./productionWeeklyExcel";
+import { factoryProductionToday, getProductionRangeDates, ProductionDateRangeError } from "./productionWeeklyExcel";
 
 export interface ProductionExportDates {
   start: string;
@@ -103,9 +100,7 @@ export function ProductionExcelRangeDialog({
     }
   };
 
-  const description = draftStart
-    ? tr("exportChooseEndDate")
-    : tr("exportSelectDateRange");
+  const description = draftStart ? tr("exportChooseEndDate") : tr("exportSelectDateRange");
 
   return (
     <Dialog
@@ -120,7 +115,10 @@ export function ProductionExcelRangeDialog({
         }
       }}
     >
-      <DialogContent className="w-[calc(100vw-1rem)] max-w-fit p-4 sm:p-5" data-testid="production-weekly-excel-calendar">
+      <DialogContent
+        className="w-[calc(100vw-1rem)] max-w-fit p-4 sm:p-5"
+        data-testid="production-weekly-excel-calendar"
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarDays className="h-5 w-5 text-primary" />
@@ -130,13 +128,31 @@ export function ProductionExcelRangeDialog({
         </DialogHeader>
 
         <div className="flex flex-wrap gap-2 py-2">
-          <Button variant="outline" size="sm" onClick={() => setPreset("this")} disabled={exporting} data-testid="production-excel-this-week">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPreset("this")}
+            disabled={exporting}
+            data-testid="production-excel-this-week"
+          >
             {tr("exportThisWeek")}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setPreset("last")} disabled={exporting} data-testid="production-excel-last-week">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPreset("last")}
+            disabled={exporting}
+            data-testid="production-excel-last-week"
+          >
             {tr("exportLastWeek")}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setPreset("four")} disabled={exporting} data-testid="production-excel-last-four-weeks">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPreset("four")}
+            disabled={exporting}
+            data-testid="production-excel-last-four-weeks"
+          >
             {tr("exportLastFourWeeks")}
           </Button>
         </div>
@@ -161,9 +177,7 @@ export function ProductionExcelRangeDialog({
         <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm" aria-live="polite">
           <div className="font-medium">{tr("exportSelectedDates")}</div>
           <div className="mt-1 font-semibold tabular-nums">
-            {draftStart
-              ? `${displayDate(draftStart)} — …`
-              : `${displayDate(dates.start)} — ${displayDate(dates.end)}`}
+            {draftStart ? `${displayDate(draftStart)} — …` : `${displayDate(dates.start)} — ${displayDate(dates.end)}`}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{tr("exportRangeLimit")}</p>
           {rangeError && (
@@ -173,6 +187,7 @@ export function ProductionExcelRangeDialog({
                 : rangeError === "future"
                   ? tr("exportFutureDate")
                   : tr("exportInvalidRange")}
+              <ErrorHelpButton />
             </p>
           )}
         </div>

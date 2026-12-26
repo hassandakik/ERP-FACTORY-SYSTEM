@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { visibleVariants } from "./RetailCatalogList";
@@ -66,12 +67,14 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
   const totalPages = state.catalogPage?.totalPages ?? 0;
   const selectionDisabled =
     state.catalogPending || state.catalogFailed || state.bulkSelecting || !state.products.length;
-  const renderCatalogTable = () => state.catalogFailed ? (
+  const renderCatalogTable = () =>
+    state.catalogFailed ? (
       <div role="alert" className="rounded-xl border p-6 text-sm text-destructive">
         {t("retail.retailInventoryCatalog.couldNotLoadProducts")}{" "}
         <Button variant="outline" onClick={state.refreshInventory}>
           {t("retail.retailInventoryCatalog.retry")}
         </Button>
+        <ErrorHelpButton />
       </div>
     ) : state.catalogPending && !state.products.length ? (
       <div role="status" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -84,9 +87,7 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
       <div className="rounded-xl border border-dashed p-8 text-center">
         <Package className="mx-auto mb-2 h-7 w-7 text-muted-foreground" />
         <h3 className="font-semibold">{t("retail.retailInventoryCatalog.noMatchingProducts")}</h3>
-        <p className="text-sm text-muted-foreground">
-          {t("retail.retailInventoryCatalog.changeOrClearYourFiltersOr")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("retail.retailInventoryCatalog.changeOrClearYourFiltersOr")}</p>
       </div>
     ) : (
       <>
@@ -116,7 +117,9 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
       aria-busy={state.catalogPending}
     >
       <div
-        className={view === "grid" || !state.products.length ? "flex flex-wrap gap-1" : "flex flex-wrap gap-1 lg:hidden"}
+        className={
+          view === "grid" || !state.products.length ? "flex flex-wrap gap-1" : "flex flex-wrap gap-1 lg:hidden"
+        }
         aria-label={t("retail.retailInventoryCatalog.productInventoryColumnFilters")}
       >
         {(["product", "variants", "units", "location", "minSellingPrice", "maxSellingPrice"] as const).map((field) => (

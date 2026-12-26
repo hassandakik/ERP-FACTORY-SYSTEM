@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -41,44 +42,47 @@ export default function FinalizedSaleReturnImport() {
     downloadTemplate,
     applyAll,
   } = useFinalizedSaleReturnImportState();
-  const renderSelectTrigger = () => <div className="space-y-2">
-    <Label htmlFor="finalized-return-customer">{copy.importCustomerLabel}</Label>
-    <Select
-      value={customerId == null ? "__none__" : String(customerId)}
-      disabled={reading || posting || customersLoading}
-      onValueChange={(v) => {
-        const next = v === "__none__" ? null : Number(v) || null;
-        setCustomerId(next);
-        setPreview(null);
-        setSelectedOrders([]);
-        setOutcomes({});
-        setFileName("");
-      }}
-    >
-      <SelectTrigger
-        id="finalized-return-customer"
-        data-testid="finalized-return-customer"
-        className="h-10 w-full max-w-lg"
+  const renderSelectTrigger = () => (
+    <div className="space-y-2">
+      <Label htmlFor="finalized-return-customer">{copy.importCustomerLabel}</Label>
+      <Select
+        value={customerId == null ? "__none__" : String(customerId)}
+        disabled={reading || posting || customersLoading}
+        onValueChange={(v) => {
+          const next = v === "__none__" ? null : Number(v) || null;
+          setCustomerId(next);
+          setPreview(null);
+          setSelectedOrders([]);
+          setOutcomes({});
+          setFileName("");
+        }}
       >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="__none__">
-          {customersLoading ? copy.importCustomerLoading : copy.importCustomerPlaceholder}
-        </SelectItem>
-        {customers.map((customer) => (
-          <SelectItem key={customer.id} value={String(customer.id)}>
-            {customer.legalName}
+        <SelectTrigger
+          id="finalized-return-customer"
+          data-testid="finalized-return-customer"
+          className="h-10 w-full max-w-lg"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="__none__">
+            {customersLoading ? copy.importCustomerLoading : copy.importCustomerPlaceholder}
           </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-    {customersError && (
-      <p role="alert" className="text-sm text-destructive">
-        {copy.importCustomerLoadFailed}
-      </p>
-    )}
-  </div>;
+          {customers.map((customer) => (
+            <SelectItem key={customer.id} value={String(customer.id)}>
+              {customer.legalName}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {customersError && (
+        <p role="alert" className="text-sm text-destructive">
+          {copy.importCustomerLoadFailed}
+          <ErrorHelpButton />
+        </p>
+      )}
+    </div>
+  );
   return (
     <section className="space-y-4 rounded-lg border p-4" data-testid="finalized-return-excel-import">
       <div>
@@ -125,6 +129,7 @@ export default function FinalizedSaleReturnImport() {
           {preview.issues > 0 && (
             <p role="alert" className="text-sm text-destructive">
               {copy.importFixIssues}
+              <ErrorHelpButton />
             </p>
           )}
           <ImportPreviewTable copy={copy} preview={preview} />

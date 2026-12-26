@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { ErpNativeSelect } from "@/erp-core/ErpNativeSelect";
 import {
@@ -107,6 +108,7 @@ export function RetailSackProfitFilters({
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
     </form>

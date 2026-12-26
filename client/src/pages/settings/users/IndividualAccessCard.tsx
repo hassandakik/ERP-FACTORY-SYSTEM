@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Loader2, UserCog } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -123,6 +124,7 @@ function IndividualAccessBody({ state }: { state: IndividualAccessState }) {
     return (
       <p role="alert" className="text-sm text-destructive">
         {tr("loadFailed")}
+        <ErrorHelpButton />
       </p>
     );
   }

@@ -1,4 +1,5 @@
 // Extracted from ./RefSacGenerationForm.tsx to keep each function within the architecture size targets.
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useRef, useState, type FormEvent } from "react";
 import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
@@ -172,6 +173,7 @@ export function RefSacBatchMessages({
       {showExceeds && (
         <p role="alert" className="text-sm text-destructive">
           This batch exceeds the remaining master bale weight.
+          <ErrorHelpButton />
         </p>
       )}
       {showInvalid && (
@@ -182,6 +184,7 @@ export function RefSacBatchMessages({
       {localError && (
         <p role="alert" className="text-sm text-destructive">
           {localError}
+          <ErrorHelpButton />
         </p>
       )}
     </>

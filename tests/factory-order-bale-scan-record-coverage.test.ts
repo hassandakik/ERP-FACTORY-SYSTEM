@@ -80,14 +80,16 @@ describe("order bale scan, locked step", () => {
     await withFactoryWorld(async (w) => {
       const { orderId, bales } = await loadingWithBales(w, ["10"]);
       const other = await loadingWithBales(w, ["11"]);
-      expect((await scan(w, orderId, "NO-SUCH-BALE")).status).toBe(404);
+      const unknown = await scan(w, orderId, "NO-SUCH-BALE");
+      expect(unknown.status).toBe(404);
+      expect(unknown.body.facts).toEqual([{ key: "bale", value: "NO-SUCH-BALE" }]);
       // reservedInThisOrder correlates on the outer factory_bales.id, so a bale
       // already reserved in this order is reported as such, not as another order's.
       expect((await scan(w, orderId, bales[0].reference)).body.message).toBe(
-        `${bales[0].reference} is already loaded in this order`
+        `Bale ${bales[0].reference} is already in this order`
       );
       expect((await scan(w, orderId, other.bales[0].reference)).body.message).toMatch(
-        /reserved for another loading order/
+        new RegExp(`already in loading #${other.orderId}`)
       );
 
       // V5 bales stay IN_STOCK while loaded, so the active-order lookup catches them.
@@ -96,7 +98,9 @@ describe("order bale scan, locked step", () => {
         `INSERT INTO customer_order_bales (order_id, bale_id, bale_reference, location_id, weight, price_used) VALUES ($1, $2, $3, $4, 30, 1)`,
         [orderId, here, `${w.tag}-HERE`, w.locationId]
       );
-      expect((await scan(w, orderId, `${w.tag}-HERE`)).body.message).toBe("Bale already added to this order");
+      expect((await scan(w, orderId, `${w.tag}-HERE`)).body.message).toBe(
+        `Bale ${w.tag}-HERE is already in this order`
+      );
 
       const invoiced = await order(w, "FINALIZED", null, "INV-77");
       const elsewhere = await inStock(w, `${w.tag}-ELSE`);

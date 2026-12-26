@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import type { TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import { editorFootprints } from "./editorModel";
 import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLayout";
@@ -29,6 +30,7 @@ export function EditorGrid({ sheet, row, column, selectedKey, onSelect }: Props)
       {footprints.some((f) => f.conflict || f.outside) && (
         <p role="alert" className="text-sm text-destructive">
           {t("report-builder.minimumSection")}
+          <ErrorHelpButton />
         </p>
       )}
       <div className="overflow-auto rounded-md border">

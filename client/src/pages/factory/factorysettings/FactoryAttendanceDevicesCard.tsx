@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -122,6 +123,7 @@ function DeviceConnectionStatus({ devices }: { devices: AttendanceDevices }) {
       {query.isError && (
         <p role="alert" className="text-sm text-destructive">
           {query.error instanceof Error ? query.error.message : t("factory.attendanceDevices.unableToLoad")}
+          <ErrorHelpButton />
         </p>
       )}
       {notice.message && (

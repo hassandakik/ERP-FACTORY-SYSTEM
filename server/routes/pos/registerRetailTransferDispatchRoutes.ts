@@ -157,7 +157,9 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
           // stock, even if the cashier is otherwise permitted to oversell.
           const source = await lockInventoryRow(tx, companyId, body.variantId, body.fromLocationId);
           if (source.quantity + 0.000001 < body.quantity) {
-            throw new Error(`Insufficient stock for dispatch. Available: ${source.quantity}`);
+            throw new Error(
+              `Insufficient stock for dispatch. Available: ${source.quantity}, requested: ${body.quantity}`
+            );
           }
           const tracker = await trackRetailStockValueTx(tx, companyId, [
             { variantId: body.variantId, locationId: body.fromLocationId },

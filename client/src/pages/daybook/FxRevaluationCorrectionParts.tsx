@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { queryClient } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -166,6 +167,7 @@ export function FxCorrectionPreviewPanel({
           {preview.blockers.map((blocker, index) => (
             <p key={index}>{blocker}</p>
           ))}
+          <ErrorHelpButton />
         </div>
       )}
       {preview.status === "ready" && <p className="text-muted-foreground">{t("daybook.noForeignCurrency")}</p>}

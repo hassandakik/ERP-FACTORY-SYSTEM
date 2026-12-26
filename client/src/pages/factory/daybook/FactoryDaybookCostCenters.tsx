@@ -6,6 +6,7 @@
  * Loading, raw-material offloads, freight, mixes, payroll cash movements and
  * any operational/mirrored entry are intentionally not independently allocatable.
  */
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -70,6 +71,7 @@ export function FactoryDaybookCostCenters({ entry }: { entry: DaybookEntry }) {
       {isError && (
         <p role="alert" className="text-sm text-destructive">
           This entry is not available for independent cost-center allocation.
+          <ErrorHelpButton />
         </p>
       )}
       {data && (

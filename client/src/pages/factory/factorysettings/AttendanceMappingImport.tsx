@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ export function AttendanceMappingImport({ mappings, exportName, disabled, link }
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
+          <ErrorHelpButton />
         </p>
       )}
       <div className="flex flex-wrap gap-2">

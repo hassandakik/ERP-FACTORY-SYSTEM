@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { formatFixed } from "@/lib/format";
 import { voidAsync } from "@shared/voidAsync";
 import { renderInvoiceSearch } from "./renderInvoiceSearch";
@@ -149,6 +150,7 @@ export default function FactoryFinalizedSaleReturns() {
             <Button variant="outline" size="sm" onClick={() => void model.historyQuery.refetch()}>
               Retry
             </Button>
+            <ErrorHelpButton />
           </p>
         )}
         {model.historyQuery.isFetching && <p role="status">Loading complete return history…</p>}

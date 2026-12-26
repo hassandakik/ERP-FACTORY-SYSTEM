@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RetailReceiptViewingAmount } from "./RetailReceiptViewingAmount";
 import { useState } from "react";
@@ -117,6 +118,7 @@ export function RetailSupplierImportHistory({
         {isError && (
           <p role="alert" className="text-sm text-destructive">
             {t("retail.retailSupplierImportHistory.importHistoryCouldNotBeLoaded")}
+            <ErrorHelpButton />
           </p>
         )}
         {data && (
@@ -188,6 +190,7 @@ export function RetailSupplierImportHistory({
         {detailError && (
           <p role="alert" className="text-sm text-destructive">
             {t("retail.retailSupplierImportHistory.receiptDetailsCouldNotBeLoaded")}
+            <ErrorHelpButton />
           </p>
         )}
         {receipt && selectedId === receipt.operationId && (

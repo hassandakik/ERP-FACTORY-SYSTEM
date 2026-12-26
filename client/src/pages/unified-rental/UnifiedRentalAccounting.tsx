@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UnifiedRentalAccountingCardSection, UnifiedRentalAccountingSection } from "./useUnifiedRentalAccountingState";
@@ -62,6 +63,7 @@ export default function UnifiedRentalAccounting() {
       {detail.isError && (
         <p role="alert" className="text-destructive text-sm">
           {(detail.error as Error).message}
+          <ErrorHelpButton />
         </p>
       )}
       {detail.data && (
@@ -91,6 +93,7 @@ export default function UnifiedRentalAccounting() {
               {detail.data.warnings.map((w, i) => (
                 <p role="alert" key={i} className="text-sm text-destructive">
                   {w}
+                  <ErrorHelpButton />
                 </p>
               ))}
             </CardContent>

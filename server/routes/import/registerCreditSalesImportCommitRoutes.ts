@@ -1,6 +1,7 @@
 // Extracted from ./creditSalesImportRoutes.ts to keep that module under the source-size cap.
+import { errorFacts } from "@shared/errorFacts";
 import type { Express } from "express";
-import { sendHttpError } from "../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../lib/httpHandlers";
 import { PosZmwRateError } from "../../services/pos/posZmwRatePolicy";
 import { logger } from "../../lib/logger";
 import { and, eq } from "drizzle-orm";
@@ -124,7 +125,11 @@ export function registerCreditSalesImportCommitRoutes(app: Express) {
               const { quantity, rate } = defined(lineAmounts[index], "credit sale line amounts");
               const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
               if (!stockItem) {
-                throw new Error(`Stock item not found for barcode: ${item.barcode}`);
+                throw HttpError.about(
+                  404,
+                  `Stock item not found for barcode: ${item.barcode}`,
+                  errorFacts({ barcode: item.barcode })
+                );
               }
               // Wave 11: a factory bale-mirror item is sold in the factory after the cut-over.
               await assertNoBaleMirrorMovementTx(tx, companyId, [stockItem.id], "credit-sales-import");

@@ -1,3 +1,4 @@
+import { errorFacts } from "@shared/errorFacts";
 import { RequestRefusal } from "../../../lib/requestRefusal";
 import type { Request as HttpRequest } from "express";
 /**
@@ -11,7 +12,7 @@ import { offlineEdgeText } from "../../../i18n/offlineEdgeMessages";
 import { isPhase9LanPrimary } from "../../../edge/posOutbox";
 import { pcLocalEntryMode } from "../../../offline/pcLocal/pcCapture";
 import type { Express, Request } from "express";
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
@@ -71,7 +72,10 @@ export function registerStockItemWriteRoutes(app: Express) {
         if (updates.code && updates.code !== existingItem.code) {
           const duplicate = await storage.getStockItemByCode(updates.code, companyId);
           if (duplicate) {
-            return res.status(400).json({ message: "Stock item code already exists" });
+            return res.status(400).json({
+              message: "Stock item code already exists",
+              facts: errorFacts({ code: updates.code, usedBy: duplicate.name }),
+            });
           }
         }
 
@@ -82,7 +86,7 @@ export function registerStockItemWriteRoutes(app: Express) {
           const written = recorder.active
             ? await updateStockItemFieldsTx(tx, recorder, stockItemId, updates)
             : await storage.updateStockItem(stockItemId, updates, tx);
-          if (!written) throw new Error("Stock item not found");
+          if (!written) throw new HttpError(404, "Stock item not found");
           await finishStockItemEditCaptureTx(tx, req, recorder);
           const _stockChanges: Record<string, { old?: unknown; new?: unknown }> = {};
           for (const _f of ["name", "code", "uom", "barcode", "sellingPrice", "active"] as const) {

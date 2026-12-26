@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Download, PackageCheck, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ export default function PropertiesIntercompanyPOImport() {
       {setupError && (
         <p role="alert" className="text-destructive">
           {(setupError as Error).message}
+          <ErrorHelpButton />
         </p>
       )}
       {setupLoading && <p className="text-sm text-muted-foreground">{copy.parsing}</p>}

@@ -6,7 +6,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
@@ -37,7 +37,7 @@ const previewMigrationInput = {
     accountIds: z.array(z.number()),
     srcCompanyId: z.number().nullable(),
     destCompanyId: z.number().nullable(),
-    mode:z.literal("properties-freight-handover").optional(),
+    mode: z.literal("properties-freight-handover").optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -52,13 +52,14 @@ export function registerAccountMigrationRoutes(app: Express) {
     validateRequest(previewMigrationInput),
     async (req: Request, res: Response) => {
       try {
-        const { accountIds, srcCompanyId, destCompanyId,mode } = req.body;
+        const { accountIds, srcCompanyId, destCompanyId, mode } = req.body;
         if (!Array.isArray(accountIds) || accountIds.length === 0 || !srcCompanyId || !destCompanyId)
           return res.status(400).json({ message: "accountIds (array), srcCompanyId and destCompanyId are required" });
         if (srcCompanyId === destCompanyId)
           return res.status(400).json({ message: "Source and destination must be different companies" });
 
-        if(mode==="properties-freight-handover"&&!hasRolePermission(req.session.currentRole, "system.developer"))return res.status(403).json({message:"Developer permission is required for historical freight handover"});
+        if (mode === "properties-freight-handover" && !hasRolePermission(req.session.currentRole, "system.developer"))
+          return res.status(403).json({ message: "Developer permission is required for historical freight handover" });
         const context = getCompanyAccessContext(req);
         await assertCompaniesAccess(context.userId, [srcCompanyId, destCompanyId]);
         const authorizedCompanyIds = [...new Set([srcCompanyId, destCompanyId])]
@@ -76,8 +77,16 @@ export function registerAccountMigrationRoutes(app: Express) {
             set_config('app.current_company_id', ${String(context.activeCompanyId)}, true),
             set_config('app.authorized_company_ids', ${authorizedCompanyIds}, true)`);
 
-          const freightHandover=mode==="properties-freight-handover"?await previewPropertiesFreightHandoverTx(tx,{formerParentId:srcCompanyId,propertiesId:destCompanyId,accountIds}):null;
-          if(mode==="properties-freight-handover"&&!freightHandover)throw new AccountMigrationConflict("No verified historical freight creditor matches this selection");
+          const freightHandover =
+            mode === "properties-freight-handover"
+              ? await previewPropertiesFreightHandoverTx(tx, {
+                  formerParentId: srcCompanyId,
+                  propertiesId: destCompanyId,
+                  accountIds,
+                })
+              : null;
+          if (mode === "properties-freight-handover" && !freightHandover)
+            throw new AccountMigrationConflict("No verified historical freight creditor matches this selection");
           const batchSet = new Set<number>(accountIds);
           const accountPreviews = [];
           let grandTotalDebit = 0;
@@ -162,7 +171,7 @@ export function registerAccountMigrationRoutes(app: Express) {
               .from(ledgerAccounts)
               .where(and(eq(ledgerAccounts.companyId, destCompanyId), eq(ledgerAccounts.code, account.code)));
 
-            const resolveCodeConflict = () => codeConflict ? { id: codeConflict.id, name: codeConflict.name } : null;
+            const resolveCodeConflict = () => (codeConflict ? { id: codeConflict.id, name: codeConflict.name } : null);
             accountPreviews.push({
               account,
               entryCount: entryRows.length,
@@ -183,7 +192,17 @@ export function registerAccountMigrationRoutes(app: Express) {
             grandTotalEntries,
             grandHistoryEntries,
             grandClosing,
-            freightHandover:freightHandover?{digest:freightHandover.digest,originalAccountId:freightHandover.data.originalAccountId,signedBalance:freightHandover.data.signedBalance,originalFreightTotal:freightHandover.data.originalFreightTotal,tradeIds:freightHandover.data.tradeIds,historyEntryCount:freightHandover.data.historyEntryCount,asOf:freightHandover.data.asOf}:undefined,
+            freightHandover: freightHandover
+              ? {
+                  digest: freightHandover.digest,
+                  originalAccountId: freightHandover.data.originalAccountId,
+                  signedBalance: freightHandover.data.signedBalance,
+                  originalFreightTotal: freightHandover.data.originalFreightTotal,
+                  tradeIds: freightHandover.data.tradeIds,
+                  historyEntryCount: freightHandover.data.historyEntryCount,
+                  asOf: freightHandover.data.asOf,
+                }
+              : undefined,
           };
         });
 
@@ -199,7 +218,7 @@ export function registerAccountMigrationRoutes(app: Express) {
           grandClosing: preview.grandClosing,
           grandTotalDebit: preview.grandTotalDebit,
           grandTotalCredit: preview.grandTotalCredit,
-          freightHandover:preview.freightHandover,
+          freightHandover: preview.freightHandover,
         });
       } catch (error: unknown) {
         if (error instanceof CompanyAccessError) {
@@ -211,7 +230,7 @@ export function registerAccountMigrationRoutes(app: Express) {
         if (error instanceof AccountMigrationPreviewNotFound) {
           return res.status(404).json({ message: error.message });
         }
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -265,7 +284,7 @@ export function registerAccountMigrationRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("[AccountMigration] Undo error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

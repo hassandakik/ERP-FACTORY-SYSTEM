@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { printLabel, isPrintDisabled } from "./retailPrintStatus";
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
@@ -138,19 +139,22 @@ export function RetailLabelPrintDialog({
     }
   };
 
-  const renderNode = () => <div className="min-w-0 shrink-0 space-y-1">
-    {!receiptMode && standardPending > totalLabels && (
-      <p className="text-sm text-muted-foreground">
-        {tNode("retail.retailLabels.labelsRemainingInTheNextBatch", { standardPending, totalLabels })}
-      </p>
-    )}
-    {printError && (
-      <p role="alert" className="break-words text-sm text-destructive">
-        {printError}
-      </p>
-    )}
-    {ready && <p className="text-sm">{t("retail.retailLabels.labelsReadyIfThePrintDialog")}</p>}
-  </div>;
+  const renderNode = () => (
+    <div className="min-w-0 shrink-0 space-y-1">
+      {!receiptMode && standardPending > totalLabels && (
+        <p className="text-sm text-muted-foreground">
+          {tNode("retail.retailLabels.labelsRemainingInTheNextBatch", { standardPending, totalLabels })}
+        </p>
+      )}
+      {printError && (
+        <p role="alert" className="break-words text-sm text-destructive">
+          {printError}
+          <ErrorHelpButton />
+        </p>
+      )}
+      {ready && <p className="text-sm">{t("retail.retailLabels.labelsReadyIfThePrintDialog")}</p>}
+    </div>
+  );
   return (
     <>
       {portal}

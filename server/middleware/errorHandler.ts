@@ -9,6 +9,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { logger } from "../lib/logger";
 import multer from "multer";
+import { isExplainedError, markExplained } from "../lib/explainedError";
 import { closedPeriodErrorResponse } from "../services/accounting/closedPeriodGuard";
 
 export function registerErrorHandler(app: Express): void {
@@ -50,6 +51,8 @@ export function registerErrorHandler(app: Express): void {
     if (status >= 500) {
       logger.error("Unhandled server error", { module: "server", action: "errorHandler", status, error: err });
     }
+
+    if (isExplainedError(err)) return res.status(status).json(markExplained({ message: err.message }));
 
     const message =
       isProduction && status >= 500

@@ -2,7 +2,7 @@
 import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRoleIdentity";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { parseOptionalId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logAudit } from "../helpers/auditHelpers";
 import { retireVouchersForRequestTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { logger } from "../../lib/logger";
@@ -135,7 +135,7 @@ export function registerAdvanceReverseAndPostingRoutes(app: Express) {
         res.json({ message: "Advance reversed and restored to outstanding" });
       } catch (error: unknown) {
         logger.error("Error reversing advance:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -195,7 +195,11 @@ export function registerAdvanceReverseAndPostingRoutes(app: Express) {
             return { posted: 0, skipped: 0 };
           }
 
-          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(tx, companyId, "Factory Worker Advances");
+          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
+            tx,
+            companyId,
+            "Factory Worker Advances"
+          );
 
           if (!advancesAccount) {
             const maxCodeResult = await tx
@@ -268,7 +272,7 @@ export function registerAdvanceReverseAndPostingRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("Error posting advance accounting:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

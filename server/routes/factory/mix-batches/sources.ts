@@ -7,6 +7,7 @@ import { requireFactoryReportReadAccess } from "../../../services/security/facto
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { errorFacts } from "@shared/errorFacts";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -63,11 +64,15 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
         const bales = await loadBales(companyId, baleIds);
 
         if (bales.length !== baleIds.length) {
-          return res.status(400).json({ message: "One or more bale IDs are invalid" });
+          const found = new Set(bales.map((bale) => bale.id));
+          const missing = baleIds.filter((id) => !found.has(id));
+          return res.status(400).json({
+            message: `${missing.length} of the selected bales no longer exist in this company (id ${missing.slice(0, 10).join(", ")}). Refresh the list and select again.`,
+          });
         }
         const alreadyLinked = bales.filter((b) => b.mixBatchId !== null);
         if (alreadyLinked.length > 0) {
-          return res.status(400).json({ message: `${alreadyLinked.length} bale(s) are already linked to a mix batch` });
+          return res.status(400).json(linkedBalesRefusal(alreadyLinked));
         }
 
         const totalKg = sumMoney(bales.map((b) => b.weightKg));
@@ -188,6 +193,16 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
   // ───────────────────────────────────────────────
 }
 
+/** Names the bales that already belong to a mix batch, and which batch. */
+function linkedBalesRefusal(bales: { reference: string; mixBatchCode: string | null }[]) {
+  const shown = bales.slice(0, 10).map((bale) => `${bale.reference} (${bale.mixBatchCode ?? "deleted batch"})`);
+  const rest = bales.length > shown.length ? ` and ${bales.length - shown.length} more` : "";
+  return {
+    message: `${bales.length} bale(s) are already linked to a mix batch: ${shown.join(", ")}${rest}`,
+    facts: errorFacts({ bale: bales.map((bale) => bale.reference).join(", ") }),
+  };
+}
+
 async function loadBales(companyId: number, baleIds: number[]) {
   return await db
     .select({
@@ -195,7 +210,10 @@ async function loadBales(companyId: number, baleIds: number[]) {
       weightKg: factoryBales.weightKg,
       mixBatchId: factoryBales.mixBatchId,
       status: factoryBales.status,
+      reference: factoryBales.referenceNumber,
+      mixBatchCode: factoryMixBatches.batchCode,
     })
     .from(factoryBales)
+    .leftJoin(factoryMixBatches, eq(factoryMixBatches.id, factoryBales.mixBatchId))
     .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, baleIds)));
 }

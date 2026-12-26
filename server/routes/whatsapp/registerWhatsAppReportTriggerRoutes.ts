@@ -1,6 +1,6 @@
 // Extracted from ./whatsappRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth, requireRole } from "../../auth";
 import { pool } from "../../db";
 import { requireExportAccess } from "../../lib/permissionMiddleware";
@@ -147,7 +147,8 @@ export function registerWhatsAppReportTriggerRoutes(app: Express) {
           today,
           allCompanies.map((c) => c.name)
         );
-        const resolveMessagesEmailEmailResult = () => messages.push(`Email: ${emailResult.success ? "sent" : emailResult.error || "failed"}`);
+        const resolveMessagesEmailEmailResult = () =>
+          messages.push(`Email: ${emailResult.success ? "sent" : emailResult.error || "failed"}`);
         resolveMessagesEmailEmailResult();
         logger.info("whatsapp send-np-all-now succeeded", {
           module: "whatsapp",
@@ -167,7 +168,7 @@ export function registerWhatsAppReportTriggerRoutes(app: Express) {
           error: err,
         });
         logger.error("[NpAllNow] Error:", { error: getErrorMessage(err) || err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

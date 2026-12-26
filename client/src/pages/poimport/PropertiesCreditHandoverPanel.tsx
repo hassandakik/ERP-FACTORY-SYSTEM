@@ -1,3 +1,4 @@
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -105,6 +106,7 @@ export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: 
       {status.error && (
         <p role="alert" className="text-destructive">
           {status.error.message}
+          <ErrorHelpButton />
         </p>
       )}
       {result ? (
@@ -128,6 +130,7 @@ export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: 
       {commit.error && (
         <p role="alert" className="text-destructive">
           {commit.error.message}. Check status before any retry.
+          <ErrorHelpButton />
         </p>
       )}
     </section>
