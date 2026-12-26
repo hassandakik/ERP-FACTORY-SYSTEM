@@ -81,8 +81,8 @@ export function classifyPermission(req: Pick<Request, "path" | "method">): SpPer
  * Every other write (prepaid charges, item code aliases) changes the books or
  * the stock mapping, so read access alone must never be enough for it.
  */
-function remainingPathPermission(method: string): SpPermission {
-  return READ_METHODS.has(method) ? "sp_view" : "sp_container_manage";
+function remainingPathPermission(method: string, read: SpPermission = "sp_view"): SpPermission {
+  return READ_METHODS.has(method) ? read : "sp_container_manage";
 }
 
 /**
@@ -237,7 +237,7 @@ export function registerSpAccessControl(app: SpMiddlewareMount): void {
 
 function resolveExport(path: string, method: string) {
   // Finalising a profit split changes the books, so seeing the reports is not enough for it.
-  if (path.includes("profit-splits")) return READ_METHODS.has(method) ? "sp_reports" : "sp_container_manage";
+  if (path.includes("profit-splits")) return remainingPathPermission(method, "sp_reports");
   if (
     path.includes("/report/") ||
     path.includes("/export") ||
